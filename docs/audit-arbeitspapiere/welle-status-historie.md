@@ -6,6 +6,50 @@
 
 ---
 
+## 29.11.2026 — Welle 219: Arbeitstage-Rechner, Texte zu Brückentagen und 2027 (vor Blogartikel 22) — ✅ ABGESCHLOSSEN 29.11.2026
+
+**Anlass:** Folgefund F9 aus dem Faktenblatt zu Blogartikel 22 („Warum Brückentage keinen einzigen Urlaubstag sparen“, Bogen am 29.11.2026 freigegeben), Textwelle vor dem Artikel wie Welle 197 vor Artikel 21. Der Artikel sagt: Ein Brückentag schenkt keinen freien Tag, jeder Urlaubstag bringt genau einen; die Summe der freien Tage legt der Kalender fest. Der Arbeitstage-Rechner sagte bisher das Gegenteil, und eine Zahl war falsch:
+- Kasten „Brückentage clever für Urlaub nutzen“: „Brückentage sind das Geheimnis effizienter Urlaubsplanung“.
+- FAQ „Was sind die besten Brückentage 2026?“: „Weihnachten 2026 (Fr/Sa) mit Brückentag zum Silvester ergibt mit 3 Urlaubstagen über 8 freie Tage.“ Falsch: Fr 25.12. und Sa 26.12. sind Feiertage, Mo 28. bis Do 31.12. vier Arbeitstage (Silvester ist kein Feiertag), Fr 01.01.2027 Neujahr. Mit 3 Urlaubstagen sind es höchstens 6 Tage am Stück, mit 4 Urlaubstagen 10 Tage (25.12.2026 bis 03.01.2027).
+- Keine FAQ zu 2027, Meta-Titel „Arbeitstage-Rechner 2026“, obwohl ab Dezember die Planung für 2027 läuft.
+- Dazu in der Tabelle „Feiertage und Arbeitstage nach Bundesland (2026)“ Brandenburg mit 10 Feiertagen; § 2 Abs. 1 des Brandenburger Feiertagsgesetzes nennt zwölf, darunter Ostersonntag und Pfingstsonntag (bravors.brandenburg.de, abgerufen 29.11.2026). Hessen nennt die beiden nicht eigens (dort sind alle Sonntage Feiertage) und bleibt bei zehn.
+
+Die Nummer wurde erst beim Ausführen vergeben (`welle-arbeitstage-nummer.mjs`).
+
+**Änderungen** (Commit `4d0c213`, 1 Datei, 14 Einfügungen, 10 Löschungen, nur Texte in `lib/rechner-config/arbeit.ts`, Eintrag `arbeitstage-rechner`):
+- `metaTitle` „Arbeitstage-Rechner 2026 und 2027 — Monat & Jahr“, `metaDescription` „Arbeitstage berechnen für 2026 und 2027 ✓ …“ (140 Zeichen), Keywords um „arbeitstage 2027“ und „brückentage 2027“ ergänzt.
+- Neue FAQ „Wie viele Arbeitstage hat 2027?“ nach „Wie viele Arbeitstage hat 2026?“: 261 Werktage Mo–Fr, vier der neun bundesweiten Feiertage am Wochenende (Sa 01.05., So 03.10., Sa 25.12., So 26.12.), mehr als vier geht in keinem Jahr; 253 (Bayern, Baden-Württemberg) bis 256 Arbeitstage (Brandenburg, Bremen, Hamburg, Niedersachsen, Schleswig-Holstein), ein bis zwei mehr als 2026.
+- FAQ „Was sind die besten Brückentage 2026?“: Himmelfahrt mit dem Freitag als Brückentag 4 Tage am Stück, mit 4 Urlaubstagen 9 Tage; Weihnachten mit 4 Urlaubstagen (28. bis 31.12.) 10 Tage bis Sonntag, 3. Januar 2027; Schlusssatz „Jeder Urlaubstag bleibt dabei ein freier Tag; der Rest des Stücks ist Wochenende und Feiertag.“
+- Kasten neu: „Brückentage: längere Stücke, nicht mehr freie Tage“. Jeder Urlaubstag bringt genau einen freien Tag; das Himmelfahrt-Beispiel ist zerlegt; die freien Tage sind Wochenenden plus Feiertage Mo–Fr plus Urlaub; Brückentage verteilen sie nur zu längeren Stücken, deshalb früh beantragen; 2027 vier von neun Feiertagen am Wochenende.
+- Checkliste: „Brückentage früh beantragen, wenn Sie lange freie Zeiträume wollen — mehr freie Tage bringen sie nicht.“ statt „Brückentage einplanen, um Urlaubstage effizient zu nutzen.“
+- Tabelle nach Bundesland: Brandenburg „12“ statt „10“ Feiertage gesamt; die Fußnote sagt neu, dass Ostersonntag und Pfingstsonntag immer auf einen Sonntag fallen und die Arbeitstage nicht ändern.
+- `letzteAktualisierung` 2026-11-29.
+
+Nicht angefasst: die Rechenlogik (`lib/berechnungen/feiertage.ts`, Komponente), andere Rechner, der Blogartikel (eigene Welle).
+
+**Karolas Prüfskripte vor dem Commit** (CLAUDE.md Regel 8, rechner-builder Step 11b, Teil 2):
+- `karola.py selbsttest`: „Selbsttest: 65 von 65 Faellen wie erwartet — gruen.“, Exit 0.
+- `register . --slug arbeitstage-rechner --alle`: „Register: 0 Befund(e)“.
+- `formeln . arbeitstage-rechner`: „Formel-Pruefer: 1 Ketten in 2 Dateien, 0 Befund(e), 0 Hinweis(e)“.
+- `zahlen . arbeitstage-rechner`: „Zahlen-Inventar: 155 von Hand einzuordnen, 0 in stimmigen Ketten, automatisch eingeordnet: 57 Jahr, 1 Norm“ (vorher 140 und 47 Jahr). Zahlenprotokoll: 2027 261 Werktage, 253 bis 256 Arbeitstage je Land, vier Feiertage am Wochenende (Sa 01.05., So 03.10., Sa 25.12., So 26.12.), Himmelfahrt 2026 4 bzw. 9 Tage, Weihnachten 2026 10 Tage mit 4 Urlaubstagen; Herkunft jeweils `feiertage.ts` (R). Brandenburg 12 Feiertage aus § 2 Abs. 1 FTG Bbg (Quelle). Keine getippte Ergebniszahl ohne Herkunft.
+
+**Regel 8:** Texte des Arbeitstage-Rechners geändert, keine Rechenlogik; Abnahme durch Karola nach dem Deploy als Nachprüfung der geänderten Stellen, keine Bestandsprüfung.
+
+**Geprüft in dieser Sitzung (29.11.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, `pull --ff-only` „Already up to date.“, oben `0a09595`, `git stash list` 0 Einträge, verify:alle „Prüfskripte: 90/90 grün.“, Exit 0.
+- Phase 1: „OK — 8 Ersetzungen in 1 Dateien.“, Exit 0; nur `lib/rechner-config/arbeit.ts` geändert; `letzteAktualisierung` 2026-11-29, Berliner Tag 2026-11-29.
+- Phase 2: „1 file changed, 14 insertions(+), 10 deletions(-)“; die sechs Greps `0`, `0`, `1`, `1`, `1`, `1`; `metaDescription` 140 Zeichen; verify:alle „Prüfskripte: 90/90 grün.“, Exit 0; Build Exit 0, „(272/272)“; Karolas Prüfskripte wie oben; 1 geänderte Datei.
+- Zusätzlich vor den Prüfläufen mit `feiertage.ts` nachgezählt (`zaehleArbeitstageZeitraum` Mo–Fr für alle 16 Länder, `istFeiertag` für die beiden Stücke): 2027 261 Werktage; BW und BY 253; BB, HB, HH, NI und SH 256; jedes Land 2027 ein bis zwei Arbeitstage mehr als 2026; Himmelfahrt 09. bis 17.05.2026 mit Do 14.05. als einzigem Feiertag; 25.12.2026 bis 03.01.2027 mit 1. und 2. Weihnachtstag und Neujahr als Feiertagen.
+- Phase 3: `git fetch`, nicht hinter `origin/main`; `welle-arbeitstage-nummer.mjs` „Höchste vergebene Nummer: 218 (Historie 218, Commit-Betreffs 218)“, „Wellennummer: 219“, Exit 0. Baum von Commit A `8522115`, wie im Probelauf für den Ausführungstag 2026-11-29 vorhergesagt.
+
+**Probelauf in der Chat-Sitzung** (Linux, 29.11.2026, Basis `0a09595`): Vorlage gleich dem Zielstand bis auf die Datumszeile, auch mit CRLF-Datei; ein zweiter Lauf endet mit „ABBRUCH — 6 Fehler, keine Datei geschrieben.“ verify:alle 90/90 in Berlin, UTC, New York und Tokio; Karolas Prüfskripte wie oben, auch auf der CRLF-Fassung. Im gebauten Stand: Kasten „Brückentage: längere Stücke, nicht mehr freie Tage“, neue FAQ 2027 auch im JSON-LD, „bis Sonntag, 3. Januar 2027“, Fußnote zu Brandenburg; „Geheimnis effizienter“ und „über 8 freie Tage“ 0-mal; `<title>` „Arbeitstage-Rechner 2026 und 2027 — Monat & Jahr | Rechenfix.de“. Im Browser „Ganzes Jahr“, 2027: Hamburg 256 („5 Feiertage abgezogen“), Bayern 253, Nordrhein-Westfalen 254; keine Skriptfehler. Der ganze Prompt einmal auf einem Test-Remote durchgespielt, mit beiden Commits, `check-wellenhistorie`, Push und einer parallelen Probe-Welle.
+
+**Commits:** `4d0c213` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Live-Probe nach dem Deploy (inkognito: Kasten, FAQ 2027, Weihnachtssatz, Rechner 2027 Hamburg 256 und Bayern 253, Brandenburg 12 / 7 / 254 mit Fußnote, Titel im Browser-Tab), danach Karolas Nachprüfung der geänderten Texte (Regel 8). Der Blogartikel 22 folgt in einer eigenen Welle.
+
+---
+
 ## 28.11.2026 — Welle 218: Bruchrechner, „3/4 in einem Zug“ nur mit Computertastatur (Karolas Hinweis C1 zu Welle 217) — ✅ ABGESCHLOSSEN 28.11.2026
 
 **Anlass:** Hinweis C1 aus Karolas Nachprüfung zu Welle 217 (`_lokal/karola-berichte/2026-11-27-bruchrechner-nachpruefung-w217.md`), Fundstelle `components/ui/NummerEingabe.tsx:83`: „`inputMode="decimal"`: die Zifferntastatur auf iOS hat weder „/“ noch Leerzeichen. „3/4 in einem Zug tippen“ geht dort vermutlich nicht, Einfügen geht. Nicht am Gerät gemessen.“ Anleitung, zwei FAQ und der Feedback-Log-Eintrag sagten es ohne Einschränkung. `inputMode="decimal"` bleibt: Zähler oben, Nenner unten mit der Zahlentastatur ist am Handy bequem. Nur die Texte werden genau. Die Nummer wurde erst beim Ausführen vergeben (`welle-iphone-nummer.mjs`).
