@@ -46,7 +46,23 @@ Nicht angefasst: die Rechenlogik (`lib/berechnungen/feiertage.ts`, Komponente), 
 
 **Commits:** `4d0c213` (Inhalt), dieser Commit (Historie).
 
-**Offen:** Live-Probe nach dem Deploy (inkognito: Kasten, FAQ 2027, Weihnachtssatz, Rechner 2027 Hamburg 256 und Bayern 253, Brandenburg 12 / 7 / 254 mit Fußnote, Titel im Browser-Tab), danach Karolas Nachprüfung der geänderten Texte (Regel 8). Der Blogartikel 22 folgt in einer eigenen Welle.
+**Deploy:** Push `0a09595..e343112` (beide Commits in einem Push). Vercel für `e343112`: „Deployment has completed“ (28.11.2026, 23:30:14 UTC, Deployment `CaQVHxDUJ4KaMAApwFcv4kmbTmY7`). GitHub Actions „Prüfskripte“ für `e343112`: success (Lauf 46201795698).
+
+**Karolas Nachprüfung (29.11.2026, frischer Klon auf `e343112`):** Urteil **abnahmefähig**, 0 Befunde A, 0 Befunde B, 1 Hinweis. Umfang: die geänderten Texte aus `4d0c213` und die Kennungen, die sie berühren, dazu KR04 und KR05; KR02 fällig, weil die Welle neue Zahlen bringt; KR09 entfällt (Rechenlogik unberührt); keine Bestandsprüfung. Bericht `_lokal/karola-berichte/2026-11-29-arbeitstage-rechner-nachpruefung-w219.md`. Damit ist die Welle nach CLAUDE.md Regel 8 fertig.
+- Selbsttest 65 von 65, verify:alle im Klon 90/90.
+- KR02 mit eigener Referenz in Python (Osterformel nach Meeus/Jones/Butcher, Feiertage je Land nach den Landesgesetzen wie in der Fußnote modelliert, ohne die Lib zu lesen): 2027 365 Tage und 261 Werktage; BW und BY 253; NW, RP, SL 254; BE, HE, MV, SN, ST, TH 255; BB, HB, HH, NI, SH 256; jedes Land 2027 ein bis zwei Arbeitstage mehr als 2026; vier bundesweite Feiertage am Wochenende (Sa 01.05., So 03.10., Sa 25.12., So 26.12.), höchstens vier in allen Jahren 1900 bis 2400; Himmelfahrt 2026 4 bzw. 9 Tage; Weihnachten 2026 mit 4 Urlaubstagen 10 Tage bis So 03.01.2027, mit 3 höchstens 6. Zweitquelle: Websuche, rechner-hub.de und monsterdealz.de mit Bayern 253 und Hamburg 256 für 2027.
+- KR07: § 2 Abs. 1 FTG Bbg auf bravors.brandenburg.de (`/gesetze/ftg_2015`, zuletzt geändert am 30.04.2015, abgerufen 29.11.2026) nennt zwölf gesetzlich anerkannte Feiertage, Ostersonntag als Nr. 3, Pfingstsonntag als Nr. 7. Die Adresse `/gesetze/ftg` leitet nur auf die Startseite um.
+- KR03: 155 statt 140 von Hand, 57 statt 47 Jahr, neu 1 Norm; neu sind nur die Zahlen der FAQ 2027, des Brückentage-Satzes, die 12 für Brandenburg und „§ 2“; jede R-Zahl steht im selben Satz wie ihr Jahr. KR04 1 Kette ohne Befund, KR05 KV01 bis KV06 je 0 Stellen.
+- KR10 live: Im HTML (`curl`) stehen der neue `<title>`, `og:title` und die Meta-Beschreibung, dazu Kasten, FAQ 2027 (auch im JSON-LD), der Weihnachtssatz mit 10 Tagen bis 3. Januar 2027, die Checkliste, die Fußnote zu Brandenburg und die Tabellenzeile 12 / 7 / 254; die vier alten Texte kommen 0-mal vor; „Aktualisiert am 29. November 2026“. Im Browser (Chromium 1208 über `playwright-core` 1.58.2, ohne Eintrag in `package.json`) zeigt „Ganzes Jahr“ für alle 16 Länder 2026 und 2027 genau die Referenzwerte; bei 320 px mit Handy-Emulation Hamburg 2027 256, `scrollWidth` 320; keine Konsolenfehler.
+- Hinweis C1 außerhalb dieses Rechners: Die KI-Anweisung des Urlaubstage-Rechners (`app/api/explain/route.ts` Z. 106) empfiehlt „Brückentage clever nutzen (z.B. 2026 bis zu 62 freie Tage mit 27 Urlaubstagen)“. Die 62 hat keine Herkunft im Repo, und die Rahmung widerspricht dem neuen Kasten und Artikel 22. Vorschlag: in der Welle zu Artikel 22 neu fassen oder streichen.
+- Nur zur Kenntnis, Bestand: „1 Feiertage abgezogen“ in der Ergebniszeile; Suffix „✓ Mit KI-Erklärung.“ in der Meta-Beschreibung.
+
+```
+PRUEFPUNKTE: KR01=ok KR02=ok KR03=ok KR04=ok KR05=ok KR06=ok KR07=ok KR08=ok KR09=entfaellt KR10=ok
+URTEIL: abnahmefähig; slug=arbeitstage-rechner; commit=e343112; datum=29.11.2026; befunde_a=0; befunde_b=0; hinweise=1
+```
+
+**Offen:** Hinweis C1 (KI-Anweisung des Urlaubstage-Rechners) in der Welle zu Blogartikel 22 mitnehmen. Der Blogartikel 22 folgt in einer eigenen Welle.
 
 ---
 
