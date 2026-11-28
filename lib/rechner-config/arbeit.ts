@@ -2360,14 +2360,14 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'arbeitstage-rechner',
-    letzteAktualisierung: '2026-10-21',
+    letzteAktualisierung: '2026-11-29',
     titel: 'Arbeitstage-Rechner',
     beschreibung: 'Arbeitstage pro Monat, Jahr oder Zeitraum berechnen — mit Feiertagen nach Bundesland und individueller Wochenarbeitszeit.',
     kategorie: 'Arbeit & Recht',
     kategorieSlug: 'arbeit',
-    metaTitle: 'Arbeitstage-Rechner 2026 — Monat & Jahr',
-    metaDescription: 'Arbeitstage berechnen für 2026 ✓ Pro Monat, Jahr oder Zeitraum ✓ Alle Bundesländer mit Feiertagen ✓ Brückentage ✓ Mit KI-Erklärung.',
-    keywords: ['arbeitstage rechner', 'arbeitstage 2026', 'arbeitstage pro monat', 'werktage berechnen', 'feiertage 2026', 'brückentage 2026', 'arbeitstage bundesland'],
+    metaTitle: 'Arbeitstage-Rechner 2026 und 2027 — Monat & Jahr',
+    metaDescription: 'Arbeitstage berechnen für 2026 und 2027 ✓ Pro Monat, Jahr oder Zeitraum ✓ Alle Bundesländer mit Feiertagen ✓ Brückentage ✓ Mit KI-Erklärung.',
+    keywords: ['arbeitstage rechner', 'arbeitstage 2026', 'arbeitstage 2027', 'arbeitstage pro monat', 'werktage berechnen', 'feiertage 2026', 'brückentage 2026', 'brückentage 2027', 'arbeitstage bundesland'],
     icon: '📅',
     beispiel: 'Januar 2026 hat 31 Tage, davon 22 Werktage (Mo–Fr). Abzüglich Neujahr (1 Feiertag) bleiben 21 Arbeitstage in NRW.',
     faq: [
@@ -2376,12 +2376,16 @@ export const arbeitRechner: RechnerConfig[] = [
         antwort: '2026 hat 365 Tage, davon 261 Werktage (Mo–Fr). Nach Abzug der gesetzlichen Feiertage, die auf einen Werktag fallen, bleiben je nach Bundesland 252 (Bayern und Baden-Württemberg mit den meisten Feiertagen) bis 254 Arbeitstage (z. B. Berlin, Hamburg, Bremen). Der genaue Wert hängt davon ab, wie viele Feiertage auf Wochenenden fallen.',
       },
       {
+        frage: 'Wie viele Arbeitstage hat 2027?',
+        antwort: '2027 hat wie 2026 365 Tage, davon 261 Werktage (Mo–Fr). Vier der neun bundesweiten Feiertage fallen aufs Wochenende: Tag der Arbeit (Sa 01.05.), Tag der Deutschen Einheit (So 03.10.), 1. und 2. Weihnachtstag (Sa 25.12. und So 26.12.). Mehr als vier können es in keinem Jahr sein. Deshalb bleiben je nach Bundesland 253 (Bayern und Baden-Württemberg) bis 256 Arbeitstage (Brandenburg, Bremen, Hamburg, Niedersachsen, Schleswig-Holstein), ein bis zwei mehr als 2026.',
+      },
+      {
         frage: 'Welche Feiertage gibt es 2026 bundesweit?',
         antwort: 'Bundesweite Feiertage 2026: Neujahr (Do 01.01.), Karfreitag (Fr 03.04.), Ostermontag (Mo 06.04.), Tag der Arbeit (Fr 01.05.), Christi Himmelfahrt (Do 14.05.), Pfingstmontag (Mo 25.05.), Tag der Deutschen Einheit (Sa 03.10.), 1. Weihnachtstag (Fr 25.12.), 2. Weihnachtstag (Sa 26.12.). Alle anderen Feiertage sind landesspezifisch.',
       },
       {
         frage: 'Was sind die besten Brückentage 2026?',
-        antwort: 'Top-Brückentage 2026: 1. Mai (Freitag) = automatisch verlängertes Wochenende. Christi Himmelfahrt am 14. Mai (Do) + Brückentag am Fr ergibt 4 Tage Urlaub = 9 freie Tage. Fronleichnam am 4. Juni (Do) ergibt ebenfalls 9 freie Tage in BW/BY/HE/NW/RP/SL. Weihnachten 2026 (Fr/Sa) mit Brückentag zum Silvester ergibt mit 3 Urlaubstagen über 8 freie Tage.',
+        antwort: 'Top-Brückentage 2026: 1. Mai (Freitag) = automatisch verlängertes Wochenende. Christi Himmelfahrt am 14. Mai (Do): mit dem Freitag als Brückentag 4 Tage am Stück, mit 4 Urlaubstagen (Mo–Mi und Fr) 9 Tage. Fronleichnam am 4. Juni (Do) ebenso in BW/BY/HE/NW/RP/SL. Zwischen den Jahren: Der 25.12. ist ein Freitag, der 26.12. ein Samstag, Silvester ist kein Feiertag. Mit 4 Urlaubstagen (28. bis 31.12.) sind es 10 Tage am Stück bis Sonntag, 3. Januar 2027, weil Neujahr 2027 auf einen Freitag fällt. Jeder Urlaubstag bleibt dabei ein freier Tag; der Rest des Stücks ist Wochenende und Feiertag.',
       },
       {
         frage: 'Werden Samstage als Arbeitstage gezählt?',
@@ -2428,7 +2432,7 @@ export const arbeitRechner: RechnerConfig[] = [
           ['Sachsen', '11', '8', '253'],
           ['Sachsen-Anhalt', '11', '8', '253'],
           ['Berlin', '10', '7', '254'],
-          ['Brandenburg', '10', '7', '254'],
+          ['Brandenburg', '12', '7', '254'],
           ['Bremen', '10', '7', '254'],
           ['Hamburg', '10', '7', '254'],
           ['Niedersachsen', '10', '7', '254'],
@@ -2436,7 +2440,7 @@ export const arbeitRechner: RechnerConfig[] = [
           ['Mecklenburg-Vorpommern', '11', '7', '254'],
           ['Thüringen', '11', '7', '254'],
         ],
-        fussnote: 'Werte für das Jahr 2026 bei einer Fünf-Tage-Woche. „Feiertage gesamt" ist die Zahl der gesetzlichen Feiertage des Landes; „davon Mo–Fr 2026" zählt nur die, die 2026 auf einen Werktag fallen und damit Arbeitstage reduzieren. Deshalb hat Hessen trotz nur zehn Feiertagen 2026 genauso viele Arbeitstage wie das feiertagsreichere Nordrhein-Westfalen — die Termine liegen unterschiedlich günstig im Kalender. Modellierungs-Hinweis: Mariä Himmelfahrt wird in Bayern pauschal als Landesfeiertag gezählt (real nur in überwiegend katholischen Gemeinden), Fronleichnam nur in den sechs landesweit feiernden Ländern; das lokale Augsburger Friedensfest ist nicht erfasst.',
+        fussnote: 'Werte für das Jahr 2026 bei einer Fünf-Tage-Woche. „Feiertage gesamt" ist die Zahl der gesetzlichen Feiertage des Landes; „davon Mo–Fr 2026" zählt nur die, die 2026 auf einen Werktag fallen und damit Arbeitstage reduzieren. Deshalb hat Hessen trotz nur zehn Feiertagen 2026 genauso viele Arbeitstage wie das feiertagsreichere Nordrhein-Westfalen — die Termine liegen unterschiedlich günstig im Kalender. Brandenburg zählt Ostersonntag und Pfingstsonntag ausdrücklich zu seinen zwölf Feiertagen (§ 2 Feiertagsgesetz); beide fallen immer auf einen Sonntag und ändern die Arbeitstage nicht. Modellierungs-Hinweis: Mariä Himmelfahrt wird in Bayern pauschal als Landesfeiertag gezählt (real nur in überwiegend katholischen Gemeinden), Fronleichnam nur in den sechs landesweit feiernden Ländern; das lokale Augsburger Friedensfest ist nicht erfasst.',
       },
       {
         typ: 'beispielrechnung',
@@ -2503,7 +2507,7 @@ export const arbeitRechner: RechnerConfig[] = [
           'Bei Zeiträumen über den Jahreswechsel beide Jahre berücksichtigen.',
           'Für Gehaltsabrechnungen klären, ob nach Arbeits- oder nach Kalendertagen gekürzt wird.',
           'In der Projektplanung Urlaub, Fortbildung und Krankheit zusätzlich abziehen.',
-          'Brückentage einplanen, um Urlaubstage effizient zu nutzen.',
+          'Brückentage früh beantragen, wenn Sie lange freie Zeiträume wollen — mehr freie Tage bringen sie nicht.',
           'Schaltjahre beachten — sie haben einen Kalendertag mehr.',
         ],
       },
@@ -2516,8 +2520,8 @@ export const arbeitRechner: RechnerConfig[] = [
       {
         typ: 'infobox',
         variante: 'tipp',
-        titel: 'Brückentage clever für Urlaub nutzen',
-        text: 'Brückentage sind das Geheimnis effizienter Urlaubsplanung: Mit wenigen Urlaubstagen, geschickt rund um Feiertage gelegt, entstehen lange freie Blöcke. Klassisch ist der Freitag nach Christi Himmelfahrt — ein Urlaubstag, vier Tage frei. Auch zwischen Weihnachten und Neujahr lassen sich mit zwei bis drei Urlaubstagen oft mehr als eine Woche am Stück gewinnen, weil Feiertage und Wochenende die Lücke fast schließen. Wer früh plant, sichert sich diese begehrten Tage, bevor Kolleginnen und Kollegen sie blockieren. Die genaue Wirkung hängt vom Bundesland und vom Jahr ab — prüfen Sie mit dem Rechner, wie die Feiertage in Ihrem Land liegen, und kombinieren Sie das Ergebnis mit dem Urlaubstage-Rechner.',
+        titel: 'Brückentage: längere Stücke, nicht mehr freie Tage',
+        text: 'Ein Brückentag schenkt keinen freien Tag: Jeder Urlaubstag bringt genau einen freien Tag, egal wo er liegt. Beim Freitag nach Christi Himmelfahrt sind es vier Tage am Stück — ein Urlaubstag, ein Feiertag und ein Wochenende, das ohnehin frei ist. Wie viele freie Tage ein Jahr hat, legt der Kalender fest: Wochenenden, dazu die Feiertage, die auf Montag bis Freitag fallen, dazu Ihr Urlaub. Brückentage verteilen diese Tage nur zu längeren Stücken. Das ist viel wert, deshalb sind sie begehrt — wer sie will, sollte sie früh beantragen. 2027 fallen vier der neun bundesweiten Feiertage aufs Wochenende, mehr geht in keinem Jahr. Wie die Feiertage in Ihrem Land liegen, zeigt der Rechner; den Urlaubsanspruch dazu ermittelt der Urlaubstage-Rechner.',
       },
     ],
     quellen: [
