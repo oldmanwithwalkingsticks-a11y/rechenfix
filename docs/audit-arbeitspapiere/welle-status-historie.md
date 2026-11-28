@@ -6,6 +6,41 @@
 
 ---
 
+## 28.11.2026 — Welle 218: Bruchrechner, „3/4 in einem Zug“ nur mit Computertastatur (Karolas Hinweis C1 zu Welle 217) — ✅ ABGESCHLOSSEN 28.11.2026
+
+**Anlass:** Hinweis C1 aus Karolas Nachprüfung zu Welle 217 (`_lokal/karola-berichte/2026-11-27-bruchrechner-nachpruefung-w217.md`), Fundstelle `components/ui/NummerEingabe.tsx:83`: „`inputMode="decimal"`: die Zifferntastatur auf iOS hat weder „/“ noch Leerzeichen. „3/4 in einem Zug tippen“ geht dort vermutlich nicht, Einfügen geht. Nicht am Gerät gemessen.“ Anleitung, zwei FAQ und der Feedback-Log-Eintrag sagten es ohne Einschränkung. `inputMode="decimal"` bleibt: Zähler oben, Nenner unten mit der Zahlentastatur ist am Handy bequem. Nur die Texte werden genau. Die Nummer wurde erst beim Ausführen vergeben (`welle-iphone-nummer.mjs`).
+
+**Änderungen** (Commit `ce17ac5`, 3 Dateien, 11 Einfügungen, 8 Löschungen, nur Texte):
+- `components/rechner/BruchRechner.tsx`: Die Anleitung über den Feldern sagt „Mit einer Computertastatur können Sie 3/4 auch in einem Zug ins obere Feld tippen.“ statt „Sie können 3/4 auch in einem Zug …“; zwei Kommentarzeilen darüber nennen den Grund und Hinweis C1.
+- `lib/rechner-config/mathe.ts`: FAQ „Wie gebe ich einen Bruch in den Rechner ein?“ nennt „in einem Zug“ nur mit Computertastatur und den Weg am Handy („Die Zahlentastatur am Handy hat meist keinen Schrägstrich; dort Zähler und Nenner einzeln eingeben – ein eingefügtes 3/4 verteilt der Rechner aber auch dort.“), FAQ „Was ist eine gemischte Zahl?“ „Mit einer Computertastatur lässt sich 2 3/4 auch in einem Zug ins linke Feld tippen.“, `letzteAktualisierung` 2026-11-28.
+- `lib/feedback-log.ts`: Eintrag `2026-11-25-01` sagt an den zwei Stellen „in einem Zug“ jetzt „(mit Computertastatur)“ bzw. „mit Computertastatur“. Kein neuer Eintrag: Der Anlass ist Karolas Hinweis, kein Nutzerwunsch.
+
+Nicht angefasst: `components/ui/NummerEingabe.tsx`, die Rechenlogik und alle anderen Rechner.
+
+**Karolas Prüfskripte vor dem Commit** (CLAUDE.md Regel 8, rechner-builder Step 11b, Teil 2):
+- `karola.py selbsttest`: „Selbsttest: 65 von 65 Faellen wie erwartet — gruen.“, Exit 0.
+- `register . --slug bruchrechner --alle`: „Register: 0 Befund(e)“.
+- `formeln . bruchrechner`: „Formel-Pruefer: 4 Ketten in 2 Dateien, 0 Befund(e), 0 Hinweis(e)“.
+- `zahlen . bruchrechner`: „Zahlen-Inventar: 606 von Hand einzuordnen, 21 in stimmigen Ketten, automatisch eingeordnet: keine“ (vorher 604). Zahlenprotokoll: neu sind nur die Beispielzahlen 3 und 4 aus „ein eingefügtes 3/4“ in der FAQ (Herkunft E), keine neue Ergebniszahl.
+
+**Regel 8:** Texte des Bruchrechners geändert, keine Rechenlogik; Abnahme durch Karola nach dem Deploy als Nachprüfung der geänderten Stellen, keine Bestandsprüfung.
+
+**Aufräumen:** Die beiden alten Stash-Einträge sind gelöscht (`git stash clear`, Karstens Wunsch vom 27.11.2026): `stash@{0}` „WIP on main: cf4cace …“ = `efd55174110cf4609616842fa8be251d6e0fd413`, `stash@{1}` „WIP on fix/critical-css: 90f5c84 …“ = `d6c8a055aaaa0814363f782eb708d5a8666c37db`. Danach `git stash list` 0 Einträge. Zurückholen geht mit `git stash apply <hash>`, solange Git die Objekte nicht aufgeräumt hat.
+
+**Geprüft in dieser Sitzung (28.11.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, `pull --ff-only` „Already up to date.“, oben `a8e848f` (Termine-Commit nach `dda1dd4`; `git diff --name-only dda1dd4 HEAD` nennt nur `lib/termine.ts`, für die drei Dateien leer), `git stash list` genau die zwei Einträge `main: cf4cace` und `fix/critical-css: 90f5c84`, verify:alle „Prüfskripte: 90/90 grün.“, Exit 0.
+- Phase 1: „OK — 6 Ersetzungen in 3 Dateien.“, Exit 0; genau die drei Dateien geändert; `letzteAktualisierung` 2026-11-28, Berliner Tag 2026-11-28.
+- Phase 2: „3 files changed, 11 insertions(+), 8 deletions(-)“; `Computertastatur` je 2-mal in `BruchRechner.tsx`, `mathe.ts` und `feedback-log.ts`; „Sie können 3/4 auch in einem Zug“ 0-mal, „Zahlentastatur am Handy“ 1-mal; `verify-bruchrechnung` „… 7 Rechenwege mit Prozent, 16 Eingaben in Bruchschreibweise.“ (unverändert); verify:alle „Prüfskripte: 90/90 grün.“, Exit 0; Build Exit 0, „(272/272)“; Karolas Prüfskripte wie oben; 3 geänderte Dateien.
+- Phase 3: `git fetch`, nicht hinter `origin/main`; `welle-iphone-nummer.mjs` „Höchste vergebene Nummer: 217 (Historie 217, Commit-Betreffs 217)“, „Wellennummer: 218“, Exit 0. Baum von Commit A `9687b73`; der Probelauf nannte `1c381f3` für die Basis `dda1dd4`, hier ist die Basis `a8e848f` mit geändertem `lib/termine.ts`, deshalb ein anderer Baum. Ob die drei Dateien byte-gleich mit dem Probelauf sind, ist nicht gesondert geprüft; Diff-Statistik und alle Zählwerte stimmen mit dem Soll überein.
+
+**Probelauf in der Chat-Sitzung** (Linux, 27.11.2026, Basis `dda1dd4`): Vorlage Datei für Datei gleich dem Zielstand bis auf die Datumszeile, auch mit CRLF-Dateien; ein zweiter Lauf endet mit „ABBRUCH — 4 Fehler, keine Datei geschrieben.“ verify:alle 90/90 in Berlin, UTC, New York und Tokio; Karolas Prüfskripte wie oben, auch auf der CRLF-Fassung. Im gebauten Stand: Anleitung „Mit einer Computertastatur können Sie 3/4 auch in einem Zug ins obere Feld tippen.“, „Zahlentastatur am Handy hat meist keinen Schrägstrich“ in sichtbarer FAQ und JSON-LD, „Sie können 3/4 auch in einem Zug“ 0-mal; `/aktualisierungen` mit „(mit Computertastatur)“. Der ganze Prompt einmal auf einem Test-Remote durchgespielt, mit zwei Stash-Einträgen und Löschen, beiden Commits, `check-wellenhistorie`, Push und einer parallelen Probe-Welle.
+
+**Commits:** `ce17ac5` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Live-Probe nach dem Deploy (inkognito: Anleitung, FAQ, `/aktualisierungen`; am iPhone, ob die Tastatur im Bruchfeld wirklich keinen „/“ zeigt), danach Karolas Nachprüfung der geänderten Texte (Regel 8).
+
+---
+
 ## 26.11.2026 — Welle 217: Bruchrechner, Eingabe verständlicher (Nutzerfeedback 25.11.2026) — ✅ ABGESCHLOSSEN 26.11.2026
 
 **Anlass:** Feedback vom 25.11.2026, 15:42 Uhr (Safari auf dem Mac), Typ „Rechner verbessern“, Rechner `/mathe/bruchrechner`, Grund „unklar“: „Ich verstehe nicht wie ich das dort eingeben soll“. Im Probelauf nachgestellt: (1) Wer `3/4` ins Zählerfeld tippt, bekommt `34`; `NummerEingabe` verwirft jedes Zeichen, das keine Zahl ergibt, stumm. (2) Keine Anleitung: Nur das Aussehen der Felder (zwei Kästchen übereinander mit Strich) erklärt, wohin Zähler und Nenner gehören. (3) Links neben jedem Bruch steht ein drittes Feld mit dem Platzhalter „0“ für die ganze Zahl einer gemischten Zahl; auf dem Bildschirm steht das nirgends. Vorbereitet am 25.11. als Welle 209, am 26.11. als 215 und 216; alle drei Nummern gingen an parallel laufende Wellen. Deshalb wurde die Nummer erst beim Ausführen vergeben (`welle-bruch-nummer.mjs`), im Code steht die Kennung `Feedback 2026-11-25-01`.
