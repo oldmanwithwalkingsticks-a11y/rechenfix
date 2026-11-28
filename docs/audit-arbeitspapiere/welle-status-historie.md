@@ -37,7 +37,22 @@ Nicht angefasst: `components/ui/NummerEingabe.tsx`, die Rechenlogik und alle and
 
 **Commits:** `ce17ac5` (Inhalt), dieser Commit (Historie).
 
-**Offen:** Live-Probe nach dem Deploy (inkognito: Anleitung, FAQ, `/aktualisierungen`; am iPhone, ob die Tastatur im Bruchfeld wirklich keinen „/“ zeigt), danach Karolas Nachprüfung der geänderten Texte (Regel 8).
+**Deploy:** Push `a8e848f..9e84012` (beide Commits in einem Push). Vercel für `9e84012`: „Deployment has completed“ (28.11.2026, 22:58:50 UTC, Deployment `DtJZYqN3mGeHtQ4TMTA2zESPSCs1`). GitHub Actions „Prüfskripte“ für `9e84012`: success (Lauf 46199205432).
+
+**Karolas Nachprüfung (29.11.2026, frischer Klon auf `9e84012`):** Urteil **abnahmefähig**, 0 Befunde A, 0 Befunde B, 1 Hinweis. Umfang: die fünf geänderten Textstellen aus `ce17ac5` und die Kennungen, die sie berühren, dazu KR04 und KR05; KR02, KR06, KR07 und KR09 entfallen (keine Rechenlogik, keine Ergebnisgröße, keine Rechtswerte berührt); keine Bestandsprüfung. Bericht `_lokal/karola-berichte/2026-11-29-bruchrechner-nachpruefung-w218.md`. Damit ist die Welle nach CLAUDE.md Regel 8 fertig.
+- Selbsttest 65 von 65, verify:alle im Klon 90/90.
+- KR01: Zum Bruchrechner sagen nur noch die fünf geänderten Stellen etwas über die Eingabe in einem Zug, alle mit Einschränkung. Die Aussage „ein eingefügtes 3/4 verteilt der Rechner aber auch dort“ trägt der Code: Einfügen läuft wie Tippen über `onChange` → `beiSonderEingabe` (`NummerEingabe.tsx` Z. 60–67), ohne eigenen Weg je Gerät.
+- KR03: 606 statt 604; der Vergleich mit `a8e848f` zeigt als einzige neue Zeile 3 · 4 aus „ein eingefügtes 3/4“ (`mathe.ts:19`, Herkunft E), sonst nur Zeilenverschiebungen. KR04 4 Ketten ohne Befund, KR05 KV01 bis KV06 je 0 Stellen.
+- KR10 live: Im HTML (`curl`) stehen die Anleitung 1-mal, beide FAQ sichtbar und im JSON-LD, das Datum 28.11.2026; die alten Sätze kommen 0-mal vor; `/aktualisierungen` mit „(mit Computertastatur)“. Im Browser (Chromium 1208 über `playwright-core` 1.58.2, ohne Eintrag in `package.json`): Startwerte 11/15 ≈ 0,733333; „3/4“ getippt ergibt 3 und 4, Fokus im Nenner, 23/20 = 1,15; „5/6“ eingefügt 19/12 ≈ 1,583333; bei 320 px mit Handy-Emulation „3/4“ eingefügt 23/20, `scrollWidth` 320; keine Konsolenfehler. Gegengerechnet mit Python `fractions.Fraction`.
+- Hinweis C1: Dass die Zahlentastatur am Handy keinen „/“ hat, ist nicht am Gerät gemessen. Die Emulation zeigt keine Bildschirmtastatur, gemessen ist nur `inputmode="decimal"`. Die FAQ sagt vorsichtig „meist“, der Code-Kommentar ohne Einschränkung. Offen bleibt Karstens iPhone-Probe; zeigt die Tastatur doch einen „/“, die zwei Sätze in einer eigenen Welle zurücknehmen.
+- Von Welle 218 nicht berührt und unverändert offen, hier nicht neu gezählt: C2 (kurz aufblitzende Nenner-Meldung) und C3 (stumme Ansage) aus dem Bericht vom 27.11.2026.
+
+```
+PRUEFPUNKTE: KR01=ok KR02=entfaellt KR03=ok KR04=ok KR05=ok KR06=entfaellt KR07=entfaellt KR08=ok KR09=entfaellt KR10=ok
+URTEIL: abnahmefähig; slug=bruchrechner; commit=9e84012; datum=29.11.2026; befunde_a=0; befunde_b=0; hinweise=1
+```
+
+**Offen:** nur Karstens iPhone-Probe zu Hinweis C1 (Tastatur im Bruchfeld ohne „/“?). Bestätigt sie sich, ist nichts zu tun.
 
 ---
 
