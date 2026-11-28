@@ -263,12 +263,13 @@ function BruchEingabe({
 
 /**
  * Feedback 2026-11-25-01: kurze Anleitung über den Eingabefeldern (Nutzerfeedback 25.11.2026). Bis dahin erklärte
- * nur das Aussehen der Felder, wohin Zähler und Nenner gehören.
+ * nur das Aussehen der Felder, wohin Zähler und Nenner gehören. „In einem Zug“ nur mit Computertastatur: Die
+ * Zahlentastatur am Handy (inputMode="decimal") hat keinen Schrägstrich und keine Leertaste (Karola, Hinweis C1, 27.11.2026).
  */
 function EingabeHinweis({ gemischt = false }: { gemischt?: boolean }) {
   return (
     <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-      Zähler ins obere Feld, Nenner ins untere – für 3/4 also 3 oben und 4 unten. Sie können 3/4 auch in einem Zug ins obere Feld tippen.
+      Zähler ins obere Feld, Nenner ins untere – für 3/4 also 3 oben und 4 unten. Mit einer Computertastatur können Sie 3/4 auch in einem Zug ins obere Feld tippen.
       {gemischt && ' Für eine gemischte Zahl wie 2\u00a03/4 unter dem Bruch auf „+\u00a0ganze Zahl davor“ tippen.'}
     </p>
   );
