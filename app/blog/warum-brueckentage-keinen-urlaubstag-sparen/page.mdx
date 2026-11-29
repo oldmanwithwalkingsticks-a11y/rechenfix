@@ -1,0 +1,493 @@
+import { generateArticleSchema, generateBreadcrumbSchema } from '@/lib/seo';
+import StructuredData from '@/components/seo/StructuredData';
+import { artikel } from './meta';
+
+export const metadata = {
+  title: artikel.titel,
+  description: artikel.beschreibung,
+  alternates: { canonical: 'https://www.rechenfix.de/blog/warum-brueckentage-keinen-urlaubstag-sparen' },
+  openGraph: {
+    title: artikel.titel,
+    description: artikel.beschreibung,
+    url: 'https://www.rechenfix.de/blog/warum-brueckentage-keinen-urlaubstag-sparen',
+    siteName: 'Rechenfix.de',
+    type: 'article',
+    locale: 'de_DE',
+    publishedTime: artikel.datum,
+    images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: artikel.titel }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: artikel.titel,
+    description: artikel.beschreibung,
+    images: ['/opengraph-image'],
+  },
+};
+
+<StructuredData data={generateArticleSchema({
+  url: 'https://www.rechenfix.de/blog/warum-brueckentage-keinen-urlaubstag-sparen',
+  headline: artikel.titel,
+  description: artikel.beschreibung,
+  datePublished: artikel.datum,
+  dateModified: artikel.datum,
+  image: '/blog/brueckentage-titelbild.png',
+})} />
+
+<StructuredData data={generateBreadcrumbSchema([
+  { name: 'Start', url: '/' },
+  { name: 'Blog', url: '/blog' },
+  { name: artikel.titel, url: '/blog/warum-brueckentage-keinen-urlaubstag-sparen' },
+])} />
+
+# Warum Brückentage keinen einzigen Urlaubstag sparen
+
+<ArtikelDatum datum={artikel.datum} />
+
+<Bild src="/blog/brueckentage-titelbild.png" alt="Ein langer, schlichter Holzsteg führt über einen ruhigen Fluss geradeaus in den Morgennebel. Die Geländer laufen in der Ferne zusammen, am anderen Ufer steht eine leere Holzbank auf einer Wiese, blasses goldenes Licht liegt über den taunassen Brettern." caption="Ein Steg verbindet zwei Ufer. Neues Land schafft er nicht." width={1200} height={675} />
+
+„Bis zu 54 freie Tage aus nur 28 Urlaubstagen“: Mit dieser Zeile wirbt ein großes
+Reiseportal für das Jahr 2027. Andere Seiten rechnen ähnlich, Zeitungen übernehmen die
+Zahl. Und auch unser eigener Arbeitstage-Rechner stand bis vor Kurzem auf dieser Seite
+der Rechnung: In seinem Infokasten hießen Brückentage „das Geheimnis effizienter
+Urlaubsplanung“.
+
+Die Rechnung dahinter klingt bestechend: Man nimmt einen Tag Urlaub und bekommt vier
+Tage frei. Aus einem Tag werden vier. Wer so plant, holt angeblich mehr
+aus seinem Urlaub heraus als jemand, der einfach zwei Wochen im August nimmt.
+
+Nachgerechnet bleibt davon nichts übrig. Ein Brückentag schenkt keinen einzigen freien
+Tag. Jeder Urlaubstag bringt genau einen freien Tag, egal, wo im Kalender er liegt. Die
+übrigen Tage im „Block“ sind Wochenenden und Feiertage, die man ohnehin frei hätte. Wie
+viele freie Tage ein Jahr hat, legt der Kalender fest, nicht die Planung. Und für 2027
+hat der Kalender zwei Feiertage gestrichen.
+
+## Was in einem Brückentag-Block steckt
+
+Am einfachsten zeigt es der Klassiker. Christi Himmelfahrt fällt 2027 auf Donnerstag,
+den 6. Mai. Wer den Freitag freinimmt, hat vier Tage am Stück, von Donnerstag bis
+Sonntag. In diesen vier Tagen stecken ein Urlaubstag, ein Feiertag und zwei
+Wochenendtage. Der Feiertag und das Wochenende wären auch ohne Urlaub frei gewesen. Der
+Urlaubstag hat genau einen Tag gebracht: den Freitag.
+
+In Baden-Württemberg, Bayern, Hessen, Nordrhein-Westfalen, Rheinland-Pfalz und im
+Saarland kommt drei Wochen später derselbe Fall noch einmal: Fronleichnam ist 2027
+Donnerstag, der 27. Mai. Auch dort bringt der freie Freitag genau einen Tag.
+
+Bei den großen Blöcken ist es nicht anders, nur unübersichtlicher. Das Reiseportal, das
+die 54 Tage verspricht, nennt für 2027 drei Zeiträume. Gerechnet für ein Land, in dem
+auch Heilige Drei Könige ein Feiertag ist, also Baden-Württemberg, Bayern oder
+Sachsen-Anhalt, ergibt sich: Der Januar-Block vom 1. bis 10. Januar hat 10 Tage, davon
+4 Urlaubstage, 2 Feiertage (Neujahr und Heilige Drei Könige) und 4 Wochenendtage. Der
+Oster-Block vom 20. März bis 4. April hat 16 Tage: 8 Urlaubstage, Karfreitag und
+Ostermontag und 6 Wochenendtage. Der Mai-Block vom 1. bis 23. Mai hat 23 Tage: 13
+Urlaubstage, Himmelfahrt und Pfingstmontag und 8 Wochenendtage. Zusammen sind es 49 Tage.
+
+<BrueckentagBloecke />
+
+25 der 49 Tage sind Urlaub. Die anderen 24 sind sechs Feiertage und 18 Wochenendtage,
+die es ohne jede Planung gegeben hätte. Nebenbei: Die eigene Übersicht des Portals
+ergibt 49 Tage aus 25 Urlaubstagen, nicht 54 aus 28. Woher die Differenz in der
+Überschrift kommt, erklärt die Seite nicht.
+
+Der Trick der Rechnung liegt im Vergleich. Gezählt wird die Länge des Blocks in
+Kalendertagen, geteilt durch die Urlaubstage. Nach dieser Logik ist jeder Urlaub ein
+Geschäft: Wer eine ganz gewöhnliche Woche ohne Feiertag freinimmt, von Montag bis
+Freitag, hat neun Tage am Stück, von Samstag bis zum übernächsten Sonntag. Fünf
+Urlaubstage, neun freie Tage – das sind auch schon 1,8 „freie Tage je Urlaubstag“, ganz
+ohne Brücke.
+
+## Die Summe steht vorher fest
+
+Für das ganze Jahr lässt sich die Rechnung umdrehen. Die Zahl der freien Tage eines
+Jahres ist keine Frage der Planung, sondern eine einfache Summe:
+
+freie Tage = Wochenendtage + Feiertage, die auf Montag bis Freitag fallen + Urlaubstage
+
+Für jemanden in Hamburg mit einer Fünf-Tage-Woche und 30 Urlaubstagen sind das 2026
+genau 104 + 7 + 30 = 141 freie Tage. 2027 sind es 104 + 5 + 30 = 139. Daran ändert keine
+Planung etwas. Brückentage entscheiden nur, wie diese 139 Tage im Jahr verteilt sind: in
+vielen kurzen Stücken oder in wenigen langen.
+
+<Video src="/blog/brueckentage.mp4" poster="/blog/brueckentage-video-standbild.jpg" generator="kling4" caption="Ein Urlaubstag schließt eine Lücke. Die Reihe wird dadurch genau um diesen einen Tag länger." />
+
+Das ist nicht wenig. Ein langer Block erholt anders als viele lange Wochenenden, und
+eine Reise braucht ein Stück am Stück. Wer Brückentage nutzt, bekommt längere Stücke.
+Er bekommt keine zusätzlichen Tage. Wer im August zwei Wochen am Stück nimmt, hat am
+Jahresende genauso viele freie Tage wie jemand, der jeden Brückentag erwischt hat.
+
+Mit denselben Annahmen hat man in Nordrhein-Westfalen 142 freie Tage im Jahr 2026 und 141
+im Jahr 2027, in Bayern 143 und 142. In jedem Bundesland hat 2027 weniger freie Tage als 2026. Der Grund liegt im Kalender.
+
+## 2027: das schlechteste mögliche Jahr
+
+Neun Feiertage gelten in ganz Deutschland: Neujahr, Karfreitag, Ostermontag, der Tag der
+Arbeit, Christi Himmelfahrt, Pfingstmontag, der Tag der Deutschen Einheit und die beiden
+Weihnachtstage. 2026 fallen zwei davon auf einen Samstag, der 3. Oktober und
+der 26. Dezember. 2027 sind es vier: der Tag der Arbeit am Samstag, 1. Mai, der Tag der
+Deutschen Einheit am Sonntag, 3. Oktober, und beide Weihnachtstage am Samstag und
+Sonntag. Die übrigen fünf liegen 2027 so: Neujahr am Freitag, Karfreitag am 26. März,
+Ostermontag am 29. März, Christi Himmelfahrt am 6. Mai und Pfingstmontag am 17. Mai.
+
+<FeiertageZweiJahre />
+
+Weniger als fünf geht nicht. Vier der neun Feiertage hängen an Ostern: Karfreitag,
+Ostermontag, Himmelfahrt und Pfingstmontag liegen immer auf einem Freitag, Montag oder
+Donnerstag. Bleiben fünf feste Termine, und von denen können höchstens vier zugleich auf
+ein Wochenende fallen. Der 3. Oktober liegt nämlich immer genau einen Wochentag nach
+dem 1. Mai. Beide landen nur dann am Wochenende, wenn der 1. Mai ein Samstag ist. In einem
+solchen Jahr ist auch der 25. Dezember ein Samstag und der 26. ein Sonntag. Neujahr
+liegt dann auf einem Freitag – im Schaltjahr auf einem Donnerstag.
+
+Daraus folgt eine Faustregel, die man sich merken kann: Fällt der 1. Mai auf einen
+Samstag, ist es für die bundesweiten Feiertage das schlechteste Jahr, das der Kalender
+hergibt.
+
+Selten ist das nicht. Seit es den 3. Oktober als Feiertag gibt, war es 1993, 1999, 2004,
+2010 und 2021 so, nach 2027 wieder 2032, 2038 und 2049. Der Abstand beträgt fünf, sechs
+oder elf Jahre. Zwischen 1991 und 2050 lagen in neun Jahren nur fünf der neun Feiertage
+auf einem Werktag, in sieben Jahren sechs. Dass alle neun auf Werktage fallen, kommt in
+23 von diesen 60 Jahren vor, zuletzt 2024 und 2025. 2028 fällt nur Neujahr auf einen
+Samstag.
+
+<FeiertageAmWochenende />
+
+Für 2028 heißt das: Acht der neun bundesweiten Feiertage liegen unter der Woche. Dazu
+beginnt das Schaltjahr 2028 an einem Samstag und hat deshalb 106 Wochenendtage statt 104.
+Wer in Hamburg fünf Tage die Woche arbeitet und 30 Urlaubstage hat, kommt 2028 auf 145
+freie Tage, sechs mehr als 2027. Gearbeitet wird je nach Land an 248 bis 251 Tagen, vier
+oder fünf weniger als 2027. Der 1. Mai ist 2028 ein Montag, der 3. Oktober ein Dienstag,
+Weihnachten fällt auf Montag und Dienstag. Dazu kommen mehr Brückentage: neben dem Freitag
+nach Himmelfahrt, dem 26. Mai, auch der Montag, 2. Oktober, vor dem Tag der Deutschen
+Einheit. Auch das ist kein Verdienst guter Planung, sondern Kalender.
+
+## Was zwei Arbeitstage mehr bedeuten
+
+Weniger Feiertage unter der Woche heißen mehr Arbeitstage. Wie viele es 2027 in Ihrem
+Bundesland sind, zeigt unser Arbeitstage-Rechner. Wählen Sie dort „Ganzes Jahr“, das
+Jahr 2027 und das Land, in dem Sie arbeiten.
+
+<RechnerLoader slug="arbeitstage-rechner" />
+
+Je nach Land sind es bei einer Fünf-Tage-Woche ein oder zwei Arbeitstage mehr als 2026.
+Am wenigsten Arbeitstage haben 2027 Bayern und Baden-Württemberg mit 253, am meisten
+Brandenburg, Bremen, Hamburg, Niedersachsen und Schleswig-Holstein mit 256.
+
+<ArbeitstageLaender />
+
+Dass es mal ein, mal zwei Tage sind, liegt an den Feiertagen der Länder. Die neun
+bundesweiten kosten 2027 überall zwei freie Werktage. Einigen Ländern gibt der Kalender
+einen davon zurück: Ihr eigener Feiertag lag 2026 auf einem Sonntag und rückt 2027 auf
+einen Montag. So ist es mit Allerheiligen am 1. November in Baden-Württemberg, Bayern,
+Nordrhein-Westfalen, Rheinland-Pfalz und im Saarland, mit dem Internationalen Frauentag
+am 8. März in Berlin und Mecklenburg-Vorpommern und mit dem Weltkindertag
+am 20. September in Thüringen.
+
+Den übrigen Ländern hilft ihr Kalender nicht. Der Reformationstag am 31. Oktober, den
+neun Länder feiern, lag 2026 auf einem Samstag und liegt 2027 auf einem Sonntag. Mariä
+Himmelfahrt am 15. August, im Saarland und in vielen bayerischen Gemeinden ein Feiertag,
+fällt beide Male aufs Wochenende. Fronleichnam ist immer ein Donnerstag, der Buß- und
+Bettag in Sachsen immer ein Mittwoch, und Heilige Drei Könige liegt in beiden Jahren
+unter der Woche. Deshalb bleibt es in Hessen, Sachsen und Sachsen-Anhalt und in
+Brandenburg, Bremen, Hamburg, Niedersachsen und Schleswig-Holstein bei zwei
+Arbeitstagen mehr.
+
+Für die meisten Beschäftigten ändert sich auf dem Konto nichts: Wer ein festes
+Monatsgehalt bekommt, bekommt 2027 dasselbe Geld für mehr Arbeitstage. Rechnet man das
+Gehalt auf die tatsächlich gearbeiteten Stunden um, sinkt der Stundenlohn. Bei 3.500 Euro
+brutto im Monat, acht Stunden am Tag und 30 Urlaubstagen sind es in Hamburg 2026 rund
+23,44 Euro je gearbeiteter Stunde, 2027 rund 23,23 Euro. Das sind zwei Tage oder 16
+Stunden mehr für dasselbe Jahresgehalt.
+
+Wer nach Stunden bezahlt wird, merkt es anders herum. Für Arbeitszeit, die wegen eines
+gesetzlichen Feiertags ausfällt, muss der Arbeitgeber den Lohn weiterzahlen (§ 2
+Entgeltfortzahlungsgesetz). Fällt der Feiertag auf einen Samstag oder Sonntag, an dem
+man ohnehin nicht gearbeitet hätte, fällt keine Arbeitszeit aus, und es gibt nichts
+fortzuzahlen. Der freie Tag ist einfach weg.
+
+Auch die Volkswirtschaft rechnet mit den Arbeitstagen. Für 2026 zählte das Statistische
+Bundesamt im Bundesdurchschnitt 250,5 Arbeitstage, 2,4 mehr als 2025. Ein Arbeitstag
+mehr bringe im Schnitt etwa 0,1 Prozentpunkte mehr Wirtschaftsleistung. Die Zahl für
+2027 veröffentlicht das Amt voraussichtlich im Dezember; für 2026 erschien sie
+am 9. Dezember 2025.
+
+## Wer nicht fünf Tage die Woche arbeitet
+
+Alle Zahlen bis hierher gelten für die Fünf-Tage-Woche. Wer an anderen Tagen arbeitet,
+für den zählt ein Feiertag nur, wenn er auf einen seiner Arbeitstage fällt. Das
+verschiebt die Rechnung, manchmal deutlich.
+
+Wer von Montag bis Samstag arbeitet, etwa im Handel, hat am Samstag, 1. Mai, und am
+Samstag, 25. Dezember, tatsächlich frei. Auch für ihn liegen 2027 aber zwei Feiertage auf
+einem Sonntag. 2026 lagen dagegen alle neun bundesweiten Feiertage auf Montag bis
+Samstag. In Hamburg, wo auch der Reformationstag vom Samstag auf den Sonntag rückt, sind
+es bei einer Sechs-Tage-Woche 2027 deshalb 306 Arbeitstage statt 303, drei mehr. Den
+Urlaub zählt das Gesetz für ihn in Werktagen: Ein freier Samstag kostet einen ganzen
+Urlaubstag, und der Mindesturlaub beträgt 24 Tage.
+
+Wer vier Tage arbeitet, von Montag bis Donnerstag, kommt glimpflicher davon. Für ihn
+zählen 2027 drei der neun bundesweiten Feiertage: Ostermontag, Himmelfahrt und
+Pfingstmontag. 2026 waren es vier, weil Neujahr auf einen Donnerstag fiel. Dafür hatte
+2026 einen Donnerstag mehr als 2027, denn es begann an einem Donnerstag. Beides hebt sich
+auf: In Hamburg sind es in beiden Jahren 205 Arbeitstage. Wer nur montags bis mittwochs
+arbeitet, hat dort in beiden Jahren nur zwei Feiertage an seinen Arbeitstagen: Ostermontag
+und Pfingstmontag.
+
+Für jede Teilzeit gilt dasselbe wie für Brückentage. Ein Feiertag an einem Tag, an dem
+man ohnehin nicht arbeitet, bringt keinen freien Tag und keinen Feiertagslohn, denn es
+fällt keine Arbeitszeit aus. Auch der Urlaub wird nach Arbeitstagen umgerechnet. Das
+Bundesurlaubsgesetz nennt mindestens 24 Werktage und zählt dabei den Samstag mit. Wer
+fünf Tage in der Woche arbeitet, hat danach mindestens 20 Urlaubstage, wer vier Tage
+arbeitet, 16: Arbeitstage je Woche mal 24, geteilt durch 6. Jeder dieser Urlaubstage
+bringt einen freien Tag, nicht mehr und nicht weniger.
+
+## Wer an Feiertagen arbeitet
+
+Für viele Beschäftigte spielt es keine große Rolle, auf welchen Wochentag ein Feiertag
+fällt: Sie arbeiten ohnehin. Das Arbeitszeitgesetz verbietet die Beschäftigung an Sonn-
+und Feiertagen zwar grundsätzlich (§ 9), lässt aber Ausnahmen zu, etwa für Rettungsdienst
+und Feuerwehr, für Krankenhäuser und Pflegeeinrichtungen und für „Gaststätten und andere
+Einrichtungen zur Bewirtung und Beherbergung“ (§ 10).
+
+Wer an einem Feiertag arbeitet, hat Anspruch auf einen Ersatzruhetag. Liegt der Feiertag
+auf einem Werktag, und dazu zählt auch der Samstag, muss der Ersatzruhetag innerhalb von
+acht Wochen kommen. Für Arbeit an einem Sonntag beträgt die Frist zwei Wochen (§ 11
+Absatz 3). 2027 gilt also für den 1. Mai und den 25. Dezember die Acht-Wochen-Frist, für
+den 3. Oktober und den 26. Dezember die Sonntagsregel. Ein zusätzlicher freier Tag ist
+der Ersatzruhetag nicht unbedingt. Das Bundesarbeitsgericht hat 2021 entschieden, dass
+auch ein ohnehin arbeitsfreier Werktag als Ersatzruhetag zählen kann, solange er von 0
+bis 24 Uhr frei bleibt. Außerdem müssen mindestens 15 Sonntage im Jahr beschäftigungsfrei
+bleiben (§ 11 Absatz 1).
+
+Einen gesetzlichen Anspruch auf einen Feiertagszuschlag gibt es nicht. Ob und wie viel
+gezahlt wird, steht im Tarif- oder Arbeitsvertrag. Das Einkommensteuergesetz legt nur
+fest, bis zu welcher Höhe ein Zuschlag steuerfrei bleibt (§ 3b): 125 Prozent des
+Grundlohns an gesetzlichen Feiertagen, 150 Prozent am 1. Mai, am 25. und 26. Dezember
+und am 24. Dezember ab 14 Uhr, 125 Prozent auch am 31. Dezember ab 14 Uhr, 50 Prozent an
+Sonntagen, jeweils berechnet auf höchstens
+50 Euro Grundlohn je Stunde. Bei 20 Euro Grundlohn bleiben am 1. Mai also bis zu 30 Euro
+Zuschlag je Stunde steuerfrei. Fällt ein Feiertag auf einen Sonntag, werden Sonntags- und
+Feiertagszuschlag steuerlich nicht zusammengezählt; ein Zuschlag für Nachtarbeit darf
+daneben steuerfrei bleiben. Der Wochentag selbst ändert daran
+nichts: Auch der Samstag, 1. Mai 2027, ist ein Feiertag mit dem höchsten steuerfreien
+Satz.
+
+## Warum in Deutschland nichts nachgeholt wird
+
+Fällt ein Feiertag aufs Wochenende, ist er in Deutschland verloren. Eine Regel, ihn am
+nächsten Werktag nachzuholen, gibt es nicht. Der Grund ist die Zuständigkeit: Bis auf
+den 3. Oktober, den der Einigungsvertrag zum Feiertag macht, legen die Länder ihre
+Feiertage in eigenen Gesetzen fest. Keines dieser Gesetze sieht einen Ersatztag vor.
+
+Versucht wurde es. 2022 beantragte die Linke im Bundestag, Feiertage am Wochenende über
+das Arbeitszeitgesetz am nächsten Werktag nachzuholen. Der Ausschuss für Arbeit und
+Soziales empfahl im Januar 2023 die Ablehnung, mit den Stimmen von SPD, CDU/CSU, Grünen,
+FDP und AfD. Die Union begründete das unter anderem damit, dass Feiertage Ländersache
+seien. Ein Schutzbedürfnis sei fraglich, zumal ein Feiertag „nur etwa alle sechs Jahre“
+nicht auf einen Werktag falle.
+
+Die Rechnung oben zeigt etwas anderes. Das schlechteste Jahr kommt alle fünf, sechs oder
+elf Jahre. Dass mindestens ein bundesweiter Feiertag aufs Wochenende fällt, kommt aber in
+37 von 60 Jahren vor, und Jahre mit nur fünf oder sechs Feiertagen unter der Woche gab
+und gibt es in 16 von 60.
+
+Was eine Nachholregel bedeuten würde, lässt sich ausrechnen. In Hamburg fallen 2027 fünf
+Feiertage aufs Wochenende: die vier bundesweiten und der Reformationstag am
+Sonntag, 31. Oktober. Würde jeder davon am nächsten Tag von Montag bis Freitag nachgeholt, wären es
+dort 251 Arbeitstage statt 256. 2026 wären es ebenfalls 251 gewesen statt 254. Mit einer
+solchen Regel hätte jedes Jahr gleich viele Feiertage unter der Woche, und nur noch die
+Zahl der Tage von Montag bis Freitag würde schwanken.
+
+Die Debatte ist nicht vorbei. Ende 2025 forderten Politiker von Grünen und Linken erneut
+einen Ausgleich; die CDU nannte das „abstrus“. Auch die Gewerkschaften wollen
+Feiertage am Wochenende nachholen. Aus der Wirtschaft kommt wiederholt der umgekehrte
+Vorschlag, einen Feiertag ganz zu streichen, etwa den Reformationstag. Eine Studie im
+Wirtschaftsdienst schätzt, dass ein zusätzlicher Arbeitstag das Bruttoinlandsprodukt um
+etwa 0,12 Prozent erhöht.
+
+Andere Länder lösen die Frage anders. In England und Wales wird ein Feiertag, der aufs
+Wochenende fällt, durch einen Ersatztag ersetzt, meist den folgenden Montag. 2027 sind
+dort deshalb Montag, der 27., und Dienstag, der 28. Dezember, frei. In Belgien muss ein
+Feiertag, der auf einen Sonntag fällt, immer ersetzt werden, ebenso einer, der auf einen
+üblichen arbeitsfreien Tag des Betriebs fällt. Den Ersatztag legt die Branche, der
+Betrieb oder die Vereinbarung fest; fehlt eine Regel, ist es der nächste Arbeitstag.
+Nach Angaben des ZDF verlegt Spanien Sonntags-Feiertage regional, Polen gibt für
+Samstags-Feiertage einen Ausgleichstag, Luxemburg einen zusätzlichen Urlaubstag.
+Österreich, Frankreich und die Schweiz holen nichts nach.
+
+## Was Sie tun können
+
+An der Summe der freien Tage können Sie nichts ändern. An ihrer Verteilung schon.
+
+Bundesweit gibt es 2027 nur einen klassischen Brückentag, also einen einzelnen Arbeitstag
+zwischen Feiertag und Wochenende: Freitag, den 7. Mai, nach Himmelfahrt. In den Ländern
+mit Fronleichnam kommt Freitag, der 28. Mai, dazu. 2026 waren es bundesweit zwei,
+der 2. Januar und der 15. Mai.
+
+Fragen Sie früh. Einen Anspruch auf den Brückentag gibt es nicht, wenn ihn alle wollen.
+Das Bundesurlaubsgesetz sagt, die Urlaubswünsche seien zu berücksichtigen, es sei denn,
+dringende betriebliche Belange oder Wünsche anderer, „die unter sozialen Gesichtspunkten
+den Vorrang verdienen“, stehen entgegen (§ 7). Wer zuerst fragt, hat damit nicht
+automatisch Vorrang, aber er erfährt früh, ob es klappt. Gibt es einen Betriebsrat, bestimmt er bei den allgemeinen Urlaubsgrundsätzen und beim
+Urlaubsplan mit (§ 87 Absatz 1 Nummer 5 Betriebsverfassungsgesetz). Ob Brückentage im
+Betrieb reihum vergeben werden oder als Betriebsferien gelten, kann dort geregelt sein.
+
+Planen Sie nach Länge, nicht nach „Effizienz“. Die Frage ist nicht, wie viele freie Tage
+ein Urlaubstag „bringt“, sondern wie lange und wann Sie am Stück weg sein wollen. Ein
+Urlaubstag, den Sie an keinen Feiertag hängen, ist kein verschenkter Tag. Er bringt
+denselben einen freien Tag wie jeder andere. Zwei Wochen am Stück kosten in einer
+gewöhnlichen Zeit zehn Urlaubstage, um Ostern 2027 acht, weil Karfreitag und Ostermontag
+schon darin liegen. Gespart ist damit nichts: Die beiden Feiertage hätten Sie auch ohne
+Urlaub frei gehabt.
+
+Sehen Sie in Ihren Vertrag. Heiligabend und Silvester sind keine gesetzlichen
+Feiertage. Viele Tarif- und Arbeitsverträge geben an diesen Tagen ganz oder halb frei.
+Wer das hat, kommt 2027 zwischen den Jahren mit weniger Urlaub aus, als die Rechnung
+oben vermuten lässt.
+
+Gerade zwischen den Jahren 2027 lohnt der Blick. Der 25. und 26. Dezember fallen auf
+Samstag und Sonntag, und auch der 1. Januar 2028 ist ein Samstag. Dazwischen liegen fünf
+Arbeitstage, Montag, 27., bis Freitag, 31. Dezember. Fünf Urlaubstage bringen dort neun
+freie Tage am Stück, von Samstag, 25. Dezember, bis Sonntag, 2. Januar 2028. Ein Jahr
+vorher reichten vier Urlaubstage für zehn freie Tage. Wer Heiligabend, Freitag,
+den 24. Dezember 2027, nach Vertrag frei hat, beginnt einen Tag früher.
+
+## Was wir auf unserer eigenen Seite geändert haben
+
+Unser Arbeitstage-Rechner hat die Legende nicht nur wiederholt, er hat sich auch
+verrechnet. In seinen häufigen Fragen stand, Weihnachten 2026 ergebe „mit 3 Urlaubstagen
+über 8 freie Tage“. Das stimmt nicht. Der 25. Dezember 2026 ist ein Freitag, der 26. ein
+Samstag, dann kommen vier Arbeitstage bis Silvester, das kein Feiertag ist, und am
+Freitag, 1. Januar 2027, Neujahr. Mit drei Urlaubstagen sind es höchstens sechs Tage am
+Stück. Mit vier Urlaubstagen, vom 28. bis 31. Dezember, sind es zehn, bis
+Sonntag, 3. Januar.
+
+Beides ist korrigiert, bevor dieser Artikel online gegangen ist. Der Kasten heißt jetzt
+„Brückentage: längere Stücke, nicht mehr freie Tage“, und für 2027 gibt es eine eigene
+Antwort mit den Arbeitstagen je Bundesland.
+
+<KarstenSagt>
+
+Ich habe selten Brückentage geplant und eigentlich fast immer meine Urlaubstage am Stück
+für 1 bis 3 Wochen genommen. Ich war in der Gastronomie und im Einzelhandel tätig und da
+gibt es keine Betriebsferien, weder an Brückentagen noch zwischen den Jahren.
+
+Für die Gastronomie spielt es keine Rolle, ob Feiertage an Wochenenden nachgeholt werden
+sollen, da ohnehin jeden Tag gearbeitet wird. Ansonsten halte ich das für eine gute Sache,
+damit die Wochenend-Feiertage nicht verpuffen und man zusätzlich Zeit für die Familie hat
+oder einfach mehr Regeneration. Wirtschaftlich gesehen wäre die Regelung wohl kaum im
+Interesse der Arbeitgeber.
+
+</KarstenSagt>
+
+## Was bleibt
+
+Ein Brückentag ist ein Urlaubstag wie jeder andere. Er bringt einen freien Tag, nicht
+vier. Was ihn wertvoll macht, ist seine Lage: Er verbindet freie Tage, die ohnehin da
+sind, zu einem längeren Stück. Das ist ein guter Grund, ihn früh zu beantragen. Es ist
+kein Grund, ihn für ein Geschenk zu halten.
+
+Wie viele freie Tage Sie haben, entscheidet der Kalender. 2027 hat er zwei bundesweite
+Feiertage aufs Wochenende gelegt, die 2026 noch unter der Woche lagen, und vier
+insgesamt. Mehr geht nicht. Wer das weiß, kann mit dem Urlaub genauso gut planen wie
+vorher – nur ohne die Erwartung, dass irgendeine Planung zwei Tage zurückholt, die der
+Kalender genommen hat.
+
+<Quellen eintraege={[
+  {
+    titel: 'Urlaubsguru: Brückentage 2027 – Pressemitteilung',
+    hinweis: 'Überschrift „54 freie Tage“ aus 28 Urlaubstagen; die eigene Übersicht nennt drei Blöcke mit zusammen 49 Tagen aus 25 Urlaubstagen. Zuletzt aktualisiert 21.07.2026, abgerufen 29.11.2026.',
+    url: 'https://www.urlaubsguru.de/presse/pressemitteilung-brueckentage-2027-trotz-unguenstiger-feiertage-54-freie-tage-sichern/',
+  },
+  {
+    titel: 'ADAC: Feiertage und Brückentage 2027',
+    hinweis: 'Tabelle der Blöcke, etwa 1. bis 23. Mai: 23 freie Tage, 13 Urlaubstage; nennt die vier bundesweiten Feiertage am Wochenende. Veröffentlicht 21.08.2026.',
+    url: 'https://www.adac.de/news/reise-feiertage-brueckentage-2027/',
+  },
+  {
+    titel: 'Statistisches Bundesamt: 2,4 Arbeitstage mehr im neuen Jahr als 2025 (Zahl der Woche, 09.12.2025)',
+    hinweis: '2026 bundesweit im Schnitt 250,5 Arbeitstage; ein Arbeitstag mehr bringt das BIP im Schnitt um etwa 0,1 Prozentpunkte höher.',
+    url: 'https://www.destatis.de/DE/Presse/Pressemitteilungen/Zahl-der-Woche/2025/PD25_50_p002.html',
+  },
+  {
+    titel: '§ 2 Entgeltfortzahlungsgesetz – Entgeltzahlung an Feiertagen',
+    url: 'https://www.gesetze-im-internet.de/entgfg/__2.html',
+  },
+  {
+    titel: '§§ 9 bis 11 Arbeitszeitgesetz',
+    hinweis: '§ 9 Sonn- und Feiertagsruhe, § 10 Ausnahmen (unter anderem Gaststätten, Krankenhäuser, Rettungsdienst), § 11 Absatz 3: Ersatzruhetag binnen zwei Wochen nach Sonntagsarbeit, binnen acht Wochen nach Arbeit an einem Feiertag, der auf einen Werktag fällt.',
+    url: 'https://www.gesetze-im-internet.de/arbzg/__11.html',
+  },
+  {
+    titel: 'Bundesarbeitsgericht, Urteil vom 08.12.2021 – 10 AZR 641/19',
+    hinweis: 'Der Ersatzruhetag ist ein ganzer Kalendertag von 0 bis 24 Uhr; ein ohnehin arbeitsfreier Werktag kann Ersatzruhetag sein.',
+    url: 'https://www.bundesarbeitsgericht.de/entscheidung/10-azr-641-19/',
+  },
+  {
+    titel: '§ 3b Einkommensteuergesetz',
+    hinweis: 'Steuerfreie Zuschläge: Sonntagsarbeit 50 Prozent, gesetzliche Feiertage 125 Prozent, 24. Dezember ab 14 Uhr, 25. und 26. Dezember und 1. Mai 150 Prozent; Grundlohn höchstens 50 Euro je Stunde.',
+    url: 'https://www.gesetze-im-internet.de/estg/__3b.html',
+  },
+  {
+    titel: 'Haufe: Steuerfreie Oster- und Feiertagszuschläge',
+    hinweis: 'Sonntags- und Feiertagszuschlag sind steuerlich nicht nebeneinander begünstigt.',
+    url: 'https://www.haufe.de/personal/entgelt/lohnabrechnung-steuerfreie-oster-und-feiertagszuschlaege_78_231084.html',
+  },
+  {
+    titel: 'Minijob-Zentrale: Urlaubsanspruch im Minijob',
+    hinweis: 'Umrechnung des Mindesturlaubs auf Arbeitstage: Arbeitstage je Woche mal 24, geteilt durch 6; bei fünf Tagen 20.',
+    url: 'https://www.minijob-zentrale.de/DE/die-minijobs/urlaubsanspruch-im-minijob/detailseite',
+  },
+  {
+    titel: '§ 3 und § 7 Bundesurlaubsgesetz',
+    hinweis: '§ 3: mindestens 24 Werktage, Werktage sind alle Kalendertage außer Sonn- und gesetzlichen Feiertagen. § 7 Absatz 1: Urlaubswünsche sind zu berücksichtigen, außer bei dringenden betrieblichen Belangen oder vorrangigen Wünschen anderer nach sozialen Gesichtspunkten.',
+    url: 'https://www.gesetze-im-internet.de/burlg/__7.html',
+  },
+  {
+    titel: '§ 87 Absatz 1 Nummer 5 Betriebsverfassungsgesetz',
+    hinweis: 'Mitbestimmung bei der Aufstellung allgemeiner Urlaubsgrundsätze und des Urlaubsplans.',
+    url: 'https://www.gesetze-im-internet.de/betrvg/__87.html',
+  },
+  {
+    titel: 'Einigungsvertrag, Artikel 2 Absatz 2',
+    hinweis: 'Der 3. Oktober ist als Tag der Deutschen Einheit gesetzlicher Feiertag. Alle übrigen Feiertage regeln die Länder.',
+    url: 'https://www.gesetze-im-internet.de/einigvtr/art_2.html',
+  },
+  {
+    titel: 'Bundestag, Drucksache 20/3615 (Antrag der Fraktion Die Linke, 22.09.2022)',
+    hinweis: 'Feiertage, die auf ein Wochenende fallen, am nächsten Werktag nachholen.',
+    url: 'https://dserver.bundestag.de/btd/20/036/2003615.pdf',
+  },
+  {
+    titel: 'Bundestag, Drucksache 20/5385 (Beschlussempfehlung des Ausschusses für Arbeit und Soziales, 25.01.2023)',
+    hinweis: 'Ablehnung mit den Stimmen von SPD, CDU/CSU, Grünen, FDP und AfD; Begründung der CDU/CSU: Ländersache, „nur etwa alle sechs Jahre“.',
+    url: 'https://dserver.bundestag.de/btd/20/053/2005385.pdf',
+  },
+  {
+    titel: 'Hansen: Feiertag streichen, Wachstum gewinnen? Wirtschaftsdienst 106 (2026), Heft 8, S. 609–614',
+    hinweis: 'Ein zusätzlicher Arbeitstag erhöht das reale BIP um etwa 0,12 Prozent; Gewerkschaften fordern, Feiertage am Wochenende nachzuholen.',
+    url: 'https://www.wirtschaftsdienst.eu/inhalt/jahr/2026/heft/8/beitrag/feiertag-streichen-wachstum-gewinnen-effekte-der-abschaffung-eines-feiertags.html',
+  },
+  {
+    titel: 'ZDFheute: Feiertage unter der Woche nachholen? (18.12.2025)',
+    hinweis: 'Positionen von Grünen, Linken und CDU; Regeln in Spanien, Polen, Luxemburg, Österreich, Frankreich, Schweiz.',
+    url: 'https://www.zdfheute.de/politik/deutschland/gesetzlicher-feiertag-nachholen-wochenende-ausgleich-vergleich-100.html',
+  },
+  {
+    titel: 'GOV.UK: UK bank holidays',
+    hinweis: 'Fällt ein Bank Holiday aufs Wochenende, wird ein Werktag Ersatzfeiertag, meist der folgende Montag. England und Wales 2027: 27. und 28. Dezember (substitute days).',
+    url: 'https://www.gov.uk/bank-holidays',
+  },
+  {
+    titel: 'SPF Emploi (Belgien): Jours fériés',
+    hinweis: 'Ein Feiertag am Sonntag ist immer zu ersetzen, ebenso einer an einem üblichen arbeitsfreien Tag; Gesetz vom 4. Januar 1974, Art. 6 und 7, Königlicher Erlass vom 18. April 1974.',
+    url: 'https://emploi.belgique.be/fr/themes/jours-feries-et-conges/jours-feries',
+  },
+  {
+    titel: 'Feiertagsgesetze der Länder (Auswahl)',
+    hinweis: 'Bayern Art. 1 FTG (Mariä Himmelfahrt nur in Gemeinden mit überwiegend katholischer Bevölkerung), Berlin § 1 FTG (Frauentag), Thüringen § 2 ThürFGtG (Weltkindertag), Sachsen § 1 SächsSFG (Buß- und Bettag), Brandenburg § 2 FTG (Ostersonntag, Pfingstsonntag), Mecklenburg-Vorpommern § 2 FTG M-V (Frauentag); Allerheiligen in Baden-Württemberg, Bayern, Nordrhein-Westfalen, Rheinland-Pfalz und im Saarland.',
+  },
+  {
+    titel: 'Eigene Berechnung',
+    hinweis: 'Wochentage aller bundesweiten und Landesfeiertage 1991 bis 2050 mit der Osterformel; Arbeitstage je Land mit lib/berechnungen/feiertage.ts gegengeprüft (alle 16 Länder 2026 und 2027 gleich); Sechs- und Vier-Tage-Woche und 2028 mit derselben Bibliothek.',
+  },
+]} />

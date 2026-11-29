@@ -1,6 +1,6 @@
 {
   "_hinweis": "Bestand der KI-erzeugten Medien auf rechenfix.de. Grundlage fuer den Soll-Ist-Abgleich der Kennzeichen-Wache (Skill peter-ki).",
-  "_stand": "28.10.2026",
+  "_stand": "30.11.2026",
   "_quelle": "GENERATOREN-Tabelle in scripts/ki-metadaten-schreiben.mjs",
   "ki_medien": [
     {
@@ -86,6 +86,24 @@
       "art": "video",
       "seite": "/blog/warum-100-kmh-dort-noch-87-sind",
       "generator": "Kling AI 3.0 (Kuaishou)"
+    },
+    {
+      "datei": "/blog/brueckentage-titelbild.png",
+      "art": "bild",
+      "seite": "/blog/warum-brueckentage-keinen-urlaubstag-sparen",
+      "generator": "Gemini 3 Pro Image (Google)"
+    },
+    {
+      "datei": "/blog/brueckentage-video-standbild.jpg",
+      "art": "bild",
+      "seite": "/blog/warum-brueckentage-keinen-urlaubstag-sparen",
+      "generator": "Kling AI 4.0 (Kuaishou)"
+    },
+    {
+      "datei": "/blog/brueckentage.mp4",
+      "art": "video",
+      "seite": "/blog/warum-brueckentage-keinen-urlaubstag-sparen",
+      "generator": "Kling AI 4.0 (Kuaishou)"
     },
     {
       "datei": "/blog/cups-titelbild.png",

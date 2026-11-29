@@ -95,6 +95,10 @@ import GrenznettoKurve from '@/components/blog/grafik/GrenznettoKurve';
 import MonatsstundenKalender2026 from '@/components/blog/grafik/MonatsstundenKalender2026';
 import MonatsstundenLeiter from '@/components/blog/grafik/MonatsstundenLeiter';
 import MindestlohnMonatsSoll from '@/components/blog/grafik/MindestlohnMonatsSoll';
+import BrueckentagBloecke from '@/components/blog/grafik/BrueckentagBloecke';
+import FeiertageZweiJahre from '@/components/blog/grafik/FeiertageZweiJahre';
+import FeiertageAmWochenende from '@/components/blog/grafik/FeiertageAmWochenende';
+import ArbeitstageLaender from '@/components/blog/grafik/ArbeitstageLaender';
 
 export function useMDXComponents(components: MDXComponents): MDXComponents {
   return {
@@ -230,6 +234,10 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     MonatsstundenKalender2026,
     MonatsstundenLeiter,
     MindestlohnMonatsSoll,
+    BrueckentagBloecke,
+    FeiertageZweiJahre,
+    FeiertageAmWochenende,
+    ArbeitstageLaender,
     ...components,
   };
 }
