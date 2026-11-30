@@ -27,7 +27,7 @@ export default function DatenschutzSeite() {
         <h1 className="text-2xl md:text-3xl font-extrabold text-primary-700 dark:text-primary-300 mb-2">
           Datenschutzerklärung
         </h1>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-8">Stand: 18. Oktober 2026</p>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-8">Stand: 30. November 2026</p>
 
         <div className="space-y-10 text-gray-700 dark:text-gray-300 text-[15px] leading-relaxed">
 
@@ -49,7 +49,7 @@ export default function DatenschutzSeite() {
               <li>Kontaktaufnahme per E-Mail</li>
               <li>Optionale Offline-Nutzung über lokal gespeicherte Websitebestandteile</li>
               <li>Optionaler Rechenverlauf, der ausschließlich im Browser des Nutzers verbleibt</li>
-              <li>Begrenzung missbräuchlicher Nutzung der KI-Funktionen durch Zählung der Anfragen je Internetanschluss</li>
+              <li>Begrenzung missbräuchlicher Nutzung der KI-Funktionen, des Feedback-Felds und der Anmeldung zum Verwaltungsbereich durch Zählung der Anfragen je Internetanschluss</li>
             </ul>
           </Section>
 
@@ -105,6 +105,17 @@ export default function DatenschutzSeite() {
               Vercel und stehen als Übermittlungsgarantie bereit, falls der Angemessenheitsbeschluss
               entfällt.
             </Hinweisbox>
+            <p className="mt-3">
+              <strong>Schutz des Verwaltungsbereichs:</strong> Diese Website hat einen nicht
+              öffentlichen Verwaltungsbereich mit Anmeldung. Schlägt dort eine Anmeldung fehl,
+              zählen wir die Fehlversuche je Internetanschluss, um das Durchprobieren von
+              Kennwörtern zu verhindern. Dazu bilden wir wie in Abschnitt 9 aus der IP-Adresse mit
+              einem geheimen Schlüssel einen Prüfwert; die IP-Adresse selbst speichern wir nicht.
+              Der Zählerstand wird höchstens 15 Minuten in unserer Datenbank bei Upstash in
+              Frankfurt am Main (Abschnitt 8a) vorgehalten und danach automatisch gelöscht.
+              Rechtsgrundlage ist unser berechtigtes Interesse an der Sicherheit der Website (Art. 6
+              Abs. 1 lit. f DSGVO).
+            </p>
           </Section>
 
           {/* 6. Vercel Analytics */}
@@ -338,7 +349,7 @@ export default function DatenschutzSeite() {
               <li><strong>Nutzung der KI-Funktionen:</strong> Wenn Sie eine KI-Funktion auslösen (etwa &bdquo;Fix erklärt&ldquo; oder den KI-Rechner), speichern wir die Bezeichnung der Funktion, die Bezeichnung des Rechners, ob die Anfrage erfolgreich war, und den Zeitstempel. <strong>Ihre Eingaben, Ihre Frage und die erzeugte Antwort werden dabei nicht gespeichert.</strong> Zur Übermittlung an unseren KI-Dienstleister siehe Abschnitt 9.</li>
             </ul>
             <p className="mt-3">
-              Für diese Nutzungsstatistik gilt: Wir erfassen dabei <strong>keine IP-Adressen, keine User-Agents, keine Cookies und keine sonstigen Merkmale</strong>, die einen Rückschluss auf Ihre Person erlauben würden. Eine Identifizierung einzelner Nutzer ist für uns anhand dieser Daten technisch nicht möglich. Zu den Angaben, die beim Absenden des Feedback-Formulars übermittelt werden, siehe Abschnitt 11. Zur Zählung der Anfragen an die KI-Funktionen siehe Abschnitt 9.
+              Für diese Nutzungsstatistik gilt: Wir erfassen dabei <strong>keine IP-Adressen, keine User-Agents, keine Cookies und keine sonstigen Merkmale</strong>, die einen Rückschluss auf Ihre Person erlauben würden. Eine Identifizierung einzelner Nutzer ist für uns anhand dieser Daten technisch nicht möglich. Zu den Angaben, die beim Absenden des Feedback-Formulars übermittelt werden, siehe Abschnitt 11. Zur Zählung der Anfragen an die KI-Funktionen, an das Feedback-Feld und an die Anmeldung zum Verwaltungsbereich siehe die Abschnitte 9, 11 und 5.
             </p>
             <p className="mt-3">
               Die technische Speicherung erfolgt in einer Redis-Datenbank bei <strong>Upstash, Inc.</strong> (Auftragsverarbeiter gemäß Art. 28 DSGVO). Der Datenbank-Standort liegt innerhalb der Europäischen Union (Frankfurt am Main). Die Listen sind auf jeweils 20.000 Einträge begrenzt, ältere Einträge werden automatisch überschrieben.
@@ -376,9 +387,10 @@ export default function DatenschutzSeite() {
               <strong>Ihre Eingaben werden von uns nicht gespeichert.</strong> Um Missbrauch zu begrenzen, zählen wir die
               Anfragen je Internetanschluss. Dazu bilden wir aus der IP-Adresse Ihrer Anfrage mit einem
               geheimen Schlüssel einen Prüfwert, der sich ohne diesen Schlüssel nicht auf die IP-Adresse
-              zurückführen lässt; die IP-Adresse selbst speichern wir nicht. Beim KI-Rechner wird dieser
-              Zählerstand höchstens eine Stunde vorgehalten und danach automatisch gelöscht; bei den
-              KI-Erklärungen besteht er nur für die Dauer einer Minute im Arbeitsspeicher unseres Servers.
+              zurückführen lässt; die IP-Adresse selbst speichern wir nicht. Beim KI-Rechner und bei
+              den KI-Erklärungen wird dieser Zählerstand jeweils höchstens eine Stunde vorgehalten
+              und danach automatisch gelöscht. Er liegt in derselben Datenbank bei Upstash in
+              Frankfurt am Main wie die Nutzungsstatistik (Abschnitt 8a), aber getrennt von ihr.
               Der Inhalt Ihrer Frage wird dabei nicht erfasst. Auf Ihrem Endgerät wird für diese Zählung
               nichts gespeichert und nichts ausgelesen. Da mehrere Geräte hinter demselben Anschluss
               dieselbe IP-Adresse verwenden können, teilen sie sich dieses Kontingent; wechselt Ihre
@@ -469,6 +481,15 @@ export default function DatenschutzSeite() {
               Rechtsgrundlage ist Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO, die Sie
               jederzeit widerrufen können. Wir verwenden die Adresse ausschließlich zur Beantwortung
               Ihrer Rückmeldung und löschen sie, sobald die Anfrage erledigt ist.
+            </p>
+            <p className="mt-3">
+              Damit das Feedback-Feld nicht für massenhafte Einsendungen missbraucht wird, zählen
+              wir die Rückmeldungen je Internetanschluss auf dieselbe Weise wie bei den
+              KI-Funktionen (Abschnitt 9): mit einem Prüfwert aus der IP-Adresse statt der Adresse
+              selbst, höchstens eine Stunde lang, danach automatisch gelöscht. Wird die Grenze
+              überschritten, wird die Rückmeldung nicht verschickt. Auf Ihrem Endgerät wird dafür
+              nichts gespeichert. Rechtsgrundlage ist unser berechtigtes Interesse an der Abwehr
+              missbräuchlicher Nutzung und am Schutz des Versandwegs (Art. 6 Abs. 1 lit. f DSGVO).
             </p>
             <p className="mt-3">
               Für den Versand von E-Mails, die aus Formularen dieser Website ausgelöst werden — etwa
