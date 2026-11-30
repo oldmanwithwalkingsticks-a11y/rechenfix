@@ -174,6 +174,15 @@ export const TERMINE: Termin[] = [
     quelle: 'docs/audit-arbeitspapiere/nextjs-16-bestandsaufnahme.md Abschnitte 10 und 11',
   },
   {
+    id: 'security-txt-erneuern',
+    titel: 'security.txt: Ablaufdatum (Expires) um ein Jahr verlängern',
+    datum: '2027-10-26',
+    vorlaufTage: 7,
+    bereich: 'Betrieb',
+    was: 'security.txt auf rechenfix.de, wuerdezeit.de und diekonkursmasse.de läuft am 26.11.2027 ab (Expires). Je Repo Expires um ein Jahr verlängern, ausliefern, mit curl prüfen; danach diesen Termin auf das neue Datum minus einen Monat setzen. Läuft eine Datei ab, meldet Paul Z05 wieder.',
+    quelle: 'public/.well-known/security.txt (RFC 9116, Expires); Paul Sicher Z05',
+  },
+  {
     id: 'sv-rechengroessen',
     titel: 'SV-Rechengrößenverordnung Folgejahr',
     datum: '2026-10-01',

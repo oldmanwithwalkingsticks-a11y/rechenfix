@@ -1,50 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createHmac } from 'node:crypto';
 import { KREDIT_KI_REGEL, KREDIT_RECHNER } from '@/lib/kreditwerbung';
+import { redis } from '@/lib/redis';
+import {
+  PRAEFIX,
+  clientAdresse,
+  jsonBytes,
+  liesBegrenzt,
+  zaehle,
+  zaehlerSchluessel,
+} from '@/lib/ratenbegrenzung';
 
-// In-Memory Rate Limiting (pro IP, max 10/min)
-const rateLimit = new Map<string, { count: number; reset: number }>();
-// Stricter rate limit for KI-Rechner (max 3/min)
-const kiRateLimit = new Map<string, { count: number; reset: number }>();
+// Größengrenzen (Paul Z10, seit 30.11.2026): geprüft vor dem Zählen und vor jedem
+// Abruf bei Anthropic; darüber HTTP 413.
+const MAX_ANFRAGE_BYTES = 8 * 1024;
+const MAX_FRAGE_ZEICHEN = 500;
+const MAX_TEIL_BYTES = 4 * 1024; // eingaben und ergebnis, je als JSON
+const MAX_NAME_ZEICHEN = 80;
 
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimit.get(ip);
+// Ratenbegrenzung in Redis je Internetanschluss (Prüfwert, nie die IP-Adresse).
+// Bis 30.11.2026 im Prozessspeicher: 10 je Minute, für __ki_rechner__ 3 je Minute.
+// Jetzt 20 je Stunde, für __ki_rechner__ zusätzlich 6 je Stunde (3:10 von 20, abgerundet).
+const GRENZE_STUNDE = 20;
+const GRENZE_STUNDE_KI_RECHNER = 6;
+const FENSTER_SEKUNDEN = 3600;
 
-  if (!entry || now > entry.reset) {
-    rateLimit.set(ip, { count: 1, reset: now + 60_000 });
-    return true;
-  }
-
-  if (entry.count >= 10) return false;
-  entry.count++;
-  return true;
+function zuGross(text: string) {
+  return NextResponse.json({ error: text }, { status: 413 });
 }
-
-function checkKiRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = kiRateLimit.get(ip);
-
-  if (!entry || now > entry.reset) {
-    kiRateLimit.set(ip, { count: 1, reset: now + 60_000 });
-    return true;
-  }
-
-  if (entry.count >= 3) return false;
-  entry.count++;
-  return true;
-}
-
-// Alte Einträge periodisch aufräumen
-setInterval(() => {
-  const now = Date.now();
-  rateLimit.forEach((entry, ip) => {
-    if (now > entry.reset) rateLimit.delete(ip);
-  });
-  kiRateLimit.forEach((entry, ip) => {
-    if (now > entry.reset) kiRateLimit.delete(ip);
-  });
-}, 60_000);
 
 const DEFAULT_PROMPT = `Du bist der KI-Assistent von rechenfix.de. Erkläre das Ergebnis einer Berechnung verständlich, persönlich und auf Deutsch. Sprich den Nutzer mit 'Sie' an. Halte dich kurz (max 150 Wörter). Gib 1-2 konkrete, praktische Tipps. Keine Floskeln, kein Smalltalk, direkt zum Punkt. Verwende keine Markdown-Formatierung.`;
 
@@ -118,55 +100,84 @@ Max 150 Wörter. Deutsch, Siezen, keine Markdown-Formatierung.`,
 };
 
 export async function POST(request: NextRequest) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json({ error: 'API nicht konfiguriert' }, { status: 503 });
+  // 1. Größe prüfen, bevor gezählt oder Anthropic gefragt wird
+  const roh = await liesBegrenzt(request, MAX_ANFRAGE_BYTES);
+  if ('zuGross' in roh) {
+    return zuGross('Anfrage zu groß (höchstens 8 KB).');
   }
 
-  // Rate Limiting
-  // Schluessel: HMAC-SHA256 ueber die IP mit Geheimnis aus RATELIMIT_SALT.
-  // Das ist Pseudonymisierung, keine Anonymisierung: Der Personenbezug bleibt
-  // nach Art. 4 Nr. 5 DSGVO bestehen, weil wir das Geheimnis halten.
-  // Rechtsgrundlage Art. 6 Abs. 1 lit. f DSGVO; der Eintrag lebt hier nur im
-  // Prozessspeicher bis zum Ende des Minutenfensters.
-  // Ohne Salt waere der Hash wirkungslos — der IPv4-Raum ist durchrechenbar.
-  const salt = process.env.RATELIMIT_SALT;
-  if (!salt) {
-    return NextResponse.json(
-      { error: 'Ratenbegrenzung nicht konfiguriert' },
-      { status: 503 },
-    );
-  }
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-    || request.headers.get('x-real-ip')
-    || 'unknown';
-  const ipHash = createHmac('sha256', salt).update(ip).digest('hex').slice(0, 32);
-
-  if (!checkRateLimit(ipHash)) {
-    return NextResponse.json(
-      { error: 'Zu viele Anfragen. Bitte warten Sie eine Minute.' },
-      { status: 429 },
-    );
-  }
-
-  let body: { rechner_name?: string; eingaben?: Record<string, unknown>; ergebnis?: Record<string, unknown>; frage?: string };
+  let body: { rechner_name?: unknown; eingaben?: unknown; ergebnis?: unknown; frage?: unknown };
   try {
-    body = await request.json();
+    const geparst: unknown = JSON.parse(roh.text);
+    if (!geparst || typeof geparst !== 'object' || Array.isArray(geparst)) throw new Error('kein Objekt');
+    body = geparst as typeof body;
   } catch {
     return NextResponse.json({ error: 'Ungültige Anfrage' }, { status: 400 });
   }
 
   const { rechner_name, eingaben, ergebnis, frage } = body;
-  if (!rechner_name || !ergebnis) {
+  if (!rechner_name || !ergebnis || typeof rechner_name !== 'string') {
     return NextResponse.json({ error: 'Fehlende Parameter' }, { status: 400 });
   }
+  if (frage != null && typeof frage !== 'string') {
+    return NextResponse.json({ error: 'Ungültige Anfrage' }, { status: 400 });
+  }
+  if (rechner_name.length > MAX_NAME_ZEICHEN) {
+    return zuGross('Rechnername zu lang (höchstens 80 Zeichen).');
+  }
+  if (typeof frage === 'string' && frage.length > MAX_FRAGE_ZEICHEN) {
+    return zuGross('Frage zu lang (höchstens 500 Zeichen).');
+  }
+  if (jsonBytes(eingaben) > MAX_TEIL_BYTES || jsonBytes(ergebnis) > MAX_TEIL_BYTES) {
+    return zuGross('Eingaben oder Ergebnis zu groß (je höchstens 4 KB).');
+  }
+  if ((rechner_name === '__was_waere_wenn__' || rechner_name === '__ki_rechner__') && !frage) {
+    return NextResponse.json({ error: 'Fehlende Frage' }, { status: 400 });
+  }
 
-  // Stricter rate limit for KI-Rechner
-  if (rechner_name === '__ki_rechner__' && !checkKiRateLimit(ipHash)) {
+  // 2. Ratenbegrenzung in Redis
+  // Schluessel: Pruefwert aus lib/ratenbegrenzung.ts (HMAC-SHA256 ueber die IP mit
+  // Geheimnis aus RATELIMIT_SALT, 32 Hex-Zeichen). Pseudonymisierung, keine
+  // Anonymisierung (Art. 4 Nr. 5 DSGVO); Rechtsgrundlage Art. 6 Abs. 1 lit. f DSGVO;
+  // der Eintrag laeuft nach einer Stunde ab.
+  // Ohne Salt waere der Hash wirkungslos — der IPv4-Raum ist durchrechenbar.
+  const salt = process.env.RATELIMIT_SALT;
+  if (!salt) {
     return NextResponse.json(
-      { error: 'Maximal 3 Fragen pro Minute. Bitte warten Sie einen Moment.' },
-      { status: 429 },
+      { error: 'Ratenbegrenzung nicht konfiguriert.' },
+      { status: 500 },
     );
+  }
+  const adresse = clientAdresse(request);
+  try {
+    if (!(await zaehle(redis, zaehlerSchluessel(PRAEFIX.erklaerung, adresse, salt), GRENZE_STUNDE, FENSTER_SEKUNDEN))) {
+      return NextResponse.json(
+        { error: 'Zu viele Anfragen. Bitte versuchen Sie es in einer Stunde erneut.' },
+        { status: 429 },
+      );
+    }
+    if (
+      rechner_name === '__ki_rechner__'
+      && !(await zaehle(redis, zaehlerSchluessel(PRAEFIX.erklaerungKiRechner, adresse, salt), GRENZE_STUNDE_KI_RECHNER, FENSTER_SEKUNDEN))
+    ) {
+      return NextResponse.json(
+        { error: 'Maximal 6 Fragen pro Stunde. Bitte versuchen Sie es später erneut.' },
+        { status: 429 },
+      );
+    }
+  } catch (err) {
+    // Wie beim KI-Rechner: Ohne erreichbaren Zähler keine Anfrage an Anthropic.
+    console.error('Ratenbegrenzung nicht erreichbar:', err);
+    return NextResponse.json(
+      { error: 'KI-Erklärung derzeit nicht verfügbar' },
+      { status: 503 },
+    );
+  }
+
+  // 3. API-Key
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json({ error: 'API nicht konfiguriert' }, { status: 503 });
   }
 
   // Spezial-Modi
@@ -178,9 +189,6 @@ export async function POST(request: NextRequest) {
   };
 
   const isSpezial = rechner_name in SPEZIAL_PROMPTS;
-  if ((rechner_name === '__was_waere_wenn__' || rechner_name === '__ki_rechner__') && !frage) {
-    return NextResponse.json({ error: 'Fehlende Frage' }, { status: 400 });
-  }
 
   const basisPrompt = isSpezial
     ? SPEZIAL_PROMPTS[rechner_name]

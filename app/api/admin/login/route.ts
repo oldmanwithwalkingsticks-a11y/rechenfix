@@ -7,6 +7,7 @@ import {
   pruefeKennwort,
 } from '@/lib/admin-session';
 import { redis } from '@/lib/redis';
+import { PRAEFIX, clientAdresse, zaehlerSchluessel } from '@/lib/ratenbegrenzung';
 
 /**
  * Anmeldung für den internen Admin-Bereich (Welle S1).
@@ -22,22 +23,17 @@ import { redis } from '@/lib/redis';
  *
  * Ratenbegrenzung: Ein einzelnes Kennwort ohne Versuchsbegrenzung ist
  * durchprobierbar. Nach fünf Fehlversuchen je Adresse ist 15 Minuten Ruhe.
+ *
+ * Seit 30.11.2026 zählt der Schlüssel mit dem Prüfwert aus lib/ratenbegrenzung.ts
+ * (HMAC-SHA256 über die IP-Adresse mit RATELIMIT_SALT), nicht mehr mit der IP-Adresse
+ * im Klartext (so seit d978a62, 16.08.2026). Ohne RATELIMIT_SALT keine Anmeldung, wie
+ * beim KI-Rechner.
  */
 
 export const dynamic = 'force-dynamic';
 
 const MAX_FEHLVERSUCHE = 5;
 const SPERRE_SEKUNDEN = 15 * 60;
-
-function adresse(req: Request): string {
-  const weiterleitung = req.headers.get('x-forwarded-for') || '';
-  const erste = weiterleitung.split(',')[0]?.trim();
-  return erste || req.headers.get('x-real-ip') || 'unbekannt';
-}
-
-function sperrSchluessel(req: Request): string {
-  return `rechenfix:admin-login-fehler:${adresse(req)}`;
-}
 
 /** Zählt einen Fehlversuch und startet beim ersten die Ablaufuhr. */
 async function merkeFehlversuch(schluessel: string): Promise<void> {
@@ -55,7 +51,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'nicht_konfiguriert' }, { status: 500 });
   }
 
-  const schluessel = sperrSchluessel(req);
+  const salt = process.env.RATELIMIT_SALT;
+  if (!salt) {
+    return NextResponse.json({ error: 'nicht_konfiguriert' }, { status: 500 });
+  }
+  const schluessel = zaehlerSchluessel(PRAEFIX.adminLogin, clientAdresse(req), salt);
   try {
     const bisher = Number(await redis.get(schluessel)) || 0;
     if (bisher >= MAX_FEHLVERSUCHE) {
