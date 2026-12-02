@@ -142,9 +142,9 @@ export const TERMINE: Termin[] = [
     bereich: 'Betrieb',
     was: 'Im AWIN-Konto (Publisher-ID 2843240) nachsehen, welche der Programme aus AFFILIATE_PROGRAMS noch aktiv sind (Stand 02.11.2026: 15 Schlüssel). Beendete oder ausgelaufene Programme aus components/AffiliateBox.tsx entfernen, sonst zeigen Werbemittel ins Leere. Bewusst monatlich statt fristgebunden: Die Programme haben keine im Repo hinterlegte Laufzeit, ein Ablaufdatum gibt es nicht.',
     quelle: 'components/AffiliateBox.tsx, Konstante AFFILIATE_PROGRAMS',
-    quittiertVorkommen: '2026-11-01',
-    quittiertAm: '2026-11-02',
-    quittungVermerk: 'Karsten am 02.11.2026: alle Programme im AWIN-Konto aktiv; AFFILIATE_PROGRAMS führt 15 Schlüssel, components/AffiliateBox.tsx bleibt unverändert.',
+    quittiertVorkommen: '2026-12-01',
+    quittiertAm: '2026-12-02',
+    quittungVermerk: 'Karsten am 02.12.2026: alle 15 Programme im AWIN-Konto aktiv; AFFILIATE_PROGRAMS führt 15 Schlüssel, components/AffiliateBox.tsx bleibt unverändert.',
   },
   {
     id: 'anthropic-key-vorlauf',
