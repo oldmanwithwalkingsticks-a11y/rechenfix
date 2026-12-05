@@ -1304,6 +1304,53 @@ Gemessen in der Sitzung der Welle am 03.11.2026, 21:06 Uhr. Windows, Node v24.14
 | www.diekonkursmasse.de | OK: https://www.diekonkursmasse.de liefert 16.4.5 | 03.11.2026, 21:01:33 |
 | www.rechenfix.de | misst die Chat-Sitzung nach dem Push nach | — |
 
+### 11.7 Nachzug der Build-Werkzeuge (Termin `npm-audit-buildwerkzeuge`, fällig 03.12.2026)
+
+Gemessen von der Chat-Sitzung am 03.12.2026 und erneut am 05.12.2026 an den Lockfiles von `main`
+(rechenfix `a7b46f2`, wuerdezeit `1950452`, diekonkursmasse `42fc9ea`), Advisory-Datenbank von npm:
+
+| Repo | `npm audit --omit=dev` | `npm audit` gesamt | kritisch / hoch / mittel |
+|---|---|---|---|
+| rechenfix | 1 (03.12.: 0) | 14 (03.12.: 13) | 1 / 5 / 8 (03.12.: 1 / 4 / 8) |
+| wuerdezeit | 0 | 8 | 1 / 0 / 7 |
+| diekonkursmasse | 0 | 8 | 1 / 0 / 7 |
+
+- **Hoch, zur Laufzeit, neu seit 03.12.2026, nur rechenfix:** `dompurify` 3.4.17 (GHSA-qm7q-q8h9-jg8q, betroffen
+  `< 3.4.18`; GHSA-hrxw-jjj6-2g2j, betroffen `< 3.5.0`; beide „SAFE_FOR_TEMPLATES bypass“). Einzige Quelle ist
+  `jspdf` 4.2.1 (`dompurify ^3.3.1`); rechenfix nutzt jsPDF mit `addImage` und `jspdf-autotable` (`lib/pdf-logo.ts`).
+  Ob der HTML-Weg von jsPDF benutzt wird, in dem DOMPurify läuft, ist nicht gemessen.
+- **Kritisch, neu seit 03.11.2026:** `cross-spawn` 7.0.6 (GHSA-ghv9-86vm-4v8m, betroffen `>= 7.0.0 < 7.1.0`; am
+  05.12.2026 dazu GHSA-m6qr-m48x-3xhh und GHSA-w3gc-668g-rf8f), über `eslint` (`^7.0.6`), in allen drei Repos,
+  nur Bauwerkzeug.
+- **Hoch, nur rechenfix:** `zod` 4.6.5 (GHSA-mrhx-c7xc-m3w5) über `@serwist/build` 9.5.13 und darüber
+  `@serwist/next` und `@serwist/webpack-plugin`.
+- **Mittel:** `minimatch` 10.2.6 (GHSA-g3hv-75wg-m249; neu GHSA-c859-jr93-m5j4, betroffen `>= 7.4.0 <= 11.0.7`)
+  unter `typescript-eslint` 8.72.1 und, nur rechenfix, unter `glob` 13.0.6 (GHSA-3g3m-2fjr-6pw4; neu
+  GHSA-qxr8-q827-836c, betroffen `>= 13.0.5 <= 14.0.5`).
+- **npm am 03.12.2026:** `@serwist/next`, `@serwist/build` und `serwist` 9.6.0, im Bereich `^9.5.13`.
+  `@serwist/build` 9.6.0 verlangt `zod` `~4.6.7` und `glob` `~14.0.6`; `glob` 14.0.6 verlangt `minimatch`
+  `^11.0.5`; `@typescript-eslint/typescript-estree` 8.74.0 verlangt `minimatch` `^11.0.1`; `cross-spawn`
+  7.1.0 bis 7.1.2 sind erschienen.
+
+Damit ist die Bedingung des Termins erfüllt. Probe (`npm audit fix --package-lock-only --ignore-scripts`, ohne
+`--force`) an Kopien von `package.json` und `package-lock.json`, am 03.12.2026 mit npm 11.11.0 und am 05.12.2026
+mit npm 10.9.9: in allen drei Repos danach `npm audit` 0, `package.json` unverändert. Neu in rechenfix am
+03.12.2026: `@serwist/*` 9.6.0, `zod` 4.6.7, `glob` 14.0.7, `minimatch` 11.0.10 (verschachtelt; die Wurzel bleibt
+3.1.5 und ist nicht betroffen), `cross-spawn` 7.1.2, `typescript-eslint` 8.74.0; am 05.12.2026 zusätzlich
+`dompurify` 3.5.1. Zur Laufzeit ändern sich in rechenfix drei Pakete: `serwist` und `@serwist/utils`
+9.5.13 → 9.6.0 (Service Worker) und `dompurify` 3.4.17 → 3.5.1 (unter `jspdf`); in wuerdezeit und
+diekonkursmasse keins.
+
+**Entscheidung:** `npm audit fix --package-lock-only` ohne `--force` in allen drei Repos, eingespielt mit
+`npm ci`; je ein Commit, in wuerdezeit und diekonkursmasse nur mit `package-lock.json`. Kein Override, keine
+Hauptversion. Termin `npm-audit-buildwerkzeuge` erledigt und aus `lib/termine.ts` entfernt. Die
+Abhängigkeiten beobachtet weiter Paul Sicher montags (Z09; kritisch oder hoch nur im Bauwerkzeug ist dort
+ein Hinweis, zur Laufzeit ein Befund).
+
+**Durchführung am 05.12.2026:** in dieser Reihenfolge wuerdezeit, diekonkursmasse, rechenfix; je
+`npm audit fix --package-lock-only`, `npm ci`, Lint, Build und Prüfung mit `next start`. Ergebnis im
+Commit dieses Abschnitts und im Bericht an die Chat-Sitzung.
+
 ---
 
 ## 12. Abhängigkeitswache (Welle 203, 04.11.2026)

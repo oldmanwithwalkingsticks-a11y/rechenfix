@@ -165,15 +165,6 @@ export const TERMINE: Termin[] = [
     quelle: 'https://platform.claude.com/settings/keys',
   },
   {
-    id: 'npm-audit-buildwerkzeuge',
-    titel: 'npm audit: Meldungen der Build-Werkzeuge prüfen',
-    datum: '2026-12-03',
-    vorlaufTage: 0,
-    bereich: 'Betrieb',
-    was: 'Stand 03.11.2026 (Nachzug auf Next.js 16.4.5): npm audit --omit=dev meldet 0. npm audit meldet 21 Pakete (4 hoch, 17 mittel), alle Build-Werkzeuge unter devDependencies. Ursachen: minimatch (GHSA-g3hv-75wg-m249, behoben erst in 11.0.1; eslint 9 hängt an der Linie 3, typescript-eslint und glob an der Linie 10), zod (GHSA-mrhx-c7xc-m3w5, behoben in 4.6.6; @serwist/build 9.5.13 pinnt genau 4.6.5) und glob (GHSA-3g3m-2fjr-6pw4, behoben in 14.0.2; @serwist/build 9.5.13 pinnt genau 13.0.6). Prüfen, ob eine neuere @serwist/next zod ab 4.6.6 und glob ab 14.0.2 mitbringt und ob eslint, eslint-config-next oder typescript-eslint minimatch ab 11.0.1 verlangen. Wenn ja: anheben, npm audit fix ohne --force, Ergebnis in nextjs-16-bestandsaufnahme.md Abschnitt 11 nachtragen. Wenn nein: um einen Monat verschieben. Kein Override auf eine Hauptversion. Am 03.11.2026 erledigt: postcss-selector-parser 6.1.5 (Rückportierung im Bereich von tailwindcss 3.4.19) und dompurify 3.4.17; braces meldet npm audit nicht mehr. Tailwind 4 ist eine eigene Welle und nicht Teil dieses Termins.',
-    quelle: 'docs/audit-arbeitspapiere/nextjs-16-bestandsaufnahme.md Abschnitte 10 und 11',
-  },
-  {
     id: 'security-txt-erneuern',
     titel: 'security.txt: Ablaufdatum (Expires) um ein Jahr verlängern',
     datum: '2027-10-26',
