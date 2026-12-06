@@ -378,6 +378,15 @@ export const TERMINE: Termin[] = [
     quelle: 'https://www.hostinger.com/legal/dpa, Anhang 3',
   },
   {
+    id: 'google-genai-richtlinie-2027',
+    titel: 'Google-Richtlinie für generative KI: Neufassung ab 05.01.2027 prüfen (Peter, Stufe B)',
+    datum: '2026-12-28',
+    vorlaufTage: 7,
+    bereich: 'Recht',
+    was: 'Am 05.01.2027 tritt die Neufassung der Generative AI Prohibited Use Policy von Google in Kraft. Ziff. 4.5 lautet dann nur noch „Misrepresenting the provenance of generated content.“ — der Zusatz, dass jemand den Inhalt als rein menschlich ausgibt, um zu täuschen, entfällt. Peters Einordnung in ki-recht.md (Abschnitt zu Googles Richtlinie, Stand 06.12.2026 Z. 102: erledigt, weil jedes Medium auf drei Ebenen als KI gekennzeichnet ist) stützt sich auf den alten Wortlaut. Vor dem 05.01.2027 mit Peter (Stufe B) würdigen und von Karsten entscheiden lassen. Betroffen ist jedes Medium, das mit Gemini 3 Pro Image über Kling entstanden oder nachbearbeitet ist, auf rechenfix und bei der Konkursmasse (/quellen/fall-001). Prüffrage: Nennt jede Herkunftsangabe — Hinweis am Medium, Metadaten, /ki-transparenz, Videobeschreibung — das Werkzeug zutreffend, oder steht nur Kling AI da, wo Gemini über Kling gearbeitet hat? Dieselbe Frage gehört in die Produktionsregel der Modell-Akte vor ihrem ersten Video mit KI-Bildern. Peters Tageslauf beobachtet Googles Seite nicht (QP05 liest nur die vier Kling-Dokumente). Einmaltermin: nach der Entscheidung entfernen.',
+    quelle: 'https://policies.google.com/terms/generative-ai/use-policy/update; Prüfakte peter-ki/references/pruefakten/ki-recht-2026-12-06.md im Repo rechenfix-skills, Funde außerhalb der Aussagen',
+  },
+  {
     id: 'beg-degression',
     titel: 'BEG-Heizungsförderung: halbjährliche Kürzung übernehmen',
     datum: '2027-02-01',
