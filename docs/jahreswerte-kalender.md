@@ -14,14 +14,14 @@
 | **01.07.2026** | Pfändungsfreigrenze 1.555 € → 1.587,40 € | **Switch aktiv** — automatischer Wechsel in `pfaendung.ts` | ✅ vorbereitet |
 | **~Oktober 2026** | SV-Rechengrößenverordnung 2027 | Neue BBG-Werte in `brutto-netto.ts` einpflegen (Switch auf 01.01.2027) | ⏳ Kabinett 07.10.2026, Bundesrat und Verkündung ausstehend (Termin `sv-rechengroessen-2027-verfahren`) |
 | **~Herbst 2026** | Wohngeld-Dynamisierung 2027 (2-jährlich) | Höchstbeträge Anlage 1 WoGG, Koeffizienten, Freibeträge § 17, Heiz- und Klimakomponente in `wohngeld.ts` (Wechsel 01.01.2027) | ⏳ warten auf Fortschreibungsverordnung |
-| **~November 2026** | Inflationsausgleichsgesetz 2027 | Grundfreibetrag + ESt-Zonengrenzen in `einkommensteuer.ts` einpflegen | ⏳ warten auf Bekanntgabe |
+| **~November 2026** | Inflationsausgleichsgesetz 2027 | Grundfreibetrag + ESt-Zonengrenzen in `einkommensteuer.ts` einpflegen | ⏳ Teil des Einkommensteuerreformgesetzes 2027 (BT-Drs. 21/8235), am 10.12.2026 nicht beschlossen (Termin `estreformg-2027`) |
 | **01.01.2027** | Mindestlohn 13,90 € → 14,60 € | **Switch aktiv** — automatischer Wechsel in `mindestlohn.ts` | ✅ vorbereitet |
 | **01.01.2027** | Minijob-Grenze 603 € → 633 € | **Switch aktiv** — abgeleitet aus Mindestlohn | ✅ vorbereitet |
 | **01.01.2027** | Minijob: KV-Pauschale gewerblich 13 % → 17,5 % (14,6 % + Ø-Zusatzbeitrag 2,9 %, § 249b SGB V, GKV-Beitragssatzstabilisierungsgesetz) | **Switch aktiv** — `getMinijobKvPauschaleProzent` in `sv-parameter.ts`; Minijob-Rechner zum Tagesdatum, Arbeitgeberanteil in `brutto-netto.ts` zum `SV_RECHENSTAND` | ✅ vorbereitet (Welle 206) |
 | **01.01.2027** | Midijob: neue Formel für Faktor F (§ 20 Abs. 2a Satz 2 SGB IV, GKV-Beitragssatzstabilisierungsgesetz) | Bucket `MIDIJOB_2027` mit F aus der BMAS-Bekanntmachung, erwartet 0,7683 | ⏳ Termin `midijob-parameter-2027` |
-| **01.01.2027** | Grundfreibetrag ESt | Neuer Wert + Zonen-Anpassung in `einkommensteuer.ts` | ⏳ warten |
-| **01.01.2027** | Kinderfreibetrag | Neuer sächlicher Teil in `kindergeld.ts` | ⏳ warten |
-| **01.01.2027** | Altersentlastungsbetrag Kohorte 2026 | Neue Zeile in Jahrgangsstaffel | ⏳ warten |
+| **01.01.2027** | Grundfreibetrag ESt | Neuer Wert + Zonen-Anpassung in `einkommensteuer.ts` | ⏳ Termin `estreformg-2027` |
+| **01.01.2027** | Kinderfreibetrag und Kindergeld | Neuer sächlicher Teil und Kindergeld in `kindergeld.ts` (Entwurf: 3.564 € je Elternteil, 267 €/Monat) | ⏳ Termin `estreformg-2027` |
+| **01.01.2027** | Altersentlastungsbetrag Kohorte 2026 (12,4 % / max. 589 €) | Keine Änderung nötig: TAB4 und TAB5 in `_lohnsteuer-pap-2026.ts` führen die Staffel nach § 24a EStG bis 2058 | ✅ geprüft 10.12.2026 |
 
 ---
 
@@ -39,9 +39,9 @@
 | Soli-Milderungsgrenze | 37.838 € | § 3 Abs. 3 SolzG | wie oben | `einkommensteuer.ts` | — | 19.04.2026 |
 | KiSt-Satz BY/BW | 8 % | Landes-KiStG | selten | `einkommensteuer.ts` | — | 19.04.2026 |
 | KiSt-Satz übrige | 9 % | Landes-KiStG | selten | `einkommensteuer.ts` | — | 19.04.2026 |
-| Altersentlastungsbetrag (Kohorte 2025) | 12,8 % / max. 608 € | § 24a EStG | Staffel bis 2058 | `einkommensteuer.ts` | jährliche Kohorte | 19.04.2026 |
-| Pendlerpauschale | 0,38 €/km ab 1. km | § 9 Abs. 1 Nr. 4 EStG (StÄndG 2025) | unverändert geplant | `pendlerpauschale.ts` | — | 19.04.2026 |
-| Pendler-Höchstbetrag (Nicht-PKW) | 4.500 €/Jahr | § 9 Abs. 1 Nr. 4 EStG | unverändert | `pendlerpauschale.ts` | — | 19.04.2026 |
+| Altersentlastungsbetrag (Kohorte 2025) | 12,8 % / max. 608 € | § 24a EStG | Staffel bis 2058 | `_lohnsteuer-pap-2026.ts` (TAB4/TAB5) | ganze Staffel im PAP | 10.12.2026 |
+| Pendlerpauschale | 0,38 €/km ab 1. km | § 9 Abs. 1 Nr. 4 EStG (StÄndG 2025) | unbefristet | `pendlerpauschale.ts` | — | 10.12.2026 |
+| Pendler-Höchstbetrag (Nicht-PKW) | 4.500 €/Jahr | § 9 Abs. 1 Nr. 4 EStG | unverändert | `pendlerpauschale.ts` | — | 10.12.2026 |
 
 ### Familie
 
@@ -285,6 +285,12 @@ Wenn ein Gesetz verabschiedet wird, das einen Parameter ändert (z. B. StÄndG 2
 ## 🗒️ Änderungshistorie dieser Datei
 
 Neue Einträge oben anfügen.
+
+### 2026-12-10 — Dezember-Audit 2026 (Chat-Sitzung)
+- Punkte 4, 5 und 6 erledigt: Mindestlohn- und Minijob-Switch aktiv; Altersentlastungsbetrag 2027 (12,4 % / max. 589 €, § 24a EStG) steht schon in TAB4/TAB5 von `_lohnsteuer-pap-2026.ts`, eine eigene Jahrgangsstaffel gibt es im Code nicht; Entfernungspauschale 0,38 € ab dem ersten Kilometer ohne Befristung (§ 9 Abs. 1 Satz 3 Nr. 4 EStG). Beide Normen am 10.12.2026 auf gesetze-im-internet.de gelesen.
+- Punkte 1, 2 und 9 hängen am Einkommensteuerreformgesetz 2027 (BT-Drs. 21/8235, am 10.12.2026 nicht beschlossen), Punkt 3 an der SV-Rechengrößenverordnung 2027, Punkt 7 am Pflegeneuordnungsgesetz, Punkt 8 an der Bekanntmachung von Faktor F; je ein Einmaltermin in `lib/termine.ts`.
+- Punkt 10: Karolas Register am Stand `d9e6d4c`: KV04 19 Stellen (14 im Minijob-Rechner, neuer Termin `minijob-texte-2027`; 5 in Midijob- und Nebenjob-Rechner, Termin `midijob-parameter-2027`), KV05 keine, KV06 89 Einträge (Termin `estreformg-2027`).
+- Termin `audit-dezember` für das Vorkommen 10.12.2026 quittiert.
 
 ### 2026-11-25 — Welle 207: Minijob-Korrekturen nach Karolas Abnahme
 - Dezember-Audit Punkt 3: durchschnittlicher Zusatzbeitragssatz des Folgejahres (KV-Pauschale Minijob, Faktor F) und RV-Beitragssatz im Minijob ergänzt.

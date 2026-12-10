@@ -248,6 +248,9 @@ export const TERMINE: Termin[] = [
     bereich: 'Gesetzeswerte',
     was: 'Zehn-Punkte-Checkliste für die 01.01.-Wechsel abarbeiten und Letzter-Check-Daten fortschreiben.',
     quelle: 'docs/jahreswerte-kalender.md, Dezember-Audit',
+    quittiertVorkommen: '2026-12-10',
+    quittiertAm: '2026-12-10',
+    quittungVermerk: 'Dezember-Audit 2026 am 10.12.2026 in der Chat-Sitzung, Stand d9e6d4c: Punkt 4 erledigt, Mindestlohn 14,60 € und Minijob-Grenze 633 € schalten zum 01.01.2027 automatisch; Punkt 5 erledigt ohne Änderung, § 24a EStG (gesetze-im-internet.de, am 10.12.2026 gelesen) nennt für 2027 12,4 Prozent und höchstens 589 €, und genau diese Werte führen TAB4 und TAB5 in lib/berechnungen/_lohnsteuer-pap-2026.ts schon; Punkt 6 erledigt ohne Änderung, § 9 Abs. 1 Satz 3 Nr. 4 EStG (ebenso gelesen) nennt 0,38 € je vollen Kilometer ohne Befristung, wie PENDLERPAUSCHALE_SATZ_2026 in pendlerpauschale.ts. Offen mit eigenem Einmaltermin: Punkte 1, 2 und 9 am Einkommensteuerreformgesetz 2027, nicht beschlossen (estreformg-2027, lohnsteuer-pap-2027-endfassung), Punkt 3 (sv-rechengroessen-2027-verfahren), Punkt 7 (pnog-2027-pflegeversicherung), Punkt 8 (midijob-parameter-2027), Punkt 10 (minijob-texte-2027 neu, dazu midijob-parameter-2027 und estreformg-2027).',
   },
   {
     id: 'switch-wirksamkeit-2027',
@@ -286,6 +289,15 @@ export const TERMINE: Termin[] = [
     quelle: 'lib/berechnungen/minijob.ts (Welle 167)',
   },
   {
+    id: 'minijob-texte-2027',
+    titel: 'Minijob-Rechner: Texte mit Minijob-Grenze und Pauschalen auf 2027',
+    datum: '2026-12-17',
+    vorlaufTage: 0,
+    bereich: 'Gesetzeswerte',
+    was: 'Dezember-Audit Punkt 10. Der Minijob-Rechner rechnet zum Tagesdatum und zeigt ab 01.01.2027 die Minijob-Grenze 633 € und die KV-Pauschale 17,5 Prozent, seine Texte nicht: Karolas Register (karola.py register . --alle, KV04) führt am Stand d9e6d4c im Block minijob-rechner von lib/rechner-config/finanzen.ts 14 Stellen mit 603 € ohne Jahr (Zeilen 3750 bis 3919: Kennzahlen, beide Beispielrechnungen mit 13 Prozent KV-Pauschale und 1,17 Prozent Umlagen, Eigenanteil, eine FAQ-Antwort). Vor dem 01.01.2027 an jeder Stelle das Jahr 2026 dazuschreiben oder den Wert aus der Lib einsetzen; nach dem 01.01.2027 die Beispiele auf 2027 heben (633 €, 17,5 Prozent, Umlagen nach Termin minijob-umlagen-2027, Pauschsteuer nach Termin estreformg-2027). Zusammen mit minijob-umlagen-2027 in einer Welle. Die fünf übrigen Stellen aus KV04 (Blöcke midijob-rechner und nebenjob-rechner) folgen SV_RECHENSTAND und gehören zu Termin midijob-parameter-2027. Einmaltermin: nach Erledigung entfernen.',
+    quelle: 'docs/jahreswerte-kalender.md, Dezember-Audit Punkt 10; Karola register KV04',
+  },
+  {
     id: 'minijob-kv-pauschale-folgejahr',
     titel: 'Minijob: KV-Pauschale des Folgejahres eintragen',
     datum: '2027-11-05',
@@ -301,7 +313,7 @@ export const TERMINE: Termin[] = [
     datum: '2026-12-19',
     vorlaufTage: 0,
     bereich: 'Gesetzeswerte',
-    was: 'Regierungsentwurf vom 02.09.2026 (BT-Drs. 21/8235), erste Lesung 08.10.2026, Stellungnahme des Bundesrats 16.10.2026; die zweite und dritte Lesung war am 03.11.2026 noch nicht angesetzt. Laut Entwurf ab 2027 unter anderem ein neuer Einkommensteuertarif, ein höherer Arbeitnehmer-Pauschbetrag und eine Pauschsteuer im Minijob von 5 statt 2 Prozent (§ 40a Abs. 2 EStG). Nachsehen, ob das Gesetz verkündet ist. Wenn ja: Lohnsteuer-PAP 2027 (Termin lohnsteuer-pap-2027-endfassung), Einkommensteuer- und Werbungskosten-Werte nach dem Dezember-Audit, die Pauschsteuer in lib/berechnungen/minijob.ts (fest 2 Prozent; als Stichtag-Switch wie die KV-Pauschale) und die Texte im Block minijob-rechner von lib/rechner-config/finanzen.ts nachziehen. Wenn nein: um eine Woche verschieben. Einmaltermin: nach Erledigung entfernen.',
+    was: 'Regierungsentwurf vom 02.09.2026 (BT-Drs. 21/8235), erste Lesung 08.10.2026, Stellungnahme des Bundesrats 16.10.2026; die zweite und dritte Lesung war am 03.11.2026 noch nicht angesetzt. Laut Entwurf ab 2027 unter anderem ein neuer Einkommensteuertarif, ein höherer Arbeitnehmer-Pauschbetrag und eine Pauschsteuer im Minijob von 5 statt 2 Prozent (§ 40a Abs. 2 EStG). Nachsehen, ob das Gesetz verkündet ist. Wenn ja: Lohnsteuer-PAP 2027 (Termin lohnsteuer-pap-2027-endfassung), Einkommensteuer- und Werbungskosten-Werte nach dem Dezember-Audit, die Pauschsteuer in lib/berechnungen/minijob.ts (fest 2 Prozent; als Stichtag-Switch wie die KV-Pauschale) und die Texte im Block minijob-rechner von lib/rechner-config/finanzen.ts nachziehen. Wenn nein: um eine Woche verschieben. Einmaltermin: nach Erledigung entfernen. Stand 10.12.2026 (Dezember-Audit): nicht beschlossen. Die Amtliche Tagesordnung des Bundestags für die Sitzungen 114 bis 116 (09. bis 11.12.2026, Stand 08.12.2026, 20.45 Uhr) führt das Gesetz nicht; bundestakt.de nennt mit DIP-Stand 03.11.2026 als letzten Schritt die Unterrichtung BT-Drs. 21/8823 vom 28.10.2026 (Stellungnahme des Bundesrats und Gegenäußerung), eine Beschlussempfehlung des Finanzausschusses gibt es dort nicht. Das Gesetz trägt auch Dezember-Audit Punkt 2: laut Entwurf (NWB vom 29.10.2026, BDO vom 02.10.2026) ab 01.01.2027 Kindergeld 267 statt 259 € im Monat und Kinderfreibetrag für das sächliche Existenzminimum 3.564 statt 3.414 € je Elternteil (7.128 € zusammen), BEA-Freibetrag unverändert 2.928 €; dazu Grundfreibetrag 12.564 € und Arbeitnehmer-Pauschbetrag 1.430 €. Bei Verkündung zusätzlich lib/berechnungen/kindergeld.ts (KINDERGELD_PRO_KIND_MONAT, KIFB_SAECHLICH_ZUSAMMEN_2026) als Stichtag-Switch nachziehen und die Textstellen nach Dezember-Audit Punkt 10 behandeln: Karolas Register (karola.py register . --alle, KV06) führt am Stand d9e6d4c 89 Einträge mit Jahreswerten 2026, darunter Arbeitnehmer-Pauschbetrag 1.230 € (14), Kinderfreibetrag (12), Zonengrenzen (11), Grundfreibetrag (9), Reichensteuer-Grenze (7) und Soli-Freigrenze (5).',
     quelle: 'BT-Drs. 21/8235; Welle 206',
   },
   {
