@@ -1400,6 +1400,60 @@ Maschinenzeile mit den neuen Feldern (8 Fälle).
 - Ist eine Domain nicht erreichbar oder antwortet die Datenbank nicht, steht das als Fehler je Domain in der Mail
   und als `abh_fehler` in der Maschinenzeile. Der HTTP-Status des Cron-Endpunkts hängt weiter nur an den KI-Proben.
 
+## 13. Nachzug auf 16.5.1 (14.12.2026)
+
+### 13.1 Anlass
+
+Vercel hat für den 15.12.2026 ein Sicherheitsrelease von Next.js angekündigt, mit dem Patch auf der 16.5.x-Linie
+(Peter Ki, Befund vom 07.12. und 14.12.2026). Alle drei Repos standen auf 16.4.5. Die letzte 16.4 ist 16.4.6 vom
+09.11.2026; 16.5.0 erschien am 02.12.2026, 16.5.1 am 07.12.2026 (npm-Registry, gelesen am 14.12.2026). Der
+Minor-Sprung ist vorgezogen, damit am 15.12. nur ein Patch-Sprung innerhalb von 16.5 bleibt. 16.4.5 hatte am
+14.12.2026 keine bekannte Lücke (Paul, Z09).
+
+### 13.2 Probe der Chat-Sitzung
+
+Am 14.12.2026 an frischen Klonen von main (rechenfix `5a6e47c`, wuerdezeit `3afd4e2`, diekonkursmasse `2abb80a`),
+Linux, Node v22.23.5, npm 10.9.9:
+
+- `npm install --save-exact` der Pakete aus 13.3: in allen drei Repos `npm audit --omit=dev` und `npm audit` gesamt 0.
+  Neu in der Lockdatei ist `@next/safe-image-optimization` 0.0.5 mit zwölf Plattformpaketen. Es ist zuschaltbar und
+  bleibt aus, solange `experimental.imgOptSafeMode` nicht gesetzt ist; die Bilder optimiert weiter sharp (0.35.6).
+- `version-16.md` führt für 16.5.0 nur das entfernte `experimental.lockDistDir`; keines der drei Repos setzt es.
+- Builds mit `next/font/google` ließen sich dort nicht holen; mit ersetzter Schriftzeile grün (wuerdezeit 40,
+  rechenfix 273 Seiten), diekonkursmasse ohne Eingriff grün (19 Seiten).
+- rechenfix ohne MDX-Hook: rot wie unter 16.4.5 (`export "metadata"` aus einer als `"use client"` erkannten
+  `page.mdx`). Der Hook bleibt.
+
+### 13.3 Durchführung
+
+Gemessen in der Sitzung des Nachzugs am 14.12.2026, 11:59 bis 12:09 Uhr. Windows, Node v24.14.1, npm 11.11.0.
+Eingespielt mit `npm install --save-exact`: `next` und `eslint-config-next` 16.5.1, bei rechenfix dazu `@next/mdx` 16.5.1.
+
+| Repo | `npm install` | `next` | `npm audit --omit=dev` | `npm audit` gesamt | Lint vorher → nachher | Build |
+|---|---|---|---|---|---|---|
+| diekonkursmasse | rc=0 | 16.5.1 | 0 | 0 | 0 → 0 | rc=0, „✓ Generating static pages using 15 workers (19/19) in 588ms“ |
+| wuerdezeit | rc=0 | 16.5.1 | 0 | 0 | 0 → 0 | rc=0, „✓ Generating static pages using 15 workers (40/40) in 934ms“ |
+| rechenfix | rc=0 | 16.5.1 | 0 | 0 | im Build | rc=0, „✓ Generating static pages using 15 workers (273/273) in 10.2s“ |
+
+- rechenfix: „✓ Compiled successfully in 23.4s“; Warnungen: neu, wörtlich: drei gelbe Zeilen aus `check-jahreswerte` zum Alter der Preisdaten, „⚠ SPRITPREISE_REFERENZ.stand = 2026-10-07 ist 68 Tage alt (> 45). Bitte gegen ADAC-Bundesschnitt aktualisieren: lib/berechnungen/spritpreise-parameter.ts“, „⚠ STROMPREIS_META.geprueft = 2026-08-14 ist 122 Tage alt (> 90). Bitte gegen die BDEW-Strompreisanalyse abgleichen und geprueft bumpen: lib/berechnungen/strompreis.ts“, „⚠ VPI_AKTUELL.monat = 2026-09 ist 104 Tage alt (> 75). Bitte nach der Destatis-Pressemitteilung aktualisieren (wert, veraenderungVorjahresmonat, Stand-Kommentar): lib/berechnungen/vpi.ts“; sonst nur die bekannten; `public/sw.js` 132373 B.
+- Server lokal (`next start -p 3123`, wuerdezeit mit `SEITE_OEFFENTLICH=ja`): alle Abrufe wie erwartet.
+- Commits: diekonkursmasse ff85adb, wuerdezeit bfe455b, rechenfix der Commit mit diesem Abschnitt.
+
+### 13.4 Produktion
+
+| Domain | `live-fassung.py` | Zeit der Messung |
+|---|---|---|
+| www.diekonkursmasse.de | OK: https://www.diekonkursmasse.de liefert 16.5.1 | 14.12.2026, 12:02 Uhr |
+| www.wuerdezeit.de | OK: https://www.wuerdezeit.de liefert 16.5.1 | 14.12.2026, 12:04 Uhr |
+| www.rechenfix.de | misst die Chat-Sitzung nach dem Push nach | — |
+
+### 13.5 Offen
+
+- Sicherheitsrelease vom 15.12.2026: Patch-Sprung innerhalb von 16.5 als eigener Lauf, sobald die gepatchte Fassung
+  und die Advisories veröffentlicht sind. Die Abhängigkeitswache (Abschnitt 12) meldet die Advisories für 16.5.1,
+  sobald sie in der Datenbank stehen.
+- MDX-Hook: weiter nötig, nächste Probe mit dem nächsten Nachzug.
+
 ## Anhang A — Dateien mit `next/link` (36)
 
 Suchmuster `from ['"]next/link['"]` in `app/`, `components/`, `lib/`:
