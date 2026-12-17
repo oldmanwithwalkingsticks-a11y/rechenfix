@@ -6,6 +6,51 @@
 
 ---
 
+## 17.12.2026 — Welle 221: robots.txt sperrt die Vorabdaten von Next.js (?_rsc=) — ✅ ABGESCHLOSSEN 17.12.2026
+
+**Anlass:** Search Console, von Chat-Claude am 17.12.2026 abgelesen.
+- Bericht „Seiten“ (Stand 11.12.2026): 69 indexiert, 195 nicht. 127 davon „Gefunden – zurzeit nicht indexiert“, zuletzt gecrawlt jeweils „Nicht zutreffend“: Google hat sie nie abgerufen, darunter alle 22 Blogartikel und `/blog`.
+- Crawling-Statistik (letzte 90 Tage): 5.720 Abrufe, Zweck zu 100 % „Aktualisieren“, kein Abruf zur „Erkennung“. Nach Dateityp 44 % „Anderer Dateityp“ (die Beispiele sind alle Adressen mit `?_rsc=`), 37 % JavaScript, 8 % HTML.
+- `?_rsc=` sind die Vorabdaten des Next.js-Routers: Für jeden sichtbaren Link lädt er die Daten der Zielseite vorab, der Googlebot ruft sie beim Rendern mit ab. Für die Darstellung der aufgerufenen Seite braucht er sie nicht, deren Daten stehen im HTML.
+- Ob die Sperre die 127 Seiten in den Abruf bringt, ist nicht gemessen; Google begrenzt das Crawlen auch über den Bedarf, nicht nur über die Kapazität. Der Termin `crawl-rsc-nachmessung` (01.02.2027) misst es nach.
+- Am selben Tag hat Chat-Claude in der Search Console für `/blog` und zehn Artikel die Indexierung beantragt (Tageskontingent nach elf Anträgen erschöpft).
+
+Freigabe von Karsten am 17.12.2026 („ja“). Die Nummer wurde erst beim Ausführen vergeben (`welle-robots-nummer.mjs`).
+
+**Änderungen** (Commit `b725b8a`, 4 Dateien, 180 Einfügungen):
+- `app/robots.ts`: im Regelblock für `*` neu `disallow: ['/*?_rsc=', '/*&_rsc=']` mit Kommentar zu Anlass und Prüfung; `allow: '/'`, der Kommentar zu `/ki-rechner` und die Sitemap unverändert.
+- `scripts/verify-robots.ts` neu, läuft mit `verify:alle` (jetzt 92 Prüfskripte), 40 Fälle: wertet die Regeln aus `app/robots.ts` nach Googles Spezifikation aus (Selbsttest an deren Beispielen), prüft die Sperre an fünf `?_rsc=`-Adressen und dass jede Adresse aus `app/sitemap.ts` sowie Dateien unter `/_next/` erlaubt bleiben.
+- `lib/termine.ts`: neuer Einmaltermin `crawl-rsc-nachmessung` am 01.02.2027 (Betrieb, Vorlauf 7 Tage), am Ende von `TERMINE`.
+- `CLAUDE.md`: eine Zeile zu robots.txt nach dem Absatz zur Sitemap.
+
+Nicht angefasst: `app/sitemap.ts`, `next.config.*`, `vercel.json`, alle Komponenten (Links und Prefetch bleiben, wie sie sind), die übrigen Termine, das private Skill-Repo.
+
+**Gegenprobe:** `verify-robots.ts` mit der alten `robots.ts` (Stand `204cbb1`): „robots.txt: 34/40 grün“, Exit 1, sechs rote Fälle (die Zeile `disallow` und die fünf `gesperrt:`-Fälle); danach wieder die neue Fassung, „1 file changed, 15 insertions(+)“.
+
+**Geprüft in dieser Sitzung (17.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, `pull --ff-only` „Already up to date.“, oben `204cbb1`, `scripts/verify-robots.ts` frei, `_rsc` in `app/robots.ts` 0 Treffer; verify:alle „Prüfskripte: 91/91 grün.“, Exit 0.
+- Phase 1: „OK — 3 Ersetzungen in 3 Dateien, 1 neue Dateien.“, Exit 0; `git status` genau die vier vorgegebenen Zeilen; `disallow:` in Z. 27, der Termin einmal (Z. 431), `CLAUDE.md` 1 Treffer.
+- Phase 2: `verify-robots` „robots.txt: 40/40 grün“, Exit 0, „Sitemap: keine der 259 Adressen gesperrt“; Gegenprobe wie oben; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 92/92 grün.“, Exit 0; Build Exit 0, „(273/273)“; vier Statuszeilen wie nach Phase 1. Inhalt von `.next/server/app/robots.txt.body`:
+  ```
+  User-Agent: *
+  Allow: /
+  Disallow: /*?_rsc=
+  Disallow: /*&_rsc=
+
+  Sitemap: https://www.rechenfix.de/sitemap.xml
+  ```
+- Phase 3: `git fetch`, nicht hinter `origin/main`; `welle-robots-nummer.mjs` „Höchste vergebene Nummer: 220 (Historie 220, Commit-Betreffs 220)“, „Wellennummer: 221“, Exit 0; Commit A „4 files changed, 180 insertions(+)“, danach `git status` leer.
+
+**Kein Rechner betroffen:** Karolas Abnahme entfällt (CLAUDE.md Regel 8 greift nicht).
+
+**Probelauf in der Chat-Sitzung** (17.12.2026, Linux, Stand `204cbb1`): Vorlage gleich dem Ziel, ein zweiter Lauf endet mit ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe; `verify-robots` 40/40; Gegenproben: alte `robots.ts` 34/40, zusätzliche Sperre `/blog` 35/40 mit allen 23 Blogadressen der Sitemap als gesperrt; verify:alle 92/92 in Berlin, UTC, New York und Tokio (auf `204cbb1` 91/91); Build 273 Seiten, `robots.txt` mit beiden Sperrzeilen, über `next start` ausgeliefert; das Nummernskript ergab 221, Commit A „4 files changed, 180 insertions(+)“.
+
+**Commits:** `b725b8a` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Deploy (Vercel READY) und Karstens Sichtprüfung live (`/robots.txt` mit den zwei Sperrzeilen, `/alltag/prozentrechner` mit einem Klick in der Seitenleiste). Danach prüft Chat-Claude die Welle auf frischem Klon, lässt in der Search Console die robots.txt neu abrufen und beantragt die Indexierung der übrigen zwölf Artikel.
+
+---
+
 ## 30.11.2026 — Welle 220: Blogartikel 22 „Warum Brückentage keinen einzigen Urlaubstag sparen“ — ✅ ABGESCHLOSSEN 30.11.2026
 
 **Anlass:** Artikel 22 der Reihe, zum Arbeitstage-Rechner (`arbeitstage-rechner`). Er zeigt, dass ein Brückentag keinen freien Tag schenkt: Jeder Urlaubstag bringt genau einen, die Summe der freien Tage legt der Kalender fest; 2027 liegen vier der neun bundesweiten Feiertage am Wochenende, mehr geht in keinem Jahr. Bei der Vorbereitung fielen die falschen Brückentag-Texte des Rechners auf (Welle 219) und Karolas Hinweis C1 aus der Nachprüfung zu Welle 219 (KI-Anweisung des Urlaubstage-Rechners). Beim Probebau fiel die Markdown-Falle „1. “ auf: Eine Zeile, die so beginnt, beginnt nach CommonMark auch mitten in einem Absatz eine nummerierte Liste, live in zwei älteren Artikeln. Außerdem rendert das Blog keine Markdown-Tabellen (kein GFM); der Entwurf hatte vier, die als Rohtext erschienen.
