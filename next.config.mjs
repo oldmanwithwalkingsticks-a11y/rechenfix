@@ -42,6 +42,7 @@ const nextConfig = {
   // Ohne Hook erneut gebaut mit next 16.4.1 am 15.10.2026: scheitert weiter (Welle 158).
   // Ohne Hook erneut gebaut mit next 16.4.5 am 03.11.2026: scheitert weiter (Nachzug 16.4.5).
   // Ohne Hook erneut gebaut mit next 16.5.1 am 14.12.2026 in der Chat-Sitzung: scheitert weiter (Nachzug 16.5.1).
+  // Ohne Hook erneut gebaut mit next 16.5.2 am 16.12.2026 in der Chat-Sitzung: scheitert weiter (Nachzug 16.5.2).
   // Entfernen: mit der Turbopack-Welle oder sobald Next.js das korrigiert. Nach
   // jedem Nachzug der Next-Fassung einmal ohne diesen Hook bauen — baut es grün,
   // fliegt er raus.

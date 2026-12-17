@@ -1454,6 +1454,77 @@ Eingespielt mit `npm install --save-exact`: `next` und `eslint-config-next` 16.5
   sobald sie in der Datenbank stehen.
 - MDX-Hook: weiter nötig, nächste Probe mit dem nächsten Nachzug.
 
+## 14. Nachzug auf 16.5.2 (Sicherheitsrelease vom 15.12.2026)
+
+### 14.1 Anlass
+
+Next.js hat das in 13.5 erwartete Sicherheitsrelease am 15.12.2026 veröffentlicht: 16.5.2 (Active LTS) und 15.5.31
+(Maintenance LTS), Blog „December 2026 security release“ vom 15.12.2026; in der npm-Registry steht 16.5.2 seit
+15.12.2026, 18:55 UTC. Behoben sind acht Advisories:
+
+| Advisory | Schwere | Betrifft |
+|---|---|---|
+| GHSA-4f2j-f7g9-g3gf | hoch | Server Actions: Weiterleitungsketten zu einer fremden Herkunft (App Router) |
+| GHSA-rq6j-fh97-5944 | hoch | `distDir` in einem ausgelieferten Ordner; die Vorgabe `.next` ist nicht betroffen |
+| GHSA-88fg-wmqf-r2vf | hoch | automatisches HEAD bei streamenden `GET`-Route-Handlers (Dienstverweigerung) |
+| GHSA-v7pf-f7p7-pj9g | hoch | XSS über Link-Prefetch bei fremd beeinflussten `Link`-Zielen (App Router) |
+| GHSA-8887-pcm3-cj28 | hoch | Bildoptimierung: präparierte TIFF-Datei (Dienstverweigerung) |
+| GHSA-7v27-pfr2-q832 | hoch | Bildoptimierung: PNG mit extremem Seitenverhältnis (Dienstverweigerung) |
+| GHSA-v3w4-h9c5-whmh | mittel | Proxy (Middleware): doppelte Query-Parameter |
+| GHSA-ccxq-p9j9-rxm5 | mittel | Turbopack: Schriftabruf beim Build |
+
+Die Ankündigung vom 01.12.2026 hatte zehn Lücken genannt; zwei führt Next.js seit diesem Release als Fehler, weil
+Umgehungen des Proxy nicht mehr als Lücke gelten. Die npm-Advisory-Datenbank führte am 16.12.2026 für `next` 16.5.1
+noch keinen Eintrag; die Abhängigkeitswache (Abschnitt 12) hätte den Nachzug an diesem Tag noch nicht verlangt.
+
+### 14.2 Probe der Chat-Sitzung
+
+Am 16.12.2026 an frischen Klonen von main (rechenfix `204cbb1`, wuerdezeit `bfe455b`, diekonkursmasse `ff85adb`),
+Linux, Node v22.23.5, npm 10.9.9, nach `npm ci`:
+
+- `npm install --save-exact` der Pakete aus 14.3: geändert `next`, `@next/env`, `@next/eslint-plugin-next`,
+  `eslint-config-next` (rechenfix auch `@next/mdx`) und die acht `@next/swc-*`-Pakete; bei diekonkursmasse zusätzlich
+  `fastq` 1.20.3 → 1.20.5 (nur Entwicklung). `sharp` 0.35.6 und `@next/safe-image-optimization` 0.0.5 unverändert.
+- `npm audit --omit=dev` überall 0, vorher und nachher. `npm audit` gesamt vorher wie nachher nicht 0, seit Abschnitt
+  13 neu: GHSA-rfgr-cjwv-66j6 (`semver`, ReDoS, mittel), nur in Entwicklungswerkzeugen; diekonkursmasse und wuerdezeit
+  je 1, rechenfix 2 (`semver` und `@serwist/next`).
+- Mitgelieferte Doku: `version-16.md` ergänzt nur einen Abschnitt zu den React-Hooks-Lint-Regeln; `distDir.md`
+  verbietet `distDir` in ausgelieferten Ordnern (keines der drei Repos setzt `distDir`); laut
+  `image-optimizer-transform.md` wird TIFF nicht mehr optimiert, sondern unverändert durchgereicht.
+- Builds mit `next/font/google` ließen sich dort nicht holen; mit ersetzter Schriftzeile grün (wuerdezeit 40,
+  rechenfix 273 Seiten), diekonkursmasse ohne Eingriff grün (19 Seiten).
+- rechenfix ohne MDX-Hook: rot wie unter 16.5.1 (`export "metadata"` aus einer als `"use client"` erkannten
+  `page.mdx`). Der Hook bleibt.
+
+### 14.3 Durchführung
+
+Gemessen in der Sitzung des Nachzugs am 17.12.2026, 20:41 bis 20:47 Uhr. Windows, Node v24.14.1, npm 11.11.0.
+Eingespielt mit `npm install --save-exact`: `next` und `eslint-config-next` 16.5.2, bei rechenfix dazu `@next/mdx` 16.5.2.
+
+| Repo | `npm install` | `next` | `npm audit --omit=dev` | `npm audit` gesamt | Lint vorher → nachher | Build |
+|---|---|---|---|---|---|---|
+| diekonkursmasse | rc=0 | 16.5.2 | 0 | 1 (`semver`) | 0 → 0 | rc=0, „✓ Generating static pages using 15 workers (20/20) in 587ms“ |
+| wuerdezeit | rc=0 | 16.5.2 | 0 | 1 (`semver`) | 0 → 0 | rc=0, „✓ Generating static pages using 15 workers (40/40) in 787ms“ |
+| rechenfix | rc=0 | 16.5.2 | 0 | 2 (`semver`, `@serwist/next`) | im Build | rc=0, „✓ Generating static pages using 15 workers (273/273) in 10.3s“ |
+
+- rechenfix: „✓ Compiled successfully in 24.4s“; Warnungen: nicht auf der Liste der bekannten, wörtlich: zweimal „Browserslist: caniuse-lite is outdated. Please run: npx update-browserslist-db@latest“ (kommt nicht vom Nachzug, steht auch im Build vom 17.12.2026, 14:55 Uhr, mit 16.5.1); sonst nur die bekannten; `public/sw.js` 132373 B.
+- Server lokal (`next start -p 3123`, wuerdezeit mit `SEITE_OEFFENTLICH=ja`): alle Abrufe wie erwartet.
+- Commits: diekonkursmasse 6c7acd9, wuerdezeit 69d1617, rechenfix der Commit mit diesem Abschnitt.
+
+### 14.4 Produktion
+
+| Domain | `live-fassung.py` | Zeit der Messung |
+|---|---|---|
+| www.diekonkursmasse.de | OK: https://www.diekonkursmasse.de liefert 16.5.2 | 17.12.2026, 20:44 Uhr |
+| www.wuerdezeit.de | OK: https://www.wuerdezeit.de liefert 16.5.2 | 17.12.2026, 20:45 Uhr |
+| www.rechenfix.de | misst die Chat-Sitzung nach dem Push nach | — |
+
+### 14.5 Offen
+
+- `semver` (GHSA-rfgr-cjwv-66j6) in den Entwicklungswerkzeugen aller drei Repos: eigener Lauf. Für rechenfix schlägt
+  npm nur `npm audit fix --force` mit `@serwist/next` 9.2.3 vor, einen Rückschritt über eine Hauptversion.
+- MDX-Hook: weiter nötig, nächste Probe mit dem nächsten Nachzug.
+
 ## Anhang A — Dateien mit `next/link` (36)
 
 Suchmuster `from ['"]next/link['"]` in `app/`, `components/`, `lib/`:
