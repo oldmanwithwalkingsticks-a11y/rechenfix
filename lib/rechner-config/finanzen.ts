@@ -3715,7 +3715,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'minijob-rechner',
-    letzteAktualisierung: '2026-11-25',
+    letzteAktualisierung: '2026-12-17',
     titel: 'Minijob-Rechner',
     beschreibung: 'Minijob-Abgaben berechnen: Verdienst, Abgaben für Arbeitgeber und Arbeitnehmer sowie Übergang zum Midijob.',
     kategorie: 'Finanzen',
@@ -3747,8 +3747,8 @@ export const finanzenRechner: RechnerConfig[] = [
         typ: 'statistik',
         titel: 'Eckwerte Minijob 2026',
         werte: [
-          { label: 'Minijob-Grenze', wert: '603 €/Monat', hinweis: 'Mindestlohn × 130 ÷ 3 (§ 8 SGB IV)' },
-          { label: 'Jahresgrenze', wert: '7.236 €', hinweis: '12 × 603 €' },
+          { label: 'Minijob-Grenze 2026', wert: '603 €/Monat', hinweis: 'Mindestlohn × 130 ÷ 3 (§ 8 SGB IV)' },
+          { label: 'Jahresgrenze 2026', wert: '7.236 €', hinweis: '12 × 603 €' },
           { label: 'Mindestlohn 2026', wert: '13,90 €/h', hinweis: 'seit 01.01.2026' },
           { label: 'Max. Arbeitszeit', wert: 'rund 43 Std./Monat', hinweis: 'gut 10 Std./Woche zum Mindestlohn' },
           { label: 'Midijob-Obergrenze', wert: '2.000 €/Monat', hinweis: 'Übergangsbereich § 20 Abs. 2 SGB IV' },
@@ -3773,14 +3773,14 @@ export const finanzenRechner: RechnerConfig[] = [
       },
       {
         typ: 'beispielrechnung',
-        titel: '603-Euro-Minijob aus Arbeitnehmer-Sicht',
+        titel: '603-Euro-Minijob 2026 aus Arbeitnehmer-Sicht',
         schritte: [
-          { label: 'Brutto-Verdienst', formel: '603 €', ergebnis: '603,00 €' },
-          { label: 'RV-Eigenanteil (3,6 %, bei RV-Pflicht)', formel: '603 € × 3,6 %', ergebnis: '− 21,71 €' },
-          { label: 'Netto mit Rentenversicherung', formel: '603 € − 21,71 €', ergebnis: '581,29 €' },
-          { label: 'Netto bei RV-Befreiung', formel: '603 € − 0 €', ergebnis: '603,00 €' },
+          { label: 'Brutto-Verdienst', formel: '603 € (2026)', ergebnis: '603,00 €' },
+          { label: 'RV-Eigenanteil (3,6 %, bei RV-Pflicht)', formel: '603 € (2026) × 3,6 %', ergebnis: '− 21,71 €' },
+          { label: 'Netto mit Rentenversicherung', formel: '603 € (2026) − 21,71 €', ergebnis: '581,29 €' },
+          { label: 'Netto bei RV-Befreiung', formel: '603 € (2026) − 0 €', ergebnis: '603,00 €' },
         ],
-        fazit: 'Ohne RV-Befreiung bleiben 581,29 € netto, mit Befreiung das volle Brutto von 603 €. Lohnsteuer fällt für den Arbeitnehmer nicht an — sie ist mit der 2-%-Pauschale des Arbeitgebers abgegolten.',
+        fazit: 'Ohne RV-Befreiung bleiben 581,29 € netto, mit Befreiung das volle Brutto von 603 € (Grenze 2026). Lohnsteuer fällt für den Arbeitnehmer nicht an — sie ist mit der 2-%-Pauschale des Arbeitgebers abgegolten.',
       },
       {
         typ: 'text',
@@ -3796,11 +3796,11 @@ export const finanzenRechner: RechnerConfig[] = [
         typ: 'beispielrechnung',
         titel: 'Arbeitgeber-Sicht 2026: Pauschalabgaben auf 603 €',
         schritte: [
-          { label: 'Pauschale Rentenversicherung (15 %)', formel: '603 € × 15 %', ergebnis: '90,45 €' },
-          { label: 'Pauschale Krankenversicherung (13 %)', formel: '603 € × 13 %', ergebnis: '78,39 €' },
-          { label: 'Pauschale Lohnsteuer (2 %)', formel: '603 € × 2 %', ergebnis: '12,06 €' },
-          { label: 'Umlagen U1/U2/Insolvenz (1,17 %)', formel: '603 € × 0,8 % + × 0,22 % + × 0,15 %, je gerundet', ergebnis: '7,05 €' },
-          { label: 'Arbeitgeber-Gesamtkosten', formel: '603 € + 187,95 €', ergebnis: '790,95 €' },
+          { label: 'Pauschale Rentenversicherung (15 %)', formel: '603 € (2026) × 15 %', ergebnis: '90,45 €' },
+          { label: 'Pauschale Krankenversicherung (13 %)', formel: '603 € (2026) × 13 %', ergebnis: '78,39 €' },
+          { label: 'Pauschale Lohnsteuer (2 %)', formel: '603 € (2026) × 2 %', ergebnis: '12,06 €' },
+          { label: 'Umlagen U1/U2/Insolvenz (1,17 %)', formel: '603 € (2026) × 0,8 % + × 0,22 % + × 0,15 %, je gerundet', ergebnis: '7,05 €' },
+          { label: 'Arbeitgeber-Gesamtkosten', formel: '603 € (2026) + 187,95 €', ergebnis: '790,95 €' },
         ],
         fazit: 'Ein gewerblicher 603-€-Minijob kostet den Arbeitgeber 2026 rund 790,95 € — ein Aufschlag von etwa 31,2 % auf den Lohn, ohne den Beitrag zur Berufsgenossenschaft. Im Privathaushalt läge der Aufschlag bei rund 14,6 %. Ab 2027 beträgt die Pauschale zur Krankenversicherung 17,5 % statt 13 %; bei der neuen Grenze von 633 € sind das 110,78 € im Monat.',
       },
@@ -3826,7 +3826,7 @@ export const finanzenRechner: RechnerConfig[] = [
         titel: 'RV-Beitrag & Rentenpunkte im Minijob',
         werte: [
           { label: 'AN-Eigenanteil RV', wert: '3,6 %', hinweis: '18,6 % gesamt − 15 % AG-Pauschale' },
-          { label: 'Eigenanteil bei 603 €', wert: '21,71 €/Monat', hinweis: '260,52 € im Jahr' },
+          { label: 'Eigenanteil bei 603 € (2026)', wert: '21,71 €/Monat', hinweis: '260,52 € im Jahr' },
           { label: 'Entgeltpunkte pro Jahr', wert: '≈ 0,14', hinweis: '2026: 7.236 € ÷ 51.944 € Durchschnittsentgelt (§ 69 SGB VI)' },
           { label: 'Rentenplus je Beitragsjahr', wert: '≈ 6 €/Monat', hinweis: '0,14 EP × aktueller Rentenwert' },
         ],
@@ -3916,7 +3916,7 @@ export const finanzenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Soll ich mich von der Rentenversicherung befreien lassen?',
-        antwort: 'Das hängt von Ihrer Situation ab. Der AN-Eigenanteil beträgt 3,6 % — bei 603 € also rund 22 €/Monat. Eine Befreiung bringt Ihnen dieses Geld zusätzlich aufs Konto, Sie verlieren aber Rentenansprüche, Erwerbsminderungsschutz und Anspruch auf Reha-Leistungen. Wer bereits anderweitig Rentenansprüche aufbaut (Hauptjob, Beamte), kann sich guten Gewissens befreien lassen. Für Personen ohne weitere Alterssicherung lohnt sich die Pflicht.',
+        antwort: 'Das hängt von Ihrer Situation ab. Der AN-Eigenanteil beträgt 3,6 % — bei 603 € (Grenze 2026) also rund 22 €/Monat. Eine Befreiung bringt Ihnen dieses Geld zusätzlich aufs Konto, Sie verlieren aber Rentenansprüche, Erwerbsminderungsschutz und Anspruch auf Reha-Leistungen. Wer bereits anderweitig Rentenansprüche aufbaut (Hauptjob, Beamte), kann sich guten Gewissens befreien lassen. Für Personen ohne weitere Alterssicherung lohnt sich die Pflicht.',
       },
       {
         frage: 'Was passiert, wenn ich die Minijob-Grenze überschreite?',
