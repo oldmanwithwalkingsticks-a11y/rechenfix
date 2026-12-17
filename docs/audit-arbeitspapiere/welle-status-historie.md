@@ -6,6 +6,37 @@
 
 ---
 
+## 17.12.2026 — Welle 222: Minijob-Rechner, Jahr 2026 an den Stellen mit 603 € (Termin minijob-texte-2027, erster Teil) — ✅ ABGESCHLOSSEN 17.12.2026
+
+**Anlass:** Berichtswache 17.12.2026, die Einmaltermine `minijob-umlagen-2027` und `minijob-texte-2027` fällig (Dezember-Audit Punkt 10).
+- Der Minijob-Rechner rechnet zum Tagesdatum und zeigt ab 01.01.2027 die Grenze 633 € und die KV-Pauschale 17,5 %. Seine Texte nannten 603 € ohne Jahr: Karolas Register (KV04) führte am Stand `23d92a1` im Block `minijob-rechner` 14 solche Stellen.
+- Die Umlagesätze 2027 hat die Minijob-Zentrale noch nicht bekannt gegeben (Chat-Sitzung 17.12.2026). Die Texte hängen nicht daran: Die Beispiele rechnen mit den Sätzen 2026 und tragen jetzt das Jahr 2026.
+
+Freigabe von Karsten (17.12.2026, im Chat mit „ja“ erteilt): „Ich beauftrage und erlaube ausdrücklich eine Welle im Repo rechenfix (G:\Projekte\Rechenfix) mit zwei Commits (Inhalt, Historie) und genau einem Push auf main: im Block minijob-rechner von lib/rechner-config/finanzen.ts das Jahr 2026 an den 14 Stellen aus KV04, an der Überschrift der Arbeitnehmer-Rechnung und in letzteAktualisierung; in lib/termine.ts minijob-umlagen-2027 auf den 21.12.2026 und minijob-texte-2027 auf den 04.01.2027, je mit Stand-Vermerk vom 17.12.2026; dazu der Eintrag in der Wellenhistorie“.
+
+**Änderungen** (Commit `92f428a`, 2 Dateien, 20 Zeilen geändert, keine Zahl):
+- `lib/rechner-config/finanzen.ts`, Block `minijob-rechner` (16 Zeilen): Kennzahlen „Minijob-Grenze 2026“ und „Jahresgrenze 2026“; Überschrift „603-Euro-Minijob 2026 aus Arbeitnehmer-Sicht“; die neun Formeln beider Beispielrechnungen mit „603 € (2026)“; Fazit der Arbeitnehmer-Rechnung und FAQ-Antwort zur RV-Befreiung mit „603 € (Grenze 2026)“; Kennzahl „Eigenanteil bei 603 € (2026)“; `letzteAktualisierung` 2026-12-17.
+- `lib/termine.ts`: `minijob-umlagen-2027` auf 21.12.2026 (Sätze 2027 nicht bekannt gegeben, Insolvenzgeldumlage ohne abweichende Verordnung), `minijob-texte-2027` auf 04.01.2027 (zweiter Teil: Beispiele auf 2027 heben), je mit Stand-Vermerk vom 17.12.2026.
+
+Nicht angefasst: die übrigen fünf Stellen aus KV04 (Termin `midijob-parameter-2027`), `lib/berechnungen/minijob.ts`, die Komponente, alle anderen Termine.
+
+**Geprüft in dieser Sitzung (17.12.2026, Windows, Git Bash):**
+- Phase 0: HEAD `23d92a1`, beide Prüfsummen OK, verify:alle „Prüfskripte: 92/92 grün.“.
+- Skript: --nur-pruefen und Lauf rc=0; numstat `lib/rechner-config/finanzen.ts` 16/16, `lib/termine.ts` 4/4; Prüfsumme `lib/termine.ts` OK.
+- Karola: selbsttest „Selbsttest: 65 von 65 Faellen wie erwartet — gruen.“; register KV04 5 (vorher 19), mit --slug minijob-rechner 0 (vorher 14), KV06 89, „Register: 0 Befund(e)“; formeln „Formel-Pruefer: 0 Ketten in 2 Dateien, 0 Befund(e), 0 Hinweis(e)“.
+- check-termine: 17.12. kein `minijob-`-Termin (gemeldet: `wz-formular-loeschlauf`, `wz-umlaut-domain`, `dpf-angemessenheit`), 21.12. `minijob-umlagen-2027` fällig (0 Tage), 04.01.2027 `minijob-texte-2027` fällig (0 Tage).
+- verify:alle Ortszeit „Prüfskripte: 92/92 grün.“, TZ=UTC „Prüfskripte: 92/92 grün.“; eslint rc=0; tsc ohne Fehler in den beiden Dateien.
+- Build rc=0, „Compiled successfully in 9.8s“, „(273/273)“; Warnungen: nur die bekannten.
+- Lokal `/finanzen/minijob-rechner`: 200 text/html; charset=utf-8; Treffer 2, 2, 2, 2, 2, 2, 0; „Aktualisiert am 17. Dezember 2026“.
+
+**Probe in der Chat-Sitzung** (17.12.2026, Linux, Stand `23d92a1`): Skript wie im Lauf, ein zweiter Lauf bricht ab; Register KV04 19 → 5, im Block 14 → 0; verify:alle 92/92 in Ortszeit und UTC.
+
+**Commits:** `92f428a` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Deploy (Vercel READY) und Karolas Abnahme des Minijob-Rechners auf frischem Klon (CLAUDE.md Regel 8). Zweiter Teil am 04.01.2027 (Termin `minijob-texte-2027`).
+
+---
+
 ## 17.12.2026 — Welle 221: robots.txt sperrt die Vorabdaten von Next.js (?_rsc=) — ✅ ABGESCHLOSSEN 17.12.2026
 
 **Anlass:** Search Console, von Chat-Claude am 17.12.2026 abgelesen.
