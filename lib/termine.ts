@@ -427,6 +427,15 @@ export const TERMINE: Termin[] = [
     was: 'Seit 01.01.2027 kann die Familienkasse bei Neugeborenen auf den Antrag verzichten (§ 67 Abs. 2 EStG, BGBl. 2026 I Nr. 307). Laut Bundesregierung ab Frühjahr 2027 für Familien, die bereits Kindergeld beziehen, ab Ende 2027 auch für erste Kinder. Auf arbeitsagentur.de nachsehen, ob und für wen das Verfahren läuft, und die Texte des Kindergeld-Rechners in lib/rechner-config/finanzen.ts nachziehen (Abschnitt „Was sich 2026 ändert“, Direktvergleich „Antrag nötig“, Checkliste, Tipp-Box, FAQ „Wie beantrage ich Kindergeld?“). Danach den Eintrag entfernen oder auf den Start für erste Kinder verschieben.',
     quelle: 'Welle 195; BGBl. 2026 I Nr. 307 (Art. 4: Inkrafttreten 01.01.2027); bundesregierung.de, „Kindergeld ohne Antrag“ vom 25.09.2026',
   },
+  {
+    id: 'crawl-rsc-nachmessung',
+    titel: 'Search Console: Wirkung der robots.txt-Sperre für ?_rsc= nachmessen',
+    datum: '2027-02-01',
+    vorlaufTage: 7,
+    bereich: 'Betrieb',
+    was: 'In der Search Console ablesen und mit dem Stand vom 17.12.2026 vergleichen (Kopfkommentar in app/robots.ts). Einstellungen, Crawling-Statistik, letzte 90 Tage: Anteil „Anderer Dateityp“ (vorher 44 %, fast nur ?_rsc=-Adressen), Anteil HTML (vorher 8 %), Zweck „Erkennung“ (vorher 0 %). Indexierung, Seiten: indexiert (vorher 69), „Gefunden – zurzeit nicht indexiert“ (vorher 127, darunter alle Blogartikel). Erscheint dort der Grund „Durch robots.txt-Datei blockiert“ mit ?_rsc=-Adressen, ist das die gewollte Folge. Zeigt die Statistik wieder Abrufe zur „Erkennung“ und sind die Blogartikel abgerufen, können wieder neue Rechner kommen (Entscheidung vom 17.12.2026: keine neuen Rechner, solange Google keine neuen Seiten abruft). Einmaltermin: nach der Messung entfernen.',
+    quelle: 'app/robots.ts (Kopfkommentar); Search Console, Crawling-Statistik und Bericht Seiten',
+  },
 ];
 
 /** Normiert auf UTC-Tagesbeginn, damit Zeitzonen keine Off-by-one erzeugen. */
