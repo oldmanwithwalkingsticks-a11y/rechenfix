@@ -101,9 +101,9 @@ export const TERMINE: Termin[] = [
     projekt: 'wuerdezeit.de',
     was: 'Ordner „Formular“ im Postfach info@wuerdezeit.de öffnen und zwei Sorten löschen: erledigte Anliegen, und Nachrichten OHNE Antwortadresse, die älter als ZWEI Monate sind. Zugesagt ist in Abschnitt 9 der Datenschutzerklärung: erledigte Anliegen sofort, ohne Antwortadresse spätestens nach drei Monaten. Das ist eine Zusage an den Absender, keine Absichtserklärung. Der Lauf löscht schon ab zwei Monaten, weil er nur einmal im Monat stattfindet: Eine Nachricht, die am Lauftag knapp unter der Grenze liegt, wartet bis zum nächsten Lauf, bei einer Grenze von drei Monaten würde sie fast vier Monate alt (Regel geändert am 18.12.2026). MONATLICH und nicht quartalsweise, weil die Zusage drei Monate lautet: Bei einem Quartalsrhythmus käme eine Nachricht, die einen Tag nach dem Termin eingeht, erst beim übernächsten Lauf dran — nach bis zu sechs Monaten. Die zugesagte Frist und der Rhythmus, der sie einhält, sind zwei verschiedene Zahlen, und die zweite muss kleiner sein. Der Lauf dauert eine halbe Minute, solange die Postfachregel greift; greift sie nicht mehr, ist DAS der eigentliche Befund und nicht die Arbeit.',
     quelle: 'app/datenschutz/page.tsx (WürdeZeit), Abschnitt 9; docs/kontaktformular/spezifikation.md Abschnitt 5',
-    quittiertVorkommen: '2026-11-20',
-    quittiertAm: '2026-11-22',
-    quittungVermerk: 'Karsten am 22.11.2026: Löschlauf im Ordner Formular des Postfachs info@wuerdezeit.de erledigt, zwei Tage nach dem Termin; eingetragen am 23.11.2026 (Berichtswache 22. und 23.11.2026, termine_ueberfaellig).',
+    quittiertVorkommen: '2026-12-20',
+    quittiertAm: '2026-12-18',
+    quittungVermerk: 'Karsten am 18.12.2026: Löschlauf im Ordner Formular des Postfachs info@wuerdezeit.de erledigt, zwei Tage vor dem Termin, erstmals mit der Regel zwei Monate (ohne Antwortadresse alles bis einschließlich 20.10.2026).',
   },
   {
     id: 'domain-checkdomain',
