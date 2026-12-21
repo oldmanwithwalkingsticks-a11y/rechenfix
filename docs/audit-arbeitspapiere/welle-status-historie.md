@@ -6,6 +6,56 @@
 
 ---
 
+## 22.12.2026 — Welle 223: E-Auto-Förderrechner (neuer Rechner nach der Förderrichtlinie vom 19.05.2026) — ✅ ABGESCHLOSSEN 22.12.2026
+
+**Anlass:** Go/No-Go der Vergleichsrechner (Backlog A1) durch Chat-Claude am 22.12.2026.
+- Stärkster Kandidat ist ein Rechner für die E-Auto-Förderung des Bundes: In Google Trends (Deutschland, zwölf Monate) liegt „e auto förderung rechner“ bei 0,66 von „teilzeitrechner“, übers Jahr stabil; in den Suchergebnissen stehen neben ADAC und Autobild auch kleine Seiten; auf rechenfix fehlte das Thema ganz.
+- Der `vergleich`-Baustein in `lib/rechner-config/types.ts` ist eine statische Tabelle und rechnet nichts; jeder Vergleichsrechner braucht eigene Logik und Komponente. Die übrigen A1-Kandidaten stehen mit Begründung in `docs/backlog-wartende-positionen.md`.
+
+Freigabe von Karsten am 22.12.2026 („ja“). Die Nummer wurde erst beim Ausführen vergeben (`welle-eauto-foerderung-nummer.mjs`).
+
+**Rechtsgrundlage:** Bekanntmachung der Richtlinie zur sozial gestaffelten Förderung der Anschaffung von elektrisch betriebenen Fahrzeugen (E-Auto-Förderung) vom 19.05.2026 (BMUKN), Text am 22.12.2026 von Chat-Claude aus dem PDF ausgelesen.
+- Nr. 2 Buchst. k: je Person Durchschnitt der beiden aktuellsten Steuerbescheide (höchstens drei Kalenderjahre alt), Summe für den Haushalt.
+- Nr. 3: Plug-in-Hybride nur mit höchstens 60 g/km CO₂ oder mindestens 80 km elektrischer Reichweite, Erstzulassung bis 30.06.2027.
+- Nr. 4: Einkommensgrenze 80.000 € + 5.000 € je förderrelevantem Kind, höchstens 90.000 €.
+- Nr. 5: Mindesthaltedauer 36 Monate.
+- Nr. 6: reine E-Autos und Brennstoffzellenautos 3.000 bis 6.000 €, Plug-in-Hybride und Range-Extender 1.500 bis 4.500 €, nach zu versteuerndem Haushaltsjahreseinkommen in fünf Stufen bis 90.000 € und nach Kinderzahl (0, 1, 2 oder mehr).
+- Nr. 8.1: Antrag nach der Zulassung, spätestens 12 Monate danach.
+- Nr. 9: gilt bis 31.12.2029, Förderstopp bei ausgeschöpften Mitteln möglich.
+- Termine: `eauto-foerderung-phev-2027` (01.06.2027, einmalig) und `eauto-foerderung-richtlinie` (ab 15.03.2027, vierteljährlich).
+
+**Änderungen** (Commit `9b876a9`, 10 Dateien, 1022 Einfügungen, 17 Löschungen):
+- `lib/berechnungen/eauto-foerderung.ts` neu: Stufen und Beträge aus Nr. 6 mit Stand und Quelle, Grenzen, Zeiträume, Fristen, `berechneEautoFoerderung()`.
+- `components/rechner/EautoFoerderungRechner.tsx` neu: Eingabe von Fahrzeug, Haushalt, Einkommen aus zwei Bescheiden je Person, Kindern und freiwillig der Erstzulassung; Ergebnis mit Aufschlüsselung, Fristen und Förder-Tabelle.
+- `scripts/verify-eauto-foerderung.ts` neu, läuft mit `verify:alle` (jetzt 93 Prüfskripte), 49 Fälle: beide Tabellen, Grenzen, Grenzfälle, Zulassungszeiträume, Fristen.
+- `lib/rechner-config/auto.ts`: neuer Eintrag `eauto-foerderung-rechner` am Ende von `autoRechner` (17 Bausteine, 8 FAQ, 3 Quellen, kein Affiliate), Beträge, Grenzen und Fristen aus der Lib eingesetzt.
+- `lib/rechner-config/index.ts`: Slug vorn in `neueRechnerSlugs`, eigener Eintrag in `verwandteMap`; er ersetzt beim `kfz-steuer-rechner` den `pendlerpauschale-rechner` und beim `eauto-ladekosten-rechner` den `reichweiten-rechner`.
+- `components/rechner/RechnerLoader.tsx`: eine Zeile für die neue Komponente.
+- `app/api/explain/route.ts`: KI-Anweisung `'E-Auto-Förderrechner'`.
+- `lib/termine.ts`: die beiden Termine oben, am Ende von `TERMINE`.
+- `CLAUDE.md`: je eine Zeile in den beiden Tabellen der zentralen Libs.
+- `docs/backlog-wartende-positionen.md`: Abschnitt A1 neu mit dem Go/No-Go vom 22.12.2026.
+
+Nicht angefasst: alle anderen Rechner-Configs und Komponenten, `components/AffiliateBox.tsx`, `lib/social/*`, `app/sitemap.ts`, die übrigen Termine, das private Skill-Repo.
+
+**Gegenprobe:** Antragsfrist 11 statt 12 Monate: „verify-eauto-foerderung: 4 von 49 Fällen rot“, Exit 1; danach wieder die neue Fassung.
+
+**Gates (22.12.2026, Windows, Git Bash):**
+- Phase 0: HEAD `48a9a71`, `git status` leer, Zieldateien frei, verify:alle „Prüfskripte: 92/92 grün.“.
+- Vorlage: „OK — 13 Ersetzungen in 7 Dateien, 3 neue Dateien.“, Exit 0, `git status` wie vorgesehen.
+- `verify-eauto-foerderung` „49/49 Fälle grün“; Wortzahl ~1763 (Ziel >= 1500); `check-verwandte-rechner` 207 Rechner, Exit 0.
+- Karola: selbsttest „Selbsttest: 65 von 65 Faellen wie erwartet — gruen.“; „Register: 0 Befund(e)“; „Formel-Pruefer: 0 Ketten in 2 Dateien, 0 Befund(e), 0 Hinweis(e)“; „Zahlen-Inventar: 36 von Hand einzuordnen, 0 in stimmigen Ketten, automatisch eingeordnet: 1 Datum, 5 Jahr, 20 Norm“.
+- verify:alle Ortszeit „Prüfskripte: 93/93 grün.“, TZ=UTC „Prüfskripte: 93/93 grün.“.
+- Build Exit 0, „(274/274)“; im HTML „Voraussichtliche E-Auto-Förderung“ einmal, `dateModified` 2026-12-22, Titel „E-Auto-Förderung 2026 — Rechner für Ihren Zuschuss | Rechenfix.de“.
+
+**Abnahme durch Karola Rechner steht aus** (nach dem Deploy).
+
+**Probelauf in der Chat-Sitzung** (22.12.2026, Linux, Stand `48a9a71`): Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe; `verify-eauto-foerderung` 49/49 in Berlin, UTC, New York und Tokio; `verify:alle` 93/93 in allen vier Zeitzonen; Build 274 Seiten; im Browser 1280, 375 und 320 px hell und dunkel ohne Skriptfehler und ohne Überbreite, axe (WCAG 2.1 A/AA und best-practice) in sechs Ansichten ohne Verstoß; Nummernskript ergab 223, Commit A „10 files changed, 1022 insertions(+), 17 deletions(-)“, Baum A `02d77ea`.
+
+**Commits:** `9b876a9` (Inhalt), dieser Commit (Historie).
+
+---
+
 ## 17.12.2026 — Welle 222: Minijob-Rechner, Jahr 2026 an den Stellen mit 603 € (Termin minijob-texte-2027, erster Teil) — ✅ ABGESCHLOSSEN 17.12.2026
 
 **Anlass:** Berichtswache 17.12.2026, die Einmaltermine `minijob-umlagen-2027` und `minijob-texte-2027` fällig (Dezember-Audit Punkt 10).
