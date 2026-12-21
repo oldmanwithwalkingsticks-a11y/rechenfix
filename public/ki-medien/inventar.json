@@ -1,6 +1,6 @@
 {
   "_hinweis": "Bestand der KI-erzeugten Medien auf rechenfix.de. Grundlage fuer den Soll-Ist-Abgleich der Kennzeichen-Wache (Skill peter-ki).",
-  "_stand": "30.11.2026",
+  "_stand": "21.12.2026",
   "_quelle": "GENERATOREN-Tabelle in scripts/ki-metadaten-schreiben.mjs",
   "ki_medien": [
     {
@@ -31,13 +31,13 @@
       "datei": "/blog/bildschirm-video-standbild.jpg",
       "art": "bild",
       "seite": "/blog/warum-ein-27-zoll-monitor-viermal-so-gross-ist",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/bildschirm.mp4",
       "art": "video",
       "seite": "/blog/warum-ein-27-zoll-monitor-viermal-so-gross-ist",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/blutdruck-titelbild.png",
@@ -49,13 +49,13 @@
       "datei": "/blog/blutdruck-video-standbild.jpg",
       "art": "bild",
       "seite": "/blog/warum-der-blutdruck-in-millimetern-gemessen-wird",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/blutdruck.mp4",
       "art": "video",
       "seite": "/blog/warum-der-blutdruck-in-millimetern-gemessen-wird",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/bmi-titelbild.png",
@@ -67,7 +67,7 @@
       "datei": "/blog/bmi.mp4",
       "art": "video",
       "seite": "/blog/woher-der-bmi-kommt",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/bremsweg-titelbild.png",
@@ -97,13 +97,13 @@
       "datei": "/blog/brueckentage-video-standbild.jpg",
       "art": "bild",
       "seite": "/blog/warum-brueckentage-keinen-urlaubstag-sparen",
-      "generator": "Kling AI 4.0 (Kuaishou)"
+      "generator": "Kling AI 4.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/brueckentage.mp4",
       "art": "video",
       "seite": "/blog/warum-brueckentage-keinen-urlaubstag-sparen",
-      "generator": "Kling AI 4.0 (Kuaishou)"
+      "generator": "Kling AI 4.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/cups-titelbild.png",
@@ -115,7 +115,7 @@
       "datei": "/blog/cups.mp4",
       "art": "video",
       "seite": "/blog/wie-viel-ist-eine-cup",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/datenmengen-titelbild.png",
@@ -127,7 +127,7 @@
       "datei": "/blog/datenmengen.mp4",
       "art": "video",
       "seite": "/blog/warum-1-terabyte-nur-931-gigabyte-sind",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/euro-dmark-titelbild.png",
@@ -139,7 +139,7 @@
       "datei": "/blog/euro-dmark.mp4",
       "art": "video",
       "seite": "/blog/warum-sich-der-euro-teurer-anfuehlte",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/heizkosten-titelbild.png",
@@ -169,7 +169,7 @@
       "datei": "/blog/kalorien.mp4",
       "art": "video",
       "seite": "/blog/woher-die-kalorien-auf-der-packung-kommen",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/kinder-lohnsteuer-titelbild.png",
@@ -199,13 +199,13 @@
       "datei": "/blog/meter-video-standbild.jpg",
       "art": "bild",
       "seite": "/blog/wie-das-meter-erfunden-wurde",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/meter.mp4",
       "art": "video",
       "seite": "/blog/wie-das-meter-erfunden-wurde",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/monatsstunden-titelbild.png",
@@ -217,19 +217,19 @@
       "datei": "/blog/monatsstunden-video-standbild.jpg",
       "art": "bild",
       "seite": "/blog/warum-ein-monat-keine-160-stunden-hat",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/monatsstunden.mp4",
       "art": "video",
       "seite": "/blog/warum-ein-monat-keine-160-stunden-hat",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/pferdestaerke-muehlenpferd.mp4",
       "art": "video",
       "seite": "/blog/woher-die-pferdestaerke-kommt",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/pferdestaerke-titelbild.png",
@@ -277,7 +277,7 @@
       "datei": "/blog/schuhgroessen.mp4",
       "art": "video",
       "seite": "/blog/woher-die-schuhgroessen-kommen",
-      "generator": "Kling AI 3.0 (Kuaishou)"
+      "generator": "Kling AI 3.0 (Kuaishou; Startbild: Gemini 3 Pro Image, Google)"
     },
     {
       "datei": "/blog/steuerklassen-titelbild.png",

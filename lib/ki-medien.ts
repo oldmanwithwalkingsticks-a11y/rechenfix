@@ -21,8 +21,12 @@ export const SITE_URL = 'https://www.rechenfix.de';
 export const KI_GENERATOREN = {
   bild: 'Bildgenerator von Google (Gemini 3 Pro Image)',
   video: 'Kling AI 3.0 (Kuaishou Technology)',
+  /** Videos, die Kling AI 3.0 aus einem Bild von Gemini 3 Pro Image als Startbild erzeugt hat (elf Blogvideos, gemessen 21.12.2026; Googles Richtlinie Ziff. 4.5 ab 05.01.2027). */
+  videoAusGeminiStartbild: 'Kling AI 3.0 (Kuaishou Technology) aus einem Startbild von Gemini 3 Pro Image (Google)',
   /** Videos, die mit Kling 4.0 erzeugt sind (ab Blogartikel 22, November 2026). */
   kling4: 'Kling AI 4.0 (Kuaishou Technology)',
+  /** Videos, die Kling AI 4.0 aus einem Bild von Gemini 3 Pro Image als Startbild erzeugt hat (Brückentage, gemessen 21.12.2026). */
+  kling4AusGeminiStartbild: 'Kling AI 4.0 (Kuaishou Technology) aus einem Startbild von Gemini 3 Pro Image (Google)',
   keiner: '',
 } as const;
 
