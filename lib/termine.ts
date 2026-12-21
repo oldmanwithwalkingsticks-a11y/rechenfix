@@ -90,6 +90,9 @@ export const TERMINE: Termin[] = [
     projekt: 'wuerdezeit.de',
     was: 'Abfrage bei DENIC für xn--wrdezeit-65a.de — das ist die Punycode-Form von würdezeit.de. Ohne Browser: whois.denic.de Port 43, Anfrage "-T dn,ace xn--wrdezeit-65a.de". Status "free" heißt frei, "connect" heißt vergeben. Wird sie frei: sofort registrieren und per Weiterleitung auf www.wuerdezeit.de legen, kein eigener Inhalt. Stand 22.09.2026: connect, Strato-Nameserver, HTTP 200 mit Strato-Platzhalter ohne Inhalt, zuletzt geändert 28.08.2026 — also eine frische Registrierung, die noch nichts trägt. ACHTUNG beim Nachmessen: xn--wrdezeit-r4a.de ist NICHT diese Domain, sondern wrdezöeit.de. An dieser Verwechslung sind am 22.09.2026 drei Messungen gescheitert.',
     quelle: 'docs/youtube-verweise.md im WuerdeZeit-Repo, Abschnitt zur Umlaut-Domain',
+    quittiertVorkommen: '2026-12-22',
+    quittiertAm: '2026-12-21',
+    quittungVermerk: 'Karsten am 21.12.2026: würdezeit.de (xn--wrdezeit-65a.de) weiterhin vergeben, einen Tag vor dem Termin. Aus der Chat-Sitzung war DENIC nicht erreichbar; der Wert ist Karstens eigene Abfrage.',
   },
   {
     id: 'wz-formular-loeschlauf',
@@ -375,9 +378,9 @@ export const TERMINE: Termin[] = [
     bereich: 'Recht',
     was: 'Nachsehen, ob der Angemessenheitsbeschluss der EU-Kommission vom 10.07.2023 zum EU-US Data Privacy Framework noch in Kraft ist. Anlass: Der US Supreme Court hat am 29.06.2026 in Trump v. Slaughter die Unabhängigkeit der FTC verneint; der EDSA hat die Kommission am 31.07.2026 zur Prüfung der Folgen aufgefordert. Fällt der Beschluss, müssen die Abschnitte 5, 6 und 11 der Datenschutzerklärung noch am selben Tag auf Art. 46 Abs. 2 lit. c DSGVO umgestellt werden — die Standardvertragsklauseln liegen bei Vercel, Hostinger und Plus Five Five, Inc. (Resend) vertraglich bereits vor. Zusätzlich bei jedem Durchlauf den Listenstatus der beiden US-Unterauftragnehmer von Hostinger prüfen: Cloudflare, Inc. stand am 05.10.2026 auf Active mit dem Unterstatus Re-certification under Review, nächste Fälligkeit 15.09.2027; Proofpoint, Inc. am selben Tag unverändert, nächste Fälligkeit 24.04.2027. Ebenso den Listenstatus von Plus Five Five, Inc. (Resend, Teilnehmer Nr. 8907) prüfen: am 11.09.2026 Active mit dem Unterstatus Re-certification under Review, nächste Fälligkeit 03.03.2027. Deshalb liegt der erste Durchlauf auf dem 24.09.2026 und nicht im Dezember.',
     quelle: 'app/datenschutz/page.tsx, Abschnitte 5, 6 und 11',
-    quittiertVorkommen: '2026-09-24',
-    quittiertAm: '2026-10-05',
-    quittungVermerk: 'Teilnehmerliste am 05.10.2026 gelesen: Cloudflare (Fälligkeit 15.09.2027), Proofpoint (24.04.2027) und Resend (03.03.2027) aktiv; der Angemessenheitsbeschluss steht in der Liste der Kommission. Nachgezogen im Verarbeitungsverzeichnis v14.',
+    quittiertVorkommen: '2026-12-24',
+    quittiertAm: '2026-12-21',
+    quittungVermerk: 'Am 21.12.2026 gelesen: Durchführungsbeschluss (EU) 2023/1795 laut EUR-Lex in Kraft, die USA stehen weiter in der Liste der Kommission; das Rechtsmittel Latombe (C-703/25 P) ist anhängig, ohne bekannten Termin; die Kommission prüft die Folgen von Trump v. Slaughter, ohne eine Änderung vorzuschlagen. Teilnehmerliste: Cloudflare Active, Fälligkeit 15.09.2027, der Unterstatus Re-certification under Review steht nicht mehr da; Proofpoint Active – Re-certification under Review, 24.04.2027; Resend (Plus Five Five) Active – Re-certification under Review, 03.03.2027. Keine Folge für die Datenschutzerklärung.',
   },
   {
     id: 'hostinger-unterauftragnehmer',
