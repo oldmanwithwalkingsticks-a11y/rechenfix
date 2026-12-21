@@ -2,6 +2,28 @@ import type { RechnerConfig } from './types';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import { STROMPREIS_2026 } from '@/lib/berechnungen/strompreis';
 import { berechneAutokosten } from '@/lib/berechnungen/autokosten';
+import { ELEKTRO_BEFREIUNG } from '@/lib/berechnungen/kfz-steuer-parameter';
+import {
+  berechneEautoFoerderung,
+  eautoEinkommensgrenze,
+  eautoFoerderBetraege,
+  eautoStufeAb,
+  EAUTO_FOERDER_STUFEN,
+  EAUTO_EINKOMMENSGRENZE_BASIS,
+  EAUTO_EINKOMMENSGRENZE_JE_KIND,
+  EAUTO_EINKOMMENSGRENZE_HOECHSTENS,
+  EAUTO_PHEV_CO2_HOECHSTENS,
+  EAUTO_PHEV_REICHWEITE_MINDESTENS,
+  EAUTO_ZULASSUNG_AB,
+  EAUTO_BEV_ZULASSUNG_BIS,
+  EAUTO_PHEV_ZULASSUNG_BIS,
+  EAUTO_RICHTLINIE_VOM,
+  EAUTO_RICHTLINIE_BIS,
+  EAUTO_ANTRAGSFRIST_MONATE,
+  EAUTO_MINDESTHALTEDAUER_MONATE,
+  type EautoFahrzeugart,
+  type EautoFoerderEingabe,
+} from '@/lib/berechnungen/eauto-foerderung';
 
 // Lokale Helfer für deutsche Zahlformatierung in den W19-Content-Bausteinen
 // (Komma als Dezimaltrenner). Nur in diesem Modul verwendet.
@@ -38,6 +60,61 @@ const AK = akErgebnis(15000);
 const AK_GESAMT = AK.gesamtJahr;
 const akBlock = (label: string) => AK.kostenBloecke.find((b) => b.label === label)?.jahr ?? 0;
 const akAnteil = (n: number) => Math.round((n / AK_GESAMT) * 100);
+
+// E-Auto-Förderrechner: Beträge, Grenzen, Zeiträume und alle Beispielergebnisse aus
+// lib/berechnungen/eauto-foerderung.ts (Förderrichtlinie vom 19.05.2026), nichts getippt.
+const efBetraege = (art: EautoFahrzeugart) =>
+  EAUTO_FOERDER_STUFEN.flatMap((s) => eautoFoerderBetraege(s, art)).filter((b): b is number => b !== null);
+const EF_BEV_MAX = Math.max(...efBetraege('bev'));
+const EF_BEV_MIN = Math.min(...efBetraege('bev'));
+const EF_PHEV_MAX = Math.max(...efBetraege('phev'));
+const EF_PHEV_MIN = Math.min(...efBetraege('phev'));
+// Abstand je Kind und Abstand Plug-in-Hybrid zu reinem E-Auto, in der ersten Stufe abgelesen;
+// gilt laut Tabelle in jeder Zelle (scripts/verify-eauto-foerderung.ts prüft die ganze Tabelle).
+const EF_KIND_PLUS = EAUTO_FOERDER_STUFEN[0].bev[1]! - EAUTO_FOERDER_STUFEN[0].bev[0]!;
+const EF_PHEV_ABSTAND = EAUTO_FOERDER_STUFEN[0].bev[0]! - EAUTO_FOERDER_STUFEN[0].phev[0]!;
+const EF_STUFE1_BIS = EAUTO_FOERDER_STUFEN[0].bisEinkommen;
+const EF_LETZTE_BIS = EAUTO_FOERDER_STUFEN[EAUTO_FOERDER_STUFEN.length - 1].bisEinkommen;
+// Euro mit Tausenderpunkt; Durchschnitte, die auf 50 Cent enden, mit zwei Nachkommastellen.
+const efEur = (n: number) =>
+  Number.isInteger(n) ? eurT(n) : `${eurT(Math.trunc(n))},${String(Math.round((n % 1) * 100)).padStart(2, '0')}`;
+const efStufe = (i: number) => `${eurT(eautoStufeAb(i))} bis ${eurT(EAUTO_FOERDER_STUFEN[i].bisEinkommen)} €`;
+const efTabelle = (art: EautoFahrzeugart) =>
+  EAUTO_FOERDER_STUFEN.map((s, i) => [
+    efStufe(i),
+    ...eautoFoerderBetraege(s, art).map((b) => (b === null ? 'nicht förderfähig' : `${eurT(b)} €`)),
+  ]);
+const efRechne = (e: Partial<EautoFoerderEingabe>) =>
+  berechneEautoFoerderung({
+    fahrzeugart: 'bev', phevBedingungErfuellt: true, haushalt: 'allein',
+    bescheidePerson1: [0, 0], bescheidePerson2: [0, 0], kinder: 0, ...e,
+  });
+const efJahr = (iso: string) => iso.slice(0, 4);
+const efDatum = (d: Date) =>
+  `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+// Beispiel 1 = Startwerte des Rechners (gemeinsam veranlagt, 58.000 € und 54.000 €, ein Kind)
+const EF_B1_BESCHEIDE: [number, number] = [58_000, 54_000];
+const EF_B1 = efRechne({ haushalt: 'gemeinsam', bescheidePerson1: EF_B1_BESCHEIDE, kinder: 1 });
+const EF_B1_PHEV = efRechne({ haushalt: 'gemeinsam', bescheidePerson1: EF_B1_BESCHEIDE, kinder: 1, fahrzeugart: 'phev' });
+// Beispiel 2: Paar mit je eigenen Bescheiden, zwei Kinder (und zum Vergleich ein Kind)
+const EF_B2_P1: [number, number] = [47_000, 49_000];
+const EF_B2_P2: [number, number] = [36_000, 40_000];
+const EF_B2 = efRechne({ haushalt: 'getrennt', bescheidePerson1: EF_B2_P1, bescheidePerson2: EF_B2_P2, kinder: 2 });
+const EF_B2_EIN_KIND = efRechne({ haushalt: 'getrennt', bescheidePerson1: EF_B2_P1, bescheidePerson2: EF_B2_P2, kinder: 1 });
+// Beispiel 3: allein, Plug-in-Hybrid, ohne Kind
+const EF_B3_BESCHEIDE: [number, number] = [42_000, 44_000];
+const EF_B3 = efRechne({ fahrzeugart: 'phev', bescheidePerson1: EF_B3_BESCHEIDE });
+// Kinder heben die Grenze: 82.000 € ohne Kind und mit einem Kind
+const EF_K_BESCHEIDE: [number, number] = [82_000, 82_000];
+const EF_K0 = efRechne({ bescheidePerson1: EF_K_BESCHEIDE, kinder: 0 });
+const EF_K1 = efRechne({ bescheidePerson1: EF_K_BESCHEIDE, kinder: 1 });
+// Grenzfall Durchschnitt mit 50 Cent
+const EF_GF_BESCHEIDE: [number, number] = [EF_STUFE1_BIS, EF_STUFE1_BIS + 1];
+const EF_GF = efRechne({ bescheidePerson1: EF_GF_BESCHEIDE });
+const EF_GF_UNTEN = efRechne({ bescheidePerson1: [EF_STUFE1_BIS, EF_STUFE1_BIS] });
+// Fristen bei Erstzulassung am 15.03.2026
+const EF_FRIST_ZULASSUNG = '2026-03-15';
+const EF_FRIST = efRechne({ haushalt: 'gemeinsam', bescheidePerson1: EF_B1_BESCHEIDE, kinder: 1, erstzulassung: EF_FRIST_ZULASSUNG });
 
 export const autoRechner: RechnerConfig[] = [
   {
@@ -2668,6 +2745,199 @@ export const autoRechner: RechnerConfig[] = [
     quellen: [
       { titel: 'Wertverlust-Kurven Pkw (DAT-Report / ADAC / Allianz)', hinweis: 'Neuwagen verlieren im 1. Jahr rund 20–25 %, danach degressiv abnehmend; nach 3 Jahren oft rund 50–65 % Restwert je nach Fahrzeugklasse. Durchschnittswerte.' },
       { titel: 'Restwert-Formel (degressive Abschreibung)', hinweis: 'Restwert = Neupreis × Produkt der jährlichen (1 − Wertverlustrate); Raten degressiv gestaffelt. Reale Werte hängen von Modell, Laufleistung, Zustand und Nachfrage ab.' },
+    ],
+  },
+  {
+    slug: 'eauto-foerderung-rechner',
+    letzteAktualisierung: '2026-12-22',
+    titel: 'E-Auto-Förderrechner',
+    beschreibung: 'E-Auto-Förderung 2026 berechnen: Zuschuss nach zu versteuerndem Haushaltseinkommen und Kindern, für E-Autos und Plug-in-Hybride, mit Antragsfrist.',
+    kategorie: 'Auto & Verkehr',
+    kategorieSlug: 'auto',
+    metaTitle: 'E-Auto-Förderung 2026 — Rechner für Ihren Zuschuss',
+    metaDescription: 'E-Auto-Förderung 2026 berechnen: Zuschuss bis 6.000 € nach Haushaltseinkommen und Kindern, für E-Autos und Plug-in-Hybride, mit Fristen. Kostenlos.',
+    keywords: ['e auto förderung rechner', 'e-auto-förderung 2026', 'e auto prämie berechnen', 'elektroauto förderung einkommen', 'e auto förderung tabelle', 'plug-in-hybrid förderung', 'bafa e-auto förderung'],
+    icon: '🔌',
+    beispiel: `Beispiel: Paar, gemeinsam veranlagt, zu versteuerndes Einkommen ${eurT(EF_B1_BESCHEIDE[0])} € und ${eurT(EF_B1_BESCHEIDE[1])} € in den beiden letzten Bescheiden, ein Kind unter 18, reines E-Auto → Durchschnitt ${efEur(EF_B1.haushaltsEinkommen)} € → Stufe ${efStufe(EF_B1.stufeIndex!)} → ${eurT(EF_B1.foerderung)} € Förderung.`,
+    // Leitformat: Stufen-Nachschlagewerk mit Beispielrechnungen. Zwei Tabellen (Nr. 6 der
+    // Förderrichtlinie vom 19.05.2026), Eckwerte, Vergleich der Antriebe, vier Beispiele, Antrags-
+    // Checkliste. Kein Diagramm. Alle Zahlen aus lib/berechnungen/eauto-foerderung.ts.
+    contentBloecke: [
+      {
+        typ: 'text',
+        titel: 'Wer die E-Auto-Förderung bekommt',
+        html: `<p>Seit dem ${datumDe(EAUTO_RICHTLINIE_VOM)} gilt die <strong>Förderrichtlinie zur sozial gestaffelten E-Auto-Förderung</strong> des Bundesumweltministeriums (BMUKN). Sie zahlt Privatpersonen einen <strong>nicht rückzahlbaren Zuschuss</strong>, wenn sie ein neues Elektroauto kaufen oder leasen. Über die Anträge entscheidet das Bundesamt für Wirtschaft und Ausfuhrkontrolle (BAFA). Die Förderung gilt rückwirkend für Neuwagen mit Erstzulassung ab dem ${datumDe(EAUTO_ZULASSUNG_AB)}.</p><p>Antragsberechtigt ist, wer volljährig ist, seinen Hauptwohnsitz in Deutschland hat und auf wen das Fahrzeug zugelassen ist. Gefördert wird ein <strong>Neufahrzeug der Klasse M1</strong>, also ein Pkw, der zuvor weder in Deutschland noch anderswo zugelassen war und zum <strong>Privatvermögen</strong> gehört. In welchem Land der Europäischen Union der Wagen gekauft wurde, spielt keine Rolle. Firmenwagen im Betriebsvermögen und Gebrauchtwagen sind ausgeschlossen.</p><p>Die Förderung gibt es <strong>je Person nur einmal</strong> und für jedes Fahrzeug nur einmal. Ausgeschlossen ist außerdem, über dessen Vermögen ein Insolvenzverfahren beantragt oder eröffnet wurde oder wer eine Vermögensauskunft abgegeben hat oder abgeben muss. Die Höhe ist ein <strong>Festbetrag</strong>: Sie hängt nicht vom Kaufpreis ab, und eine Obergrenze für den Listenpreis gibt es nicht. Es kommt allein auf drei Dinge an: die Antriebsart, das zu versteuernde Haushaltseinkommen und die Zahl der Kinder unter 18.</p>`,
+      },
+      {
+        typ: 'statistik',
+        titel: 'Eckwerte der Förderrichtlinie',
+        werte: [
+          { label: 'Reines E-Auto', wert: `${eurT(EF_BEV_MIN)} bis ${eurT(EF_BEV_MAX)} €`, hinweis: `Erstzulassung bis ${datumDe(EAUTO_BEV_ZULASSUNG_BIS)}` },
+          { label: 'Plug-in-Hybrid, Range-Extender', wert: `${eurT(EF_PHEV_MIN)} bis ${eurT(EF_PHEV_MAX)} €`, hinweis: `Erstzulassung bis ${datumDe(EAUTO_PHEV_ZULASSUNG_BIS)}` },
+          { label: 'Einkommensgrenze', wert: `${eurT(EAUTO_EINKOMMENSGRENZE_BASIS)} bis ${eurT(EAUTO_EINKOMMENSGRENZE_HOECHSTENS)} €`, hinweis: 'zu versteuerndes Haushaltseinkommen, je nach Kinderzahl' },
+          { label: 'Antragsfrist', wert: `${EAUTO_ANTRAGSFRIST_MONATE} Monate`, hinweis: 'ab der Zulassung' },
+          { label: 'Mindesthaltedauer', wert: `${EAUTO_MINDESTHALTEDAUER_MONATE} Monate`, hinweis: 'auf Sie zugelassen, im Privatvermögen' },
+        ],
+      },
+      {
+        typ: 'tabelle',
+        titel: 'Förderbeträge für reine E-Autos und Brennstoffzellenautos',
+        kopf: ['Zu versteuerndes Haushaltseinkommen', 'ohne Kind', '1 Kind', '2 oder mehr Kinder'],
+        zeilen: efTabelle('bev'),
+        fussnote: `Nr. 6 der Förderrichtlinie vom ${datumDe(EAUTO_RICHTLINIE_VOM)}, Erstzulassung ${datumDe(EAUTO_ZULASSUNG_AB)} bis ${datumDe(EAUTO_BEV_ZULASSUNG_BIS)}. Über ${eurT(EF_LETZTE_BIS)} € gibt es keine Förderung. Es zählen Kinder unter 18 mit Kindergeld, die im Haushalt leben.`,
+      },
+      {
+        typ: 'text',
+        titel: 'Das zu versteuernde Haushaltseinkommen, nicht das Brutto',
+        html: `<p>Die Förderstufe richtet sich nach dem <strong>zu versteuernden Haushaltsjahreseinkommen</strong>. Gemeint ist das zu versteuernde Einkommen im Sinne von § 2 Abs. 5 Satz 1 EStG, wie es im Einkommensteuerbescheid des Finanzamts steht. Es liegt meist deutlich unter dem Bruttogehalt, weil Werbungskosten, Vorsorgeaufwendungen und weitere Abzüge schon herausgerechnet sind. Wer sein Brutto in den Rechner tippt, bekommt deshalb leicht eine zu niedrige Förderung oder gar keine angezeigt.</p><p>Für jede Person, die zum Haushaltseinkommen beiträgt, zählt der <strong>Durchschnitt der beiden aktuellsten Bescheide</strong>; keiner darf älter als drei Kalenderjahre sein. Die Durchschnitte werden addiert. Zum Haushalt gehören die antragstellende Person und ihr Ehe- oder eingetragener Lebenspartner oder der Partner aus einer eheähnlichen Gemeinschaft, wenn er zum Zeitpunkt des Antrags mit im Haushalt lebt. Bei zwei Volljährigen mit gemeinsamem Hauptwohnsitz vermutet die Richtlinie eine solche Gemeinschaft, es sei denn, beide erklären glaubhaft, dass sie dauerhaft getrennt wirtschaften. Erwerbstätige Kinder, die im Haushalt wohnen, zählen nicht mit.</p><p>Wer gemeinsam veranlagt wird, braucht für diese Jahre nur den <strong>gemeinsamen Bescheid</strong>, der das Einkommen beider Partner schon enthält. Der Rechner fragt deshalb zuerst, wie Ihre Bescheide aussehen: allein, als Paar gemeinsam veranlagt oder als Paar mit je eigenen Bescheiden. Paare ohne Trauschein haben fast immer zwei eigene Bescheide; dann zählt die Summe der beiden Durchschnitte.</p>`,
+      },
+      {
+        typ: 'beispielrechnung',
+        titel: 'Familie mit einem Kind, gemeinsam veranlagt',
+        schritte: [
+          { label: 'Durchschnitt der zwei gemeinsamen Bescheide', formel: `(${eurT(EF_B1_BESCHEIDE[0])} € + ${eurT(EF_B1_BESCHEIDE[1])} €) ÷ 2`, ergebnis: `${efEur(EF_B1.haushaltsEinkommen)} €` },
+          { label: 'Einkommensstufe', formel: `${efEur(EF_B1.haushaltsEinkommen)} € liegt in der Stufe`, ergebnis: efStufe(EF_B1.stufeIndex!) },
+          { label: 'Einkommensgrenze mit einem Kind', formel: `${eurT(EAUTO_EINKOMMENSGRENZE_BASIS)} € + ${eurT(EAUTO_EINKOMMENSGRENZE_JE_KIND)} €`, ergebnis: `${eurT(eautoEinkommensgrenze(1))} €` },
+          { label: 'Förderung für ein reines E-Auto', formel: 'Tabelle, Spalte „1 Kind“', ergebnis: `${eurT(EF_B1.foerderung)} €` },
+        ],
+        fazit: `Die Familie bekommt voraussichtlich ${eurT(EF_B1.foerderung)} €. Das sind die Startwerte des Rechners. Mit einem förderfähigen Plug-in-Hybrid wären es ${eurT(EF_B1_PHEV.foerderung)} €.`,
+      },
+      {
+        typ: 'text',
+        titel: 'Kinder: was sie an der Förderung ändern',
+        html: `<p>Als <strong>förderrelevant</strong> zählt ein Kind, das im Haushalt lebt, für das Anspruch auf Kindergeld besteht und das am Tag der Erstzulassung des Autos noch nicht 18 Jahre alt ist. Nachgewiesen wird das mit dem Kindergeldnachweis der Familienkasse. Ältere Kinder zählen nicht, auch wenn für sie noch Kindergeld fließt.</p><p>Kinder wirken doppelt. Erstens steigt der Betrag: Bei gleichem Einkommen kommen je Kind ${eurT(EF_KIND_PLUS)} € dazu, berücksichtigt werden höchstens zwei Kinder. Zweitens steigt die <strong>Einkommensgrenze</strong>: Sie liegt bei ${eurT(EAUTO_EINKOMMENSGRENZE_BASIS)} € und erhöht sich je Kind um ${eurT(EAUTO_EINKOMMENSGRENZE_JE_KIND)} €, höchstens auf ${eurT(EAUTO_EINKOMMENSGRENZE_HOECHSTENS)} €. Ein Haushalt ohne Kind mit ${eurT(EF_K0.haushaltsEinkommen)} € zu versteuerndem Einkommen geht deshalb leer aus, derselbe Haushalt mit einem Kind bekommt für ein reines E-Auto ${eurT(EF_K1.foerderung)} €.</p><p>Ein drittes Kind erhöht weder den Betrag noch die Grenze. Deshalb bietet der Rechner nur „keine“, „1 Kind“ und „2 oder mehr“ an. Maßgeblich ist der Tag der Erstzulassung: Wird ein Kind kurz davor 18, zählt es nicht mehr.</p>`,
+      },
+      {
+        typ: 'beispielrechnung',
+        titel: 'Paar ohne Trauschein, je eigene Bescheide, zwei Kinder',
+        schritte: [
+          { label: 'Durchschnitt Person 1', formel: `(${eurT(EF_B2_P1[0])} € + ${eurT(EF_B2_P1[1])} €) ÷ 2`, ergebnis: `${efEur(EF_B2.durchschnittPerson1)} €` },
+          { label: 'Durchschnitt Person 2', formel: `(${eurT(EF_B2_P2[0])} € + ${eurT(EF_B2_P2[1])} €) ÷ 2`, ergebnis: `${efEur(EF_B2.durchschnittPerson2)} €` },
+          { label: 'Haushaltseinkommen', formel: `${efEur(EF_B2.durchschnittPerson1)} € + ${efEur(EF_B2.durchschnittPerson2)} €`, ergebnis: `${efEur(EF_B2.haushaltsEinkommen)} €` },
+          { label: 'Einkommensgrenze mit zwei Kindern', formel: `${eurT(EAUTO_EINKOMMENSGRENZE_BASIS)} € + 2 × ${eurT(EAUTO_EINKOMMENSGRENZE_JE_KIND)} €`, ergebnis: `${eurT(eautoEinkommensgrenze(2))} €` },
+          { label: 'Förderung für ein reines E-Auto', formel: `Stufe ${efStufe(EF_B2.stufeIndex!)}, Spalte „2 oder mehr“`, ergebnis: `${eurT(EF_B2.foerderung)} €` },
+        ],
+        fazit: `Mit zwei Kindern liegt der Haushalt unter der Grenze von ${eurT(eautoEinkommensgrenze(2))} € und bekommt ${eurT(EF_B2.foerderung)} €. Mit nur einem Kind läge die Grenze bei ${eurT(eautoEinkommensgrenze(1))} €, und es gäbe ${EF_B2_EIN_KIND.foerderfaehig ? eurT(EF_B2_EIN_KIND.foerderung) + ' €' : 'nichts'}.`,
+      },
+      {
+        typ: 'tabelle',
+        titel: 'Förderbeträge für Plug-in-Hybride und Range-Extender',
+        kopf: ['Zu versteuerndes Haushaltseinkommen', 'ohne Kind', '1 Kind', '2 oder mehr Kinder'],
+        zeilen: efTabelle('phev'),
+        fussnote: `Nr. 6 der Förderrichtlinie vom ${datumDe(EAUTO_RICHTLINIE_VOM)}, Erstzulassung ${datumDe(EAUTO_ZULASSUNG_AB)} bis ${datumDe(EAUTO_PHEV_ZULASSUNG_BIS)}, nur mit höchstens ${EAUTO_PHEV_CO2_HOECHSTENS} g/km CO₂ oder mindestens ${EAUTO_PHEV_REICHWEITE_MINDESTENS} km elektrischer Reichweite.`,
+      },
+      {
+        typ: 'text',
+        titel: 'Plug-in-Hybride und Range-Extender: weniger Geld, kürzere Frist',
+        html: `<p>Brennstoffzellenautos fördert die Richtlinie zu denselben Sätzen wie reine Batterie-Elektroautos. Auch jedes Auto, das nach WLTP 0 g/km CO₂ ausstößt, steht einem reinen E-Auto gleich, gleich welchen Antriebs. Plug-in-Hybride und Elektroautos mit Reichweitenverlängerer (Range-Extender) bekommen dagegen in jeder Zelle der Tabelle ${eurT(EF_PHEV_ABSTAND)} € weniger.</p><p>Gefördert werden sie außerdem nur, wenn sie <strong>höchstens ${EAUTO_PHEV_CO2_HOECHSTENS} g/km CO₂</strong> ausstoßen (WLTP, gewichtet kombiniert, Nr. 49.4 der EU-Konformitätsbescheinigung) <strong>oder mindestens ${EAUTO_PHEV_REICHWEITE_MINDESTENS} km elektrisch</strong> fahren (Reichweite innerorts, EAER city, Nr. 49.5). Liegt der CO₂-Wert über ${EAUTO_PHEV_CO2_HOECHSTENS} g/km, gehört die Konformitätsbescheinigung zum Antrag, um die Reichweite zu belegen.</p><p>Der wichtigste Unterschied ist die Frist. Plug-in-Hybride und Range-Extender werden nur bei einer Erstzulassung <strong>bis zum ${datumDe(EAUTO_PHEV_ZULASSUNG_BIS)}</strong> gefördert, reine E-Autos bis zum ${datumDe(EAUTO_BEV_ZULASSUNG_BIS)}. Für spätere Plug-in-Hybride prüft die Bundesregierung, ob sich die Förderung stärker am CO₂-Ausstoß im echten Fahrbetrieb ausrichten lässt, und will das gesondert bekanntgeben. Beschlossen ist dazu noch nichts: Wer einen Plug-in-Hybrid bestellt, der erst ab Juli ${efJahr(EAUTO_PHEV_ZULASSUNG_BIS)} zugelassen wird, kann mit der heutigen Förderung nicht rechnen.</p>`,
+      },
+      {
+        typ: 'vergleich',
+        titel: 'Reines E-Auto und Plug-in-Hybrid im Vergleich',
+        spalteA: 'Reines E-Auto oder Brennstoffzelle',
+        spalteB: 'Plug-in-Hybrid oder Range-Extender',
+        zeilen: [
+          { kriterium: 'Förderung', a: `${eurT(EF_BEV_MIN)} bis ${eurT(EF_BEV_MAX)} €`, b: `${eurT(EF_PHEV_MIN)} bis ${eurT(EF_PHEV_MAX)} €` },
+          { kriterium: 'Erstzulassung', a: `${datumDe(EAUTO_ZULASSUNG_AB)} bis ${datumDe(EAUTO_BEV_ZULASSUNG_BIS)}`, b: `${datumDe(EAUTO_ZULASSUNG_AB)} bis ${datumDe(EAUTO_PHEV_ZULASSUNG_BIS)}` },
+          { kriterium: 'Technische Bedingung', a: 'keine', b: `höchstens ${EAUTO_PHEV_CO2_HOECHSTENS} g/km CO₂ oder mindestens ${EAUTO_PHEV_REICHWEITE_MINDESTENS} km elektrisch` },
+          { kriterium: 'Kfz-Steuer', a: `befreit bei Erstzulassung bis ${efDatum(ELEKTRO_BEFREIUNG.erstzulassungBis)}, längstens bis ${efDatum(ELEKTRO_BEFREIUNG.maxBefreiungBis)}`, b: 'steuerpflichtig nach Hubraum und CO₂' },
+        ],
+      },
+      {
+        typ: 'beispielrechnung',
+        titel: 'Alleinstehend, Plug-in-Hybrid',
+        schritte: [
+          { label: 'Durchschnitt der zwei Bescheide', formel: `(${eurT(EF_B3_BESCHEIDE[0])} € + ${eurT(EF_B3_BESCHEIDE[1])} €) ÷ 2`, ergebnis: `${efEur(EF_B3.haushaltsEinkommen)} €` },
+          { label: 'Einkommensstufe', formel: `${efEur(EF_B3.haushaltsEinkommen)} € liegt in der Stufe`, ergebnis: efStufe(EF_B3.stufeIndex!) },
+          { label: 'Förderung Plug-in-Hybrid, ohne Kind', formel: 'Plug-in-Tabelle, Spalte „ohne Kind“', ergebnis: `${eurT(EF_B3.foerderung)} €` },
+          { label: 'Zum Vergleich: reines E-Auto', formel: 'E-Auto-Tabelle, Spalte „ohne Kind“', ergebnis: `${eurT(EF_B3.betragAlsBev!)} €` },
+        ],
+        fazit: `Der Plug-in-Hybrid bringt ${eurT(EF_B3.foerderung)} €, ein reines E-Auto ${eurT(EF_B3.betragAlsBev! - EF_B3.foerderung)} € mehr. Voraussetzung sind eine Erstzulassung bis zum ${datumDe(EAUTO_PHEV_ZULASSUNG_BIS)} und höchstens ${EAUTO_PHEV_CO2_HOECHSTENS} g/km CO₂ oder mindestens ${EAUTO_PHEV_REICHWEITE_MINDESTENS} km elektrische Reichweite.`,
+      },
+      {
+        typ: 'text',
+        titel: 'Antrag, Fristen und Mindesthaltedauer',
+        html: `<p>Der Antrag ist erst möglich, wenn das Auto <strong>zugelassen</strong> ist, und muss <strong>spätestens ${EAUTO_ANTRAGSFRIST_MONATE} Monate nach der Zulassung</strong> gestellt werden. Er läuft ausschließlich online über das Formular auf foerderzentrale.gov.de, angemeldet mit einem BundID-Konto. Sie können eine andere Person bevollmächtigen, den Antrag für Sie zu stellen.</p><p>Zum Antrag gehören die beiden aktuellsten Einkommensteuerbescheide jeder Person, die zum Haushaltseinkommen beiträgt, bei Kindern der Kindergeldnachweis der Familienkasse und bei Plug-in-Hybriden mit mehr als ${EAUTO_PHEV_CO2_HOECHSTENS} g/km CO₂ die EU-Konformitätsbescheinigung. Unterlagen in anderen Sprachen brauchen eine Übersetzung durch einen staatlich geprüften, öffentlich bestellten oder beeidigten Übersetzer. Das BAFA bearbeitet die Anträge in der Reihenfolge, in der sie vollständig eingehen, und zahlt nach positiver Prüfung auf Ihr Konto aus.</p><p>Danach gilt eine <strong>Mindesthaltedauer von ${EAUTO_MINDESTHALTEDAUER_MONATE} Monaten</strong>: So lange muss das Auto in Deutschland auf Sie zugelassen bleiben und darf nicht ins Betriebsvermögen wandern. Das BAFA prüft das über das Zentrale Fahrzeugregister des Kraftfahrt-Bundesamts. Wer früher verkauft oder abmeldet, muss das melden; über eine anteilige oder vollständige Rückforderung entscheidet die Behörde nach ihrem Ermessen. Wird der Kauf- oder Leasingvertrag wegen eines Mangels rückabgewickelt, bleibt die Förderung, wenn innerhalb von sechs Monaten ein gleichwertiges förderfähiges Ersatzfahrzeug zugelassen wird. Alle Unterlagen müssen Sie mindestens fünf Jahre aufbewahren.</p>`,
+      },
+      {
+        typ: 'beispielrechnung',
+        titel: `Fristen bei Erstzulassung am ${datumDe(EF_FRIST_ZULASSUNG)}`,
+        schritte: [
+          { label: 'Erstzulassung', formel: 'ab diesem Tag ist der Antrag möglich', ergebnis: datumDe(EF_FRIST_ZULASSUNG) },
+          { label: 'Antrag spätestens', formel: `Zulassung + ${EAUTO_ANTRAGSFRIST_MONATE} Monate`, ergebnis: datumDe(EF_FRIST.antragBis!) },
+          { label: 'Mindestens auf Sie zugelassen bis', formel: `Zulassung + ${EAUTO_MINDESTHALTEDAUER_MONATE} Monate`, ergebnis: datumDe(EF_FRIST.haltenBis!) },
+        ],
+        fazit: `Wer am ${datumDe(EF_FRIST_ZULASSUNG)} zugelassen hat, muss bis zum ${datumDe(EF_FRIST.antragBis!)} beantragen und den Wagen mindestens bis zum ${datumDe(EF_FRIST.haltenBis!)} auf sich zugelassen lassen. Weil das BAFA in der Reihenfolge des vollständigen Eingangs arbeitet und die Mittel begrenzt sind, lohnt sich ein Antrag kurz nach der Zulassung.`,
+      },
+      {
+        typ: 'text',
+        titel: 'Kauf, Leasing und was nicht gefördert wird',
+        html: `<p><strong>Leasing</strong> wird genauso gefördert wie ein Kauf, zu denselben Beträgen. Voraussetzung ist auch hier, dass das Fahrzeug auf Sie zugelassen ist; der Zuschuss wird dann auf Ihr Konto gezahlt. Eine Mindestlaufzeit für den Leasingvertrag nennt die Richtlinie nicht, die Mindesthaltedauer von ${EAUTO_MINDESTHALTEDAUER_MONATE} Monaten gilt aber auch beim Leasing. Wer einen kürzeren Vertrag abschließt, sollte das vorher bedenken.</p><p>Nicht gefördert werden <strong>Gebrauchtwagen</strong>, auch junge, und Fahrzeuge im Betriebsvermögen. Ein Auto, das in einem anderen EU-Staat schon mit staatlichem Geld gefördert wurde, ist ausgeschlossen. Zuschüsse anderer öffentlicher Geldgeber, etwa von Ländern oder Kommunen, dürfen nur dazukommen, wenn deren Fördergeber eine Verwaltungsvereinbarung mit dem Bundesumweltministerium geschlossen hat.</p><p>Einen <strong>Rechtsanspruch</strong> auf die Förderung gibt es nicht. Die Richtlinie tritt am ${datumDe(EAUTO_RICHTLINIE_BIS)} außer Kraft; sind die Mittel aus dem Klima- und Transformationsfonds vorher ausgeschöpft, kann das BAFA einen Förderstopp aussprechen. Der Rechner zeigt deshalb eine voraussichtliche Förderung nach den Regeln, wie sie seit dem ${datumDe(EAUTO_RICHTLINIE_VOM)} gelten. Ob und wie viel Sie bekommen, steht erst im Bescheid des BAFA.</p>`,
+      },
+      {
+        typ: 'checkliste',
+        titel: 'Der Antrag Schritt für Schritt',
+        punkte: [
+          'Neuwagen auf sich zulassen und im Privatvermögen halten; vorher ist kein Antrag möglich.',
+          'BundID-Konto anlegen oder prüfen, ob die Anmeldung funktioniert.',
+          'Die beiden aktuellsten Einkommensteuerbescheide jeder Person im Haushalt bereitlegen, keiner älter als drei Kalenderjahre.',
+          'Bei Kindern unter 18 den Kindergeldnachweis der Familienkasse bereitlegen.',
+          `Bei Plug-in-Hybriden mit mehr als ${EAUTO_PHEV_CO2_HOECHSTENS} g/km CO₂ die EU-Konformitätsbescheinigung mit der Reichweite innerorts beifügen.`,
+          `Antrag auf foerderzentrale.gov.de stellen, spätestens ${EAUTO_ANTRAGSFRIST_MONATE} Monate nach der Zulassung.`,
+          `Das Auto mindestens ${EAUTO_MINDESTHALTEDAUER_MONATE} Monate auf sich zugelassen lassen und die Unterlagen fünf Jahre aufbewahren.`,
+        ],
+      },
+      {
+        typ: 'infobox',
+        variante: 'tipp',
+        titel: 'Wo das zu versteuernde Einkommen steht',
+        text: 'Im Einkommensteuerbescheid steht das zu versteuernde Einkommen in der Berechnung der Steuer, meist genau unter dieser Bezeichnung. Bei gemeinsamer Veranlagung ist es der gemeinsame Betrag beider Partner. Die Richtlinie nennt die beiden Bescheide als Regelfall („grundsätzlich“). Liegt nur ein Bescheid vor oder werden Sie nicht veranlagt, fragen Sie beim BAFA nach, welcher Nachweis gilt.',
+      },
+      {
+        typ: 'infobox',
+        variante: 'hinweis',
+        titel: 'Grenzfall: Durchschnitt mit 50 Cent',
+        text: `Zwei Bescheide mit ${eurT(EF_GF_BESCHEIDE[0])} € und ${eurT(EF_GF_BESCHEIDE[1])} € ergeben im Durchschnitt ${efEur(EF_GF.haushaltsEinkommen)} €. Das liegt über der ersten Stufe (bis ${eurT(EF_STUFE1_BIS)} €), aber vor dem Beginn der zweiten (ab ${eurT(eautoStufeAb(1))} €). Der Rechner ordnet solche Werte der höheren Stufe zu, ohne Kind also ${eurT(EF_GF.foerderung)} € statt ${eurT(EF_GF_UNTEN.foerderung)} €. Die Richtlinie regelt diesen Fall nicht ausdrücklich; verbindlich entscheidet das BAFA. Die Berechnung ist eine unverbindliche Orientierung und keine Rechts- oder Steuerberatung.`,
+      },
+    ],
+    faq: [
+      {
+        frage: 'Wie hoch ist die E-Auto-Förderung 2026?',
+        antwort: `Für ein reines E-Auto gibt es ${eurT(EF_BEV_MIN)} bis ${eurT(EF_BEV_MAX)} €, für einen Plug-in-Hybrid oder Range-Extender ${eurT(EF_PHEV_MIN)} bis ${eurT(EF_PHEV_MAX)} €. Wie viel es genau ist, hängt vom zu versteuernden Haushaltseinkommen und der Zahl der Kinder unter 18 ab. Den Höchstbetrag bekommen Haushalte bis ${eurT(EF_STUFE1_BIS)} € mit zwei oder mehr Kindern. Über ${eurT(EF_LETZTE_BIS)} € gibt es keine Förderung.`,
+      },
+      {
+        frage: 'Zählt das Bruttoeinkommen oder das zu versteuernde Einkommen?',
+        antwort: 'Es zählt das zu versteuernde Einkommen aus den Einkommensteuerbescheiden, nicht das Brutto. Für jede Person im Haushalt wird der Durchschnitt der beiden aktuellsten Bescheide gebildet, die höchstens drei Kalenderjahre alt sind; die Durchschnitte werden addiert. Bei gemeinsamer Veranlagung genügt der gemeinsame Bescheid. Das zu versteuernde Einkommen liegt meist deutlich unter dem Bruttogehalt.',
+      },
+      {
+        frage: 'Wird auch Leasing gefördert?',
+        antwort: `Ja. Leasing wird zu denselben Beträgen gefördert wie ein Kauf, wenn das Fahrzeug auf Sie zugelassen ist. Auch beim Leasing gilt die Mindesthaltedauer von ${EAUTO_MINDESTHALTEDAUER_MONATE} Monaten; eine Mindestlaufzeit für den Vertrag nennt die Richtlinie nicht.`,
+      },
+      {
+        frage: 'Gibt es die Förderung auch für Gebrauchtwagen?',
+        antwort: 'Nein. Gefördert werden nur Neufahrzeuge, die vorher weder in Deutschland noch anderswo zugelassen waren und zum Privatvermögen gehören. Firmenwagen im Betriebsvermögen sind ebenfalls ausgeschlossen.',
+      },
+      {
+        frage: 'Bis wann muss ich den Antrag stellen?',
+        antwort: `Frühestens nach der Zulassung, spätestens ${EAUTO_ANTRAGSFRIST_MONATE} Monate danach. Der Antrag läuft online über foerderzentrale.gov.de mit einem BundID-Konto. Das BAFA bearbeitet die Anträge in der Reihenfolge, in der sie vollständig eingehen. Wenn Sie im Rechner das Datum der Erstzulassung eintragen, zeigt er den letzten Tag der Frist.`,
+      },
+      {
+        frage: `Was passiert, wenn ich das Auto vor Ablauf von ${EAUTO_MINDESTHALTEDAUER_MONATE} Monaten verkaufe?`,
+        antwort: 'Eine kürzere Haltedauer müssen Sie dem BAFA melden. Die Behörde entscheidet nach ihrem Ermessen, ob sie die Förderung anteilig oder vollständig zurückfordert. Wird der Vertrag wegen eines Mangels rückabgewickelt, bleibt die Förderung, wenn innerhalb von sechs Monaten ein gleichwertiges förderfähiges Ersatzfahrzeug zugelassen wird.',
+      },
+      {
+        frage: 'Welche Plug-in-Hybride werden gefördert?',
+        antwort: `Plug-in-Hybride und Range-Extender mit höchstens ${EAUTO_PHEV_CO2_HOECHSTENS} g/km CO₂ oder mindestens ${EAUTO_PHEV_REICHWEITE_MINDESTENS} km elektrischer Reichweite innerorts laut EU-Konformitätsbescheinigung, und nur bei einer Erstzulassung bis zum ${datumDe(EAUTO_PHEV_ZULASSUNG_BIS)}. Sie bekommen in jeder Stufe ${eurT(EF_PHEV_ABSTAND)} € weniger als ein reines E-Auto.`,
+      },
+      {
+        frage: 'Kann die Förderung vorzeitig enden?',
+        antwort: `Ja. Einen Rechtsanspruch gibt es nicht. Die Richtlinie gilt bis zum ${datumDe(EAUTO_RICHTLINIE_BIS)}; sind die Mittel vorher ausgeschöpft, kann das BAFA einen Förderstopp aussprechen. Der Rechner zeigt deshalb eine voraussichtliche Förderung, verbindlich ist erst der Bescheid.`,
+      },
+    ],
+    quellen: [
+      { titel: 'Förderrichtlinie E-Auto-Förderung vom 19.05.2026 (BMUKN)', url: 'https://www.bundesumweltministerium.de/fileadmin/Daten_BMU/Download_PDF/Foerderprogramme/foerderrichtlinie_e-auto_foerderung_bf.pdf', hinweis: 'Nr. 2 Haushaltseinkommen und Kinder, Nr. 3 Plug-in-Hybride, Nr. 4 Einkommensgrenze, Nr. 5 Mindesthaltedauer, Nr. 6 Förderbeträge, Nr. 8.1 Antrag, Nr. 9 Geltungsdauer' },
+      { titel: 'Förderzentrale Deutschland: Antrag auf E-Auto-Förderung', url: 'https://foerderzentrale.gov.de', hinweis: 'Online-Antrag mit BundID; Bewilligungsbehörde ist das BAFA' },
+      { titel: '§ 2 EStG: zu versteuerndes Einkommen', url: 'https://www.gesetze-im-internet.de/estg/__2.html', hinweis: 'Abs. 5 Satz 1, maßgeblich nach Nr. 2 Buchst. k der Richtlinie' },
     ],
   },
 ];

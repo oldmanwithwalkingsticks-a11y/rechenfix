@@ -56,6 +56,7 @@ const RECHNER_MAP: Record<string, ComponentType> = {
   'spritkosten-rechner': dyn(() => import('@/components/rechner/SpritkostenRechner')),
   'kw-ps-umrechner': dyn(() => import('@/components/rechner/KwPsRechner')),
   'kfz-steuer-rechner': dyn(() => import('@/components/rechner/KfzSteuerRechner')),
+  'eauto-foerderung-rechner': dyn(() => import('@/components/rechner/EautoFoerderungRechner')),
   'zinsrechner': dyn(() => import('@/components/rechner/ZinsRechner')),
   'tagerechner': dyn(() => import('@/components/rechner/TageRechner')),
   'elterngeld-rechner': dyn(() => import('@/components/rechner/ElterngeldRechner')),

@@ -16,21 +16,27 @@ Monaten erneut als neue Idee auftaucht.
 
 ### A1 · Vergleichsrechner
 
-Ein Vergleichsrechner ist architektonisch ein Rechner mit zwei Ergebnisspalten —
-der `vergleich`-ContentBlock existiert bereits in `lib/rechner-config/types.ts`.
-Neue Suchintentionen in bestehender Infrastruktur, nicht neue Infrastruktur.
-Nach der Herabstufung der Brückentage (siehe A4) die stärkste offene Position.
+**Go/No-Go am 22.12.2026** (Chat-Claude; Nachfrage aus Google Trends, Deutschland, zwölf Monate,
+relativ zu „teilzeitrechner“ = 1; Konkurrenz aus den Suchergebnisseiten; Bestand bei `48a9a71`).
+Die frühere Annahme hier war falsch: Der `vergleich`-ContentBlock in `lib/rechner-config/types.ts`
+ist eine statische Tabelle (Kriterium, Spalte A, Spalte B) und rechnet nichts. Jeder
+Vergleichsrechner braucht eigene Logik und Komponente.
 
-Fehlend und lohnend:
-
-- Kaufen vs. Mieten (Immobilie)
-- E-Auto vs. Verbrenner (Vollkosten)
-- Leasing vs. Kauf — vorhanden sind `leasing-rechner` und `autokosten-rechner`,
-  aber keine Gegenüberstellung
-- Festgeld vs. Tagesgeld
-- Teilzeit vs. Vollzeit — `teilzeit-rechner` vorhanden, Gegenüberstellung fehlt
-
-Hohe Keyword-Werte, AWIN-Programme passen dort natürlich statt aufgesetzt.
+- **E-Auto: GO, zwei Seiten auf einer Förderlogik.** Zuerst der E-Auto-Förderrechner
+  (`eauto-foerderung-rechner`, mit dieser Änderung angelegt; „e auto förderung rechner“ 0,66,
+  in den Ergebnissen auch kleine Seiten). Danach E-Auto oder Verbrenner („lohnt sich ein e auto“
+  0,30) aus `kfz-steuer-parameter.ts`, `spritpreise-parameter.ts`, den Strompreisen des
+  E-Auto-Ladekosten-Rechners, `autokosten.ts` und `eauto-foerderung.ts`.
+- **Leasing oder Kauf: GO als Ausbau des `leasing-rechner`,** keine eigene Seite („auto leasen
+  oder kaufen“ 0,60; Rechnerportale ranken). Der Rechner vergleicht schon Leasing mit
+  Finanzierung; es fehlen der Barkauf mit entgangenen Zinsen und „Leasing oder Kaufen“ in Titel
+  und Meta.
+- **Mieten oder Kaufen: zurückgestellt,** bis die Seite Reichweite hat. Als Rechnersuche nur
+  0,11 bis 0,13; auf der Ergebnisseite nur große Finanzmarken, kein Rechnerportal.
+- **Teilzeit gegen Vollzeit: kein Bau.** `teilzeit-rechner` rechnet beides schon, mit exaktem
+  Netto über `berechneBruttoNetto`.
+- **Festgeld gegen Tagesgeld: verworfen.** 0,09; gesucht werden tagesaktuelle Bankzinsen, die
+  ein Rechner ohne Live-Daten nicht liefert.
 
 **Takt:** laufende Ergänzung im normalen Rechner-Rhythmus, kein eigener Sprint.
 

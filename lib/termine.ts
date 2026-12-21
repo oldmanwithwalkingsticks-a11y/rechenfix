@@ -430,6 +430,25 @@ export const TERMINE: Termin[] = [
     was: 'In der Search Console ablesen und mit dem Stand vom 17.12.2026 vergleichen (Kopfkommentar in app/robots.ts). Einstellungen, Crawling-Statistik, letzte 90 Tage: Anteil „Anderer Dateityp“ (vorher 44 %, fast nur ?_rsc=-Adressen), Anteil HTML (vorher 8 %), Zweck „Erkennung“ (vorher 0 %). Indexierung, Seiten: indexiert (vorher 69), „Gefunden – zurzeit nicht indexiert“ (vorher 127, darunter alle Blogartikel). Erscheint dort der Grund „Durch robots.txt-Datei blockiert“ mit ?_rsc=-Adressen, ist das die gewollte Folge. Zeigt die Statistik wieder Abrufe zur „Erkennung“ und sind die Blogartikel abgerufen, können wieder neue Rechner kommen (Entscheidung vom 17.12.2026: keine neuen Rechner, solange Google keine neuen Seiten abruft). Einmaltermin: nach der Messung entfernen.',
     quelle: 'app/robots.ts (Kopfkommentar); Search Console, Crawling-Statistik und Bericht Seiten',
   },
+  {
+    id: 'eauto-foerderung-phev-2027',
+    titel: 'E-Auto-Förderung: Regel für Plug-in-Hybride ab 01.07.2027 prüfen',
+    datum: '2027-06-01',
+    vorlaufTage: 14,
+    bereich: 'Gesetzeswerte',
+    was: 'Nachsehen, ob BMUKN oder BAFA einen Förderaufruf oder eine geänderte Förderrichtlinie für Plug-in-Hybride und Range-Extender mit Erstzulassung ab 01.07.2027 veröffentlicht haben (Nr. 6 der Richtlinie vom 19.05.2026). Wenn ja: EAUTO_PHEV_ZULASSUNG_BIS und die Plug-in-Beträge in lib/berechnungen/eauto-foerderung.ts, die Texte des eauto-foerderung-rechner in lib/rechner-config/auto.ts und scripts/verify-eauto-foerderung.ts nachziehen. Wenn nein: Der Rechner zeigt ab 01.07.2027 zugelassene Plug-in-Hybride schon als nicht förderfähig; Termin entfernen. Einmaltermin.',
+    quelle: 'Förderrichtlinie E-Auto-Förderung vom 19.05.2026, Nr. 6 (bundesumweltministerium.de); lib/berechnungen/eauto-foerderung.ts',
+  },
+  {
+    id: 'eauto-foerderung-richtlinie',
+    titel: 'E-Auto-Förderung: Richtlinie und Förderstopp prüfen',
+    datum: '2027-03-15',
+    vorlaufTage: 7,
+    wiederholungMonate: 3,
+    bereich: 'Gesetzeswerte',
+    was: 'Auf bafa.de und bundesumweltministerium.de nachsehen, ob die Förderrichtlinie vom 19.05.2026 geändert wurde oder das BAFA einen Förderstopp ausgesprochen hat (Nr. 9). Bei einer Änderung Beträge, Grenzen und Zeiträume in lib/berechnungen/eauto-foerderung.ts, die Texte des eauto-foerderung-rechner in lib/rechner-config/auto.ts und scripts/verify-eauto-foerderung.ts nachziehen; bei einem Förderstopp einen deutlichen Hinweis in Rechner und Texten ergänzen. Danach quittieren.',
+    quelle: 'Förderrichtlinie E-Auto-Förderung vom 19.05.2026 (bundesumweltministerium.de), BAFA E-Auto-Förderung; lib/berechnungen/eauto-foerderung.ts',
+  },
 ];
 
 /** Normiert auf UTC-Tagesbeginn, damit Zeitzonen keine Off-by-one erzeugen. */
