@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -108,7 +108,7 @@ export default function KalorienbedarfRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              Grundumsatz {fmt0(ergebnis.bmr)} kcal × {faktor.toLocaleString('de-DE')} = {fmt0(ergebnis.tdee)} kcal
+              Grundumsatz {formatEingabe(ergebnis.raw)} kcal × {faktor.toLocaleString('de-DE')} = {fmt0(ergebnis.tdee)} kcal
             </p>
           </div>
 

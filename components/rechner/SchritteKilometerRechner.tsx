@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -145,16 +145,16 @@ export default function SchritteKilometerRechner() {
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             {modus === 's2k' ? (
               <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                {fmt0(nSchritte)} × {fmt1(ergebnis.slaenge)} ÷ 100.000 = {fmt2(ergebnis.distanzKm)} km
+                {formatEingabe(nSchritte)} × {formatEingabe(ergebnis.slaenge)} ÷ 100.000 = {fmt2(ergebnis.distanzKm)} km
               </p>
             ) : (
               <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                {fmt1(nKm)} × 100.000 ÷ {fmt1(ergebnis.slaenge)} = {fmt0(ergebnis.schrittzahl)} Schritte
+                {formatEingabe(nKm)} × 100.000 ÷ {formatEingabe(ergebnis.slaenge)} = {fmt0(ergebnis.schrittzahl)} Schritte
               </p>
             )}
             {nEigeneSL <= 0 && (
               <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                Schrittlänge = {fmt0(nGroesse)} cm × {(geschlecht === 'm' ? AKTIVITAET[aktivitaet].faktorM : AKTIVITAET[aktivitaet].faktorF).toLocaleString('de-DE')} = {fmt1(ergebnis.slaenge)} cm
+                Schrittlänge = {formatEingabe(nGroesse)} cm × {(geschlecht === 'm' ? AKTIVITAET[aktivitaet].faktorM : AKTIVITAET[aktivitaet].faktorF).toLocaleString('de-DE')} = {formatEingabe(ergebnis.slaenge)} cm
               </p>
             )}
           </div>
@@ -195,8 +195,8 @@ export default function SchritteKilometerRechner() {
 
           <ErgebnisAktionen
             ergebnisText={modus === 's2k'
-              ? `${fmt0(nSchritte)} Schritte (${AKTIVITAET[aktivitaet].label}, ${fmt1(ergebnis.slaenge)} cm Schrittlänge) = ${fmt2(ergebnis.distanzKm)} km, grob ~${fmt0(ergebnis.kcal)} kcal`
-              : `${fmt1(nKm)} km (${AKTIVITAET[aktivitaet].label}, ${fmt1(ergebnis.slaenge)} cm Schrittlänge) = ${fmt0(ergebnis.schrittzahl)} Schritte`}
+              ? `${formatEingabe(nSchritte)} Schritte (${AKTIVITAET[aktivitaet].label}, ${fmt1(ergebnis.slaenge)} cm Schrittlänge) = ${fmt2(ergebnis.distanzKm)} km, grob ~${fmt0(ergebnis.kcal)} kcal`
+              : `${formatEingabe(nKm)} km (${AKTIVITAET[aktivitaet].label}, ${fmt1(ergebnis.slaenge)} cm Schrittlänge) = ${fmt0(ergebnis.schrittzahl)} Schritte`}
             seitenTitel="Schritte-in-Kilometer-Rechner"
           />
           <AiExplain

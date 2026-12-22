@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -86,6 +86,9 @@ export default function AufloesungSeitenverhaeltnisRechner() {
 
   const nBreite = parseDeutscheZahl(breite);
   const nHoehe = parseDeutscheZahl(hoehe);
+  // Gerechnet wird mit ganzen Pixeln (ggt und kuerze runden), angezeigt deshalb auch.
+  const pxBreite = Math.round(nBreite);
+  const pxHoehe = Math.round(nHoehe);
   const nVw = parseDeutscheZahl(vw);
   const nVh = parseDeutscheZahl(vh);
   const nPixel = parseDeutscheZahl(pixelwert);
@@ -109,18 +112,18 @@ export default function AufloesungSeitenverhaeltnisRechner() {
     if (modus !== 'B' || nVw <= 0 || nVh <= 0 || nPixel <= 0) return null;
     if (bekannteSeite === 'breite') {
       const hoeheErg = (nPixel * nVh) / nVw;
-      return { wert: hoeheErg, label: 'Höhe', formel: `${Math.round(nPixel)} × ${Math.round(nVh)} ÷ ${Math.round(nVw)}` };
+      return { wert: hoeheErg, label: 'Höhe', formel: `${formatEingabe(nPixel)} × ${formatEingabe(nVh)} ÷ ${formatEingabe(nVw)}` };
     }
     const breiteErg = (nPixel * nVw) / nVh;
-    return { wert: breiteErg, label: 'Breite', formel: `${Math.round(nPixel)} × ${Math.round(nVw)} ÷ ${Math.round(nVh)}` };
+    return { wert: breiteErg, label: 'Breite', formel: `${formatEingabe(nPixel)} × ${formatEingabe(nVw)} ÷ ${formatEingabe(nVh)}` };
   }, [modus, nVw, nVh, bekannteSeite, nPixel]);
 
   const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
   const fmt1 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
   const copyText = modus === 'A'
-    ? (ergebnisA ? `${fmt0(nBreite)} × ${fmt0(nHoehe)} px = Seitenverhältnis ${ergebnisA.ratio}${ergebnisA.label ? ` (${ergebnisA.label})` : ` (nächstliegend: ${ergebnisA.naechste})`}` : '')
-    : (ergebnisB ? `Verhältnis ${fmt0(nVw)}:${fmt0(nVh)}, ${bekannteSeite === 'breite' ? 'Breite' : 'Höhe'} ${fmt0(nPixel)} px → ${ergebnisB.label} ${fmt1(ergebnisB.wert)} px` : '');
+    ? (ergebnisA ? `${fmt0(pxBreite)} × ${fmt0(pxHoehe)} px = Seitenverhältnis ${ergebnisA.ratio}${ergebnisA.label ? ` (${ergebnisA.label})` : ` (nächstliegend: ${ergebnisA.naechste})`}` : '')
+    : (ergebnisB ? `Verhältnis ${formatEingabe(nVw)}:${formatEingabe(nVh)}, ${bekannteSeite === 'breite' ? 'Breite' : 'Höhe'} ${formatEingabe(nPixel)} px → ${ergebnisB.label} ${fmt1(ergebnisB.wert)} px` : '');
 
   return (
     <div>
@@ -188,7 +191,7 @@ export default function AufloesungSeitenverhaeltnisRechner() {
               </div>
               <div className="sm:text-right space-y-1">
                 <span className="inline-block px-3 py-1 rounded-lg text-sm font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-                  {fmt0(nBreite)} × {fmt0(nHoehe)} px
+                  {fmt0(pxBreite)} × {fmt0(pxHoehe)} px
                 </span>
                 <span className="block text-white/80 text-sm">
                   {ergebnisA.label ?? `nächstliegend: ${ergebnisA.naechste}`}
@@ -200,10 +203,10 @@ export default function AufloesungSeitenverhaeltnisRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              ggT({fmt0(nBreite)}, {fmt0(nHoehe)}) = {fmt0(ergebnisA.g)}
+              ggT({fmt0(pxBreite)}, {fmt0(pxHoehe)}) = {fmt0(ergebnisA.g)}
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(nBreite)} ÷ {fmt0(ergebnisA.g)} : {fmt0(nHoehe)} ÷ {fmt0(ergebnisA.g)} = {ergebnisA.ratio}
+              {fmt0(pxBreite)} ÷ {fmt0(ergebnisA.g)} : {fmt0(pxHoehe)} ÷ {fmt0(ergebnisA.g)} = {ergebnisA.ratio}
             </p>
           </div>
         </>
@@ -219,10 +222,10 @@ export default function AufloesungSeitenverhaeltnisRechner() {
               </div>
               <div className="sm:text-right space-y-1">
                 <span className="inline-block px-3 py-1 rounded-lg text-sm font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-                  {fmt0(nVw)}:{fmt0(nVh)}
+                  {formatEingabe(nVw)}:{formatEingabe(nVh)}
                 </span>
                 <span className="block text-white/80 text-sm">
-                  {bekannteSeite === 'breite' ? 'Breite' : 'Höhe'} {fmt0(nPixel)} px
+                  {bekannteSeite === 'breite' ? 'Breite' : 'Höhe'} {formatEingabe(nPixel)} px
                 </span>
               </div>
             </div>

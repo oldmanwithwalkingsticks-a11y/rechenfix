@@ -1,16 +1,15 @@
 /**
  * EEG-Einspeisevergütung Photovoltaik — zentrale SSOT.
  *
- * Rechtsgrundlage: § 48, § 49, § 53 EEG 2023.
- * Quelle: Bundesnetzagentur (BNetzA) EEG-Förderung & -Fördersätze, laufend
- *   aktualisiert · BSW-Solarwirtschaft Vergütungssätze-Übersicht 07/2025.
- * Stand: 10/2026 (Sätze ab 01.08.2026 von der BNetzA veröffentlicht, W177).
+ * Zwei Rechtsstände, maßgeblich ist der Tag der Inbetriebnahme:
  *
- * Sätze werden halbjährlich um 1 % degressiv abgesenkt (§ 49 EEG 2023).
- * Schalt-Stichtage: 01.02. und 01.08. eines jeden Jahres.
- *
- * Werte = feste Vergütungssätze in ct/kWh, anzulegender Wert minus 0,4 ct
- * nach § 53 Abs. 1 EEG.
+ * 1. Bis 31.12.2026: § 48, § 49, § 53 EEG 2023, Sätze nach Leistungsstufen (SAETZE).
+ *    Quelle: Bundesnetzagentur (BNetzA) EEG-Förderung & -Fördersätze, laufend
+ *    aktualisiert · BSW-Solarwirtschaft Vergütungssätze-Übersicht 07/2025.
+ *    Stand: 10/2026 (Sätze ab 01.08.2026 von der BNetzA veröffentlicht, W177).
+ *    Werte = anzulegender Wert minus 0,4 ct nach § 53 Abs. 1 EEG 2023.
+ * 2. Ab 01.01.2027: EEG 2027 (EEG_2027 unten), ein Satz für Dachanlagen unter 20 kW,
+ *    darüber keine feste Vergütung mehr.
  *
  * Maßgeblich für die 20-jährige Vergütung ist der Satz zum Zeitpunkt der
  * Inbetriebnahme der Anlage.
@@ -45,9 +44,32 @@ interface EegBucket {
 }
 
 /**
- * Halbjahres-Buckets sortiert nach gueltigAb. Bei Ergänzung um neue
- * Halbjahre einfach am Ende anhängen — der Getter findet immer den
- * jüngsten Bucket ≤ Stichtag.
+ * EEG 2027 für Solaranlagen auf Gebäuden, Inbetriebnahme ab 01.01.2027.
+ * Stand: 22.12.2026. Quelle: Gesetzesbeschluss BR-Drs. 735/26 (Bundestag 10.12.2026, Bundesrat 18.12.2026);
+ * die Verkündung im Bundesgesetzblatt stand am 22.12.2026 noch aus.
+ *
+ * - Unter 20 kW, Inbetriebnahme 2027 oder 2028: anzulegender Wert 8 ct (§ 48 Abs. 2 Nr. 1) minus 1 ct
+ *   (§ 53 Abs. 2 Nr. 1) = 7,0 ct. Ab 2029 sinken beide um dasselbe, die Vergütung bleibt 20 Jahre bei 7,0 ct.
+ * - Ab 20 kW gibt es keine Einspeisevergütung (§ 21 Abs. 1 Nr. 1); in der Direktvermarktung gilt der
+ *   anzulegende Wert 6,2 ct (§ 48 Abs. 1).
+ * - Inbetriebnahme ab 01.08.2027: 1 % weniger je Halbjahr (§ 49), hier noch nicht hinterlegt
+ *   (Termin eeg-2027-absenkung).
+ * - Zahlungen erst nach Genehmigung der EU-Kommission (§ 104, Termin eeg-2027-genehmigung).
+ * - Der Aufschlag für Volleinspeisung entfällt nach der Begründung (BT-Drs. 21/7867). Der Beschluss streicht
+ *   § 48 Abs. 2a aber nicht ausdrücklich: im Januar 2027 mit den Sätzen der BNetzA abgleichen.
+ */
+export const EEG_2027 = {
+  gueltigAb: '2027-01-01',
+  /** Feste Einspeisevergütung in ct/kWh, Dachanlagen unter `grenzeKw`. */
+  verguetung: 7.0,
+  /** Anzulegender Wert in der Direktvermarktung ab `grenzeKw`, ct/kWh. */
+  anzulegenderWertAbGrenze: 6.2,
+  grenzeKw: 20,
+} as const;
+
+/**
+ * EEG 2023, Halbjahres-Buckets sortiert nach gueltigAb. Der Getter findet immer den
+ * jüngsten Bucket ≤ Stichtag. Abgeschlossen: Ab 01.01.2027 gilt EEG_2027.
  */
 const SAETZE: EegBucket[] = [
   // Inbetriebnahme 01.02.–31.07.2026
@@ -62,7 +84,7 @@ const SAETZE: EegBucket[] = [
       bis100kWp_voll: 10.35,
     },
   },
-  // Ab 01.08.2026 (Inbetriebnahme bis 31.01.2027), Bundesnetzagentur. W177: vorher als Prognose
+  // Ab 01.08.2026 (Inbetriebnahme bis 31.12.2026), Bundesnetzagentur. W177: vorher als Prognose
   // 7,71 / 12,23 / 6,67 / 10,25 / 5,45 / 10,25 — je 0,01 ct zu hoch, weil die −1 % auf den gerundeten
   // Vergütungssatz statt auf den ungerundeten anzulegenden Wert gerechnet waren (§ 49 EEG 2023).
   {
@@ -78,7 +100,19 @@ const SAETZE: EegBucket[] = [
   },
 ];
 
-export function getEegSatz(stichtag: Date = new Date()): EegSatz & { prognose: boolean } {
+/** Gilt für die Inbetriebnahme am Stichtag das EEG 2027? Verglichen mit lokaler Mitternacht (W189). */
+export function istEeg2027(stichtag: Date): boolean {
+  return stichtag >= parseIsoLokal(EEG_2027.gueltigAb);
+}
+
+/**
+ * Sätze des EEG 2023 nach Leistungsstufen, nur für Inbetriebnahmen bis 31.12.2026. Für spätere Stichtage
+ * gibt es keine Stufen mehr; die Funktion wirft dann, statt still den letzten alten Satz zu liefern.
+ */
+export function getEegSatz(stichtag: Date): EegSatz & { prognose: boolean } {
+  if (istEeg2027(stichtag)) {
+    throw new RangeError('getEegSatz: Ab 01.01.2027 gilt EEG_2027, bitte getMischVerguetung verwenden.');
+  }
   // Buckets absteigend nach gueltigAb durchsuchen, ersten ≤ Stichtag nehmen.
   // W189: vorher new Date(gueltigAb) = UTC-Mitternacht, in Deutschland 01:00/02:00 Uhr: am 01.08.2026
   // bis 02:00 Uhr zeigte der Photovoltaik-Rechner noch 7,78 statt 7,70 ct/kWh. Jetzt lokale Mitternacht.
@@ -94,24 +128,28 @@ export function getEegSatz(stichtag: Date = new Date()): EegSatz & { prognose: b
   return { ...aktuell.werte, prognose: aktuell.prognose ?? false };
 }
 
-export const EEG_DEGRESSION_HINWEIS =
-  'EEG-Vergütungssätze sinken halbjährlich (1.2. / 1.8.) um 1 % nach § 49 EEG 2023. ' +
-  'Maßgeblich für die 20-jährige Vergütung ist der Satz zum Zeitpunkt der Inbetriebnahme.';
-
 /**
- * Mischvergütung für Anlagen, die zwei Größenklassen überspannen.
+ * Vergütung in ct/kWh für eine Anlage, je nach Tag der Inbetriebnahme.
+ *
+ * Ab 01.01.2027: unter 20 kW ein Satz für die ganze Anlage, ab 20 kW der anzulegende Wert der
+ * Direktvermarktung (keine feste Vergütung; Kosten des Direktvermarkters sind nicht abgezogen).
+ *
+ * Bis 31.12.2026: Mischvergütung für Anlagen, die mehrere Größenklassen überspannen.
  * Beispiel: 15 kWp Anlage → 10 kWp werden mit bis10kWp-Satz vergütet,
  * 5 kWp mit bis40kWp-Satz; Lib gibt den gewichteten Durchschnitt zurück.
  *
- * Modus 'teil' = Teileinspeisung (Eigenverbrauch erlaubt), 'voll' = Volleinspeisung.
+ * Modus 'teil' = Teileinspeisung (Eigenverbrauch erlaubt), 'voll' = Volleinspeisung; ab 2027 ohne Unterschied.
  */
 export function getMischVerguetung(
   kwp: number,
   modus: 'teil' | 'voll' = 'teil',
   stichtag: Date = new Date(),
 ): number {
-  const s = getEegSatz(stichtag);
   if (kwp <= 0) return 0;
+  if (istEeg2027(stichtag)) {
+    return kwp < EEG_2027.grenzeKw ? EEG_2027.verguetung : EEG_2027.anzulegenderWertAbGrenze;
+  }
+  const s = getEegSatz(stichtag);
   const t = modus === 'teil';
   const s10 = t ? s.bis10kWp_teil : s.bis10kWp_voll;
   const s40 = t ? s.bis40kWp_teil : s.bis40kWp_voll;

@@ -152,10 +152,10 @@ export default function AbiRechner() {
                 { label: 'Prüfung 3 (schriftlich)', value: p3, setter: setP3 },
                 { label: 'Prüfung 4 (mündlich)', value: p4, setter: setP4 },
                 { label: 'Prüfung 5 (Präsentation)', value: p5, setter: setP5 },
-              ].map(f => (
+              ].map((f, i) => (
                 <div key={f.label}>
-                  <label htmlFor="abi-feld" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{f.label}</label>
-                  <NummerEingabe id="abi-feld" value={f.value} onChange={f.setter} einheit="/15" />
+                  <label htmlFor={`abi-pruefung-${i + 1}`} className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{f.label}</label>
+                  <NummerEingabe id={`abi-pruefung-${i + 1}`} value={f.value} onChange={f.setter} einheit="/15" />
                 </div>
               ))}
             </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -100,8 +100,8 @@ export default function Vo2maxRechner() {
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
               {methode === 'cooper'
-                ? `(${f0(nDistanz)} − 504,9) ÷ 44,73 = ${f1(ergebnis.vo2max)} ml/kg/min`
-                : `15 × (${f0(nHfmax)} ÷ ${f0(nHfruhe)}) = ${f1(ergebnis.vo2max)} ml/kg/min`}
+                ? `(${formatEingabe(nDistanz)} − 504,9) ÷ 44,73 = ${f1(ergebnis.vo2max)} ml/kg/min`
+                : `15 × (${formatEingabe(nHfmax)} ÷ ${formatEingabe(nHfruhe)}) = ${f1(ergebnis.vo2max)} ml/kg/min`}
             </p>
             <p className="text-gray-600 dark:text-gray-400 text-xs mt-1">
               Schätzung — der im Labor gemessene Wert kann abweichen.

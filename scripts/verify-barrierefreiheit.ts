@@ -25,6 +25,8 @@
  *     aria-pressed, aria-checked, aria-selected, aria-expanded oder eine role (Welle 213; WCAG 4.1.2).
  *     Ausgenommen: Knöpfe mit disabled= (die Farbe zeigt, ob der Knopf bedienbar ist) und die
  *     Einträge in AKTION_OK (Aktionen, deren Ergebnis anders angesagt wird).
+ * 10. Keine feste id="x" innerhalb von .map(…): Ab zwei Einträgen stünde sie doppelt auf der Seite, und die
+ *     Beschriftung des zweiten Feldes führte ins erste (Energiekosten- und Abi-Rechner bis 12/2026; WCAG 4.1.2).
  *
  * Die Überschriften-Hierarchie (axe heading-order) prüft die axe-Messung, nicht dieses Skript.
  *
@@ -140,6 +142,22 @@ const AKTION_OK = new Set([
   'components/ui/ErgebnisAktionen.tsx|kopiert', // Kopieren; Ergebnis steht im aria-label und in der Live-Region
 ]);
 
+/** Feste ids in den Rückgaben von .map(…). Zählt nur Klammern: Anführungszeichen stehen auch in deutschem Text. */
+function idsInMap(s: string): { id: string; index: number }[] {
+  const aus = new Map<number, string>();
+  for (const m of s.matchAll(/\.map\(/g)) {
+    let tiefe = 1;
+    let j = m.index! + m[0].length;
+    for (; j < s.length && tiefe > 0; j++) {
+      if ('([{'.includes(s[j])) tiefe++;
+      else if (')]}'.includes(s[j])) tiefe--;
+    }
+    const block = s.slice(m.index!, j);
+    for (const t of block.matchAll(/\sid="([^"]+)"/g)) aus.set(m.index! + t.index!, t[1]);
+  }
+  return [...aus].map(([index, id]) => ({ id, index }));
+}
+
 /** Alle Eingabefelder einer Datei: Tag, Attributtext, Position. */
 function felderIn(s: string): { tag: string; attr: string; index: number }[] {
   const aus: { tag: string; attr: string; index: number }[] = [];
@@ -164,6 +182,7 @@ const bereichOhneNamen: string[] = [];
 const leereKoepfe: string[] = [];
 const mains: string[] = [];
 const knoepfeOhneZustand: string[] = [];
+const idsMehrfach: string[] = [];
 let felder = 0;
 let farbKnoepfe = 0;
 
@@ -222,6 +241,8 @@ for (const f of dateien) {
     if (selbstschliessend || leer) leereKoepfe.push(`${f}:${zeile(s, m.index!)}`);
   }
 
+  for (const { id, index } of idsInMap(s)) idsMehrfach.push(`${f}:${zeile(s, index)} (${id})`);
+
   for (const m of s.matchAll(/<main\b/g)) mains.push(`${f}:${zeile(s, m.index!)}`);
 
   for (const m of s.matchAll(/<button\b/g)) {
@@ -248,6 +269,7 @@ faelle.push({ name: `Tabellenköpfe nicht leer${liste(leereKoepfe)}`, ist: leere
 const mainOk = mains.length === 1 && mains[0].startsWith('app/layout.tsx:');
 faelle.push({ name: 'genau ein <main>', ist: mainOk ? 'app/layout.tsx' : mains.join(', ') || 'keins', soll: 'app/layout.tsx' });
 faelle.push({ name: `Knöpfe mit Farbe für den gewählten Zustand sagen ihn auch an (aria-pressed u. a.; ${farbKnoepfe} Knöpfe mit bedingter Farbklasse)${liste(knoepfeOhneZustand)}`, ist: knoepfeOhneZustand.length, soll: 0 });
+faelle.push({ name: `keine feste id in Listen (.map)${liste(idsMehrfach)}`, ist: idsMehrfach.length, soll: 0 });
 
 let ok = 0;
 for (const f of faelle) {

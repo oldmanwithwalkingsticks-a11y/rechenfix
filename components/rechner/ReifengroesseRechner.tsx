@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -106,7 +106,7 @@ export default function ReifengroesseRechner() {
               {ergebnis.abweichung >= 0 ? '+' : ''}{d1(ergebnis.abweichung)} %
             </p>
             <p className="text-white/90 text-sm mt-2">
-              Bei Tacho {d0(ergebnis.tacho)} km/h real {d1(ergebnis.realeGeschw)} km/h
+              Bei Tacho {formatEingabe(ergebnis.tacho)} km/h real {d1(ergebnis.realeGeschw)} km/h
             </p>
           </div>
 
@@ -124,13 +124,13 @@ export default function ReifengroesseRechner() {
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                   <tr>
-                    <td className="px-4 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300">{d0(ergebnis.ba)}/{d0(ergebnis.qa)} R{d0(ergebnis.za)} <span className="text-gray-600 dark:text-gray-400">(alt)</span></td>
+                    <td className="px-4 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300">{formatEingabe(ergebnis.ba)}/{formatEingabe(ergebnis.qa)} R{formatEingabe(ergebnis.za)} <span className="text-gray-600 dark:text-gray-400">(alt)</span></td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-600 dark:text-gray-400 whitespace-nowrap">{d1(ergebnis.alt.flanke)} mm</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-800 dark:text-gray-200 whitespace-nowrap">{d1(ergebnis.alt.durchmesser)} mm</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-800 dark:text-gray-200 whitespace-nowrap">{d0(ergebnis.alt.abrollumfang)} mm</td>
                   </tr>
                   <tr>
-                    <td className="px-4 py-2.5 whitespace-nowrap font-medium text-gray-800 dark:text-gray-200">{d0(ergebnis.bn)}/{d0(ergebnis.qn)} R{d0(ergebnis.zn)} <span className="text-primary-600 dark:text-primary-400">(neu)</span></td>
+                    <td className="px-4 py-2.5 whitespace-nowrap font-medium text-gray-800 dark:text-gray-200">{formatEingabe(ergebnis.bn)}/{formatEingabe(ergebnis.qn)} R{formatEingabe(ergebnis.zn)} <span className="text-primary-600 dark:text-primary-400">(neu)</span></td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-gray-600 dark:text-gray-400 whitespace-nowrap">{d1(ergebnis.neu.flanke)} mm</td>
                     <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-gray-900 dark:text-gray-100 whitespace-nowrap">{d1(ergebnis.neu.durchmesser)} mm</td>
                     <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-gray-900 dark:text-gray-100 whitespace-nowrap">{d0(ergebnis.neu.abrollumfang)} mm</td>
@@ -144,7 +144,7 @@ export default function ReifengroesseRechner() {
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-4">
             <p className="text-sm text-gray-700 dark:text-gray-300">
               <strong>Rechenweg (alt):</strong>{' '}
-              {d0(ergebnis.za)}×25,4 + 2×({d0(ergebnis.ba)}×{d0(ergebnis.qa)}÷100) = {d1(ergebnis.alt.durchmesser)} mm
+              {formatEingabe(ergebnis.za)}×25,4 + 2×({formatEingabe(ergebnis.ba)}×{formatEingabe(ergebnis.qa)}÷100) = {d1(ergebnis.alt.durchmesser)} mm
             </p>
           </div>
 
@@ -179,7 +179,7 @@ export default function ReifengroesseRechner() {
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden mb-4">
             <div className="px-4 pt-4 pb-1">
               <h2 className="font-bold text-gray-700 dark:text-gray-200">
-                Gängige Größen ggü. {d0(ergebnis.ba)}/{d0(ergebnis.qa)} R{d0(ergebnis.za)}
+                Gängige Größen ggü. {formatEingabe(ergebnis.ba)}/{formatEingabe(ergebnis.qa)} R{formatEingabe(ergebnis.za)}
               </h2>
             </div>
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Gängige Größen im Vergleich zur alten Größe">
@@ -218,16 +218,16 @@ export default function ReifengroesseRechner() {
           <CrossLink href="/auto/spritkosten-rechner" emoji="⛽" text="Spritkosten berechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`Reifengrößen-Rechner: ${d0(ergebnis.ba)}/${d0(ergebnis.qa)} R${d0(ergebnis.za)} (Ø ${d1(ergebnis.alt.durchmesser)} mm) → ${d0(ergebnis.bn)}/${d0(ergebnis.qn)} R${d0(ergebnis.zn)} (Ø ${d1(ergebnis.neu.durchmesser)} mm) = ${ergebnis.abweichung >= 0 ? '+' : ''}${d1(ergebnis.abweichung)} %. Bei Tacho ${d0(ergebnis.tacho)} real ${d1(ergebnis.realeGeschw)} km/h. Verbindlich ist der Fahrzeugschein/CoC.`}
+            ergebnisText={`Reifengrößen-Rechner: ${formatEingabe(ergebnis.ba)}/${formatEingabe(ergebnis.qa)} R${formatEingabe(ergebnis.za)} (Ø ${d1(ergebnis.alt.durchmesser)} mm) → ${formatEingabe(ergebnis.bn)}/${formatEingabe(ergebnis.qn)} R${formatEingabe(ergebnis.zn)} (Ø ${d1(ergebnis.neu.durchmesser)} mm) = ${ergebnis.abweichung >= 0 ? '+' : ''}${d1(ergebnis.abweichung)} %. Bei Tacho ${formatEingabe(ergebnis.tacho)} real ${d1(ergebnis.realeGeschw)} km/h. Verbindlich ist der Fahrzeugschein/CoC.`}
             seitenTitel="Reifengrößen-Rechner"
           />
 
           <AiExplain
             rechnerName="Reifengrößen-Rechner"
             eingaben={{
-              reifenAlt: `${d0(ergebnis.ba)}/${d0(ergebnis.qa)} R${d0(ergebnis.za)}`,
-              reifenNeu: `${d0(ergebnis.bn)}/${d0(ergebnis.qn)} R${d0(ergebnis.zn)}`,
-              tachoAnzeige: `${d0(ergebnis.tacho)} km/h`,
+              reifenAlt: `${formatEingabe(ergebnis.ba)}/${formatEingabe(ergebnis.qa)} R${formatEingabe(ergebnis.za)}`,
+              reifenNeu: `${formatEingabe(ergebnis.bn)}/${formatEingabe(ergebnis.qn)} R${formatEingabe(ergebnis.zn)}`,
+              tachoAnzeige: `${formatEingabe(ergebnis.tacho)} km/h`,
             }}
             ergebnis={{
               durchmesserAlt: `${d1(ergebnis.alt.durchmesser)} mm`,

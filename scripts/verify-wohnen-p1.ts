@@ -23,10 +23,12 @@ import {
 import {
   getEegSatz,
   getMischVerguetung,
+  EEG_2027,
 } from '../lib/berechnungen/eeg-einspeiseverguetung';
 import {
   STROMPREIS_2026,
   STROMPREIS_META,
+  STROMSTEUER,
   getStrompreis,
 } from '../lib/berechnungen/strompreis';
 import {
@@ -37,6 +39,7 @@ import {
 } from '../lib/berechnungen/beg-foerderung';
 import { VPI_AKTUELL, VPI_JAHRESDURCHSCHNITTE } from '../lib/berechnungen/vpi';
 import { STANDARD_PREISE } from '../lib/berechnungen/autokosten';
+import { wohnenRechner } from '../lib/rechner-config/wohnen';
 import { berechneBaufinanzierung } from '../lib/berechnungen/baufinanzierung';
 
 interface Fall {
@@ -126,6 +129,29 @@ cases.push({ name: 'EEG 08/2026 40–100 kWp Teil → 5,44 ct', actual: eegAug.b
 cases.push({ name: 'EEG 8 kWp Misch (Teil) → 7,78 ct', actual: getMischVerguetung(8, 'teil', new Date('2026-04-25')), expected: 7.78, tol: 0.005, quelle: 'unter 10 kWp = bis10-Satz' });
 // Mischvergütung 15 kWp → 10/15 × 7.78 + 5/15 × 6.73 = 5.187 + 2.243 = 7.43 ct
 cases.push({ name: 'EEG 15 kWp Misch (Teil) → 7,43 ct', actual: getMischVerguetung(15, 'teil', new Date('2026-04-25')), expected: 7.43, tol: 0.01, quelle: '10/15 × 7,78 + 5/15 × 6,73' });
+
+// EEG 2027: Inbetriebnahme ab 01.01.2027 (BR-Drs. 735/26, § 21, § 48 Abs. 1 und 2, § 53 Abs. 2)
+const ab2027 = new Date(2027, 0, 1);
+cases.push({ name: 'EEG 2027: 8 kWp → 7,0 ct (8 minus 1)', actual: getMischVerguetung(8, 'teil', ab2027), expected: 8 - 1, quelle: '§ 48 Abs. 2 Nr. 1a, § 53 Abs. 2 Nr. 1 EEG 2027' });
+cases.push({ name: 'EEG 2027: 15 kWp ohne Leistungsstufen → 7,0 ct', actual: getMischVerguetung(15, 'teil', ab2027), expected: 7, quelle: '§ 48 Abs. 2 EEG 2027' });
+cases.push({ name: 'EEG 2027: 19,9 kWp → 7,0 ct', actual: getMischVerguetung(19.9, 'teil', ab2027), expected: 7, quelle: 'weniger als 20 kW' });
+cases.push({ name: 'EEG 2027: 20 kWp → anzulegender Wert 6,2 ct', actual: getMischVerguetung(20, 'teil', ab2027), expected: 6.2, quelle: '§ 21 Abs. 1 Nr. 1, § 48 Abs. 1 EEG 2027' });
+cases.push({ name: 'EEG 2027: Volleinspeisung ohne Aufschlag → 7,0 ct', actual: getMischVerguetung(8, 'voll', ab2027), expected: 7, quelle: 'Begründung BT-Drs. 21/7867' });
+cases.push({ name: 'EEG: 31.12.2026, 23:59 Uhr → noch 7,70 ct', actual: getMischVerguetung(8, 'teil', new Date(2026, 11, 31, 23, 59)), expected: 7.70, quelle: '§ 100 Abs. 1 EEG 2027' });
+let eegWirft = 0;
+try { getEegSatz(ab2027); } catch { eegWirft = 1; }
+cases.push({ name: 'getEegSatz wirft ab 2027, statt den alten Satz zu liefern', actual: eegWirft, expected: 1, quelle: 'Schutz vor stillem Altwert' });
+// Beispiel im Text: 2.040 kWh × 33 ct + 4.760 kWh × 7,0 ct = 673,20 + 333,20 = 1.006,40 €
+const pvText = JSON.stringify(wohnenRechner.find(r => r.slug === 'photovoltaik-rechner'));
+cases.push({ name: 'Photovoltaik-Text: 673 € + 333 € = 1.006 €', actual: ['673 € + 333 €', '1.006 €', '7,0 ct/kWh'].filter(t => pvText.includes(t)).length, expected: 3, quelle: 'von Hand gerechnet' });
+cases.push({ name: 'Photovoltaik-Text: Satz unter 20 kWp steht wie in der Lib', actual: EEG_2027.verguetung, expected: 7, quelle: 'BR-Drs. 735/26' });
+
+// Stromsteuer: § 3 StromStG 20,50 €/MWh, § 16 Abs. 2 StromStG 1,00 €/MWh für 2027
+cases.push({ name: 'Stromsteuer Regelsatz → 2,05 ct', actual: STROMSTEUER.regelsatz, expected: 20.5 / 10, quelle: '§ 3 StromStG' });
+cases.push({ name: 'Stromsteuer 2027 → 0,1 ct', actual: STROMSTEUER.satz2027, expected: 1 / 10, quelle: '§ 16 Abs. 2 StromStG' });
+cases.push({ name: 'Stromsteuer: Entlastung 2027 mit MwSt → 2,3205 ct', actual: STROMSTEUER.entlastung2027Brutto, expected: 2.3205, tol: 1e-9, quelle: '1,95 × 1,19' });
+const skText = JSON.stringify(wohnenRechner.find(r => r.slug === 'stromkosten-rechner'));
+cases.push({ name: 'Stromkosten-Text: 2,3 ct und 81 € bei 3.500 kWh', actual: ['rund 2,3 ct weniger', 'etwa 81 € im Jahr', '0,1 ct/kWh</strong>'].filter(t => skText.includes(t)).length, expected: 3, quelle: '3.500 × 2,3205 ct = 81,22 €' });
 
 // === GRUPPE 5: Strompreis-SSOT (BDEW 10/2026, Verivox 12/2026) ===
 

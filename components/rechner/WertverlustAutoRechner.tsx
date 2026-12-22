@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -129,7 +129,7 @@ export default function WertverlustAutoRechner() {
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-4">
             <p className="text-sm text-gray-700 dark:text-gray-300">
               <strong>Rechenweg (degressiv):</strong>{' '}
-              {euro(ergebnis.np)} €
+              {formatEingabe(ergebnis.np)} €
               {Array.from({ length: ergebnis.j }).map((_, i) => {
                 const rate = i < 5 ? RATEN[typ][i] : FLAT[typ];
                 return <span key={i}> × {p1((1 - rate) * 100).replace(',0', '')} %</span>;

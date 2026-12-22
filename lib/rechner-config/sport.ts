@@ -1772,7 +1772,7 @@ export const sportRechner: RechnerConfig[] = [
     metaDescription: 'Grundumsatz (BMR) nach Mifflin-St Jeor berechnen: wie viele Kalorien der Körper in völliger Ruhe verbraucht — aus Gewicht, Größe, Alter.',
     keywords: ['grundumsatz berechnen', 'bmr rechner', 'mifflin st jeor', 'kalorien ruheumsatz', 'grundumsatz formel', 'ruheumsatz berechnen', 'basalumsatz', 'kalorien grundverbrauch'],
     icon: '🔥',
-    beispiel: '75 kg, 178 cm, 30 Jahre, Mann: 10×75 + 6,25×178 − 5×30 + 5 = 1.718 kcal/Tag in Ruhe.',
+    beispiel: '75 kg, 178 cm, 30 Jahre, Mann: 10×75 + 6,25×178 − 5×30 + 5 ≈ 1.718 kcal/Tag in Ruhe.',
     faq: [
       {
         frage: 'Was ist der Grundumsatz?',
@@ -1912,7 +1912,7 @@ export const sportRechner: RechnerConfig[] = [
     metaDescription: 'Kalorienbedarf (TDEE) berechnen: Grundumsatz mal Aktivitätsfaktor ergibt den täglichen Gesamtbedarf zum Gewicht-Halten — aus Gewicht, Größe, Alter.',
     keywords: ['kalorienbedarf berechnen', 'tdee rechner', 'täglicher kalorienbedarf', 'gesamtumsatz kalorien', 'kalorien tagesbedarf', 'kalorienbedarf frau mann', 'gesamtenergiebedarf', 'aktivitätsfaktor kalorien'],
     icon: '🍽️',
-    beispiel: '75 kg, 178 cm, 30 Jahre, Mann, moderat aktiv: Grundumsatz 1.718 × 1,55 = 2.662 kcal/Tag.',
+    beispiel: '75 kg, 178 cm, 30 Jahre, Mann, moderat aktiv: Grundumsatz 1.717,5 × 1,55 = 2.662 kcal/Tag.',
     faq: [
       {
         frage: 'Was ist der TDEE?',
@@ -1945,9 +1945,9 @@ export const sportRechner: RechnerConfig[] = [
         typ: 'beispielrechnung',
         titel: '75 kg, 178 cm, 30 Jahre, moderat aktiv',
         schritte: [
-          { label: 'Grundumsatz (Mifflin-St Jeor)', formel: '10×75 + 6,25×178 − 5×30 + 5', ergebnis: '≈ 1.718 kcal' },
+          { label: 'Grundumsatz (Mifflin-St Jeor)', formel: '10×75 + 6,25×178 − 5×30 + 5', ergebnis: '1.717,5 kcal' },
           { label: 'Aktivitätsfaktor moderat', formel: '× 1,55', ergebnis: '—' },
-          { label: 'Tagesbedarf (TDEE)', formel: '1.718 × 1,55', ergebnis: '≈ 2.662 kcal' },
+          { label: 'Tagesbedarf (TDEE)', formel: '1.717,5 × 1,55', ergebnis: '≈ 2.662 kcal' },
         ],
         fazit: 'Ein 30-jähriger Mann mit 75 kg und 178 cm hat einen Grundumsatz von rund 1.718 kcal. Bei moderater Aktivität — etwa drei bis fünf Trainingseinheiten pro Woche — wird dieser mit dem Faktor 1,55 multipliziert, was einen Tagesbedarf von etwa 2.662 kcal ergibt. Das ist die Energiemenge, mit der er sein Gewicht ungefähr hält. Verbringt er die Tage überwiegend sitzend, läge der Bedarf niedriger; ist er körperlich sehr aktiv, entsprechend höher. Der Aktivitätsfaktor ist damit die entscheidende Stellschraube. Zur Einordnung: Diese rund 2.662 kcal decken sowohl den Ruheverbrauch als auch die Bewegung eines normalen Tages ab — sie sind keine Obergrenze und kein Sparziel, sondern schlicht der geschätzte Verbrauch. Isst er im Schnitt etwa so viel, bleibt sein Gewicht ungefähr konstant.',
       },

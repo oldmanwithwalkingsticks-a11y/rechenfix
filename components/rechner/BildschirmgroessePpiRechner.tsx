@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -90,10 +90,10 @@ export default function BildschirmgroessePpiRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {f0(nZoll)} Zoll × 2,54 = {f1(ergebnis.diagCm)} cm (Diagonale)
+              {formatEingabe(nZoll)} Zoll × 2,54 = {f1(ergebnis.diagCm)} cm (Diagonale)
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm break-words">
-              √({f0(nB)}² + {f0(nH)}²) ÷ {f0(nZoll)} = {f0(ergebnis.ppi)} PPI
+              √({formatEingabe(nB)}² + {formatEingabe(nH)}²) ÷ {formatEingabe(nZoll)} = {f0(ergebnis.ppi)} PPI
             </p>
           </div>
 
@@ -101,7 +101,7 @@ export default function BildschirmgroessePpiRechner() {
           <CrossLink href="/mathe/pythagoras-rechner" emoji="📐" text="Satz des Pythagoras berechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`${f0(nZoll)} Zoll (${f1(ergebnis.diagCm)} cm), ${f0(nB)} × ${f0(nH)} px: ${f0(ergebnis.ppi)} PPI, Fläche ${f1(ergebnis.breiteCm)} × ${f1(ergebnis.hoeheCm)} cm`}
+            ergebnisText={`${formatEingabe(nZoll)} Zoll (${f1(ergebnis.diagCm)} cm), ${formatEingabe(nB)} × ${formatEingabe(nH)} px: ${f0(ergebnis.ppi)} PPI, Fläche ${f1(ergebnis.breiteCm)} × ${f1(ergebnis.hoeheCm)} cm`}
             seitenTitel="Bildschirmgröße- & PPI-Rechner"
           />
           <AiExplain

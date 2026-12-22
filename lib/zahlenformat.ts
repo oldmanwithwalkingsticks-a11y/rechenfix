@@ -161,6 +161,16 @@ export function formatEuro(n: number): string {
 export function formatZahl(n: number, dezimal = 0): string {
   return n.toLocaleString('de-DE', { minimumFractionDigits: dezimal, maximumFractionDigits: dezimal });
 }
+/**
+ * Eine Eingabe so zeigen, wie mit ihr gerechnet wird: ungerundet, höchstens vier Nachkommastellen.
+ * Für jede Eingabe in einem Rechenweg („21,5 kWh × 0,295 € = 6,34 €“). Auf ganze Zahlen gerundet
+ * stand dort „22 kWh × 0,30 € = 6,34 €“, eine Rechnung, die nicht aufgeht. verify-rechenweg.ts prüft das.
+ * Genauso für ein Zwischenergebnis, das in der nächsten Zeile weitergerechnet wird („1.717,5 kcal × 1,55“).
+ * `mindestens` füllt Preise auf: formatEingabe(0.3, 2) → „0,30“.
+ */
+export function formatEingabe(n: number, mindestens = 0): string {
+  return n.toLocaleString('de-DE', { minimumFractionDigits: mindestens, maximumFractionDigits: 4 });
+}
 /** Deutsches Prozentformat. */
 export function formatProzent(n: number, dezimal = 1): string {
   return n.toLocaleString('de-DE', { minimumFractionDigits: dezimal, maximumFractionDigits: dezimal }) + ' %';

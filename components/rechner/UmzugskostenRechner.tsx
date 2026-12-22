@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { berechneUmzugskosten, type UmzugsArt, type Etage } from '@/lib/berechnungen/umzugskosten';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -209,7 +209,7 @@ export default function UmzugskostenRechner() {
               {art === 'firma' ? (
                 <>
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-600 dark:text-gray-400">Basiskosten ({fmtZ(nWohnungsgroesse)} m² × {ergebnis.kostenProQm} €)</span>
+                    <span className="text-gray-600 dark:text-gray-400">Basiskosten ({formatEingabe(nWohnungsgroesse)} m² × {ergebnis.kostenProQm} €)</span>
                     <span className="font-semibold text-gray-800 dark:text-gray-200">{fmt(ergebnis.basiskosten)} €</span>
                   </div>
                   {ergebnis.etagenzuschlag > 0 && (
@@ -250,7 +250,7 @@ export default function UmzugskostenRechner() {
                     <span className="font-semibold text-gray-800 dark:text-gray-200">{fmt(ergebnis.transporterMiete)} €</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-600 dark:text-gray-400">Km-Kosten ({fmtZ(nEntfernung)} km × 2 × 0,35 €)</span>
+                    <span className="text-gray-600 dark:text-gray-400">Km-Kosten ({formatEingabe(nEntfernung)} km × 2 × 0,35 €)</span>
                     <span className="font-semibold text-gray-800 dark:text-gray-200">{fmt(ergebnis.kmKosten)} €</span>
                   </div>
                   <div className="flex justify-between text-sm">

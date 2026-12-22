@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -78,11 +78,11 @@ export default function EinRmRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              Epley: {f0(nGewicht)} × (1 + {f0(nWdh)}/30) = {f1(ergebnis.epley)} kg
+              Epley: {formatEingabe(nGewicht)} × (1 + {formatEingabe(nWdh)}/30) = {f1(ergebnis.epley)} kg
             </p>
             {ergebnis.brzycki !== null && (
               <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                Brzycki: {f0(nGewicht)} × 36 ÷ (37 − {f0(nWdh)}) = {f1(ergebnis.brzycki)} kg
+                Brzycki: {formatEingabe(nGewicht)} × 36 ÷ (37 − {formatEingabe(nWdh)}) = {f1(ergebnis.brzycki)} kg
               </p>
             )}
             <p className="text-gray-600 dark:text-gray-400 text-xs mt-1">
@@ -121,7 +121,7 @@ export default function EinRmRechner() {
           <AffiliateBox programId="gymbeam" context="1rm" />
 
           <ErgebnisAktionen
-            ergebnisText={`${f0(nGewicht)} kg × ${f0(nWdh)} Wdh → geschätztes 1RM ≈ ${f0(ergebnis.mittel)} kg (Epley ${f0(ergebnis.epley)}, Brzycki ${ergebnis.brzycki !== null ? f0(ergebnis.brzycki) : '–'})`}
+            ergebnisText={`${formatEingabe(nGewicht)} kg × ${formatEingabe(nWdh)} Wdh → geschätztes 1RM ≈ ${f0(ergebnis.mittel)} kg (Epley ${f0(ergebnis.epley)}, Brzycki ${ergebnis.brzycki !== null ? f0(ergebnis.brzycki) : '–'})`}
             seitenTitel="1RM-Rechner"
           />
           <AiExplain

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -58,7 +58,6 @@ export default function VideoDateigroesseRechner() {
     return { sekunden, mb };
   }, [nBitrate, nLaenge, einheit]);
 
-  const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
 
   // „Passt auf …"-Einordnung gegen gängige Kartengrößen.
   const passtAuf = useMemo(() => {
@@ -110,7 +109,7 @@ export default function VideoDateigroesseRechner() {
               </div>
               <div className="sm:text-right space-y-1">
                 <span className="inline-block px-3 py-1 rounded-lg text-sm font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-                  {fmt0(nBitrate)} Mbit/s · {fmt0(nLaenge)} {einheit}
+                  {formatEingabe(nBitrate)} Mbit/s · {formatEingabe(nLaenge)} {einheit}
                 </span>
                 {passtAuf && <span className="block text-white/80 text-sm">{passtAuf}</span>}
               </div>
@@ -122,11 +121,11 @@ export default function VideoDateigroesseRechner() {
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             {einheit === 'min' && (
               <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                {fmt0(nLaenge)} min × 60 = {fmt0(ergebnis.sekunden)} s
+                {formatEingabe(nLaenge)} min × 60 = {formatEingabe(ergebnis.sekunden)} s
               </p>
             )}
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(nBitrate)} Mbit/s × {fmt0(ergebnis.sekunden)} s ÷ 8 = {formatGroesse(ergebnis.mb)}
+              {formatEingabe(nBitrate)} Mbit/s × {formatEingabe(ergebnis.sekunden)} s ÷ 8 = {formatGroesse(ergebnis.mb)}
             </p>
           </div>
 
@@ -163,7 +162,7 @@ export default function VideoDateigroesseRechner() {
           <CrossLink href="/technik/datenmengen-umrechner" emoji="💾" text="Datenmengen umrechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`Video mit ${fmt0(nBitrate)} Mbit/s und ${fmt0(nLaenge)} ${einheit} ist rund ${formatGroesse(ergebnis.mb)} groß`}
+            ergebnisText={`Video mit ${formatEingabe(nBitrate)} Mbit/s und ${formatEingabe(nLaenge)} ${einheit} ist rund ${formatGroesse(ergebnis.mb)} groß`}
             seitenTitel="Video-Dateigröße-Rechner"
           />
           <AiExplain

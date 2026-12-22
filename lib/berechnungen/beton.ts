@@ -85,7 +85,7 @@ export function berechneBeton(
 
   const gewichtKg = Math.round(volumenMitZuschlag * DICHTE);
   const gewichtTonnen = Math.round(gewichtKg / 10) / 100;
-  rechenweg.push(`Gewicht = ${f3(volumenMitZuschlag)} × ${DICHTE.toLocaleString('de-DE')} = ${gewichtKg.toLocaleString('de-DE')} kg`);
+  rechenweg.push(`Gewicht = ${f3(volumenMitZuschlag)} × ${DICHTE.toLocaleString('de-DE')} ≈ ${gewichtKg.toLocaleString('de-DE')} kg`);
 
   const volumenProSack = SACK_VOLUMEN[sackgroesseKg] || 0.012;
   const anzahlSaecke = Math.ceil(volumenMitZuschlag / volumenProSack);

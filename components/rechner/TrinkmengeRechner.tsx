@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -101,10 +101,10 @@ export default function TrinkmengeRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(nGewicht)} × {faktorKg} = {fmt0(ergebnis.basis)} ml Basis{klimaFaktor !== 1 ? ` × ${klimaFaktor.toLocaleString('de-DE')} = ${fmt0(ergebnis.basis * klimaFaktor)} ml` : ''}
+              {formatEingabe(nGewicht)} × {faktorKg} = {fmt0(ergebnis.basis)} ml Basis{klimaFaktor !== 1 ? ` × ${klimaFaktor.toLocaleString('de-DE')} = ${fmt0(ergebnis.basis * klimaFaktor)} ml` : ''}
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              + ({fmt0(nSport)} ÷ 30) × 350 = {fmt0(ergebnis.bonus)} ml Sport → {fmt2(ergebnis.gesamtL)} L gesamt
+              + ({formatEingabe(nSport)} ÷ 30) × 350 = {fmt0(ergebnis.bonus)} ml Sport → {fmt2(ergebnis.gesamtL)} L gesamt
             </p>
             {/* W187: neue Zeile Trinkmenge */}
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
@@ -149,7 +149,7 @@ export default function TrinkmengeRechner() {
           <CrossLink href="/sport/schritte-kilometer-rechner" emoji="👟" text="Schritte in Kilometer umrechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`Flüssigkeitsbedarf gesamt (Orientierung): ${fmt2(ergebnis.gesamtL)} L/Tag, davon trinken: ca. ${fmt2(ergebnis.trinkL)} L, bei ${fmt0(nGewicht)} kg, ${fmt0(nSport)} min Sport, ${KLIMA[klima].label}. Kein medizinischer Wert.`}
+            ergebnisText={`Flüssigkeitsbedarf gesamt (Orientierung): ${fmt2(ergebnis.gesamtL)} L/Tag, davon trinken: ca. ${fmt2(ergebnis.trinkL)} L, bei ${formatEingabe(nGewicht)} kg, ${formatEingabe(nSport)} min Sport, ${KLIMA[klima].label}. Kein medizinischer Wert.`}
             seitenTitel="Trinkmenge-Rechner"
           />
           <AiExplain

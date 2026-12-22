@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -166,16 +166,16 @@ export default function UsvLaufzeitRechner() {
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             {kapModus === 'akku' && (
               <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                {fmt0(nSpannung)} V × {fmt0(nAh)} Ah = {fmt0(ergebnis.kapazitaet)} Wh
+                {formatEingabe(nSpannung)} V × {formatEingabe(nAh)} Ah = {formatEingabe(ergebnis.kapazitaet)} Wh
               </p>
             )}
             {lastModus === 'va' && (
               <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                {fmt0(nVa)} VA × {nPf.toLocaleString('de-DE')} = {fmt0(ergebnis.last)} W
+                {formatEingabe(nVa)} VA × {nPf.toLocaleString('de-DE')} = {formatEingabe(ergebnis.last)} W
               </p>
             )}
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(ergebnis.kapazitaet)} Wh × {nWirkungsgrad.toLocaleString('de-DE')} ÷ {fmt0(ergebnis.last)} W × 60 = {formatZeit(ergebnis.laufzeit)}
+              {formatEingabe(ergebnis.kapazitaet)} Wh × {nWirkungsgrad.toLocaleString('de-DE')} ÷ {formatEingabe(ergebnis.last)} W × 60 = {formatZeit(ergebnis.laufzeit)}
             </p>
           </div>
 

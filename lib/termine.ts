@@ -39,7 +39,7 @@
 export type Terminbereich = 'Recht' | 'Betrieb' | 'Gesetzeswerte' | 'Inhalt';
 
 /** Welche Seite der Termin betrifft. Fehlt das Feld, ist rechenfix.de gemeint. */
-export type Terminprojekt = 'rechenfix.de' | 'wuerdezeit.de';
+export type Terminprojekt = 'rechenfix.de' | 'wuerdezeit.de' | 'diekonkursmasse.de';
 
 export interface Termin {
   /** Stabile Kennung, kleingeschrieben, Bindestriche. */
@@ -108,13 +108,40 @@ export const TERMINE: Termin[] = [
     quittiertAm: '2026-12-18',
     quittungVermerk: 'Karsten am 18.12.2026: Löschlauf im Ordner Formular des Postfachs info@wuerdezeit.de erledigt, zwei Tage vor dem Termin, erstmals mit der Regel zwei Monate (ohne Antwortadresse alles bis einschließlich 20.10.2026).',
   },
+  // Ablaufdaten der vier Domains laut hPanel von Hostinger, von Karsten am 22.12.2026 abgelesen.
   {
-    id: 'domain-checkdomain',
+    id: 'domain-rechenfix',
     titel: 'Domain rechenfix.de läuft aus',
-    datum: '2027-04-03',
+    datum: '2028-01-01',
     vorlaufTage: 30,
     bereich: 'Betrieb',
-    was: 'Verlängerung bei checkdomain GmbH prüfen und sicherstellen. Bewusst KEIN wiederkehrender Termin: nach der Verlängerung das Datum hier von Hand auf den neuen Ablauf setzen. Ein automatisch weiterrollender Eintrag würde sich selbst beruhigen, ohne dass verlängert wurde.',
+    was: 'Seit dem 22.12.2026 bei Hostinger (vorher checkdomain). Im hPanel prüfen, ob die automatische Verlängerung eingeschaltet ist und das Zahlungsmittel noch gilt; sonst von Hand verlängern. Bewusst KEIN wiederkehrender Termin: Nach der Verlängerung das Datum hier von Hand auf den neuen Ablauf setzen. Ein automatisch weiterrollender Eintrag würde sich selbst beruhigen, ohne dass verlängert wurde.',
+  },
+  {
+    id: 'wz-domain-ablauf',
+    titel: 'WürdeZeit: Domain wuerdezeit.de läuft aus',
+    datum: '2027-05-01',
+    vorlaufTage: 30,
+    bereich: 'Betrieb',
+    projekt: 'wuerdezeit.de',
+    was: 'Im hPanel von Hostinger prüfen, ob die automatische Verlängerung eingeschaltet ist und das Zahlungsmittel noch gilt; sonst von Hand verlängern. Bewusst KEIN wiederkehrender Termin: Nach der Verlängerung das Datum hier von Hand auf den neuen Ablauf setzen.',
+  },
+  {
+    id: 'km-domain-ablauf',
+    titel: 'Die Konkursmasse: Domain diekonkursmasse.de läuft aus',
+    datum: '2027-10-01',
+    vorlaufTage: 30,
+    bereich: 'Betrieb',
+    projekt: 'diekonkursmasse.de',
+    was: 'Im hPanel von Hostinger prüfen, ob die automatische Verlängerung eingeschaltet ist und das Zahlungsmittel noch gilt; sonst von Hand verlängern. Bewusst KEIN wiederkehrender Termin: Nach der Verlängerung das Datum hier von Hand auf den neuen Ablauf setzen.',
+  },
+  {
+    id: 'domain-vierte',
+    titel: 'Vierte Domain im Hostinger-Konto läuft aus',
+    datum: '2027-12-01',
+    vorlaufTage: 30,
+    bereich: 'Betrieb',
+    was: 'Die vierte Domain im hPanel, hier ohne Namen, weil dieses Repo öffentlich ist. Prüfen, ob die automatische Verlängerung eingeschaltet ist und das Zahlungsmittel noch gilt; sonst von Hand verlängern. Bewusst KEIN wiederkehrender Termin: Nach der Verlängerung das Datum hier von Hand auf den neuen Ablauf setzen.',
   },
   {
     id: 'postfach-hostinger',
@@ -340,6 +367,26 @@ export const TERMINE: Termin[] = [
     quelle: 'docs/jahreswerte-kalender.md, August-Audit',
   },
   {
+    id: 'eeg-2027-genehmigung',
+    titel: 'EEG 2027: Verkündung, EU-Genehmigung und Sätze der Bundesnetzagentur prüfen',
+    datum: '2027-01-04',
+    vorlaufTage: 0,
+    bereich: 'Gesetzeswerte',
+    projekt: 'rechenfix.de',
+    was: 'Stand 22.12.2026: Bundestag (10.12.) und Bundesrat (18.12.) haben das EEG 2027 beschlossen, im Bundesgesetzblatt stand es noch nicht, die Genehmigung der EU-Kommission (§ 104) fehlte. Prüfen: 1. Verkündung auf recht.bund.de, Fundstelle in lib/berechnungen/eeg-einspeiseverguetung.ts und in die Quellen des Photovoltaik-Rechners. 2. Genehmigung im Bundesanzeiger; ist sie da, den Hinweis unter der Auswahl „Inbetriebnahme“ (PhotovoltaikRechner.tsx), die FAQ zur Einspeisevergütung und die Infobox zur Rechtslage (lib/rechner-config/wohnen.ts) anpassen. 3. Fördersätze der Bundesnetzagentur ab 01.01.2027: 7,0 ct unter 20 kW bestätigt? Gibt es noch einen höheren Satz für Volleinspeisung (§ 48 Abs. 2a ist im Beschluss nicht ausdrücklich gestrichen)? Fehlt die Genehmigung noch, das Datum hier bewusst weiterschieben.',
+    quelle: 'BR-Drs. 735/26; lib/berechnungen/eeg-einspeiseverguetung.ts, EEG_2027',
+  },
+  {
+    id: 'strompreis-2027',
+    titel: 'Strompreise nach der Stromsteuersenkung nachziehen',
+    datum: '2027-01-18',
+    vorlaufTage: 5,
+    bereich: 'Gesetzeswerte',
+    projekt: 'rechenfix.de',
+    was: 'Seit 01.01.2027 beträgt die Stromsteuer 0,1 statt 2,05 ct/kWh (§ 16 Abs. 2 StromStG), mit Mehrwertsteuer rund 2,3 ct weniger. In lib/berechnungen/strompreis.ts alle vier Werte neu belegen (BDEW-Strompreisanalyse, Ausgabe Januar 2027; Verivox für Neukunden und Grundversorgung), dazu STROMPREIS_META. In lib/rechner-config/wohnen.ts beim Stromkosten-Rechner im Abschnitt „Was den Strompreis beeinflusst“ die Anteile 59 und 41 Prozent, die Preise vom Dezember 2026 und den Satz „Die Preise auf dieser Seite haben noch den Stand 2026“ ersetzen. Danach Karola für alle Rechner mit Strompreis.',
+    quelle: 'BGBl. 2026 I Nr. 393 vom 21.12.2026, Art. 15 und 17',
+  },
+  {
     id: 'tankrabatt-ende-2026',
     titel: 'Tankrabatt endet: Hinweis und Preise nachziehen',
     datum: '2027-01-02',
@@ -431,6 +478,16 @@ export const TERMINE: Termin[] = [
     quelle: 'app/robots.ts (Kopfkommentar); Search Console, Crawling-Statistik und Bericht Seiten',
   },
   {
+    id: 'eeg-2027-absenkung',
+    titel: 'EEG: Einspeisevergütung sinkt zum 01.08.2027',
+    datum: '2027-08-01',
+    vorlaufTage: 30,
+    bereich: 'Gesetzeswerte',
+    projekt: 'rechenfix.de',
+    was: 'Für Inbetriebnahmen ab 01.08.2027 sinkt der anzulegende Wert um 1 Prozent, danach alle sechs Monate (§ 49 EEG 2027). Den Satz der Bundesnetzagentur als neuen Stichtag in lib/berechnungen/eeg-einspeiseverguetung.ts eintragen, die Auswahl „Inbetriebnahme“ im Photovoltaik-Rechner und die Tabelle „Einspeisevergütung nach Inbetriebnahme und Anlagengröße“ (lib/rechner-config/wohnen.ts) ergänzen. Danach diesen Termin auf den 01.02.2028 setzen.',
+    quelle: 'BR-Drs. 735/26, § 49 EEG 2027',
+  },
+  {
     id: 'eauto-foerderung-phev-2027',
     titel: 'E-Auto-Förderung: Regel für Plug-in-Hybride ab 01.07.2027 prüfen',
     datum: '2027-06-01',
@@ -448,6 +505,16 @@ export const TERMINE: Termin[] = [
     bereich: 'Gesetzeswerte',
     was: 'Auf bafa.de und bundesumweltministerium.de nachsehen, ob die Förderrichtlinie vom 19.05.2026 geändert wurde, das BAFA einen Förderstopp ausgesprochen hat (Nr. 9) oder seine Häufigen Fragen anders antworten als am 22.12.2026 (Nachweise und Steuerjahre, BundID, Tageszulassungen, Ersatzfahrzeug). Bei einer Änderung Beträge, Grenzen und Zeiträume in lib/berechnungen/eauto-foerderung.ts, die Texte des eauto-foerderung-rechner in lib/rechner-config/auto.ts und scripts/verify-eauto-foerderung.ts nachziehen; bei einem Förderstopp einen deutlichen Hinweis in Rechner und Texten ergänzen. Danach quittieren.',
     quelle: 'Förderrichtlinie E-Auto-Förderung vom 19.05.2026 (bundesumweltministerium.de), BAFA E-Auto-Förderung; lib/berechnungen/eauto-foerderung.ts',
+  },
+  {
+    id: 'stromsteuer-befristung-2027',
+    titel: 'Stromsteuer: Senkung auf 0,1 ct endet am 31.12.2027',
+    datum: '2027-12-01',
+    vorlaufTage: 14,
+    bereich: 'Gesetzeswerte',
+    projekt: 'rechenfix.de',
+    was: 'Prüfen, ob der Gesetzgeber § 16 StromStG verlängert hat. Wenn nicht, gelten ab 01.01.2028 wieder 2,05 ct/kWh. STROMSTEUER in lib/berechnungen/strompreis.ts und die Texte im Stromkosten- und im Stromvergleich-Rechner (lib/rechner-config/wohnen.ts) anpassen.',
+    quelle: 'BGBl. 2026 I Nr. 393 vom 21.12.2026, Art. 15',
   },
 ];
 

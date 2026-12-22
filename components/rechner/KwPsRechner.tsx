@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { berechneKwPs, KW_ZU_PS, PS_ZU_KW } from '@/lib/berechnungen/kw-ps';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -85,8 +85,8 @@ export default function KwPsRechner() {
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
               {richtung === 'kw-zu-ps'
-                ? `${fmt(nWert)} kW × ${fmtFaktor(KW_ZU_PS)} = ${fmt(ergebnis.ergebnisWert)} PS`
-                : `${fmt(nWert)} PS × ${fmtFaktor(PS_ZU_KW)} = ${fmt(ergebnis.ergebnisWert)} kW`}
+                ? `${formatEingabe(nWert)} kW × ${fmtFaktor(KW_ZU_PS)} = ${fmt(ergebnis.ergebnisWert)} PS`
+                : `${formatEingabe(nWert)} PS × ${fmtFaktor(PS_ZU_KW)} = ${fmt(ergebnis.ergebnisWert)} kW`}
             </p>
           </div>
 

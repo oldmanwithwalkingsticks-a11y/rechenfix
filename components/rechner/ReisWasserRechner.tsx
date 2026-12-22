@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -120,7 +120,7 @@ export default function ReisWasserRechner() {
           {/* === ERGEBNIS === */}
           <div className="result-box mb-4 text-center">
             <p className="text-white/80 text-sm mb-1">
-              {fmt(g)} g {SORTE_LABEL[sorte]} brauchen
+              {formatEingabe(g)} g {SORTE_LABEL[sorte]} brauchen
             </p>
             <p className="text-5xl font-bold">{fmt(ergebnis.wasser)} ml Wasser</p>
             <p className="text-white/90 text-sm mt-2">
@@ -136,7 +136,7 @@ export default function ReisWasserRechner() {
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-4">
             <p className="text-sm text-gray-700 dark:text-gray-300">
               <strong>Rechenweg:</strong>{' '}
-              {fmt(g)} g × {VERHAELTNIS[sorte].toLocaleString('de-DE')}
+              {formatEingabe(g)} g × {VERHAELTNIS[sorte].toLocaleString('de-DE')}
               {methode === 'reiskocher' ? ' × 0,85' : ''} = {fmt(ergebnis.wasser)} ml
             </p>
           </div>
@@ -157,7 +157,7 @@ export default function ReisWasserRechner() {
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden mb-4">
             <div className="px-4 pt-4 pb-1">
               <h2 className="font-bold text-gray-700 dark:text-gray-200">
-                Wassermenge je Sorte bei {fmt(g)} g ({methode === 'reiskocher' ? 'Reiskocher' : 'Herd'})
+                Wassermenge je Sorte bei {formatEingabe(g)} g ({methode === 'reiskocher' ? 'Reiskocher' : 'Herd'})
               </h2>
             </div>
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Wassermenge je Reissorte">
@@ -195,14 +195,14 @@ export default function ReisWasserRechner() {
           <CrossLink href="/kochen/cups-umrechner" emoji="🥄" text="Cups in Gramm & ml umrechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`Reis-Wasser-Rechner: ${fmt(g)} g ${SORTE_LABEL[sorte]} (${methode === 'reiskocher' ? 'Reiskocher' : 'Herd'}) = ${fmt(ergebnis.wasser)} ml Wasser (Verhältnis ${verhaeltnisText(VERHAELTNIS[sorte])})`}
+            ergebnisText={`Reis-Wasser-Rechner: ${formatEingabe(g)} g ${SORTE_LABEL[sorte]} (${methode === 'reiskocher' ? 'Reiskocher' : 'Herd'}) = ${fmt(ergebnis.wasser)} ml Wasser (Verhältnis ${verhaeltnisText(VERHAELTNIS[sorte])})`}
             seitenTitel="Reis-Wasser-Rechner"
           />
 
           <AiExplain
             rechnerName="Reis-Wasser-Rechner"
             eingaben={{
-              reismenge: `${fmt(g)} g`,
+              reismenge: `${formatEingabe(g)} g`,
               sorte: SORTE_LABEL[sorte],
               methode: methode === 'reiskocher' ? 'Reiskocher / Instant Pot' : 'Herd (Absorption)',
             }}

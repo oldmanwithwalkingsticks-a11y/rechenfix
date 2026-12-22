@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -38,7 +38,6 @@ export default function LaufbandSteigungRechner() {
     return { outKmh, mehraufwandPct, grade };
   }, [nBand, nSteigung]);
 
-  const fmt1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
   const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
   const fmtG = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
@@ -72,7 +71,7 @@ export default function LaufbandSteigungRechner() {
                   Pace {paceStr(ergebnis.outKmh)} min/km
                 </span>
                 <span className="block text-white/80 text-sm">
-                  Band: {fmt1(nBand)} km/h @ {fmtG(ergebnis.grade)} % · Aufwand ggü. Straße ~{fmtVz(ergebnis.mehraufwandPct)} %
+                  Band: {formatEingabe(nBand)} km/h @ {fmtG(ergebnis.grade)} % · Aufwand ggü. Straße ~{fmtVz(ergebnis.mehraufwandPct)} %
                 </span>
               </div>
             </div>
@@ -82,10 +81,10 @@ export default function LaufbandSteigungRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              Band: 0,2 + 0,9 × {fmtG(ergebnis.grade)} % = {fmt3(aufwandsfaktor(ergebnis.grade))} · Straße (≈ Band bei 1 %): {fmt3(AUFWANDSFAKTOR_STRASSE)}
+              Band: 0,2 + 0,9 × {fmtG(ergebnis.grade)} % = {formatEingabe(aufwandsfaktor(ergebnis.grade), 3)} · Straße (≈ Band bei 1 %): {fmt3(AUFWANDSFAKTOR_STRASSE)}
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt1(nBand)} × {fmt3(aufwandsfaktor(ergebnis.grade))} ÷ {fmt3(AUFWANDSFAKTOR_STRASSE)} = {fmt2(ergebnis.outKmh)} km/h
+              {formatEingabe(nBand)} × {formatEingabe(aufwandsfaktor(ergebnis.grade), 3)} ÷ {fmt3(AUFWANDSFAKTOR_STRASSE)} = {fmt2(ergebnis.outKmh)} km/h
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
               60 ÷ {fmt2(ergebnis.outKmh)} = {paceStr(ergebnis.outKmh)} min/km
@@ -120,7 +119,7 @@ export default function LaufbandSteigungRechner() {
               </table>
             </div>
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-              Bezogen auf {fmt1(nBand)} km/h Band-Geschwindigkeit. Modell: ACSM-Laufgleichung, ebene Straße ≈ 1 % Steigung (Jones &amp; Doust 1996) — je Steigungsprozent rund 4,3 % mehr Straßentempo, 0 % liegt rund 4,3 % unter der Straße. Richtwert für etwa 8–16 km/h.
+              Bezogen auf {formatEingabe(nBand)} km/h Band-Geschwindigkeit. Modell: ACSM-Laufgleichung, ebene Straße ≈ 1 % Steigung (Jones &amp; Doust 1996) — je Steigungsprozent rund 4,3 % mehr Straßentempo, 0 % liegt rund 4,3 % unter der Straße. Richtwert für etwa 8–16 km/h.
             </p>
           </div>
 
@@ -128,7 +127,7 @@ export default function LaufbandSteigungRechner() {
           <CrossLink href="/sport/kalorienverbrauch-rechner" emoji="🔥" text="Kalorienverbrauch beim Laufen" />
 
           <ErgebnisAktionen
-            ergebnisText={`Laufband ${fmt1(nBand)} km/h @ ${fmtG(ergebnis.grade)} % Steigung entspricht rechnerisch ${fmt2(ergebnis.outKmh)} km/h auf ebener Straße (Pace ${paceStr(ergebnis.outKmh)} min/km)`}
+            ergebnisText={`Laufband ${formatEingabe(nBand)} km/h @ ${fmtG(ergebnis.grade)} % Steigung entspricht rechnerisch ${fmt2(ergebnis.outKmh)} km/h auf ebener Straße (Pace ${paceStr(ergebnis.outKmh)} min/km)`}
             seitenTitel="Laufband-Steigung-Rechner"
           />
           <AiExplain

@@ -1132,7 +1132,7 @@ export const arbeitRechner: RechnerConfig[] = [
     keywords: ['freelancer stundensatz rechner', 'stundensatz berechnen freelancer', 'stundensatz selbstständige', 'freelancer stundensatz kalkulation', 'selbstständig stundensatz', 'freiberufler stundensatz', 'stundensatz berechnen', 'tagessatz freelancer', 'freelancer honorar', 'stundensatz kalkulator'],
     icon: '🖥️',
     // W185: vorher „÷ 1.200 Std = 56,43 €/Std“; jetzt Stunden und Satz aus den Startwerten (FL, siehe Dateikopf).
-    beispiel: `Beispiel: 3.000 € Netto-Wunsch + 450 € KV + 300 € Rente + 200 € Betrieb = 3.950 € ÷ 0,7 = 5.643 €/Monat × 12 = 67.714 € ÷ ${FL_STD} Std (${FL.arbeitstageJahr} Arbeitstage × 6 Std) = ${FL_SATZ} €/Std netto.`,
+    beispiel: `Beispiel: 3.000 € Netto-Wunsch + 450 € KV + 300 € Rente + 200 € Betrieb = 3.950 € ÷ 0,7 = 5.642,86 €/Monat × 12 = 67.714 € ÷ ${FL_STD} Std (${FL.arbeitstageJahr} Arbeitstage × 6 Std) = ${FL_SATZ} €/Std netto.`,
     faq: [
       {
         frage: 'Wie berechne ich meinen Stundensatz als Freelancer?',

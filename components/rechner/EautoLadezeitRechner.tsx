@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -85,7 +85,6 @@ export default function EautoLadezeitRechner() {
     return { energie, eff, ladezeit, engpass, peak };
   }, [nAkku, nStart, nZiel, modus, nWallbox, nObc, nSaeule, nDcLimit]);
 
-  const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
   const fmt1 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
   return (
@@ -153,7 +152,7 @@ export default function EautoLadezeitRechner() {
           <div className="result-box mb-2">
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
               <div>
-                <p className="text-white/80 text-sm mb-1">Ladezeit ({fmt0(nStart)} → {fmt0(nZiel)} %)</p>
+                <p className="text-white/80 text-sm mb-1">Ladezeit ({formatEingabe(nStart)} → {formatEingabe(nZiel)} %)</p>
                 <p className="text-5xl font-bold">{formatZeit(ergebnis.ladezeit)}</p>
               </div>
               <div className="sm:text-right space-y-1">
@@ -163,8 +162,8 @@ export default function EautoLadezeitRechner() {
                 {ergebnis.engpass && (
                   <span className="block text-white/90 text-sm font-medium">
                     {modus === 'AC'
-                      ? `Engpass: Onboard-Charger begrenzt auf ${fmt1(nObc)} kW`
-                      : `Engpass: Fahrzeug-DC-Limit ${fmt0(nDcLimit)} kW`}
+                      ? `Engpass: Onboard-Charger begrenzt auf ${formatEingabe(nObc)} kW`
+                      : `Engpass: Fahrzeug-DC-Limit ${formatEingabe(nDcLimit)} kW`}
                   </span>
                 )}
               </div>
@@ -178,24 +177,24 @@ export default function EautoLadezeitRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              Energie = {fmt0(nAkku)} × {fmt0(nZiel - nStart)} ÷ 100 = {fmt1(ergebnis.energie)} kWh
+              Energie = {formatEingabe(nAkku)} × {formatEingabe(nZiel - nStart)} ÷ 100 = {formatEingabe(ergebnis.energie)} kWh
             </p>
             {modus === 'AC' ? (
               <>
                 <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                  eff. Leistung = min({fmt1(nWallbox)}, {fmt1(nObc)}) = {fmt1(ergebnis.eff)} kW
+                  eff. Leistung = min({formatEingabe(nWallbox)}, {formatEingabe(nObc)}) = {formatEingabe(ergebnis.eff)} kW
                 </p>
                 <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                  {fmt1(ergebnis.energie)} ÷ {fmt1(ergebnis.eff)} × 1,10 = {formatZeit(ergebnis.ladezeit)}
+                  {formatEingabe(ergebnis.energie)} ÷ {formatEingabe(ergebnis.eff)} × 1,10 = {formatZeit(ergebnis.ladezeit)}
                 </p>
               </>
             ) : (
               <>
                 <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                  Peak = min({fmt0(nSaeule)}, {fmt0(nDcLimit)}) = {fmt0(ergebnis.peak ?? 0)} kW → ⌀ × 0,75 = {fmt1(ergebnis.eff)} kW
+                  Peak = min({formatEingabe(nSaeule)}, {formatEingabe(nDcLimit)}) = {formatEingabe(ergebnis.peak ?? 0)} kW → ⌀ × 0,75 = {formatEingabe(ergebnis.eff)} kW
                 </p>
                 <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                  {fmt1(ergebnis.energie)} ÷ {fmt1(ergebnis.eff)} × 1,07 = {formatZeit(ergebnis.ladezeit)}
+                  {formatEingabe(ergebnis.energie)} ÷ {formatEingabe(ergebnis.eff)} × 1,07 = {formatZeit(ergebnis.ladezeit)}
                 </p>
               </>
             )}
@@ -236,7 +235,7 @@ export default function EautoLadezeitRechner() {
           <CrossLink href="/technik/stromverbrauch-geraete-rechner" emoji="⚡" text="Stromverbrauch & -kosten von Geräten" />
 
           <ErgebnisAktionen
-            ergebnisText={`E-Auto ${fmt0(nAkku)} kWh von ${fmt0(nStart)} auf ${fmt0(nZiel)} % laden: ca. ${formatZeit(ergebnis.ladezeit)} (Richtwert, ${modus})`}
+            ergebnisText={`E-Auto ${formatEingabe(nAkku)} kWh von ${formatEingabe(nStart)} auf ${formatEingabe(nZiel)} % laden: ca. ${formatZeit(ergebnis.ladezeit)} (Richtwert, ${modus})`}
             seitenTitel="E-Auto-Ladezeit-Rechner"
           />
           <AiExplain

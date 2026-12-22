@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { berechneKfzSteuer, type Antriebsart, type Zulassungszeitraum } from '@/lib/berechnungen/kfz-steuer';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import { parseIsoLokal } from '@/lib/datum-lokal';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -210,7 +210,7 @@ export default function KfzSteuerRechner() {
                     {zulassung !== 'vor-2009' && (
                       <tr className="text-gray-600 dark:text-gray-400">
                         {/* W187: Schwelle je Zeitraum (95 g/km ab 2021; 120/110/95 g/km bei 2009–2020, dann × 2 €) */}
-                        <td className="py-2">CO₂-Komponente ({nCo2 > (ergebnis.co2Schwelle ?? 95) ? `${fmtCo2(nCo2)} − ${ergebnis.co2Schwelle ?? 95} = ${fmtCo2(nCo2 - (ergebnis.co2Schwelle ?? 95))} g/km${zulassung === '2009-2020' ? ' × 2,00 €' : ''}` : 'unter Freibetrag'})</td>
+                        <td className="py-2">CO₂-Komponente ({nCo2 > (ergebnis.co2Schwelle ?? 95) ? `${formatEingabe(nCo2)} − ${ergebnis.co2Schwelle ?? 95} = ${formatEingabe(nCo2 - (ergebnis.co2Schwelle ?? 95))} g/km${zulassung === '2009-2020' ? ' × 2,00 €' : ''}` : 'unter Freibetrag'})</td>
                         <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{fmt(ergebnis.co2Betrag)} €</td>
                       </tr>
                     )}

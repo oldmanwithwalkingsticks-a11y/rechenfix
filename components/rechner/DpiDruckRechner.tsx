@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -64,8 +64,8 @@ export default function DpiDruckRechner() {
   const fmtMp = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
   const copyText = modus === 'A'
-    ? (ergebnisA ? `${fmt0(nBreitePx)} × ${fmt0(nHoehePx)} px @ ${fmt0(nDpi)} dpi = ${fmtCm(ergebnisA.bCm)} × ${fmtCm(ergebnisA.hCm)} cm (${qualitaet(nDpi)})` : '')
-    : (ergebnisB ? `${fmtCm(nBreiteCm)} × ${fmtCm(nHoeheCm)} cm @ ${fmt0(nDpi)} dpi = ${fmt0(ergebnisB.bPx)} × ${fmt0(ergebnisB.hPx)} px (${fmtMp(ergebnisB.mp)} MP)` : '');
+    ? (ergebnisA ? `${formatEingabe(nBreitePx)} × ${formatEingabe(nHoehePx)} px @ ${formatEingabe(nDpi)} dpi = ${fmtCm(ergebnisA.bCm)} × ${fmtCm(ergebnisA.hCm)} cm (${qualitaet(nDpi)})` : '')
+    : (ergebnisB ? `${formatEingabe(nBreiteCm)} × ${formatEingabe(nHoeheCm)} cm @ ${formatEingabe(nDpi)} dpi = ${fmt0(ergebnisB.bPx)} × ${fmt0(ergebnisB.hPx)} px (${fmtMp(ergebnisB.mp)} MP)` : '');
 
   return (
     <div>
@@ -137,9 +137,9 @@ export default function DpiDruckRechner() {
               </div>
               <div className="sm:text-right space-y-1">
                 <span className="inline-block px-3 py-1 rounded-lg text-sm font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-                  {fmt0(nBreitePx)} × {fmt0(nHoehePx)} px
+                  {formatEingabe(nBreitePx)} × {formatEingabe(nHoehePx)} px
                 </span>
-                <span className="block text-white/80 text-sm">{fmt0(nDpi)} dpi — {qualitaet(nDpi)}</span>
+                <span className="block text-white/80 text-sm">{formatEingabe(nDpi)} dpi — {qualitaet(nDpi)}</span>
               </div>
             </div>
           </div>
@@ -147,10 +147,10 @@ export default function DpiDruckRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(nBreitePx)} ÷ {fmt0(nDpi)} × 2,54 = {fmtCm(ergebnisA.bCm)} cm
+              {formatEingabe(nBreitePx)} ÷ {formatEingabe(nDpi)} × 2,54 = {fmtCm(ergebnisA.bCm)} cm
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(nHoehePx)} ÷ {fmt0(nDpi)} × 2,54 = {fmtCm(ergebnisA.hCm)} cm
+              {formatEingabe(nHoehePx)} ÷ {formatEingabe(nDpi)} × 2,54 = {fmtCm(ergebnisA.hCm)} cm
             </p>
           </div>
         </>
@@ -166,7 +166,7 @@ export default function DpiDruckRechner() {
               </div>
               <div className="sm:text-right space-y-1">
                 <span className="inline-block px-3 py-1 rounded-lg text-sm font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-                  {fmtCm(nBreiteCm)} × {fmtCm(nHoeheCm)} cm @ {fmt0(nDpi)} dpi
+                  {formatEingabe(nBreiteCm)} × {formatEingabe(nHoeheCm)} cm @ {formatEingabe(nDpi)} dpi
                 </span>
                 <span className="block text-white/80 text-sm">{fmtMp(ergebnisB.mp)} Megapixel</span>
               </div>
@@ -176,10 +176,10 @@ export default function DpiDruckRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmtCm(nBreiteCm)} ÷ 2,54 × {fmt0(nDpi)} = {fmt0(ergebnisB.bPx)} px
+              {formatEingabe(nBreiteCm)} ÷ 2,54 × {formatEingabe(nDpi)} = {fmt0(ergebnisB.bPx)} px
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmtCm(nHoeheCm)} ÷ 2,54 × {fmt0(nDpi)} = {fmt0(ergebnisB.hPx)} px
+              {formatEingabe(nHoeheCm)} ÷ 2,54 × {formatEingabe(nDpi)} = {fmt0(ergebnisB.hPx)} px
             </p>
           </div>
         </>
@@ -216,7 +216,7 @@ export default function DpiDruckRechner() {
               </table>
             </div>
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-              {modus === 'A' ? `Bezogen auf ${fmt0(nBreitePx)} px Breite.` : 'Bezogen auf 6.000 px Breite.'} Mehr DPI = kleinerer, schärferer Druck.
+              {modus === 'A' ? `Bezogen auf ${formatEingabe(nBreitePx)} px Breite.` : 'Bezogen auf 6.000 px Breite.'} Mehr DPI = kleinerer, schärferer Druck.
             </p>
           </div>
 

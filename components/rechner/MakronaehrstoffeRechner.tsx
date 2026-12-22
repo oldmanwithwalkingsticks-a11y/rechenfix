@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -151,7 +151,7 @@ export default function MakronaehrstoffeRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg (Beispiel Protein)</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(nKcal)} × {fmtP(anteile.p)} % ÷ 4 kcal/g = {fmt0(ergebnis.proteinG)} g Protein
+              {formatEingabe(nKcal)} × {fmtP(anteile.p)} % ÷ 4 kcal/g = {fmt0(ergebnis.proteinG)} g Protein
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
               (Kohlenhydrate ÷ 4, Fett ÷ 9 — Atwater-Faktoren)
@@ -160,7 +160,7 @@ export default function MakronaehrstoffeRechner() {
 
           {/* Split-Tabelle */}
           <div className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-5 mb-6">
-            <h2 className="font-bold text-gray-700 dark:text-gray-200 mb-3">Deine Makros je Verteilung (bei {fmt0(nKcal)} kcal)</h2>
+            <h2 className="font-bold text-gray-700 dark:text-gray-200 mb-3">Deine Makros je Verteilung (bei {formatEingabe(nKcal)} kcal)</h2>
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Rechenweg (Beispiel Protein)">
               <table className="w-full text-sm">
                 <thead>
@@ -194,7 +194,7 @@ export default function MakronaehrstoffeRechner() {
           <AffiliateBox programId="gymbeam" context="makros" />
 
           <ErgebnisAktionen
-            ergebnisText={`Makros bei ${fmt0(nKcal)} kcal (${fmtP(anteile.p)}/${fmtP(anteile.k)}/${fmtP(anteile.f)}): Protein ${fmt0(ergebnis.proteinG)} g, Kohlenhydrate ${fmt0(ergebnis.khG)} g, Fett ${fmt0(ergebnis.fettG)} g. Orientierungswerte.`}
+            ergebnisText={`Makros bei ${formatEingabe(nKcal)} kcal (${fmtP(anteile.p)}/${fmtP(anteile.k)}/${fmtP(anteile.f)}): Protein ${fmt0(ergebnis.proteinG)} g, Kohlenhydrate ${fmt0(ergebnis.khG)} g, Fett ${fmt0(ergebnis.fettG)} g. Orientierungswerte.`}
             seitenTitel="Makronährstoffe-Rechner"
           />
           <AiExplain

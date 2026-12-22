@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import { STROMPREIS_2026 } from '@/lib/berechnungen/strompreis';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -116,10 +116,10 @@ export default function StromverbrauchGeraeteRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {kwh(nWatt)} W × {kwh(nStunden)} h ÷ 1.000 = {kwh(ergebnis.kwhTag)} kWh/Tag
+              {formatEingabe(nWatt)} W × {formatEingabe(nStunden)} h ÷ 1.000 = {formatEingabe(ergebnis.kwhTag)} kWh/Tag
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {kwh(ergebnis.kwhTag)} kWh × 365 × {eur(nPreis)} € = {eur(ergebnis.kostenJahr)} €/Jahr
+              {formatEingabe(nWatt)} W × {formatEingabe(nStunden)} h ÷ 1.000 × 365 × {formatEingabe(nPreis, 2)} € = {eur(ergebnis.kostenJahr)} €/Jahr
             </p>
           </div>
 
@@ -127,7 +127,7 @@ export default function StromverbrauchGeraeteRechner() {
           <CrossLink href="/technik/datenmengen-umrechner" emoji="💾" text="Weitere Technik-Rechner" />
 
           <ErgebnisAktionen
-            ergebnisText={`${kwh(nWatt)} W bei ${kwh(nStunden)} h/Tag: ${kwh(ergebnis.kwhJahr)} kWh/Jahr ≈ ${eur(ergebnis.kostenJahr)} €/Jahr`}
+            ergebnisText={`${formatEingabe(nWatt)} W bei ${formatEingabe(nStunden)} h/Tag: ${kwh(ergebnis.kwhJahr)} kWh/Jahr ≈ ${eur(ergebnis.kostenJahr)} €/Jahr`}
             seitenTitel="Stromverbrauch-Rechner für Geräte"
           />
           <AiExplain

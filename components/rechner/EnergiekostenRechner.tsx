@@ -133,12 +133,12 @@ export default function EnergiekostenRechner() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
             <div>
-              <label htmlFor="energiekosten-leistung" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Leistung</label>
-              <NummerEingabe id="energiekosten-leistung" value={g.leistung} onChange={v => updateGeraet(g.id, { leistung: v, preset: 'eigene' })} placeholder="100" einheit="W" />
+              <label htmlFor={`energiekosten-geraet-${g.id}-leistung`} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Leistung</label>
+              <NummerEingabe id={`energiekosten-geraet-${g.id}-leistung`} value={g.leistung} onChange={v => updateGeraet(g.id, { leistung: v, preset: 'eigene' })} placeholder="100" einheit="W" />
             </div>
             <div>
-              <label htmlFor="energiekosten-nutzung-pro-tag" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nutzung pro Tag</label>
-              <NummerEingabe id="energiekosten-nutzung-pro-tag" value={g.stunden} onChange={v => updateGeraet(g.id, { stunden: v, preset: 'eigene' })} placeholder="4" einheit="h" />
+              <label htmlFor={`energiekosten-geraet-${g.id}-nutzung`} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nutzung pro Tag</label>
+              <NummerEingabe id={`energiekosten-geraet-${g.id}-nutzung`} value={g.stunden} onChange={v => updateGeraet(g.id, { stunden: v, preset: 'eigene' })} placeholder="4" einheit="h" />
             </div>
           </div>
 

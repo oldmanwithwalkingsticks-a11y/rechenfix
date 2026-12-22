@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -119,7 +119,7 @@ export default function AkkuLadezeitRechner() {
               </div>
               <div className="sm:text-right space-y-1">
                 <span className="inline-block px-3 py-1 rounded-lg text-sm font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-                  {fmt0(nKap)} mAh @ {fmt0(ergebnis.mA)} mA
+                  {formatEingabe(nKap)} mAh @ {fmt0(ergebnis.mA)} mA
                 </span>
                 <span className="block text-white/80 text-sm">ideal: {formatZeit(ergebnis.idealH)}</span>
               </div>
@@ -131,11 +131,11 @@ export default function AkkuLadezeitRechner() {
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             {modus === 'WV' && (
               <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-                {fmt0(nWatt)} W ÷ {nVolt.toLocaleString('de-DE')} V × 1.000 = {fmt0(ergebnis.mA)} mA
+                {formatEingabe(nWatt)} W ÷ {nVolt.toLocaleString('de-DE')} V × 1.000 = {fmt0(ergebnis.mA)} mA
               </p>
             )}
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(nKap)} mAh ÷ {fmt0(ergebnis.mA)} mA = {formatZeit(ergebnis.idealH)} (ideal)
+              {formatEingabe(nKap)} mAh ÷ {fmt0(ergebnis.mA)} mA = {formatZeit(ergebnis.idealH)} (ideal)
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
               {formatZeit(ergebnis.idealH)} × {nEffizienz.toLocaleString('de-DE')} = {formatZeit(ergebnis.realH)} (real)
@@ -176,7 +176,7 @@ export default function AkkuLadezeitRechner() {
           <CrossLink href="/technik/download-rechner" emoji="⏱️" text="Wie lange dauert ein Download?" />
 
           <ErgebnisAktionen
-            ergebnisText={`Akku mit ${fmt0(nKap)} mAh lädt bei ${fmt0(ergebnis.mA)} mA in ca. ${formatZeit(ergebnis.realH)} (ideal ${formatZeit(ergebnis.idealH)})`}
+            ergebnisText={`Akku mit ${formatEingabe(nKap)} mAh lädt bei ${fmt0(ergebnis.mA)} mA in ca. ${formatZeit(ergebnis.realH)} (ideal ${formatZeit(ergebnis.idealH)})`}
             seitenTitel="Akku-Ladezeit-Rechner"
           />
           <AiExplain

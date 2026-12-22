@@ -1,6 +1,7 @@
 import type { RechnerConfig } from './types';
 import { ARBEITSPREIS_DURCHSCHNITT, ARBEITSPREIS_NEUKUNDEN, typischeJahreskosten, arbeitspreisAusMischpreis } from '@/lib/berechnungen/stromvergleich';
-import { getStrompreis, STROMPREIS_META } from '@/lib/berechnungen/strompreis';
+import { getStrompreis, STROMPREIS_META, STROMSTEUER } from '@/lib/berechnungen/strompreis';
+import { EEG_2027 } from '@/lib/berechnungen/eeg-einspeiseverguetung';
 
 // Stromvergleich (W182): Beispielwerte aus der Strompreis-SSOT. BDEW-Mittel und Neukundentarif sind
 // Mischpreise inkl. Grundpreis; der Rechner zerlegt sie in Arbeitspreis + 10 €/Monat.
@@ -15,15 +16,26 @@ const BDEW_STAND = STROMPREIS_META.stand.split('-').reverse().join('/');
 const BDEW_GENAU = SV_FMT(STROMPREIS_META.durchschnittGenau, 1);
 const VERIVOX_STAND = STROMPREIS_META.standNeukunden.split('-').reverse().join('/');
 
+// Photovoltaik: Beispiele mit dem Satz des EEG 2027 und dem Neukundentarif, gerechnet wie im Rechner
+// (Wartung 1,5 % der Investition im Jahr).
+const EEG27 = SV_FMT(EEG_2027.verguetung, 1);
+const PV_STROM = getStrompreis('neukunden_festpreis');
+const pvErsparnis = (kwh: number) => SV_FMT((kwh * PV_STROM) / 100, 0);
+const pvEinspeisung = (kwh: number) => SV_FMT((kwh * EEG_2027.verguetung) / 100, 0);
+const pvNutzen = (eigen: number, einspeisung: number) => (eigen * PV_STROM + einspeisung * EEG_2027.verguetung) / 100;
+const pvJahre = (investition: number, nutzen: number) => SV_FMT(investition / (nutzen - 0.015 * investition), 0);
+const auf10 = (n: number) => SV_FMT(Math.round(n / 10) * 10, 0);
+
 export const wohnenRechner: RechnerConfig[] = [
   {
     slug: 'stromkosten-rechner',
-    letzteAktualisierung: '2026-12-22',
+    letzteAktualisierung: '2026-12-23',
     quellen: [
       { titel: `BDEW-Strompreisanalyse ${BDEW_STAND} (Bundesverband der Energie- und Wasserwirtschaft)`, url: 'https://www.bdew.de/service/daten-und-grafiken/bdew-strompreisanalyse/', hinweis: `Durchschnittlicher Haushaltsstrompreis ${BDEW_GENAU} ct/kWh, Preiszusammensetzung, Referenzverbrauch 3.500 kWh/Jahr.` },
       { titel: 'Verivox: Strompreisentwicklung', url: 'https://www.verivox.de/strom/strompreisentwicklung/', hinweis: 'Preise für Neukunden seit 2025, 4.000 kWh/Jahr inkl. Grundpreis (abgerufen 22.12.2026)' },
       { titel: 'Bundesnetzagentur (BNetzA): Netzentgelte und Strommarkt', url: 'https://www.bundesnetzagentur.de/DE/Vportal/Energie/start.html' },
-      { titel: '§ 3 StromStG: Stromsteuer (2,05 ct/kWh)', url: 'https://www.gesetze-im-internet.de/stromstg/__3.html' },
+      { titel: `§ 3 StromStG: Stromsteuer (Regelsatz ${SV_FMT(STROMSTEUER.regelsatz)} ct/kWh)`, url: 'https://www.gesetze-im-internet.de/stromstg/__3.html' },
+      { titel: 'Haushaltsbegleitgesetz 2027 (BGBl. 2026 I Nr. 393)', url: 'https://www.recht.bund.de/bgbl/1/2026/393/VO.html', hinweis: `Art. 15: Stromsteuer ${SV_FMT(STROMSTEUER.satz2027, 1)} ct/kWh vom 01.01. bis 31.12.2027 (§ 16 Abs. 2 StromStG); Art. 17: Lieferanten müssen die Senkung in der Abrechnung berücksichtigen.` },
     ],
     zeigtAuthorBio: true,
     titel: 'Stromkostenrechner',
@@ -102,7 +114,7 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Was den Strompreis beeinflusst — und was nicht',
-        html: `<p>Ein großer Teil des Strompreises ist <strong>nicht verhandelbar</strong>. Rund 59 % entfallen auf Steuern, Abgaben, Umlagen und Netzentgelte: die Stromsteuer (unverändert 2,05 ct/kWh nach § 3 StromStG), die Mehrwertsteuer von 19 % auf den Gesamtpreis, diverse Umlagen sowie die regional unterschiedlichen Netzentgelte. Diese Bestandteile zahlt jeder Haushalt, unabhängig vom Anbieter — sie sind staatlich bzw. behördlich festgelegt.</p><p>Beeinflussbar sind die übrigen rund 41 % für <strong>Beschaffung und Vertrieb</strong>. Hier entscheidet die Anbieter- und Tarifwahl. 2026 liegt der Durchschnittspreis laut BDEW bisher bei ${BDEW_GENAU} ct/kWh (Stand ${BDEW_STAND}), rund 2 Cent unter dem Vorjahr, vor allem weil die Netzentgelte durch einen Bundeszuschuss um 1,7 Cent zurückgingen. Trotzdem bleibt eine erhebliche Spanne: In der Grundversorgung kostet Strom im Dezember 2026 im Schnitt 40 bis 41 ct/kWh, ein neuer Vertrag rund 33 bis 34 ct (Verivox, jeweils mit Grundpreis).</p><p>Auffällig ist der Unterschied zwischen <strong>Bestands- und Neukunden</strong>: Wer jahrelang im selben (oft teuren) Tarif bleibt, zahlt regelmäßig mehr als jemand, der aktiv vergleicht und wechselt. Die Grundversorgung ist dabei selten die günstigste Option — sie ist nur der Standardtarif, in dem man ohne aktive Wahl landet.</p><p>Hinter den staatlichen Bestandteilen stecken mehrere Posten: Neben der Stromsteuer und der Mehrwertsteuer fließen verschiedene <strong>Umlagen</strong> in den Preis ein, etwa für Kraft-Wärme-Kopplung oder für Netzbetreiber-Pflichten. Die früher prominente EEG-Umlage zur Förderung erneuerbarer Energien wird seit 2022 nicht mehr über den Strompreis erhoben, sondern aus dem Bundeshaushalt finanziert — das hat die Rechnung spürbar entlastet. Gleichzeitig schwanken die <strong>Beschaffungskosten</strong> mit dem Börsenstrompreis: Infolge des Iran-Kriegs sind die Großhandelspreise 2026 deutlich gestiegen. Das spüren zuerst Neukunden, die im Januar noch rund 23 ct/kWh zahlten, und zum Jahreswechsel 2026/2027 auch viele Haushalte in der Grundversorgung. Solche Bewegungen treffen vor allem den beeinflussbaren 41-%-Anteil — ein weiterer Grund, den Tarif regelmäßig zu prüfen.</p>`,
+        html: `<p>Ein großer Teil des Strompreises ist <strong>nicht verhandelbar</strong>. 2026 entfallen rund 59 % auf Steuern, Abgaben, Umlagen und Netzentgelte: die Stromsteuer (${SV_FMT(STROMSTEUER.regelsatz)} ct/kWh nach § 3 StromStG), die Mehrwertsteuer von 19 % auf den Gesamtpreis, diverse Umlagen sowie die regional unterschiedlichen Netzentgelte. Diese Bestandteile zahlt jeder Haushalt, unabhängig vom Anbieter — sie sind staatlich bzw. behördlich festgelegt.</p><p>Für das Jahr 2027 ist die Stromsteuer auf <strong>${SV_FMT(STROMSTEUER.satz2027, 1)} ct/kWh</strong> gesenkt, befristet bis zum 31. Dezember 2027 (§ 16 Abs. 2 StromStG). Mit der Mehrwertsteuer sind das rund ${SV_FMT(STROMSTEUER.entlastung2027Brutto, 1)} ct weniger je Kilowattstunde, bei 3.500 kWh etwa ${SV_FMT((3500 * STROMSTEUER.entlastung2027Brutto) / 100, 0)} € im Jahr. Stromlieferanten müssen die Senkung in der Abrechnung für 2027 berücksichtigen. Die Preise auf dieser Seite haben noch den Stand 2026.</p><p>Beeinflussbar sind die übrigen rund 41 % für <strong>Beschaffung und Vertrieb</strong>. Hier entscheidet die Anbieter- und Tarifwahl. 2026 liegt der Durchschnittspreis laut BDEW bisher bei ${BDEW_GENAU} ct/kWh (Stand ${BDEW_STAND}), rund 2 Cent unter dem Vorjahr, vor allem weil die Netzentgelte durch einen Bundeszuschuss um 1,7 Cent zurückgingen. Trotzdem bleibt eine erhebliche Spanne: In der Grundversorgung kostet Strom im Dezember 2026 im Schnitt 40 bis 41 ct/kWh, ein neuer Vertrag rund 33 bis 34 ct (Verivox, jeweils mit Grundpreis).</p><p>Auffällig ist der Unterschied zwischen <strong>Bestands- und Neukunden</strong>: Wer jahrelang im selben (oft teuren) Tarif bleibt, zahlt regelmäßig mehr als jemand, der aktiv vergleicht und wechselt. Die Grundversorgung ist dabei selten die günstigste Option — sie ist nur der Standardtarif, in dem man ohne aktive Wahl landet.</p><p>Hinter den staatlichen Bestandteilen stecken mehrere Posten: Neben der Stromsteuer und der Mehrwertsteuer fließen verschiedene <strong>Umlagen</strong> in den Preis ein, etwa für Kraft-Wärme-Kopplung oder für Netzbetreiber-Pflichten. Die früher prominente EEG-Umlage zur Förderung erneuerbarer Energien wird seit 2022 nicht mehr über den Strompreis erhoben, sondern aus dem Bundeshaushalt finanziert — das hat die Rechnung spürbar entlastet. Gleichzeitig schwanken die <strong>Beschaffungskosten</strong> mit dem Börsenstrompreis: Infolge des Iran-Kriegs sind die Großhandelspreise 2026 deutlich gestiegen. Das spüren zuerst Neukunden, die im Januar noch rund 23 ct/kWh zahlten, und zum Jahreswechsel 2026/2027 auch viele Haushalte in der Grundversorgung. Solche Bewegungen treffen vor allem den beeinflussbaren 41-%-Anteil — ein weiterer Grund, den Tarif regelmäßig zu prüfen.</p>`,
       },
       {
         typ: 'text',
@@ -162,7 +174,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie wirkt sich Photovoltaik-Eigenverbrauch auf die Stromkosten aus?',
-        antwort: 'Eine PV-Anlage senkt die Stromkosten in zwei Schritten: Erstens durch direkten Eigenverbrauch des erzeugten Stroms (statt Bezug aus dem Netz, gespart wird der volle Endkundenpreis von 37 ct/kWh), zweitens durch Einspeisevergütung des Überschusses (7,70 ct/kWh für Anlagen bis 10 kWp mit Teileinspeisung bei Inbetriebnahme ab 01.08.2026). Eine typische 6-kWp-Anlage in Süddeutschland erzeugt 5.500–6.500 kWh/Jahr; ohne Speicher liegt der Eigenverbrauchsanteil bei 25–35 % (etwa 1.700 kWh selbst genutzt), mit Speicher steigt er auf 60–75 % (3.500–4.500 kWh). Bei einem 4-Personen-Haushalt mit 4.000 kWh Jahresverbrauch und Speicher-Anlage decken die Anlage rund 60–70 % des eigenen Verbrauchs — Stromkosten sinken auf rund 600 € (statt 1.480 € ohne PV), zusätzlich gibt es 200–400 € Einspeisevergütung. Die Wirtschaftlichkeit hängt stark vom Speicherpreis und der Eigenverbrauchsquote ab.',
+        antwort: `Eine PV-Anlage senkt die Stromkosten in zwei Schritten: Erstens durch direkten Eigenverbrauch des erzeugten Stroms (statt Bezug aus dem Netz, gespart wird der volle Endkundenpreis von 37 ct/kWh), zweitens durch Einspeisevergütung des Überschusses (${EEG27} ct/kWh für neue Dachanlagen unter 20 kWp bei Inbetriebnahme ab 2027). Eine typische 6-kWp-Anlage in Süddeutschland erzeugt 5.500–6.500 kWh/Jahr; ohne Speicher liegt der Eigenverbrauchsanteil bei 25–35 % (etwa 1.700 kWh selbst genutzt), mit Speicher steigt er auf bis zu 60–75 %, begrenzt durch den eigenen Verbrauch. Bei einem 4-Personen-Haushalt mit 4.000 kWh Jahresverbrauch und Speicher-Anlage deckt die Anlage rund 60–70 % des eigenen Verbrauchs — Stromkosten sinken auf rund 600 € (statt 1.480 € ohne PV), zusätzlich gibt es für den Überschuss etwa ${auf10(((5500 - 2800) * EEG_2027.verguetung) / 100)}–${auf10(((6500 - 2400) * EEG_2027.verguetung) / 100)} € Einspeisevergütung im Jahr. Die Wirtschaftlichkeit hängt stark vom Speicherpreis und der Eigenverbrauchsquote ab.`,
       },
       {
         frage: 'Was sind dynamische Stromtarife und für wen lohnen sie sich?',
@@ -896,7 +908,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'baufinanzierung-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Baufinanzierungs-Rechner',
     beschreibung: 'Baufinanzierung berechnen: Monatsrate, Gesamtkosten, Restschuld und Tilgungsplan für Ihre Immobilienfinanzierung.',
     kategorie: 'Wohnen & Energie',
@@ -936,7 +948,7 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Wie eine Baufinanzierung funktioniert',
-        html: `<p>Eine Baufinanzierung ist ein zweckgebundener Kredit für Kauf oder Bau einer Immobilie — fast immer als <strong>Annuitätendarlehen</strong>. Dabei bleibt die monatliche Rate über die gesamte Zinsbindung gleich, doch ihre Zusammensetzung verschiebt sich: Anfangs steckt viel Zins und wenig Tilgung in der Rate, mit jeder Zahlung sinkt die Restschuld, der Zinsanteil wird kleiner und der Tilgungsanteil wächst. Die Höhe der Rate ergibt sich aus Darlehensbetrag, Sollzins und anfänglicher Tilgung.</p><p>Der Rechner ermittelt Ihre Monatsrate, die Kaufnebenkosten, das nötige Darlehen, die Restschuld nach Ende der Zinsbindung und einen vollständigen Tilgungsplan. Die größte Nebenkostenposition — die Grunderwerbsteuer — berechnen Sie für Ihr Bundesland mit dem <a href="/wohnen/grunderwerbsteuer-rechner">Grunderwerbsteuer-Rechner</a>; ob sich Kaufen gegenüber Mieten lohnt, zeigt der <a href="/wohnen/mietrechner">Mietrechner</a>. So sehen Sie auf einen Blick, ob die Finanzierung zu Ihrem Budget passt. Eine solide Faustregel: Die Monatsrate sollte rund 35 % des Nettohaushaltseinkommens nicht überschreiten, und die Kaufnebenkosten sollten aus eigenen Mitteln stammen.</p>`,
+        html: `<p>Eine Baufinanzierung ist ein zweckgebundener Kredit für Kauf oder Bau einer Immobilie — fast immer als <strong>Annuitätendarlehen</strong>. Dabei bleibt die monatliche Rate über die gesamte Zinsbindung gleich, doch ihre Zusammensetzung verschiebt sich: Anfangs steckt viel Zins und wenig Tilgung in der Rate, mit jeder Zahlung sinkt die Restschuld, der Zinsanteil wird kleiner und der Tilgungsanteil wächst. Die Höhe der Rate ergibt sich aus Darlehensbetrag, Sollzins und anfänglicher Tilgung.</p><p>Der Rechner ermittelt Ihre Monatsrate, die Kaufnebenkosten, das nötige Darlehen, die Restschuld nach Ende der Zinsbindung und einen vollständigen Tilgungsplan. Die größte Nebenkostenposition — die Grunderwerbsteuer — berechnen Sie für Ihr Bundesland mit dem <a href="/wohnen/grunderwerbsteuer-rechner">Grunderwerbsteuer-Rechner</a>. So sehen Sie auf einen Blick, ob die Finanzierung zu Ihrem Budget passt. Eine solide Faustregel: Die Monatsrate sollte rund 35 % des Nettohaushaltseinkommens nicht überschreiten, und die Kaufnebenkosten sollten aus eigenen Mitteln stammen.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -1429,7 +1441,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'stromvergleich-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Stromvergleich-Rechner',
     beschreibung: 'Stromanbieter vergleichen: Aktuelle Kosten berechnen, Sparpotenzial ermitteln und günstigere Tarife finden.',
     kategorie: 'Wohnen & Energie',
@@ -1525,7 +1537,7 @@ export const wohnenRechner: RechnerConfig[] = [
         zeilen: [
           ['Beschaffung & Vertrieb', 'der Anbieter', 'ja — der Hebel beim Wechsel'],
           ['Netzentgelt', 'Netzbetreiber (regional)', 'nein — für alle Anbieter gleich'],
-          ['Stromsteuer (~2,05 ct/kWh)', 'Staat', 'nein'],
+          [`Stromsteuer (2026: ${SV_FMT(STROMSTEUER.regelsatz)} ct/kWh, 2027: ${SV_FMT(STROMSTEUER.satz2027, 1)} ct/kWh)`, 'Staat', 'nein'],
           ['Konzessionsabgabe', 'Kommune', 'nein'],
           ['Umlagen', 'gesetzlich festgelegt', 'nein'],
           ['Mehrwertsteuer (19 %)', 'Staat', 'nein'],
@@ -2136,18 +2148,18 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'photovoltaik-rechner',
-    letzteAktualisierung: '2026-12-22',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Photovoltaik-Rechner',
     beschreibung: 'Photovoltaik-Anlage berechnen: Ertrag, Eigenverbrauch, Einspeisevergütung und Amortisation Ihrer Solaranlage.',
     kategorie: 'Wohnen & Energie',
     kategorieSlug: 'wohnen',
     metaTitle: 'Photovoltaik-Rechner — Ertrag & Amortisation',
     metaDescription: 'Photovoltaik berechnen: Ertrag, Eigenverbrauch, Einspeisevergütung und Amortisation ✓ Mit/ohne Speicher ✓ CO₂-Ersparnis ✓ KI-Erklärung.',
-    keywords: ['photovoltaik rechner', 'pv rechner', 'solaranlage berechnen', 'einspeisevergütung 2026', 'photovoltaik amortisation', 'solarrechner', 'pv ertrag berechnen', 'batteriespeicher rechner'],
+    keywords: ['photovoltaik rechner', 'pv rechner', 'solaranlage berechnen', 'einspeisevergütung 2027', 'einspeisevergütung 2026', 'photovoltaik amortisation', 'solarrechner', 'pv ertrag berechnen', 'batteriespeicher rechner'],
     icon: '☀️',
     // W185: Annahme Jahresverbrauch 6.800 kWh ergänzt — erst damit setzt PhotovoltaikRechner.tsx 30 % an
     // (quote = 0,3 × Verbrauch ÷ Ertrag, begrenzt auf 25–40 %); beim Startwert 4.000 kWh sind es 25 %.
-    beispiel: 'Eine 8 kWp-Anlage auf einem Süddach (30°) erzeugt ca. 6.800 kWh pro Jahr. Bei 6.800 kWh Jahresverbrauch (30 % Eigenverbrauch; beim Startwert 4.000 kWh rechnet der Rechner mit 25 %) und 33 ct/kWh Strompreis (Festpreis-Neuvertrag 2026) entstehen ca. 673 € Ersparnis plus rund 367 € Einspeisung (7,70 ct/kWh bei Inbetriebnahme ab 01.08.2026) = ca. 1.040 € Jahresertrag.',
+    beispiel: `Eine 8 kWp-Anlage auf einem Süddach (30°) erzeugt ca. 6.800 kWh pro Jahr. Bei 6.800 kWh Jahresverbrauch (30 % Eigenverbrauch; beim Startwert 4.000 kWh rechnet der Rechner mit 25 %) und ${PV_STROM} ct/kWh Strompreis (Festpreis-Neuvertrag 2026) entstehen ca. ${pvErsparnis(2040)} € Ersparnis plus rund ${pvEinspeisung(4760)} € Einspeisung (${EEG27} ct/kWh bei Inbetriebnahme ab 2027) = ca. ${SV_FMT(pvNutzen(2040, 4760), 0)} € Jahresertrag.`,
     faq: [
       {
         // W185: vorher „Ost-/West 720–800 kWh/kWp (85 %)“ und „3.200 kWh (Nord steil)“; pv-ertragsmodell.ts:
@@ -2160,8 +2172,8 @@ export const wohnenRechner: RechnerConfig[] = [
         antwort: 'Schlüsselfertige PV-Anlagen kosten 2026 ca. 1.100–1.500 € pro kWp inklusive Montage. Eine typische 8-kWp-Anlage liegt bei 8.800–12.000 €. Mit Batteriespeicher kommen 700–1.000 € pro kWh Speicherkapazität hinzu. Seit 2023 gilt 0 % Mehrwertsteuer auf PV-Anlagen bis 30 kWp.',
       },
       {
-        frage: 'Wie hoch ist die Einspeisevergütung 2026?',
-        antwort: 'Für Anlagen mit Inbetriebnahme zwischen 01.08.2026 und 31.01.2027 beträgt die Einspeisevergütung 7,70 ct/kWh bis 10 kWp und 6,66 ct/kWh für Anteile von 10 bis 40 kWp (Teileinspeisung mit Eigenverbrauch). Bei Volleinspeisung sind es 12,22 bzw. 10,24 ct/kWh. Für Inbetriebnahmen von Februar bis Juli 2026 galten 7,78 ct/kWh (Teil) und 12,34 ct/kWh (Voll) bis 10 kWp. Maßgeblich ist der Satz zum Inbetriebnahme-Zeitpunkt — er gilt 20 Jahre lang. Halbjährliche Degression um 1 % zum 01.02. und 01.08. nach § 49 EEG 2023. Aktuelle Werte: Bundesnetzagentur.',
+        frage: 'Wie hoch ist die Einspeisevergütung 2026 und 2027?',
+        antwort: `Entscheidend ist der Tag der Inbetriebnahme. Für neue Dachanlagen unter 20 kWp, die ab dem 01.01.2027 ans Netz gehen, sind es ${EEG27} ct/kWh, 20 Jahre lang (EEG 2027). Ab 20 kWp gibt es für neue Anlagen keine feste Vergütung mehr, sondern den Marktwert oder die Direktvermarktung mit Marktprämie. Der Bundestag hat das Gesetz am 10.12.2026 beschlossen, der Bundesrat hat es am 18.12.2026 gebilligt; ausgezahlt wird erst, wenn die EU-Kommission die Förderung genehmigt hat (§ 104 EEG 2027). Für Inbetriebnahmen ab August 2027 sinkt der Satz halbjährlich. Anlagen, die zwischen dem 01.08. und dem 31.12.2026 in Betrieb gegangen sind, behalten die alten Sätze: 7,70 ct/kWh bis 10 kWp und 6,66 ct/kWh für Anteile von 10 bis 40 kWp, bei Volleinspeisung 12,22 bzw. 10,24 ct/kWh. Aktuelle Werte veröffentlicht die Bundesnetzagentur.`,
       },
       {
         frage: 'Lohnt sich ein Batteriespeicher?',
@@ -2179,20 +2191,21 @@ export const wohnenRechner: RechnerConfig[] = [
     contentBloecke: [
       {
         typ: 'text',
-        titel: 'Warum sich Photovoltaik 2026 vor allem über den Eigenverbrauch lohnt',
-        html: `<p>Eine Photovoltaik-Anlage rechnet sich 2026 in erster Linie über den <strong>Eigenverbrauch</strong>, nicht über die Einspeisung. Jede selbst genutzte Kilowattstunde spart den vollen Haushaltsstrompreis von rund 33 ct, während für eingespeisten Überschuss nur 7,70 ct vergütet werden — der Eigenverbrauch ist also vier- bis fünfmal so wertvoll. Wer Strom dann verbraucht, wenn die Sonne scheint, holt aus derselben Anlage spürbar mehr heraus.</p><p>Dieser Rechner schätzt für Ihre Anlagengröße, Ausrichtung und Dachneigung den Jahresertrag, teilt ihn in Eigenverbrauch und Einspeisung auf und ermittelt daraus die Stromkosten-Ersparnis, die Einspeisevergütung, die CO₂-Einsparung und eine grobe Amortisationsdauer. Die nutzbare Dachfläche bestimmen Sie vorab mit dem <a href="/wohnen/dachflaechen-rechner">Dachflächen-Rechner</a>, Ihren tatsächlichen Stromverbrauch mit dem <a href="/wohnen/stromkosten-rechner">Stromkosten-Rechner</a>. Alle Werte sind Planungs-Richtwerte für die erste Orientierung — die verbindliche Auslegung übernimmt ein Fachbetrieb vor Ort. So sehen Sie auf einen Blick, ob sich die Investition für Ihr Dach und Ihren Verbrauch lohnt und welche Anlagengröße sinnvoll ist.</p>`,
+        titel: 'Warum sich Photovoltaik vor allem über den Eigenverbrauch lohnt',
+        html: `<p>Eine Photovoltaik-Anlage rechnet sich in erster Linie über den <strong>Eigenverbrauch</strong>, nicht über die Einspeisung. Jede selbst genutzte Kilowattstunde spart den vollen Haushaltsstrompreis von rund ${PV_STROM} ct, während für eingespeisten Überschuss ab 2027 nur ${EEG27} ct vergütet werden — der Eigenverbrauch ist also fast fünfmal so wertvoll. Wer Strom dann verbraucht, wenn die Sonne scheint, holt aus derselben Anlage spürbar mehr heraus.</p><p>Dieser Rechner schätzt für Ihre Anlagengröße, Ausrichtung und Dachneigung den Jahresertrag, teilt ihn in Eigenverbrauch und Einspeisung auf und ermittelt daraus die Stromkosten-Ersparnis, die Einspeisevergütung, die CO₂-Einsparung und eine grobe Amortisationsdauer. Die nutzbare Dachfläche bestimmen Sie vorab mit dem <a href="/wohnen/dachflaechen-rechner">Dachflächen-Rechner</a>, Ihren tatsächlichen Stromverbrauch mit dem <a href="/wohnen/stromkosten-rechner">Stromkosten-Rechner</a>. Alle Werte sind Planungs-Richtwerte für die erste Orientierung — die verbindliche Auslegung übernimmt ein Fachbetrieb vor Ort. So sehen Sie auf einen Blick, ob sich die Investition für Ihr Dach und Ihren Verbrauch lohnt und welche Anlagengröße sinnvoll ist.</p>`,
       },
       {
         typ: 'tabelle',
-        titel: 'Einspeisevergütung 2026 nach Anlagengröße',
-        kopf: ['Anlagenteil', 'Überschuss (Teileinspeisung)', 'Volleinspeisung'],
+        titel: 'Einspeisevergütung nach Inbetriebnahme und Anlagengröße',
+        kopf: ['Inbetriebnahme und Anlagengröße', 'Überschuss (Teileinspeisung)', 'Volleinspeisung'],
         zeilen: [
-          ['bis 10 kWp', '7,70 ct/kWh', '12,22 ct/kWh'],
-          ['10 bis 40 kWp', '6,66 ct/kWh', '10,24 ct/kWh'],
-          ['40 bis 100 kWp', '5,44 ct/kWh', '10,24 ct/kWh'],
-          ['bis 10 kWp, Inbetriebnahme 01.02.–31.07.2026', '7,78 ct/kWh', '12,34 ct/kWh'],
+          ['01.01.–31.07.2027, unter 20 kWp', `${EEG27} ct/kWh`, 'kein höherer Satz vorgesehen'],
+          ['ab 01.01.2027, ab 20 kWp', 'keine feste Vergütung', 'keine feste Vergütung'],
+          ['01.08.–31.12.2026, bis 10 kWp', '7,70 ct/kWh', '12,22 ct/kWh'],
+          ['01.08.–31.12.2026, 10 bis 40 kWp', '6,66 ct/kWh', '10,24 ct/kWh'],
+          ['01.08.–31.12.2026, 40 bis 100 kWp', '5,44 ct/kWh', '10,24 ct/kWh'],
         ],
-        fussnote: 'Die Sätze gelten für Anlagen mit Inbetriebnahme zwischen dem 01.08.2026 und 31.01.2027 und sind ab Inbetriebnahme für 20 Jahre plus das restliche Inbetriebnahme-Jahr fest garantiert. „Überschuss" meint Teileinspeisung mit Eigenverbrauch — der Normalfall am Eigenheim. Volleinspeisung lohnt nur ohne nennenswerten Eigenverbrauch. Bei mehreren Leistungsstufen wird anteilig vergütet: Die ersten 10 kWp einer 15-kWp-Anlage erhalten 7,70 ct, die restlichen 5 kWp 6,66 ct. Nach § 49 EEG 2023 sinken die Sätze halbjährlich zum 01.02. und 01.08. um rund 1 %. Maßgeblich ist immer der Satz am Tag der Inbetriebnahme und gilt anschließend unverändert für die gesamten 20 Jahre. Die aktuellen Werte veröffentlicht die Bundesnetzagentur quartalsweise.',
+        fussnote: 'Maßgeblich ist der Satz am Tag der Inbetriebnahme; er gilt unverändert für 20 Jahre plus das restliche Inbetriebnahme-Jahr. Ab 2027 bekommt eine Dachanlage unter 20 kWp einen einheitlichen Satz für den gesamten eingespeisten Strom, Leistungsstufen gibt es nicht mehr. Für Inbetriebnahmen ab dem 01.08.2027 sinkt der anzulegende Wert, aus dem sich die Vergütung ergibt, je Halbjahr um 1 % (§ 49 EEG 2027). Den höheren Satz für Volleinspeisung will der Gesetzgeber für neue Anlagen abschaffen. Für Anlagen bis Ende 2026 wird bei mehreren Leistungsstufen anteilig vergütet: Die ersten 10 kWp einer 15-kWp-Anlage erhalten 7,70 ct, die restlichen 5 kWp 6,66 ct. „Überschuss" meint Teileinspeisung mit Eigenverbrauch — der Normalfall am Eigenheim. Die aktuellen Werte veröffentlicht die Bundesnetzagentur.',
       },
       {
         typ: 'beispielrechnung',
@@ -2201,12 +2214,12 @@ export const wohnenRechner: RechnerConfig[] = [
           { label: 'Jahresertrag', formel: '8 kWp × 850 kWh × 1,00 × 1,00', ergebnis: '6.800 kWh' },
           // W185: Verbrauchsannahme 6.800 kWh im Label ergänzt (vorher nur „30 %“, Rechner-Start 4.000 kWh → 25 %).
           { label: 'Eigenverbrauch (30 % bei 6.800 kWh Jahresverbrauch)', formel: '6.800 kWh × 0,30', ergebnis: '2.040 kWh' },
-          { label: 'Stromkosten-Ersparnis', formel: '2.040 kWh × 33 ct', ergebnis: '673 €' },
-          { label: 'Einspeisung (70 %)', formel: '4.760 kWh × 7,70 ct', ergebnis: '367 €' },
-          { label: 'Jahres-Nutzen gesamt', formel: '673 € + 367 €', ergebnis: '1.040 €' },
+          { label: 'Stromkosten-Ersparnis', formel: `2.040 kWh × ${PV_STROM} ct`, ergebnis: `${pvErsparnis(2040)} €` },
+          { label: 'Einspeisung (70 %)', formel: `4.760 kWh × ${EEG27} ct`, ergebnis: `${pvEinspeisung(4760)} €` },
+          { label: 'Jahres-Nutzen gesamt', formel: `${pvErsparnis(2040)} € + ${pvEinspeisung(4760)} €`, ergebnis: `${SV_FMT(pvNutzen(2040, 4760), 0)} €` },
           { label: 'CO₂-Einsparung', formel: '6.800 kWh × 0,38 kg', ergebnis: '≈ 2,6 t' },
         ],
-        fazit: 'Die 8-kWp-Anlage liefert auf einem optimal ausgerichteten Süddach rund 6.800 kWh im Jahr. Verbraucht der Haushalt ebenfalls rund 6.800 kWh im Jahr (etwa mit Wärmepumpe oder E-Auto), setzt der Rechner ohne Speicher eine Eigenverbrauchsquote von 30 % an: Der Haushalt nutzt 2.040 kWh selbst und spart so 673 € Stromkosten. Die übrigen 4.760 kWh fließen ins Netz und bringen 367 € Einspeisevergütung — zusammen rund 1.040 € Nutzen pro Jahr. Beim Startwert des Rechners von 4.000 kWh Verbrauch sind es 25 %: 1.700 kWh × 33 ct = 561 € Ersparnis plus 5.100 kWh × 7,70 ct = 393 € Einspeisung, zusammen rund 954 €. Deutlich sichtbar: Der kleinere, selbst genutzte Anteil bringt mehr Geld als die größere eingespeiste Menge. Ein Batteriespeicher oder eine Wärmepumpe würde die Eigenverbrauchsquote anheben und den Jahres-Nutzen weiter steigern.',
+        fazit: `Die 8-kWp-Anlage liefert auf einem optimal ausgerichteten Süddach rund 6.800 kWh im Jahr. Verbraucht der Haushalt ebenfalls rund 6.800 kWh im Jahr (etwa mit Wärmepumpe oder E-Auto), setzt der Rechner ohne Speicher eine Eigenverbrauchsquote von 30 % an: Der Haushalt nutzt 2.040 kWh selbst und spart so ${pvErsparnis(2040)} € Stromkosten. Die übrigen 4.760 kWh fließen ins Netz und bringen bei Inbetriebnahme ab 2027 ${pvEinspeisung(4760)} € Einspeisevergütung — zusammen rund ${SV_FMT(pvNutzen(2040, 4760), 0)} € Nutzen pro Jahr. Beim Startwert des Rechners von 4.000 kWh Verbrauch sind es 25 %: 1.700 kWh × ${PV_STROM} ct = ${pvErsparnis(1700)} € Ersparnis plus 5.100 kWh × ${EEG27} ct = ${pvEinspeisung(5100)} € Einspeisung, zusammen rund ${SV_FMT(pvNutzen(1700, 5100), 0)} €. Deutlich sichtbar: Der kleinere, selbst genutzte Anteil bringt mehr Geld als die größere eingespeiste Menge. Ein Batteriespeicher oder eine Wärmepumpe würde die Eigenverbrauchsquote anheben und den Jahres-Nutzen weiter steigern.`,
       },
       {
         typ: 'tabelle',
@@ -2225,7 +2238,7 @@ export const wohnenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Eigenverbrauch schlägt Einspeisung',
-        text: 'Der größte Hebel für die Wirtschaftlichkeit ist die Eigenverbrauchsquote. Eine selbst genutzte Kilowattstunde spart rund 33 ct Haushaltsstrom, eine eingespeiste bringt nur 7,70 ct — der Eigenverbrauch ist gut viermal so wertvoll. Ohne Speicher liegt die Quote meist bei 25–35 %, mit einem 5–10-kWh-Batteriespeicher steigt sie auf 55–75 %, in Kombination mit Wärmepumpe oder E-Auto auf bis zu 85 %. Die Quote lässt sich auch ohne Speicher heben: Wasch- und Spülmaschine sowie Trockner tagsüber laufen lassen, das E-Auto mit Sonnenüberschuss laden und die Warmwasserbereitung in die Mittagsstunden legen. Ob sich ein Speicher rechnet, hängt vom Strompreis und Ihrem Abendverbrauch ab — als Faustregel lohnt er sich ab etwa 30 ct/kWh. Wichtig ist nicht eine möglichst große, sondern eine zum Verbrauch passende Anlage: Strom, der nur für 7,70 ct ins Netz geht, bringt wenig zusätzlichen Nutzen.',
+        text: `Der größte Hebel für die Wirtschaftlichkeit ist die Eigenverbrauchsquote. Eine selbst genutzte Kilowattstunde spart rund ${PV_STROM} ct Haushaltsstrom, eine eingespeiste bringt ab 2027 nur ${EEG27} ct — der Eigenverbrauch ist fast fünfmal so wertvoll. Ohne Speicher liegt die Quote meist bei 25–35 %, mit einem 5–10-kWh-Batteriespeicher steigt sie auf 55–75 %, in Kombination mit Wärmepumpe oder E-Auto auf bis zu 85 %. Die Quote lässt sich auch ohne Speicher heben: Wasch- und Spülmaschine sowie Trockner tagsüber laufen lassen, das E-Auto mit Sonnenüberschuss laden und die Warmwasserbereitung in die Mittagsstunden legen. Ob sich ein Speicher rechnet, hängt vom Strompreis und Ihrem Abendverbrauch ab — als Faustregel lohnt er sich ab etwa 30 ct/kWh. Wichtig ist nicht eine möglichst große, sondern eine zum Verbrauch passende Anlage: Strom, der nur für ${EEG27} ct ins Netz geht, bringt wenig zusätzlichen Nutzen.`,
       },
       {
         typ: 'vergleich',
@@ -2234,8 +2247,9 @@ export const wohnenRechner: RechnerConfig[] = [
         spalteB: 'Volleinspeisung',
         zeilen: [
           { kriterium: 'Prinzip', a: 'Eigenverbrauch zuerst, nur Überschuss ins Netz', b: 'der gesamte Strom wird eingespeist' },
-          { kriterium: 'Satz bis 10 kWp', a: '7,70 ct/kWh', b: '12,22 ct/kWh' },
-          { kriterium: 'Wirtschaftlichkeit', a: 'meist höher durch ~33 ct Ersparnis je kWh', b: 'nur ohne nennenswerten Eigenverbrauch sinnvoll' },
+          { kriterium: 'Inbetriebnahme ab 2027, unter 20 kWp', a: `${EEG27} ct/kWh`, b: 'kein höherer Satz vorgesehen' },
+          { kriterium: 'Inbetriebnahme August bis Dezember 2026, bis 10 kWp', a: '7,70 ct/kWh', b: '12,22 ct/kWh' },
+          { kriterium: 'Wirtschaftlichkeit', a: 'meist höher durch ~33 ct Ersparnis je kWh', b: 'rechnet sich mit dem Satz ab 2027 kaum noch' },
           { kriterium: 'Typischer Fall', a: 'Eigenheim mit Tagesverbrauch', b: 'Zweitdach, reine Investitionsanlage' },
           { kriterium: 'Festlegung', a: 'flexibel, der Standardfall', b: 'vorab dem Netzbetreiber zu melden' },
         ],
@@ -2245,14 +2259,13 @@ export const wohnenRechner: RechnerConfig[] = [
         titel: 'Amortisations-Szenarien (8 kWp, grobe Richtwerte)',
         kopf: ['Szenario', 'Investition', 'Jahres-Nutzen', 'Amortisation'],
         zeilen: [
-          // W185: vorher ~1.043 € / ~840 € (EEG-Sätze 7,78 / 12,34 ct bis 31.07.2026); jetzt 7,70 / 12,22 ct wie im Beispiel.
-          ['Ohne Speicher (30 % Eigenverbrauch)', '~10.000 €', '~1.040 €', '~10–12 Jahre'],
-          // W185: vorher „65 % Eigenverbrauch“ / „~1.600 €“. Rechner: 0,6 + 8 × 0,015 = 72 %, gedeckelt auf 70 % Autarkie
-          // bei 6.800 kWh Verbrauch → 4.760 kWh × 33 ct + 2.040 kWh × 7,70 ct = 1.727,88 €.
-          ['Mit 8-kWh-Speicher (70 % Eigenverbrauch)', '~16.000 €', '~1.730 €', '~11–13 Jahre'],
-          ['Volleinspeisung', '~9.500 €', '~830 €', '~11–13 Jahre'],
+          // Sätze des EEG 2027 (Inbetriebnahme ab 2027); Amortisation wie im Rechner: Investition ÷ (Nutzen − 1,5 % Wartung).
+          // Speicher: 0,6 + 8 × 0,015 = 72 %, gedeckelt auf 70 % Autarkie bei 6.800 kWh Verbrauch → 4.760 kWh selbst genutzt.
+          ['Ohne Speicher (30 % Eigenverbrauch)', '~10.000 €', `~${auf10(pvNutzen(2040, 4760))} €`, `~${pvJahre(10000, pvNutzen(2040, 4760))} Jahre`],
+          ['Mit 8-kWh-Speicher (70 % Eigenverbrauch)', '~16.000 €', `~${auf10(pvNutzen(4760, 2040))} €`, `~${pvJahre(16000, pvNutzen(4760, 2040))} Jahre`],
+          ['Volleinspeisung', '~9.500 €', `~${auf10(pvNutzen(0, 6800))} €`, `~${pvJahre(9500, pvNutzen(0, 6800))} Jahre`],
         ],
-        fussnote: 'Schlüsselfertige Anlagen kosten 2026 rund 1.100–1.500 € je kWp inklusive Montage; ein Batteriespeicher schlägt mit 700–1.000 € je kWh zu Buche. Seit 2023 entfällt auf Kauf und Installation bis 30 kWp die Mehrwertsteuer (0 % USt), die genannten Preise sind also Nettopreise. Die Szenarien sind grobe Richtwerte: Der Speicher erhöht den Eigenverbrauch und damit den Jahres-Nutzen, verlängert aber wegen der Zusatzkosten die Amortisation leicht. Bei einer Lebensdauer von 25–30 Jahren bleibt nach der Amortisation eine lange Gewinnphase. Die Amortisation verkürzt sich, wenn die Strompreise steigen, und verlängert sich bei sinkenden Preisen oder geringer Eigenverbrauchsquote. Die tatsächlichen Werte hängen von Strompreis, Eigenverbrauchsquote, Förderung und Angebotspreis ab — holen Sie für eine belastbare Rechnung mindestens zwei Angebote ein.',
+        fussnote: 'Schlüsselfertige Anlagen kosten 2026 rund 1.100–1.500 € je kWp inklusive Montage; ein Batteriespeicher schlägt mit 700–1.000 € je kWh zu Buche. Seit 2023 entfällt auf Kauf und Installation bis 30 kWp die Mehrwertsteuer (0 % USt), die genannten Preise sind also Nettopreise. Die Szenarien sind grobe Richtwerte für 6.800 kWh Jahresverbrauch und Inbetriebnahme ab 2027; von dem Nutzen gehen jährlich 1,5 % der Investition für Wartung ab. Der Speicher erhöht den Eigenverbrauch und damit den Jahres-Nutzen. Bei kleinerem Stromverbrauch verlängert er wegen der Zusatzkosten die Amortisation. Bei einer Lebensdauer von 25–30 Jahren bleibt nach der Amortisation eine lange Gewinnphase. Die Amortisation verkürzt sich, wenn die Strompreise steigen, und verlängert sich bei sinkenden Preisen oder geringer Eigenverbrauchsquote. Die tatsächlichen Werte hängen von Strompreis, Eigenverbrauchsquote, Förderung und Angebotspreis ab — holen Sie für eine belastbare Rechnung mindestens zwei Angebote ein.',
       },
       {
         typ: 'text',
@@ -2262,8 +2275,8 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'infobox',
         variante: 'warnung',
-        titel: 'Rechtslage 2026: Was sich ändern könnte',
-        text: 'Das Bundeswirtschaftsministerium hat angekündigt, die feste Einspeisevergütung für neue kleine PV-Anlagen ab etwa 2027 durch stärker marktorientierte Modelle zu ersetzen. Das ist bislang nur geplant und politisch angekündigt, aber noch nicht beschlossen — der Gesetzgebungsprozess läuft. Wer sich die heutige, über 20 Jahre garantierte Festvergütung sichern möchte, müsste die Anlage bis Ende 2026 in Betrieb nehmen. Unabhängig davon gilt das Solarspitzengesetz: Neue Anlagen zwischen 2 und 100 kWp dürfen ohne intelligentes Messsystem (Smart Meter) und Steuerbox vorerst nur 60 % ihrer Leistung einspeisen, bis die Technik installiert ist. In Phasen negativer Börsen-Strompreise entfällt die Vergütung ganz; als Ausgleich verlängert sich der 20-jährige Vergütungszeitraum entsprechend. Diese Einordnung ersetzt keine Rechtsberatung — maßgeblich ist der jeweils geltende Gesetzesstand.',
+        titel: 'Rechtslage: Was das EEG 2027 ändert',
+        text: `Das EEG 2027 ist beschlossen (Bundestag 10.12.2026, Bundesrat 18.12.2026) und gilt für Anlagen, die ab dem 01.01.2027 in Betrieb gehen. Neue Dachanlagen unter 20 kWp behalten damit eine feste Einspeisevergütung: ${EEG27} ct/kWh bei Inbetriebnahme 2027 und 2028, 6,5 ct 2029 und 6,0 ct 2030, jeweils vor der halbjährlichen Absenkung. Offen ist noch die Genehmigung der EU-Kommission; vorher darf die Förderung nach § 104 EEG 2027 nicht angewendet werden (Stand 22.12.2026). Neu ist auch die Einspeisegrenze: Neue Dachanlagen unter 20 kWp dürfen höchstens 50 % ihrer Leistung einspeisen, bis ein intelligentes Messsystem (Smart Meter) mit Steuerbox eingebaut und getestet ist; von 20 bis unter 100 kWp gelten die 50 % dauerhaft. In Phasen negativer Börsen-Strompreise entfällt die Vergütung, sobald ein intelligentes Messsystem eingebaut ist; als Ausgleich verlängert sich der 20-jährige Vergütungszeitraum. Für Anlagen, die bis Ende 2026 in Betrieb gegangen sind, gilt das bisherige Recht weiter. Diese Einordnung ersetzt keine Rechtsberatung — maßgeblich ist der jeweils geltende Gesetzesstand.`,
       },
       {
         typ: 'text',
@@ -2282,21 +2295,22 @@ export const wohnenRechner: RechnerConfig[] = [
           'Mindestens zwei bis drei Angebote von Fachbetrieben einholen und auf Leistungen, Komponenten und Garantie achten.',
           'Den Inbetriebnahme-Zeitpunkt im Blick behalten — der dann geltende Vergütungssatz gilt anschließend 20 Jahre fest.',
           'Die Anmeldung im Marktstammdatenregister und beim Netzbetreiber fest einplanen.',
-          'Auf das intelligente Messsystem achten, damit die 60-%-Einspeisegrenze des Solarspitzengesetzes entfällt.',
+          'Auf das intelligente Messsystem mit Steuerbox achten: Erst danach entfällt bei neuen Anlagen unter 20 kWp die Einspeisegrenze von 50 %.',
         ],
       },
       {
         typ: 'infobox',
         variante: 'warnung',
         titel: 'Schätzung für die Planung, keine Fachplanung',
-        text: 'Dieser Rechner liefert eine unverbindliche Orientierung. Erträge, Vergütungssätze und Strompreise haben den Stand 2026: Die EEG-Sätze ändern sich halbjährlich, der Strompreis ist regional und vertragsabhängig, und der tatsächliche Ertrag hängt von Standort, Verschattung, Modul- und Wechselrichterqualität sowie vom Wetter ab. Die ausgewiesene Amortisation ist eine grobe Modellrechnung und keine Renditezusage. Ob und wie schnell sich eine Anlage rechnet, bleibt immer eine individuelle Frage. Für die konkrete Auslegung, die Statik- und Verschattungsanalyse sowie ein verbindliches Angebot ziehen Sie mindestens zwei Fachbetriebe hinzu; herstellerneutrale Informationen bieten die Bundesnetzagentur und die Verbraucherzentralen. Die rechtlichen Hinweise geben den Stand 2026 wieder und ersetzen keine Steuer- oder Rechtsberatung. Prüfen Sie vor einer Entscheidung den aktuellen Vergütungssatz, da sich die EEG-Sätze zum 01.02. und 01.08. ändern.',
+        text: 'Dieser Rechner liefert eine unverbindliche Orientierung. Erträge und Strompreise haben den Stand 2026, die Vergütung für neue Anlagen folgt dem EEG 2027: Die Sätze ändern sich halbjährlich, der Strompreis ist regional und vertragsabhängig, und der tatsächliche Ertrag hängt von Standort, Verschattung, Modul- und Wechselrichterqualität sowie vom Wetter ab. Die ausgewiesene Amortisation ist eine grobe Modellrechnung und keine Renditezusage. Ob und wie schnell sich eine Anlage rechnet, bleibt immer eine individuelle Frage. Für die konkrete Auslegung, die Statik- und Verschattungsanalyse sowie ein verbindliches Angebot ziehen Sie mindestens zwei Fachbetriebe hinzu; herstellerneutrale Informationen bieten die Bundesnetzagentur und die Verbraucherzentralen. Die rechtlichen Hinweise geben den Stand 2026 wieder und ersetzen keine Steuer- oder Rechtsberatung. Prüfen Sie vor einer Entscheidung den aktuellen Vergütungssatz; die nächste Absenkung ist zum 01.08.2027 vorgesehen.',
       },
     ],
     quellen: [
-      { titel: 'Bundesnetzagentur — EEG-Fördersätze (Stand 08/2026)', hinweis: 'Einspeisevergütung bis 10 kWp 7,70 ct/kWh (Teil) / 12,22 ct (Voll), gültig für Inbetriebnahme 01.08.2026–31.01.2027; halbjährliche Degression −1 % (§ 49 EEG 2023); 20 Jahre fest ab Inbetriebnahme.' },
+      { titel: 'Bundesnetzagentur — EEG-Fördersätze (Stand 08/2026)', hinweis: 'Einspeisevergütung bis 10 kWp 7,70 ct/kWh (Teil) / 12,22 ct (Voll), gültig für Inbetriebnahme 01.08.–31.12.2026; 20 Jahre fest ab Inbetriebnahme.' },
+      { titel: 'EEG 2027, Gesetzesbeschluss (BR-Drs. 735/26)', url: 'https://dserver.bundestag.de/brd/2026/0735-26.pdf', hinweis: `Unter 20 kW: anzulegender Wert 8 ct (§ 48 Abs. 2) minus 1 ct (§ 53 Abs. 2) = ${EEG27} ct/kWh; 50-%-Grenze (§ 9 Abs. 2); Absenkung ab 01.08.2027 (§ 49); Genehmigungsvorbehalt (§ 104).` },
       { titel: `BDEW-Strompreisanalyse ${BDEW_STAND}, Verivox ${VERIVOX_STAND}`, hinweis: `Festpreis-Neuvertrag rund 33 ct/kWh (Verivox; Eigenverbrauchs-Ersparnis); Durchschnitt ${BDEW_GENAU} ct/kWh (BDEW).` },
       { titel: 'PV-Ertragsmodell (Mertens „Photovoltaik" / energie-experten, Stand 04/2026)', hinweis: 'Basisertrag 850 kWh/kWp/Jahr (Süd/optimal); Ertrag = kWp × 850 × Ausrichtungs- × Neigungsfaktor.' },
-      { titel: 'EEG 2023 / Solarspitzengesetz', hinweis: 'Steuerfreiheit bis 30 kWp; Marktstammdatenregister-Pflicht; 60-%-Drosselung ohne Smart Meter; geplante EEG-Reform ab ~2027 (Stand 2026 nicht beschlossen).' },
+      { titel: '§ 3 Nr. 72 EStG, § 12 Abs. 3 UStG, Marktstammdatenregisterverordnung', hinweis: 'Einkommensteuerfreiheit und 0 % Umsatzsteuer bis 30 kWp; Registrierung innerhalb eines Monats nach Inbetriebnahme.' },
     ],
   },
   {
@@ -3292,7 +3306,7 @@ export const wohnenRechner: RechnerConfig[] = [
     faq: [
       {
         frage: 'Wie rechne ich Watt in kWh und Stromkosten um?',
-        antwort: 'Die Formel: Leistung in Watt × Betriebsstunden ÷ 1.000 = kWh. Beispiel: Ein 2.000-W-Föhn, 10 Minuten täglich, ergibt 2.000 × 0,167 ÷ 1.000 = 0,333 kWh/Tag bzw. 122 kWh/Jahr. Bei 37 ct/kWh entspricht das 45 €/Jahr. Unser Rechner übernimmt diese Umrechnung automatisch inklusive Hochrechnung auf Monat und Jahr.',
+        antwort: 'Die Formel: Leistung in Watt × Betriebsstunden ÷ 1.000 = kWh. Beispiel: Ein 2.000-W-Föhn, 10 Minuten täglich, ergibt 2.000 × 10 ÷ 60 ÷ 1.000 = 0,333 kWh/Tag bzw. 122 kWh/Jahr. Bei 37 ct/kWh entspricht das 45 €/Jahr. Unser Rechner übernimmt diese Umrechnung automatisch inklusive Hochrechnung auf Monat und Jahr.',
       },
       {
         frage: 'Welche Geräte sind die größten Stromfresser im Haushalt?',

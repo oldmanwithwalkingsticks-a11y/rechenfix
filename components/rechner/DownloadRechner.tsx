@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -56,8 +56,6 @@ export default function DownloadRechner() {
     return { groesseMB, mbit, idealSek, realSek };
   }, [nGroesse, einheit, nBandbreite, nWirkungsgrad]);
 
-  const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
-
   return (
     <div>
       {/* Eingaben */}
@@ -107,7 +105,7 @@ export default function DownloadRechner() {
               </div>
               <div className="sm:text-right space-y-1">
                 <span className="inline-block px-3 py-1 rounded-lg text-sm font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-                  {fmt0(ergebnis.groesseMB)} MB @ {fmt0(nBandbreite)} Mbit/s
+                  {formatEingabe(ergebnis.groesseMB)} MB @ {formatEingabe(nBandbreite)} Mbit/s
                 </span>
                 <span className="block text-white/80 text-sm">ideal: {formatZeit(ergebnis.idealSek)}</span>
               </div>
@@ -118,10 +116,10 @@ export default function DownloadRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(ergebnis.groesseMB)} MB × 8 = {fmt0(ergebnis.mbit)} Mbit
+              {formatEingabe(ergebnis.groesseMB)} MB × 8 = {formatEingabe(ergebnis.mbit)} Mbit
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(ergebnis.mbit)} Mbit ÷ {fmt0(nBandbreite)} Mbit/s = {formatZeit(ergebnis.idealSek)} (ideal)
+              {formatEingabe(ergebnis.mbit)} Mbit ÷ {formatEingabe(nBandbreite)} Mbit/s = {formatZeit(ergebnis.idealSek)} (ideal)
             </p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
               {formatZeit(ergebnis.idealSek)} ÷ {nWirkungsgrad.toLocaleString('de-DE')} = {formatZeit(ergebnis.realSek)} (real)
@@ -161,7 +159,7 @@ export default function DownloadRechner() {
           <CrossLink href="/technik/datenmengen-umrechner" emoji="💾" text="Datenmengen umrechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`${fmt0(ergebnis.groesseMB)} MB bei ${fmt0(nBandbreite)} Mbit/s laden ca. ${formatZeit(ergebnis.realSek)} (ideal ${formatZeit(ergebnis.idealSek)})`}
+            ergebnisText={`${formatEingabe(ergebnis.groesseMB)} MB bei ${formatEingabe(nBandbreite)} Mbit/s laden ca. ${formatZeit(ergebnis.realSek)} (ideal ${formatZeit(ergebnis.idealSek)})`}
             seitenTitel="Download-Rechner"
           />
           <AiExplain

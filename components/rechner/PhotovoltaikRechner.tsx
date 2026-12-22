@@ -8,7 +8,7 @@ import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
 import CrossLink from '@/components/ui/CrossLink';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
-import { getMischVerguetung } from '@/lib/berechnungen/eeg-einspeiseverguetung';
+import { EEG_2027, getMischVerguetung } from '@/lib/berechnungen/eeg-einspeiseverguetung';
 import { getStrompreis, STROMPREIS_META } from '@/lib/berechnungen/strompreis';
 import {
   AUSRICHTUNG_LABELS,
@@ -22,6 +22,11 @@ import {
 // (lib/berechnungen/eeg-einspeiseverguetung.ts, strompreis.ts,
 // pv-ertragsmodell.ts) — niemals Beträge oder Faktoren hartcodieren.
 const STROMPREIS_DEFAULT = String(getStrompreis('neukunden_festpreis'));
+
+// Inbetriebnahme als Auswahl statt über das heutige Datum: Seit dem EEG 2027 hängen Satz und Anspruch daran,
+// und wer jetzt plant, nimmt ab 2027 in Betrieb. Ohne new Date() bleibt auch das statische HTML gleich.
+type Inbetriebnahme = '2026' | '2027';
+const STICHTAG: Record<Inbetriebnahme, Date> = { '2026': new Date(2026, 11, 31), '2027': new Date(2027, 0, 1) };
 
 const AUSRICHTUNG_IDS = Object.keys(AUSRICHTUNG_LABELS) as Ausrichtung[];
 const NEIGUNG_IDS = Object.keys(NEIGUNG_LABELS) as Neigung[];
@@ -37,6 +42,7 @@ export default function PhotovoltaikRechner() {
   const [strompreis, setStrompreis] = useState(STROMPREIS_DEFAULT);
   const [kwp, setKwp] = useState('');
   const [kosten, setKosten] = useState('');
+  const [inbetriebnahme, setInbetriebnahme] = useState<Inbetriebnahme>('2027');
   const [mitSpeicher, setMitSpeicher] = useState(false);
   const [speicherKwh, setSpeicherKwh] = useState('8');
   const [speicherKostenProKwh, setSpeicherKostenProKwh] = useState('800');
@@ -74,10 +80,11 @@ export default function PhotovoltaikRechner() {
     const einspeisung = Math.max(0, nettoErtrag - eigenverbrauch);
     const rest = Math.max(0, verb - eigenverbrauch);
 
-    // EEG-Vergütung aus zentraler SSOT (Bundesnetzagentur, Stand 04/2026,
-    // halbjährliche Degression nach § 49 EEG 2023). Mischvergütung
-    // berücksichtigt automatisch den Anteil bis 10 kWp und darüber.
-    const verguetungCt = getMischVerguetung(kwpWert, 'teil');
+    // EEG-Vergütung aus zentraler SSOT, nach dem Tag der Inbetriebnahme: bis 31.12.2026 Mischvergütung
+    // nach Leistungsstufen (EEG 2023), ab 01.01.2027 ein Satz unter 20 kWp (EEG 2027), darüber der
+    // anzulegende Wert der Direktvermarktung.
+    const verguetungCt = getMischVerguetung(kwpWert, 'teil', STICHTAG[inbetriebnahme]);
+    const direktvermarktung = inbetriebnahme === '2027' && kwpWert >= EEG_2027.grenzeKw;
 
     const ersparnis = eigenverbrauch * preis / 100;
     const einnahmen = einspeisung * verguetungCt / 100;
@@ -111,8 +118,9 @@ export default function PhotovoltaikRechner() {
       gewinn20,
       co2,
       verguetungCt,
+      direktvermarktung,
     };
-  }, [dachflaeche, ausrichtung, neigung, verbrauch, strompreis, kwp, kosten, mitSpeicher, speicherKwh, speicherKostenProKwh]);
+  }, [dachflaeche, ausrichtung, neigung, verbrauch, strompreis, kwp, kosten, inbetriebnahme, mitSpeicher, speicherKwh, speicherKostenProKwh]);
 
   return (
     <div>
@@ -161,6 +169,23 @@ export default function PhotovoltaikRechner() {
         <div>
           <label htmlFor="photovoltaik-anlagenkosten" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Anlagenkosten (leer = ca. 1.300 €/kWp)</label>
           <NummerEingabe id="photovoltaik-anlagenkosten" value={kosten} onChange={setKosten} einheit="€" placeholder={`Ø ${fmt(ergebnis.kostenWert)}`} />
+        </div>
+        <div>
+          <RadioToggleGroup
+            name="pv-inbetriebnahme"
+            legend="Inbetriebnahme"
+            options={[
+              { value: '2027', label: 'Ab Januar 2027' },
+              { value: '2026', label: 'August bis Dezember 2026' },
+            ]}
+            value={inbetriebnahme}
+            onChange={(v) => setInbetriebnahme(v === '2026' ? '2026' : '2027')}
+          />
+          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+            {inbetriebnahme === '2027'
+              ? `EEG 2027: ${fmt(EEG_2027.verguetung, 1)} ct/kWh für Dachanlagen unter ${EEG_2027.grenzeKw} kWp, 20 Jahre lang. Ausgezahlt wird erst nach der Genehmigung durch die EU-Kommission (§ 104 EEG 2027).`
+              : 'Für Anlagen, die bis zum 31.12.2026 in Betrieb gegangen sind, gelten die Sätze des EEG 2023 weiter.'}
+          </p>
         </div>
         <div>
           <RadioToggleGroup
@@ -225,7 +250,7 @@ export default function PhotovoltaikRechner() {
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
             <tr><td className="py-1.5 text-gray-600 dark:text-gray-400">Ersparnis Eigenverbrauch</td><td className="py-1.5 text-right">{fmtEur(ergebnis.ersparnis)}</td><td className="py-1.5 text-right">{fmtEur(ergebnis.ersparnis * 20)}</td></tr>
-            <tr><td className="py-1.5 text-gray-600 dark:text-gray-400">Einspeisung ({fmt(ergebnis.verguetungCt, 2)} ct/kWh)</td><td className="py-1.5 text-right">{fmtEur(ergebnis.einnahmen)}</td><td className="py-1.5 text-right">{fmtEur(ergebnis.einnahmen * 20)}</td></tr>
+            <tr><td className="py-1.5 text-gray-600 dark:text-gray-400">{ergebnis.direktvermarktung ? 'Direktvermarktung' : 'Einspeisung'} ({fmt(ergebnis.verguetungCt, 2)} ct/kWh)</td><td className="py-1.5 text-right">{fmtEur(ergebnis.einnahmen)}</td><td className="py-1.5 text-right">{fmtEur(ergebnis.einnahmen * 20)}</td></tr>
             <tr><td className="py-1.5 text-gray-600 dark:text-gray-400">Wartung</td><td className="py-1.5 text-right">−{fmtEur(ergebnis.wartung)}</td><td className="py-1.5 text-right">−{fmtEur(ergebnis.wartung * 20)}</td></tr>
             <tr className="font-semibold"><td className="py-1.5">Nettoertrag</td><td className="py-1.5 text-right text-green-700 dark:text-green-400">{fmtEur(ergebnis.nettoertrag)}</td><td className="py-1.5 text-right text-green-700 dark:text-green-400">{fmtEur(ergebnis.nettoertrag * 20)}</td></tr>
             <tr><td className="py-1.5 text-gray-600 dark:text-gray-400">Investition</td><td className="py-1.5 text-right">—</td><td className="py-1.5 text-right">−{fmtEur(ergebnis.gesamtInvest)}</td></tr>
@@ -233,6 +258,14 @@ export default function PhotovoltaikRechner() {
           </tbody>
         </table>
       </div>
+
+      {ergebnis.direktvermarktung && (
+        <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-xl p-4 mb-4">
+          <p className="text-sm text-amber-800 dark:text-amber-200">
+            Ab {EEG_2027.grenzeKw} kWp gibt es bei Inbetriebnahme ab 2027 keine feste Einspeisevergütung mehr. Gerechnet ist hier mit dem anzulegenden Wert der Direktvermarktung von {fmt(EEG_2027.anzulegenderWertAbGrenze, 1)} ct/kWh, ohne die Kosten des Direktvermarkters.
+          </p>
+        </div>
+      )}
 
       {/* CO2 */}
       <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-xl p-4 mb-4">
@@ -263,6 +296,10 @@ export default function PhotovoltaikRechner() {
           Anlagengröße: `${fmt(ergebnis.kwpWert, 1)} kWp`,
           Stromverbrauch: `${verbrauch} kWh`,
           Strompreis: `${strompreis} ct/kWh`,
+          Inbetriebnahme: inbetriebnahme === '2027' ? 'ab Januar 2027 (EEG 2027)' : 'August bis Dezember 2026 (EEG 2023)',
+          Einspeisevergütung: ergebnis.direktvermarktung
+            ? `keine feste Vergütung, Direktvermarktung mit ${fmt(ergebnis.verguetungCt, 2)} ct/kWh`
+            : `${fmt(ergebnis.verguetungCt, 2)} ct/kWh`,
           Speicher: mitSpeicher ? `${speicherKwh} kWh` : 'Nein',
         }}
         ergebnis={{

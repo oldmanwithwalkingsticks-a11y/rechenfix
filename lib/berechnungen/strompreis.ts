@@ -49,6 +49,19 @@ export const STROMPREIS_META = {
   standNeukunden: '2026-12',
 } as const;
 
+/**
+ * Stromsteuer für Haushalte in ct/kWh, ohne Mehrwertsteuer.
+ * § 3 StromStG: 20,50 €/MWh. § 16 Abs. 2 StromStG: 1,00 €/MWh vom 01.01.2027 bis 31.12.2027.
+ * Stand: 22.12.2026. Quelle: Haushaltsbegleitgesetz 2027, Art. 15, BGBl. 2026 I Nr. 393 vom 21.12.2026.
+ * Texte nennen beide Sätze mit Jahr; so bleiben die statisch gebauten Seiten über den Jahreswechsel richtig.
+ */
+export const STROMSTEUER = {
+  regelsatz: 2.05,
+  satz2027: 0.1,
+  /** Senkung mit 19 % Mehrwertsteuer in ct/kWh: (2,05 − 0,1) × 1,19 = 2,3205 */
+  entlastung2027Brutto: (2.05 - 0.1) * 1.19,
+} as const;
+
 export type StromTarifProfil = keyof typeof STROMPREIS_2026;
 
 export function getStrompreis(profil: StromTarifProfil = 'durchschnitt_bdew'): number {

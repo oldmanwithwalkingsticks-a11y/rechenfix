@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
+import { clampInputValue, clampInputValueOnBlur, formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -132,7 +132,7 @@ export default function SchwimmPaceRechner() {
               </div>
               <div className="sm:text-right space-y-1">
                 <span className="inline-block px-3 py-1 rounded-lg text-sm font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-                  {fmt0(nDistanz)} m in {paceStr(ergebnis.total)}
+                  {formatEingabe(nDistanz)} m in {paceStr(ergebnis.total)}
                 </span>
               </div>
             </div>
@@ -140,7 +140,7 @@ export default function SchwimmPaceRechner() {
           <div className="bg-accent-50 dark:bg-accent-700/20 border border-accent-200 dark:border-accent-600/40 rounded-xl p-4 mb-6">
             <p className="font-semibold text-accent-700 dark:text-accent-400 text-sm mb-1">Rechenweg</p>
             <p className="text-gray-800 dark:text-gray-200 font-mono text-sm">
-              {fmt0(ergebnis.total)} s ÷ ({fmt0(nDistanz)} ÷ 100) = {paceStr(ergebnis.pace100)} /100 m
+              {fmt0(ergebnis.total)} s ÷ ({formatEingabe(nDistanz)} ÷ 100) = {paceStr(ergebnis.pace100)} /100 m
             </p>
           </div>
         </>
@@ -202,7 +202,7 @@ export default function SchwimmPaceRechner() {
 
           <ErgebnisAktionen
             ergebnisText={ergebnis.modus === 'A'
-              ? `Schwimm-Pace: ${fmt0(nDistanz)} m in ${paceStr(ergebnis.total)} = ${paceStr(ergebnis.pace100)} /100 m`
+              ? `Schwimm-Pace: ${formatEingabe(nDistanz)} m in ${paceStr(ergebnis.total)} = ${paceStr(ergebnis.pace100)} /100 m`
               : `CSS-Schwellenpace ${paceStr(ergebnis.css)} /100 m (400 m ${paceStr(ergebnis.t400)}, 200 m ${paceStr(ergebnis.t200)})`}
             seitenTitel="Schwimm-Pace-Rechner"
           />
