@@ -446,7 +446,7 @@ export const TERMINE: Termin[] = [
     vorlaufTage: 7,
     wiederholungMonate: 3,
     bereich: 'Gesetzeswerte',
-    was: 'Auf bafa.de und bundesumweltministerium.de nachsehen, ob die Förderrichtlinie vom 19.05.2026 geändert wurde oder das BAFA einen Förderstopp ausgesprochen hat (Nr. 9). Bei einer Änderung Beträge, Grenzen und Zeiträume in lib/berechnungen/eauto-foerderung.ts, die Texte des eauto-foerderung-rechner in lib/rechner-config/auto.ts und scripts/verify-eauto-foerderung.ts nachziehen; bei einem Förderstopp einen deutlichen Hinweis in Rechner und Texten ergänzen. Danach quittieren.',
+    was: 'Auf bafa.de und bundesumweltministerium.de nachsehen, ob die Förderrichtlinie vom 19.05.2026 geändert wurde, das BAFA einen Förderstopp ausgesprochen hat (Nr. 9) oder seine Häufigen Fragen anders antworten als am 22.12.2026 (Nachweise und Steuerjahre, BundID, Tageszulassungen, Ersatzfahrzeug). Bei einer Änderung Beträge, Grenzen und Zeiträume in lib/berechnungen/eauto-foerderung.ts, die Texte des eauto-foerderung-rechner in lib/rechner-config/auto.ts und scripts/verify-eauto-foerderung.ts nachziehen; bei einem Förderstopp einen deutlichen Hinweis in Rechner und Texten ergänzen. Danach quittieren.',
     quelle: 'Förderrichtlinie E-Auto-Förderung vom 19.05.2026 (bundesumweltministerium.de), BAFA E-Auto-Förderung; lib/berechnungen/eauto-foerderung.ts',
   },
 ];

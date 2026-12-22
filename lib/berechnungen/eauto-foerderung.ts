@@ -160,6 +160,22 @@ export interface EautoFoerderErgebnis {
 
 const durchschnitt = ([a, b]: [number, number]) => (a + b) / 2;
 
+/**
+ * Sind alle nötigen Bescheide eingetragen? null = Feld leer. Eine eingetragene 0 zählt: Ein Bescheid
+ * über 0 € zu versteuerndes Einkommen ist ein Nachweis (BAFA, Häufige Fragen Nr. 3.10). Ohne zwei
+ * Bescheide je Person gibt es keine Förderung (Nr. 2 Buchst. k der Richtlinie, BAFA Nr. 6.1), also auch
+ * keinen Betrag. Stand: 22.12.2026. Quelle:
+ * https://www.bafa.de/DE/Energie/Energieeffizienz/E-Auto_Foerderung_2026/Haeufige_Fragen/Haeufige_Fragen_node.html
+ */
+export function eautoBescheideVollstaendig(
+  haushalt: EautoHaushalt,
+  bescheidePerson1: [number | null, number | null],
+  bescheidePerson2: [number | null, number | null],
+): boolean {
+  const noetig = haushalt === 'getrennt' ? [...bescheidePerson1, ...bescheidePerson2] : bescheidePerson1;
+  return noetig.every((n) => n !== null);
+}
+
 export function berechneEautoFoerderung(e: EautoFoerderEingabe): EautoFoerderErgebnis {
   const durchschnittPerson1 = durchschnitt(e.bescheidePerson1);
   const durchschnittPerson2 = e.haushalt === 'getrennt' ? durchschnitt(e.bescheidePerson2) : 0;

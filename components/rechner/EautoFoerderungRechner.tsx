@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import {
   berechneEautoFoerderung,
+  eautoBescheideVollstaendig,
   eautoFoerderBetraege,
   eautoStufeAb,
   EAUTO_FOERDER_STUFEN,
@@ -55,10 +56,13 @@ export default function EautoFoerderungRechner() {
   const [kinder, setKinder] = useState<EautoKinder>(1);
   const [erstzulassung, setErstzulassung] = useState('');
 
-  const zahl = (s: string) => {
-    const n = parseDeutscheZahl(s);
-    return isNaN(n) ? 0 : Math.min(Math.max(n, 0), EINKOMMEN_MAX);
+  // Leeres oder angefangenes Feld = null, nicht 0: parseDeutscheZahl('') liefert 0, und aus einem
+  // einzigen Bescheid würde sonst der halbe Durchschnitt und eine zu hohe Förderung.
+  const zahl = (s: string): number | null => {
+    const n = s.trim() === '' ? NaN : parseDeutscheZahl(s);
+    return isNaN(n) ? null : Math.min(Math.max(n, 0), EINKOMMEN_MAX);
   };
+  const vollstaendig = eautoBescheideVollstaendig(haushalt, [zahl(p1a), zahl(p1b)], [zahl(p2a), zahl(p2b)]);
 
   const ergebnis = useMemo(
     () =>
@@ -66,8 +70,8 @@ export default function EautoFoerderungRechner() {
         fahrzeugart: art,
         phevBedingungErfuellt: phevOk,
         haushalt,
-        bescheidePerson1: [zahl(p1a), zahl(p1b)],
-        bescheidePerson2: [zahl(p2a), zahl(p2b)],
+        bescheidePerson1: [zahl(p1a) ?? 0, zahl(p1b) ?? 0],
+        bescheidePerson2: [zahl(p2a) ?? 0, zahl(p2b) ?? 0],
         kinder,
         erstzulassung: erstzulassung || undefined,
       }),
@@ -171,7 +175,7 @@ export default function EautoFoerderungRechner() {
         )}
       </div>
       <p className="text-xs text-gray-600 dark:text-gray-400 mb-5">
-        Maßgeblich ist das „zu versteuernde Einkommen“ aus den beiden aktuellsten Einkommensteuerbescheiden des Finanzamts, die höchstens drei Kalenderjahre alt sind; je Person zählt der Durchschnitt, für den Haushalt die Summe. Nicht das Brutto-Gehalt.
+        Maßgeblich ist das „zu versteuernde Einkommen“ aus den beiden aktuellsten Einkommensteuerbescheiden des Finanzamts, für zwei aufeinanderfolgende Steuerjahre, die höchstens drei Jahre zurückliegen. Je Person zählt der Durchschnitt, für den Haushalt die Summe. Nicht das Brutto-Gehalt.
       </p>
 
       <div className="mb-5">
@@ -213,56 +217,73 @@ export default function EautoFoerderungRechner() {
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
           <div>
             <p className="text-white/80 text-sm mb-1">Voraussichtliche E-Auto-Förderung</p>
-            <p className="text-5xl font-bold">{eur(ergebnis.foerderung)} €</p>
+            {vollstaendig ? (
+              <p className="text-5xl font-bold">{eur(ergebnis.foerderung)} €</p>
+            ) : (
+              <p className="text-2xl font-bold">{haushalt === 'getrennt' ? 'Bitte alle vier Bescheide eintragen' : 'Bitte beide Bescheide eintragen'}</p>
+            )}
           </div>
-          <div className="sm:text-right">
-            <span className="inline-block px-3 py-1 rounded-lg text-sm font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-              {ergebnis.foerderfaehig ? `Stufe ${stufeAktuell}` : 'nicht förderfähig'}
-            </span>
-          </div>
+          {vollstaendig && (
+            <div className="sm:text-right">
+              <span className="inline-block px-3 py-1 rounded-lg text-sm font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
+                {ergebnis.foerderfaehig ? `Stufe ${stufeAktuell}` : 'nicht förderfähig'}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
-      {!ergebnis.foerderfaehig && ergebnis.grund && (
+      {!vollstaendig && (
+        <div role="status" className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
+          <p className="font-semibold text-amber-800 dark:text-amber-300 text-sm mb-1">Noch kein Ergebnis: Es fehlt ein Bescheid</p>
+          <p className="text-amber-800 dark:text-amber-300 text-sm">
+            Die Förderung richtet sich nach dem Durchschnitt aus zwei Steuerjahren, und das BAFA verlangt beide Bescheide. Fehlt Ihnen einer, können Sie die Steuererklärung für dieses Jahr beim Finanzamt nachreichen. Steht im Bescheid ein zu versteuerndes Einkommen von 0 €, tragen Sie 0 ein.
+          </p>
+        </div>
+      )}
+
+      {vollstaendig && !ergebnis.foerderfaehig && ergebnis.grund && (
         <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
           <p className="font-semibold text-amber-800 dark:text-amber-300 text-sm mb-1">Keine Förderung nach der Richtlinie</p>
           <p className="text-amber-800 dark:text-amber-300 text-sm">{grundText[ergebnis.grund]}</p>
         </div>
       )}
 
-      <div className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-5 mb-6">
-        <h2 className="font-bold text-gray-700 dark:text-gray-200 mb-3">So rechnet die Förderrichtlinie</h2>
-        <table className="w-full text-sm">
-          <tbody>
-            <tr className="text-gray-600 dark:text-gray-400">
-              <td className="py-2">{haushalt === 'getrennt' ? 'Ihr Durchschnitt der zwei Bescheide' : 'Durchschnitt der zwei Bescheide'}</td>
-              <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{eur(ergebnis.durchschnittPerson1)} €</td>
-            </tr>
-            {haushalt === 'getrennt' && (
+      {vollstaendig && (
+        <div className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-5 mb-6">
+          <h2 className="font-bold text-gray-700 dark:text-gray-200 mb-3">So rechnet die Förderrichtlinie</h2>
+          <table className="w-full text-sm">
+            <tbody>
               <tr className="text-gray-600 dark:text-gray-400">
-                <td className="py-2">Durchschnitt des Partners oder der Partnerin</td>
-                <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{eur(ergebnis.durchschnittPerson2)} €</td>
+                <td className="py-2">{haushalt === 'getrennt' ? 'Ihr Durchschnitt der zwei Bescheide' : 'Durchschnitt der zwei Bescheide'}</td>
+                <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{eur(ergebnis.durchschnittPerson1)} €</td>
               </tr>
-            )}
-            <tr className="text-gray-600 dark:text-gray-400">
-              <td className="py-2">Zu versteuerndes Haushaltsjahreseinkommen</td>
-              <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{eur(ergebnis.haushaltsEinkommen)} €</td>
-            </tr>
-            <tr className="text-gray-600 dark:text-gray-400">
-              <td className="py-2">Einkommensgrenze ({KINDER_TEXT[kinder]})</td>
-              <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{eur(ergebnis.einkommensgrenze)} €</td>
-            </tr>
-            <tr className="text-gray-600 dark:text-gray-400">
-              <td className="py-2">Einkommensstufe</td>
-              <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{stufeAktuell}</td>
-            </tr>
-            <tr className="border-t-2 border-primary-200 dark:border-primary-500/40 font-bold text-primary-700 dark:text-primary-300">
-              <td className="py-2">Förderung ({ART_TEXT[art]})</td>
-              <td className="py-2 text-right">{eur(ergebnis.foerderung)} €</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              {haushalt === 'getrennt' && (
+                <tr className="text-gray-600 dark:text-gray-400">
+                  <td className="py-2">Durchschnitt des Partners oder der Partnerin</td>
+                  <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{eur(ergebnis.durchschnittPerson2)} €</td>
+                </tr>
+              )}
+              <tr className="text-gray-600 dark:text-gray-400">
+                <td className="py-2">Zu versteuerndes Haushaltsjahreseinkommen</td>
+                <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{eur(ergebnis.haushaltsEinkommen)} €</td>
+              </tr>
+              <tr className="text-gray-600 dark:text-gray-400">
+                <td className="py-2">Einkommensgrenze ({KINDER_TEXT[kinder]})</td>
+                <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{eur(ergebnis.einkommensgrenze)} €</td>
+              </tr>
+              <tr className="text-gray-600 dark:text-gray-400">
+                <td className="py-2">Einkommensstufe</td>
+                <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200">{stufeAktuell}</td>
+              </tr>
+              <tr className="border-t-2 border-primary-200 dark:border-primary-500/40 font-bold text-primary-700 dark:text-primary-300">
+                <td className="py-2">Förderung ({ART_TEXT[art]})</td>
+                <td className="py-2 text-right">{eur(ergebnis.foerderung)} €</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="mb-6">
         <h2 className="font-bold text-gray-700 dark:text-gray-200 mb-3">Förderbeträge für {art === 'bev' ? 'reine E-Autos' : 'Plug-in-Hybride und Range-Extender'}</h2>
@@ -286,7 +307,7 @@ export default function EautoFoerderungRechner() {
                 <tr key={stufe.bisEinkommen} className="border-t border-gray-200 dark:border-gray-600">
                   <th scope="row" className="py-2 pr-2 sm:pr-3 text-left font-normal text-gray-600 dark:text-gray-400">{stufeText(i)}</th>
                   {eautoFoerderBetraege(stufe, art).map((betrag, k) => {
-                    const aktiv = ergebnis.stufeIndex === i && kinder === k;
+                    const aktiv = vollstaendig && ergebnis.stufeIndex === i && kinder === k;
                     return (
                       <td
                         key={k}
@@ -314,7 +335,7 @@ export default function EautoFoerderungRechner() {
         </p>
       </div>
 
-      {art === 'phev' && ergebnis.betragAlsBev !== null && ergebnis.foerderfaehig && (
+      {vollstaendig && art === 'phev' && ergebnis.betragAlsBev !== null && ergebnis.foerderfaehig && (
         <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6">
           <p className="text-blue-800 dark:text-blue-300 text-sm">
             Mit einem reinen E-Auto bekäme derselbe Haushalt {eur(ergebnis.betragAlsBev)} €, also {eur(ergebnis.betragAlsBev - ergebnis.foerderung)} € mehr.
@@ -322,14 +343,14 @@ export default function EautoFoerderungRechner() {
         </div>
       )}
 
-      {ergebnis.antragBis && ergebnis.haltenBis && (
+      {vollstaendig && ergebnis.antragBis && ergebnis.haltenBis && (
         <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-xl p-4 mb-6">
           <p className="font-semibold text-green-700 dark:text-green-400 text-sm mb-2">Ihre Fristen bei Erstzulassung am {datumDe(erstzulassung)}</p>
           <ul className="text-gray-800 dark:text-gray-200 text-sm space-y-1 list-disc pl-5">
             <li>
               Antrag erst nach der Zulassung, spätestens {EAUTO_ANTRAGSFRIST_MONATE} Monate danach, also bis zum {datumDe(ergebnis.antragBis)}, online über{' '}
               <a href="https://foerderzentrale.gov.de" target="_blank" rel="noopener noreferrer" className="text-primary-600 dark:text-primary-400 underline underline-offset-2">foerderzentrale.gov.de</a>{' '}
-              mit BundID.
+              mit BundID (Online-Ausweis oder ELSTER-Zertifikat).
             </li>
             <li>
               Das Auto muss mindestens {EAUTO_MINDESTHALTEDAUER_MONATE} Monate auf Sie zugelassen bleiben, also mindestens bis zum {datumDe(ergebnis.haltenBis)}; in dieser Zeit nicht ins Betriebsvermögen einlegen.
@@ -347,49 +368,53 @@ export default function EautoFoerderungRechner() {
         </p>
       </div>
 
-      <div className="mt-4">
-        <AiExplain
-          rechnerName="E-Auto-Förderrechner"
-          eingaben={{
-            fahrzeug: ART_TEXT[art],
-            ...(art === 'phev' ? { phevBedingungErfuellt: phevOk } : {}),
-            haushalt,
-            haushaltsEinkommenEuro: ergebnis.haushaltsEinkommen,
-            kinder: KINDER_TEXT[kinder],
-            ...(erstzulassung ? { erstzulassung: datumDe(erstzulassung) } : {}),
-          }}
-          ergebnis={{
-            foerderungEuro: ergebnis.foerderung,
-            foerderfaehig: ergebnis.foerderfaehig,
-            ...(ergebnis.grund ? { grund: ergebnis.grund } : {}),
-            einkommensstufe: stufeAktuell,
-            einkommensgrenzeEuro: ergebnis.einkommensgrenze,
-            ...(ergebnis.antragBis ? { antragSpaetestensBis: datumDe(ergebnis.antragBis) } : {}),
-            ...(ergebnis.haltenBis ? { zugelassenLassenBis: datumDe(ergebnis.haltenBis) } : {}),
-          }}
-        />
-      </div>
+      {vollstaendig && (
+        <>
+          <div className="mt-4">
+            <AiExplain
+              rechnerName="E-Auto-Förderrechner"
+              eingaben={{
+                fahrzeug: ART_TEXT[art],
+                ...(art === 'phev' ? { phevBedingungErfuellt: phevOk } : {}),
+                haushalt,
+                haushaltsEinkommenEuro: ergebnis.haushaltsEinkommen,
+                kinder: KINDER_TEXT[kinder],
+                ...(erstzulassung ? { erstzulassung: datumDe(erstzulassung) } : {}),
+              }}
+              ergebnis={{
+                foerderungEuro: ergebnis.foerderung,
+                foerderfaehig: ergebnis.foerderfaehig,
+                ...(ergebnis.grund ? { grund: ergebnis.grund } : {}),
+                einkommensstufe: stufeAktuell,
+                einkommensgrenzeEuro: ergebnis.einkommensgrenze,
+                ...(ergebnis.antragBis ? { antragSpaetestensBis: datumDe(ergebnis.antragBis) } : {}),
+                ...(ergebnis.haltenBis ? { zugelassenLassenBis: datumDe(ergebnis.haltenBis) } : {}),
+              }}
+            />
+          </div>
 
-      <div className="mt-6">
-        <ErgebnisAktionen
-          ergebnisText={ergebnisText}
-          seitenTitel="E-Auto-Förderrechner"
-          pdfDaten={[
-            {
-              titel: 'E-Auto-Förderung',
-              zeilen: [
-                { label: 'Fahrzeug', wert: ART_TEXT[art] },
-                { label: 'Zu versteuerndes Haushaltsjahreseinkommen', wert: `${eur(ergebnis.haushaltsEinkommen)} €` },
-                { label: 'Förderrelevante Kinder', wert: KINDER_TEXT[kinder] },
-                { label: 'Einkommensgrenze', wert: `${eur(ergebnis.einkommensgrenze)} €` },
-                { label: 'Voraussichtliche Förderung', wert: ergebnis.foerderfaehig ? `${eur(ergebnis.foerderung)} €` : 'nicht förderfähig', highlight: true },
-                ...(ergebnis.antragBis ? [{ label: 'Antrag spätestens bis', wert: datumDe(ergebnis.antragBis) }] : []),
-                ...(ergebnis.haltenBis ? [{ label: 'Mindestens zugelassen bis', wert: datumDe(ergebnis.haltenBis) }] : []),
-              ],
-            },
-          ]}
-        />
-      </div>
+          <div className="mt-6">
+            <ErgebnisAktionen
+              ergebnisText={ergebnisText}
+              seitenTitel="E-Auto-Förderrechner"
+              pdfDaten={[
+                {
+                  titel: 'E-Auto-Förderung',
+                  zeilen: [
+                    { label: 'Fahrzeug', wert: ART_TEXT[art] },
+                    { label: 'Zu versteuerndes Haushaltsjahreseinkommen', wert: `${eur(ergebnis.haushaltsEinkommen)} €` },
+                    { label: 'Förderrelevante Kinder', wert: KINDER_TEXT[kinder] },
+                    { label: 'Einkommensgrenze', wert: `${eur(ergebnis.einkommensgrenze)} €` },
+                    { label: 'Voraussichtliche Förderung', wert: ergebnis.foerderfaehig ? `${eur(ergebnis.foerderung)} €` : 'nicht förderfähig', highlight: true },
+                    ...(ergebnis.antragBis ? [{ label: 'Antrag spätestens bis', wert: datumDe(ergebnis.antragBis) }] : []),
+                    ...(ergebnis.haltenBis ? [{ label: 'Mindestens zugelassen bis', wert: datumDe(ergebnis.haltenBis) }] : []),
+                  ],
+                },
+              ]}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }

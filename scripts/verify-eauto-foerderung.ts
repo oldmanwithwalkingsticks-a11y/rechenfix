@@ -9,6 +9,8 @@
  *          01.01.2026 bis 31.12.2029 bzw. bis 30.06.2027
  *   Nr. 3  Plug-in-Hybride nur mit höchstens 60 g/km CO₂ oder mindestens 80 km Reichweite
  *   Nr. 5  Mindesthaltedauer 36 Monate; Nr. 8.1 Antrag spätestens 12 Monate nach der Zulassung
+ *   Nr. 2 Buchst. k  zwei Bescheide je Person; ein leeres Feld ist kein Bescheid, eine 0 schon
+ *          (BAFA, Häufige Fragen Nr. 3.10 und 6.1, abgerufen am 22.12.2026)
  *
  * Aufruf: npx tsx scripts/verify-eauto-foerderung.ts
  * Exit 0 = alle Fälle grün, Exit 1 = mindestens ein Fall rot.
@@ -16,6 +18,7 @@
 import {
   EAUTO_FOERDER_STUFEN,
   berechneEautoFoerderung,
+  eautoBescheideVollstaendig,
   eautoEinkommensgrenze,
   type EautoFoerderEingabe,
   type EautoKinder,
@@ -100,6 +103,14 @@ pruefe('Fristen ab 31.01.2026', fr('2026-01-31'), ['2027-01-31', '2029-01-31']);
 pruefe('Fristen ab 29.02.2028', fr('2028-02-29'), ['2029-02-28', '2031-02-28']);
 pruefe('Fristen ab 31.12.2029', fr('2029-12-31'), ['2030-12-31', '2032-12-31']);
 pruefe('keine Fristen ohne Anspruch', f({ erstzulassung: '2025-06-01' }).antragBis, undefined);
+
+// 5. Vollständigkeit der Bescheide: leeres Feld (null) ist keine 0 (Karolas Befund B1 vom 22.12.2026)
+pruefe('allein, zwei Bescheide', eautoBescheideVollstaendig('allein', [58_000, 54_000], [null, null]), true);
+pruefe('allein, Bescheid davor leer', eautoBescheideVollstaendig('allein', [100_000, null], [null, null]), false);
+pruefe('gemeinsam, jüngster Bescheid leer', eautoBescheideVollstaendig('gemeinsam', [null, 54_000], [null, null]), false);
+pruefe('gemeinsam, 0 € eingetragen', eautoBescheideVollstaendig('gemeinsam', [0, 0], [null, null]), true);
+pruefe('getrennt, vier Bescheide', eautoBescheideVollstaendig('getrennt', [47_000, 49_000], [36_000, 0]), true);
+pruefe('getrennt, Partnerfeld leer', eautoBescheideVollstaendig('getrennt', [47_000, 49_000], [36_000, null]), false);
 
 const gesamt = gruen + rot.length;
 if (rot.length) {
