@@ -6,6 +6,48 @@
 
 ---
 
+## 22.12.2026 — Welle 224: E-Auto-Förderrechner, Korrekturen nach Karolas Abnahme (leeres Bescheid-Feld, Texte nach der BAFA-FAQ) — ✅ ABGESCHLOSSEN 22.12.2026
+
+**Anlass:** Karolas Abnahme von Welle 223 am 22.12.2026, Urteil „nachbessern“. Beträge, Grenzen und Fristen stimmen; ein Befund der Stufe B, fünf Hinweise der Stufe C aus den Häufigen Fragen des BAFA (abgerufen am 22.12.2026).
+- **B1:** Ein leeres Bescheid-Feld zählte still als 0 €, weil `parseDeutscheZahl('')` 0 liefert. Live gemessen: 100.000 € und zweites Feld leer → 4.500 € statt keiner Förderung.
+- **C1** (BAFA-FAQ 2.5, 3.10, 6.1, 6.4): Ohne zwei aufeinanderfolgende Einkommensteuerbescheide gibt es keine Förderung; Rentenbescheide, Lohnsteuerbescheinigungen und Elster-Bescheiddaten zählen nicht, die Steuererklärung kann nachgereicht werden, ein Bescheid über 0 € zählt.
+- **C2** (BAFA-FAQ 5.6, 9.2): Die BundID gilt nur mit Online-Ausweis oder ELSTER-Zertifikat.
+- **C3** (BAFA-FAQ 3.5, 6.1): Es zählt das Steuerjahr, höchstens drei Jahre vor dem Antrag, nicht das Datum des Bescheids.
+- **C4** (BAFA-FAQ 1.3, 9.1): Vorführwagen und Tageszulassungen sind ausgeschlossen.
+- **C5** (BAFA-FAQ 7.4, Nr. 5 der Richtlinie): Beim Ersatzfahrzeug verlängert sich die Mindesthaltedauer; die BAFA-FAQ fehlte in den Quellen.
+- Dazu aus BAFA-FAQ 4.5 und 6.1: Kinder zählen im Haushalt, dem das Kindergeld zugeordnet ist; als Nachweis geht auch eine erweiterte Meldebescheinigung.
+
+Freigabe von Karsten am 22.12.2026 („ja“). Die Nummer wurde erst beim Ausführen vergeben (`welle-eauto-bescheide-nummer.mjs`).
+
+**Änderungen** (Commit `2b4237b`, 5 Dateien, 158 Einfügungen, 105 Löschungen); Förderbeträge und Rechenkern (`berechneEautoFoerderung()`) sind unverändert:
+- `lib/berechnungen/eauto-foerderung.ts`: neue Funktion `eautoBescheideVollstaendig()` mit Quelle; `null` steht für ein leeres Feld, eine eingetippte 0 gilt.
+- `components/rechner/EautoFoerderungRechner.tsx`: Solange ein nötiges Feld leer ist, stehen „Bitte beide Bescheide eintragen“ (bei je eigenen Bescheiden „Bitte alle vier Bescheide eintragen“) und ein Hinweis statt des Betrags; Aufschlüsselung, markierte Tabellenzelle, Fristen, „Fix erklärt“, Kopieren, Teilen und PDF erscheinen erst mit vollständiger Eingabe; Hinweistext unter den Feldern und BundID-Hinweis angepasst.
+- `lib/rechner-config/auto.ts`, nur im Eintrag `eauto-foerderung-rechner`: Texte zu C1 bis C5; die FAQ „Kann die Förderung vorzeitig enden?“ geht in „Bis wann muss ich den Antrag stellen?“ auf, neu ist „Bekomme ich die E-Auto-Förderung ohne Steuerbescheid?“ (weiter 8 FAQ); BAFA-FAQ als vierte Quelle; `letzteAktualisierung` 2026-12-22.
+- `lib/termine.ts`: Der Termin `eauto-foerderung-richtlinie` nennt auch die Häufigen Fragen des BAFA; Datum und Rhythmus unverändert.
+- `scripts/verify-eauto-foerderung.ts`: sechs Fälle zur Vollständigkeit, jetzt 55.
+
+Nicht angefasst: alle anderen Rechner-Configs und Komponenten, `app/api/explain/route.ts`, `CLAUDE.md`, `components/AffiliateBox.tsx`, `lib/social/*`, die übrigen Termine, das private Skill-Repo.
+
+**Gegenprobe:** leere Felder wieder durchgelassen: „verify-eauto-foerderung: 3 von 55 Fällen rot“, Exit 1; danach wieder die neue Fassung.
+
+**Gates (22.12.2026, Windows, Git Bash):**
+- Phase 0: HEAD `1ecfd97`, `git status` leer, Fundstellen 0 und 1, verify:alle „Prüfskripte: 93/93 grün.“.
+- Vorlage: „OK — 27 Ersetzungen in 5 Dateien.“, Exit 0, `git status` wie vorgesehen; Zählwerte 2, 1, 7, 0, 3, 1.
+- `verify-eauto-foerderung` „55/55 Fälle grün“; Wortzahl ~1884 (Ziel >= 1500).
+- Karola: selbsttest „Selbsttest: 65 von 65 Faellen wie erwartet — gruen.“; „Register: 0 Befund(e)“; „Formel-Pruefer: 0 Ketten in 2 Dateien, 0 Befund(e), 0 Hinweis(e)“; „Zahlen-Inventar: 37 von Hand einzuordnen, 0 in stimmigen Ketten, automatisch eingeordnet: 2 Datum, 5 Jahr, 20 Norm“ (neu nur „0 €“ in der neuen FAQ und das Abrufdatum der Quelle).
+- verify:alle Ortszeit „Prüfskripte: 93/93 grün.“, TZ=UTC „Prüfskripte: 93/93 grün.“.
+- Build Exit 0, „(274/274)“; im HTML „Voraussichtliche E-Auto-Förderung“ 1, „fragen Sie beim BAFA nach“ 0, „ohne Steuerbescheid“ 4, `dateModified` 2026-12-22.
+
+**Lehre:** Bei Förderprogrammen vor dem Bau auch die Häufigen Fragen der Bewilligungsbehörde lesen, nicht nur die Richtlinie. Jedes Pflichtfeld vor der Auslieferung einmal leer prüfen: `parseDeutscheZahl('')` ist 0, nicht NaN.
+
+**Nachprüfung durch Karola Rechner steht aus** (nach dem Deploy).
+
+**Probelauf in der Chat-Sitzung** (22.12.2026, Linux, Stand `1ecfd97`): Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe; `verify-eauto-foerderung` 55/55 und `verify:alle` 93/93 in Berlin, UTC, New York und Tokio; Build 274 Seiten; im Browser 1280, 375 und 320 px hell und dunkel ohne Skriptfehler und ohne Überbreite, axe (WCAG 2.1 A/AA und best-practice) in acht Ansichten ohne Verstoß, mit und ohne leeres Feld; Nummernskript ergab 224, Commit A „5 files changed, 158 insertions(+), 105 deletions(-)“, Baum A `d3e382b` (Ausführungstag 22.12.2026) oder `1293609` (23.12.2026).
+
+**Commits:** `2b4237b` (Inhalt), dieser Commit (Historie).
+
+---
+
 ## 22.12.2026 — Welle 223: E-Auto-Förderrechner (neuer Rechner nach der Förderrichtlinie vom 19.05.2026) — ✅ ABGESCHLOSSEN 22.12.2026
 
 **Anlass:** Go/No-Go der Vergleichsrechner (Backlog A1) durch Chat-Claude am 22.12.2026.
