@@ -25,8 +25,6 @@ interface TrackFeedbackBody {
   eingaben?: number;
   /** Sekunden zwischen Seitenaufbau und Klick. */
   sekunden?: number;
-  /** Viewport-Klasse, kein Pixelwert: 'mobil' | 'tablet' | 'desktop'. */
-  geraet?: 'mobil' | 'tablet' | 'desktop';
 }
 
 const FEEDBACK_GRUENDE = [
@@ -98,8 +96,10 @@ export async function POST(req: Request) {
       if ((body.feedback !== 'ja' && body.feedback !== 'nein') || !isString(body.rechner)) {
         return NextResponse.json({ ok: false }, { status: 400 });
       }
-      // W129: drei Kontextfelder, jeweils hart begrenzt. JSON.stringify laesst
+      // W129: zwei Kontextfelder, jeweils hart begrenzt. JSON.stringify laesst
       // undefined weg -- Alt- und Neudaten bleiben damit im selben Format lesbar.
+      // Die Geraeteklasse (g) entfiel mit Welle 226; ein mitgeschicktes `geraet`
+      // aus einer aelteren, noch offenen Seite wird nicht gespeichert.
       const entry = {
         v: body.feedback,
         r: body.rechner.slice(0, 200),
@@ -109,10 +109,6 @@ export async function POST(req: Request) {
         s: Number.isFinite(body.sekunden)
           ? Math.min(Math.max(0, Math.trunc(body.sekunden as number)), 3600)
           : undefined,
-        g:
-          body.geraet === 'mobil' || body.geraet === 'tablet' || body.geraet === 'desktop'
-            ? body.geraet
-            : undefined,
         t: Date.now(),
       };
       await redis.lpush(KEYS.feedbacks, JSON.stringify(entry));

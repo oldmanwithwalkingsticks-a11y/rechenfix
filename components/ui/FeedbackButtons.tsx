@@ -26,11 +26,16 @@
  *   Die Hälfte aller Neins kam so ohne jede Information an.
  * - Das Nein selbst wird weiterhin sofort gezählt. Der Grund ist ein zweites
  *   Ereignis; wer wegklickt, erscheint in der Auswertung als „ohne Grund".
- * - Bei jeder Bewertung gehen drei Kontextwerte mit: Zahl der Eingaben im
- *   Rechnerbereich, Sekunden auf der Seite, Viewport-Klasse. Keine
- *   Eingabewerte, keine Pixelwerte, nichts Personenbezogenes.
+ * - Bei jeder Bewertung gehen zwei Kontextwerte mit: Zahl der Eingaben im
+ *   Rechnerbereich und Sekunden auf der Seite. Keine Eingabewerte, nichts
+ *   Personenbezogenes.
  * - Das Freitextformular bleibt unverändert in Funktion und Route
  *   (`/api/feedback`, E-Mail) und rückt hinter die Grundauswahl.
+ *
+ * Geändert in Welle 226: Die Geräteklasse aus `window.innerWidth` entfällt.
+ * § 25 TDDDG schützt auch technische Angaben über das Endgerät (BGH, 17.12.2026,
+ * I ZR 5/26, Rn. 80). Was hier gesendet wird, steht in Abschnitt 8a der
+ * Datenschutzerklärung; scripts/verify-nutzungsstatistik.ts vergleicht beides.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -47,14 +52,6 @@ const GRUENDE = [
 ] as const;
 
 type Grund = (typeof GRUENDE)[number]['id'];
-
-/** Viewport-Klasse statt Pixelwert — grob genug, um nichts zu identifizieren. */
-function geraeteKlasse(): 'mobil' | 'tablet' | 'desktop' {
-  const breite = window.innerWidth;
-  if (breite < 640) return 'mobil';
-  if (breite < 1024) return 'tablet';
-  return 'desktop';
-}
 
 export default function FeedbackButtons() {
   const [feedback, setFeedback] = useState<'ja' | 'nein' | null>(null);
@@ -277,7 +274,6 @@ export default function FeedbackButtons() {
           rechner: window.location.pathname,
           eingaben: eingaben.current,
           sekunden: Math.round((Date.now() - startZeit.current) / 1000),
-          geraet: geraeteKlasse(),
         }),
         keepalive: true,
       }).catch(() => {

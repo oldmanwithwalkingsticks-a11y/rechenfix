@@ -20,7 +20,7 @@ interface FeedbackEntry {
   e?: number;
   /** W129: Sekunden zwischen Seitenaufbau und Klick. */
   s?: number;
-  /** W129: Viewport-Klasse, kein Pixelwert. */
+  /** Geraeteklasse, nur in Eintraegen bis Welle 226 (22.12.2026). */
   g?: 'mobil' | 'tablet' | 'desktop';
   /** W129: gewaehlter Grund, nur bei v === 'grund'. */
   gr?: string;
