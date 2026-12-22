@@ -18,6 +18,7 @@ const ekJahr = (preisProKwh: number) => (EK_KM_JAHR / 100) * EK_VERBRAUCH * prei
 const monatJahr = (iso: string) => { const [j, m] = iso.split('-'); return `${m}/${j}`; };
 const STAND_STROM = monatJahr(STROMPREIS_META.stand);
 const STAND_LADEN = monatJahr(LADEPREISE.stand);
+const STAND_SPRIT = monatJahr(SPRITPREISE_REFERENZ.stand);
 
 // Haushaltsstrompreis in €/kWh fuer den stromverbrauch-geraete-rechner.
 // Bewusst NICHT LADEPREISE.wallbox: das ist derselbe Zahlenwert, meint aber
@@ -1550,7 +1551,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'eauto-ladekosten-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-22',
     titel: 'E-Auto-Ladekosten-Rechner',
     beschreibung: 'E-Auto-Ladekosten berechnen: Was kostet das Laden pro 100 km, pro Vollladung und pro Jahr — je Ladeort, plus Verbrenner-Vergleich.',
     kategorie: 'Technik',
@@ -1563,7 +1564,7 @@ export const technikRechner: RechnerConfig[] = [
     faq: [
       {
         frage: 'Was kostet eine Vollladung beim E-Auto?',
-        antwort: `Das hängt von Akkugröße und Strompreis ab. Ein ${EK_AKKU}-kWh-Akku kostet an der heimischen Wallbox (rund ${ladepreisDe(LADEPREISE.wallbox)} €/kWh) etwa ${eur(EK_AKKU * LADEPREISE.wallbox, 0)} €, an einer öffentlichen AC-Ladestation rund ${eur(EK_AKKU * LADEPREISE.oeffentlichAC, 0)} € und am DC-Schnelllader bis zu ${eur(EK_AKKU * LADEPREISE.dcSchnell, 0)} €. Mit eigenem PV-Strom (rund ${ladepreisDe(LADEPREISE.pvEigen)} €/kWh) wären es nur etwa ${eur(EK_AKKU * LADEPREISE.pvEigen, 0)} €. Die Werte sind Richtwerte mit Stand August 2026.`,
+        antwort: `Das hängt von Akkugröße und Strompreis ab. Ein ${EK_AKKU}-kWh-Akku kostet an der heimischen Wallbox (rund ${ladepreisDe(LADEPREISE.wallbox)} €/kWh) etwa ${eur(EK_AKKU * LADEPREISE.wallbox, 0)} €, an einer öffentlichen AC-Ladestation rund ${eur(EK_AKKU * LADEPREISE.oeffentlichAC, 0)} € und am DC-Schnelllader bis zu ${eur(EK_AKKU * LADEPREISE.dcSchnell, 0)} €. Mit eigenem PV-Strom (rund ${ladepreisDe(LADEPREISE.pvEigen)} €/kWh) wären es nur etwa ${eur(EK_AKKU * LADEPREISE.pvEigen, 0)} €. Die Werte sind Richtwerte (Haushaltsstrom Stand ${STAND_STROM}, öffentliche Ladepreise Stand ${STAND_LADEN}).`,
       },
       {
         frage: 'Lohnt sich das E-Auto gegenüber dem Benziner?',
@@ -1608,7 +1609,7 @@ export const technikRechner: RechnerConfig[] = [
           { label: 'Kosten einer Vollladung (60 kWh)', formel: `${EK_AKKU} kWh × ${ladepreisDe(LADEPREISE.wallbox)} €`, ergebnis: `${eur(EK_AKKU * LADEPREISE.wallbox)} €` },
           { label: 'Jahreskosten bei 15.000 km', formel: `${eur(EK_VERBRAUCH * LADEPREISE.wallbox)} € × 150`, ergebnis: `${eurT(ekJahrStrom)} €` },
         ],
-        fazit: `Ein Mittelklasse-E-Auto kostet an der heimischen Wallbox rund ${eur(EK_VERBRAUCH * LADEPREISE.wallbox)} € pro 100 km, eine volle Ladung des ${EK_AKKU}-kWh-Akkus etwa ${eur(EK_AKKU * LADEPREISE.wallbox, 0)} € und ein ganzes Jahr mit 15.000 km rund ${eur(ekJahrStrom, 0)} €. Das deckt sich mit den verbreiteten Praxiswerten von 6 bis 9 € pro 100 km. Zum Vergleich: Ein Benziner mit 7,5 l Verbrauch kommt bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/l auf rund ${eur(EK_BENZIN_L * SPRITPREISE_REFERENZ.superE10, 0)} € pro 100 km und damit auf rund ${eur(ekJahrBenzin, 0)} € im Jahr. Der Stromkostenvorteil des E-Autos ist also erheblich — vorausgesetzt, man lädt überwiegend zu Hause. Bei 15.000 km im Jahr trennt die beiden Antriebe rund ${eur(ekJahrBenzin - ekJahrStrom, 0)} € allein an Energiekosten. Über eine typische Haltedauer von zehn Jahren und 150.000 km summiert sich allein die Energiekosten-Differenz auf einen niedrigen fünfstelligen Betrag, der die höhere Anschaffung teilweise ausgleicht. Mit eigenem PV-Strom fällt der Vorteil noch deutlicher aus, mit überwiegend öffentlichem Schnellladen dagegen geringer.`,
+        fazit: `Ein Mittelklasse-E-Auto kostet an der heimischen Wallbox rund ${eur(EK_VERBRAUCH * LADEPREISE.wallbox)} € pro 100 km, eine volle Ladung des ${EK_AKKU}-kWh-Akkus etwa ${eur(EK_AKKU * LADEPREISE.wallbox, 0)} € und ein ganzes Jahr mit 15.000 km rund ${eurT(ekJahrStrom)} €. Das deckt sich mit den verbreiteten Praxiswerten von 6 bis 9 € pro 100 km. Zum Vergleich: Ein Benziner mit 7,5 l Verbrauch kommt bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/l auf rund ${eur(EK_BENZIN_L * SPRITPREISE_REFERENZ.superE10, 0)} € pro 100 km und damit auf rund ${eurT(ekJahrBenzin)} € im Jahr. Der Stromkostenvorteil des E-Autos ist also erheblich — vorausgesetzt, man lädt überwiegend zu Hause. Bei 15.000 km im Jahr trennt die beiden Antriebe rund ${eurT(ekJahrBenzin - ekJahrStrom)} € allein an Energiekosten. Über eine typische Haltedauer von zehn Jahren und 150.000 km summiert sich allein die Energiekosten-Differenz auf rund ${eurT((ekJahrBenzin - ekJahrStrom) * 10)} €, was die höhere Anschaffung teilweise ausgleicht. Mit eigenem PV-Strom fällt der Vorteil noch deutlicher aus, mit überwiegend öffentlichem Schnellladen dagegen geringer.`,
       },
       {
         typ: 'infobox',
@@ -1645,7 +1646,7 @@ export const technikRechner: RechnerConfig[] = [
           ['PV-Eigenstrom', `${eur(EK_VERBRAUCH * LADEPREISE.pvEigen)} €`, `${eurT(ekJahr(LADEPREISE.pvEigen))} €`],
           ['Benziner (7,5 l)', `${eur(EK_BENZIN_L * SPRITPREISE_REFERENZ.superE10)} €`, `${eurT(ekJahrBenzin)} €`],
         ],
-        fussnote: `Hochgerechnet auf 15.000 km Jahresfahrleistung bei 18 kWh/100 km Verbrauch (Richtwerte, Stand August 2026). Der Abstand zwischen Heimladen und Benziner beträgt rund ${eurT(ekJahrBenzin - ekJahrStrom)} € pro Jahr — ein Betrag, der die Mehrkosten der Anschaffung über die Jahre relativieren kann. Wer viel fährt, profitiert stärker: Bei 30.000 km im Jahr verdoppelt sich die Ersparnis entsprechend, während sie bei reinen Wenigfahrern kleiner ausfällt. Wer dagegen ausschließlich am Schnelllader lädt, nähert sich den Spritkosten an. Anschaffung, Wartung und Versicherung sind hier nicht enthalten. Über zehn Jahre summiert sich die Differenz so auf rund ${eurT((ekJahrBenzin - ekJahrStrom) * 10)} €. Zu bedenken ist außerdem, dass E-Autos in der Regel niedrigere Wartungskosten haben — keine Ölwechsel, weniger Verschleißteile, oft günstigere Inspektionen. Diese Posten gehören in eine vollständige Gesamtkostenrechnung, die über die reinen Energiekosten dieses Rechners hinausgeht.`,
+        fussnote: `Hochgerechnet auf 15.000 km Jahresfahrleistung bei 18 kWh/100 km Verbrauch (Richtwerte: Haushaltsstrom Stand ${STAND_STROM}, öffentliche Ladepreise Stand ${STAND_LADEN}, Super E10 Stand ${STAND_SPRIT}). Der Abstand zwischen Heimladen und Benziner beträgt rund ${eurT(ekJahrBenzin - ekJahrStrom)} € pro Jahr — ein Betrag, der die Mehrkosten der Anschaffung über die Jahre relativieren kann. Wer viel fährt, profitiert stärker: Bei 30.000 km im Jahr verdoppelt sich die Ersparnis entsprechend, während sie bei reinen Wenigfahrern kleiner ausfällt. Wer dagegen ausschließlich am Schnelllader lädt, nähert sich den Spritkosten an. Anschaffung, Wartung und Versicherung sind hier nicht enthalten. Über zehn Jahre summiert sich die Differenz so auf rund ${eurT((ekJahrBenzin - ekJahrStrom) * 10)} €. Zu bedenken ist außerdem, dass E-Autos in der Regel niedrigere Wartungskosten haben — keine Ölwechsel, weniger Verschleißteile, oft günstigere Inspektionen. Diese Posten gehören in eine vollständige Gesamtkostenrechnung, die über die reinen Energiekosten dieses Rechners hinausgeht.`,
       },
       {
         typ: 'vergleich',
@@ -1686,7 +1687,7 @@ export const technikRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Wann sich das E-Auto rechnet',
-        html: `<p>Der Stromkostenvorteil des E-Autos ist eindeutig — aber er hängt fast vollständig am <strong>Ladeort</strong>. Wer überwiegend zu Hause an der Wallbox oder mit eigenem Solarstrom lädt, fährt für einen Bruchteil der Spritkosten und spart gegenüber einem Benziner über 1.000 € pro Jahr. Das ist der Normalfall, für den das E-Auto wirtschaftlich gedacht ist.</p><p>Ohne eigene Lademöglichkeit verschiebt sich die Rechnung deutlich: Wer hauptsächlich am teuren DC-Schnelllader lädt, nähert sich den Spritkosten eines sparsamen Verbrenners an und verliert einen Großteil des Vorteils. Vor der Anschaffung lohnt sich deshalb die ehrliche Frage nach der eigenen Ladesituation. Dieser Rechner betrachtet ausschließlich die Energiekosten — Anschaffung, Wertverlust, Wartung und Versicherung gehören in eine vollständige Gesamtrechnung und sind hier bewusst ausgeklammert. Einen direkten Vergleich der reinen Kraftstoffkosten eines Verbrenners liefert der <a href="/auto/spritkosten-rechner">Spritkosten-Rechner</a>. So lässt sich die hier berechnete Stromrechnung unmittelbar gegenüberstellen — als Orientierung, nicht als Kaufberatung. Unterm Strich gilt: Das E-Auto ist bei den Energiekosten klar im Vorteil, doch wie groß dieser Vorteil ausfällt, entscheidet die eigene Ladesituation mehr als jedes Datenblatt. Wer das vor dem Kauf ehrlich einschätzt, vermeidet die häufigste Fehlrechnung.</p>`,
+        html: `<p>Der Stromkostenvorteil des E-Autos ist eindeutig — aber er hängt fast vollständig am <strong>Ladeort</strong>. Wer überwiegend zu Hause an der Wallbox oder mit eigenem Solarstrom lädt, fährt für einen Bruchteil der Spritkosten und spart gegenüber einem Benziner bei 15.000 km rund ${eurT(ekJahrBenzin - ekJahrStrom)} € pro Jahr. Das ist der Normalfall, für den das E-Auto wirtschaftlich gedacht ist.</p><p>Ohne eigene Lademöglichkeit verschiebt sich die Rechnung deutlich: Wer hauptsächlich am teuren DC-Schnelllader lädt, nähert sich den Spritkosten eines sparsamen Verbrenners an und verliert einen Großteil des Vorteils. Vor der Anschaffung lohnt sich deshalb die ehrliche Frage nach der eigenen Ladesituation. Dieser Rechner betrachtet ausschließlich die Energiekosten — Anschaffung, Wertverlust, Wartung und Versicherung gehören in eine vollständige Gesamtrechnung und sind hier bewusst ausgeklammert. Einen direkten Vergleich der reinen Kraftstoffkosten eines Verbrenners liefert der <a href="/auto/spritkosten-rechner">Spritkosten-Rechner</a>. So lässt sich die hier berechnete Stromrechnung unmittelbar gegenüberstellen — als Orientierung, nicht als Kaufberatung. Unterm Strich gilt: Das E-Auto ist bei den Energiekosten klar im Vorteil, doch wie groß dieser Vorteil ausfällt, entscheidet die eigene Ladesituation mehr als jedes Datenblatt. Wer das vor dem Kauf ehrlich einschätzt, vermeidet die häufigste Fehlrechnung.</p>`,
       },
     ],
     quellen: [
@@ -2037,7 +2038,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'stromverbrauch-geraete-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-22',
     titel: 'Stromverbrauch-Rechner für Geräte',
     beschreibung: 'Stromverbrauch und -kosten einzelner Geräte berechnen: Watt × Nutzungszeit, Standby und Gerätevergleich.',
     kategorie: 'Technik',

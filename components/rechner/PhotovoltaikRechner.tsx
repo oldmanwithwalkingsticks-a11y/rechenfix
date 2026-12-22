@@ -9,7 +9,7 @@ import { AffiliateBox } from '@/components/AffiliateBox';
 import CrossLink from '@/components/ui/CrossLink';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import { getMischVerguetung } from '@/lib/berechnungen/eeg-einspeiseverguetung';
-import { getStrompreis } from '@/lib/berechnungen/strompreis';
+import { getStrompreis, STROMPREIS_META } from '@/lib/berechnungen/strompreis';
 import {
   AUSRICHTUNG_LABELS,
   NEIGUNG_LABELS,
@@ -146,7 +146,7 @@ export default function PhotovoltaikRechner() {
           <label htmlFor="photovoltaik-aktueller-strompreis" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Aktueller Strompreis</label>
           <NummerEingabe id="photovoltaik-aktueller-strompreis" value={strompreis} onChange={setStrompreis} einheit="ct/kWh" />
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-            Default {STROMPREIS_DEFAULT} ct = typischer Festpreis-Neuvertrag (Verivox/Check24, 04/2026).
+            Default {STROMPREIS_DEFAULT} ct = typischer Festpreis-Neuvertrag (Verivox, {STROMPREIS_META.standNeukunden.split('-').reverse().join('/')}).
           </p>
         </div>
         <div>

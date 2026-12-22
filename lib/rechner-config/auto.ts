@@ -39,6 +39,10 @@ const STROM = STROMPREIS_2026.durchschnitt_bdew / 100;
 // SSOT-Preis, mit dem auch der Rechner startet (vorher fest 1,65 €/l → 30,94 €).
 // Rundung wie berechneSpritkosten (Math.round auf Cent).
 const SK_KOSTEN = Math.round((250 / 100) * 7.5 * SPRITPREISE_REFERENZ.superE10 * 100) / 100;
+// Energiekosten-Vorteil E-Auto (18 kWh) gegen Benziner (7 l) bei 15.000 km im Jahr; daraus die
+// Jahre, bis ein Mehrpreis von 5.000 bzw. 10.000 € ausgeglichen ist.
+const SK_EV_VORTEIL = 150 * (7 * SPRITPREISE_REFERENZ.superE10 - 18 * STROM);
+const SK_EV_JAHRE = (mehrpreis: number) => Math.round(mehrpreis / SK_EV_VORTEIL);
 
 // Ganze Euro mit deutschem Tausenderpunkt. Bewusst ohne toLocaleString:
 // bei knapper ICU-Ausstattung faellt das auf englische Trennzeichen zurueck.
@@ -60,6 +64,8 @@ const AK = akErgebnis(15000);
 const AK_GESAMT = AK.gesamtJahr;
 const akBlock = (label: string) => AK.kostenBloecke.find((b) => b.label === label)?.jahr ?? 0;
 const akAnteil = (n: number) => Math.round((n / AK_GESAMT) * 100);
+// Fixkosten des Beispiels: genau die Posten, die der Text aufzählt (Stellplatz im Beispiel 0 €).
+const AK_FIX = ['Wertverlust', 'Versicherung', 'Kfz-Steuer', 'TÜV / HU+AU'].reduce((s, l) => s + akBlock(l), 0);
 
 // E-Auto-Förderrechner: Beträge, Grenzen, Zeiträume und alle Beispielergebnisse aus
 // lib/berechnungen/eauto-foerderung.ts (Förderrichtlinie vom 19.05.2026), nichts getippt.
@@ -119,7 +125,7 @@ const EF_FRIST = efRechne({ haushalt: 'gemeinsam', bescheidePerson1: EF_B1_BESCH
 export const autoRechner: RechnerConfig[] = [
   {
     slug: 'spritkosten-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-22',
     zeigtAuthorBio: true,
     titel: 'Spritkostenrechner',
     beschreibung: 'Spritkosten und Fahrtkosten berechnen: Benzinverbrauch, Kosten pro Kilometer und Gesamtkosten für jede Strecke.',
@@ -134,7 +140,7 @@ export const autoRechner: RechnerConfig[] = [
     // W19-Pilot → Goldstandard (~1.500 W): Modulare Content-Bausteine. Benzin/Diesel-Werte
     // aus SPRITPREISE_REFERENZ (ADAC-Bundesschnitt, Stand laut SPRITPREISE_REFERENZ.stand) zur Build-Zeit eingesetzt.
     // Strom-Vergleich: Haushaltsstrompreis aus STROMPREIS_2026.durchschnitt_bdew
-    // (BDEW 04/2026), Verbrauchsannahme ~18 kWh/100km. Nicht hartkodieren.
+    // (BDEW, Stand in STROMPREIS_META), Verbrauchsannahme ~18 kWh/100km. Nicht hartkodieren.
     // — im Text als Annahme gekennzeichnet, reine Energiekosten ohne Anschaffung/Steuer/Wartung.
     // erklaerung bleibt als Fallback.
     contentBloecke: [
@@ -178,9 +184,9 @@ export const autoRechner: RechnerConfig[] = [
         schritte: [
           { label: 'Jahresfahrleistung (30 km × 2 × 220 Tage)', formel: '30 × 2 × 220', ergebnis: '13.200 km' },
           { label: 'Spritverbrauch (7 L/100km)', formel: '132 × 7 L', ergebnis: '924 L' },
-          { label: 'mal Super E10', formel: `924 L × ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L`, ergebnis: `${eur(132 * 7 * SPRITPREISE_REFERENZ.superE10, 0)} €` },
+          { label: 'mal Super E10', formel: `924 L × ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L`, ergebnis: `${eurT(132 * 7 * SPRITPREISE_REFERENZ.superE10)} €` },
         ],
-        fazit: `Rund ${eur(132 * 7 * SPRITPREISE_REFERENZ.superE10, 0)} € Spritkosten pro Jahr allein fürs Pendeln (30 km einfache Strecke, Benziner). Die Entfernungspauschale — 2026 einheitlich 0,38 €/km ab dem 1. Kilometer für die einfache Strecke — federt einen Teil davon steuerlich ab; die Details klärt die Steuererklärung.`,
+        fazit: `Rund ${eurT(132 * 7 * SPRITPREISE_REFERENZ.superE10)} € Spritkosten pro Jahr allein fürs Pendeln (30 km einfache Strecke, Benziner). Die Entfernungspauschale — 2026 einheitlich 0,38 €/km ab dem 1. Kilometer für die einfache Strecke — federt einen Teil davon steuerlich ab; die Details klärt die Steuererklärung.`,
       },
       {
         typ: 'tabelle',
@@ -215,7 +221,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Spritkosten über das Jahr — die größere Rechnung',
-        html: `<p>Eine einzelne Fahrt wirkt überschaubar — über ein ganzes Jahr summieren sich die Spritkosten aber zu einem der größten variablen Posten beim Autofahren. Bei einer durchschnittlichen Fahrleistung von rund 15.000 km im Jahr und 7 Litern Super E10 auf 100 km kommt ein Benziner bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L auf etwa ${eur(150 * 7 * SPRITPREISE_REFERENZ.superE10, 0)} € pro Jahr. Ein vergleichbarer Diesel mit 6 Litern liegt bei ${eur(SPRITPREISE_REFERENZ.diesel, 3)} €/L bei rund ${eur(150 * 6 * SPRITPREISE_REFERENZ.diesel, 0)} €.</p><p>Diese Jahresbetrachtung macht klar, warum schon kleine Unterschiede ins Gewicht fallen: Ein Liter Mehrverbrauch auf 100 km bedeutet bei 15.000 km rund 150 zusätzliche Liter im Jahr — beim aktuellen Preis also gut ${eur(150 * SPRITPREISE_REFERENZ.superE10, 0)} € extra. Wer Fahrzeuge vergleicht oder über einen Wechsel nachdenkt, sollte deshalb nicht die einzelne Tankfüllung, sondern die Jahreskosten betrachten.</p><p>Der oft diskutierte Diesel-Vorteil entsteht genau hier: Der niedrigere Verbrauch macht sich vor allem bei hoher Fahrleistung bemerkbar. Auf den Literpreis kann man sich dabei allerdings nicht mehr verlassen — trotz rund 18 Cent niedrigerer Energiesteuer liegt Diesel derzeit über dem Preis für Super E10. Höhere Anschaffung, Kfz-Steuer und Wartung können den Vorteil bei Wenigfahrern allerdings aufzehren — die reine Spritrechnung ist nur ein Teil des Gesamtbildes.</p><p>Für einen vollständigen Kostenüberblick gehört zur Spritrechnung deshalb der Blick auf die weiteren Posten: Wertverlust, Versicherung, Kfz-Steuer, Wartung und Reparaturen machen über das Jahr oft mehr aus als der Sprit selbst. Der Spritkostenrechner deckt den variabelsten und am leichtesten beeinflussbaren Teil ab — die übrigen laufenden Kosten lassen sich mit einem Autokosten-Rechner ergänzen.</p>`,
+        html: `<p>Eine einzelne Fahrt wirkt überschaubar — über ein ganzes Jahr summieren sich die Spritkosten aber zu einem der größten variablen Posten beim Autofahren. Bei einer durchschnittlichen Fahrleistung von rund 15.000 km im Jahr und 7 Litern Super E10 auf 100 km kommt ein Benziner bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L auf etwa ${eurT(150 * 7 * SPRITPREISE_REFERENZ.superE10)} € pro Jahr. Ein vergleichbarer Diesel mit 6 Litern liegt bei ${eur(SPRITPREISE_REFERENZ.diesel, 3)} €/L bei rund ${eurT(150 * 6 * SPRITPREISE_REFERENZ.diesel)} €.</p><p>Diese Jahresbetrachtung macht klar, warum schon kleine Unterschiede ins Gewicht fallen: Ein Liter Mehrverbrauch auf 100 km bedeutet bei 15.000 km rund 150 zusätzliche Liter im Jahr — beim aktuellen Preis also gut ${eur(150 * SPRITPREISE_REFERENZ.superE10, 0)} € extra. Wer Fahrzeuge vergleicht oder über einen Wechsel nachdenkt, sollte deshalb nicht die einzelne Tankfüllung, sondern die Jahreskosten betrachten.</p><p>Der oft diskutierte Diesel-Vorteil entsteht genau hier: Der niedrigere Verbrauch macht sich vor allem bei hoher Fahrleistung bemerkbar. Auf den Literpreis kann man sich dabei allerdings nicht mehr verlassen — trotz rund 18 Cent niedrigerer Energiesteuer liegt Diesel derzeit über dem Preis für Super E10. Höhere Anschaffung, Kfz-Steuer und Wartung können den Vorteil bei Wenigfahrern allerdings aufzehren — die reine Spritrechnung ist nur ein Teil des Gesamtbildes.</p><p>Für einen vollständigen Kostenüberblick gehört zur Spritrechnung deshalb der Blick auf die weiteren Posten: Wertverlust, Versicherung, Kfz-Steuer, Wartung und Reparaturen machen über das Jahr oft mehr aus als der Sprit selbst. Der Spritkostenrechner deckt den variabelsten und am leichtesten beeinflussbaren Teil ab — die übrigen laufenden Kosten lassen sich mit einem Autokosten-Rechner ergänzen.</p>`,
       },
       {
         typ: 'vergleich',
@@ -232,7 +238,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Spritpreise verstehen: Tagesschwankung & Zusammensetzung',
-        html: `<p>Wer aufmerksam tankt, bemerkt: Der Preis an derselben Tankstelle schwankt im Tagesverlauf erheblich. Typischerweise ist Sprit <strong>morgens am teuersten</strong> und <strong>abends zwischen 17 und 19 Uhr am günstigsten</strong> — der Unterschied kann bis zu rund 13 Cent pro Liter betragen (ADAC). Über ein Jahr summiert sich das bei regelmäßigem Tanken zu einem dreistelligen Betrag.</p><p>Auch die <strong>Zusammensetzung</strong> des Literpreises ist aufschlussreich. Nur ein Teil entfällt auf den eigentlichen Produktpreis für den Kraftstoff. Hinzu kommen feste Steuern und Abgaben: die Energiesteuer, der CO₂-Preis und obendrauf die Mehrwertsteuer von 19 %, die auch auf die anderen Bestandteile erhoben wird. Steuern und Abgaben machen damit einen erheblichen Anteil des Preises an der Zapfsäule aus.</p><p>Eine Besonderheit gilt 2026: Die Energiesteuer auf Benzin und Diesel ist zweimal befristet gesenkt worden, vom 1. Mai bis 30. Juni und erneut vom 1. Oktober bis 31. Dezember 2026, jeweils um 14,04 Cent je Liter, mit Mehrwertsteuer rund 16,7 Cent. Ob die hier genannten ADAC-Referenzwerte die Senkung enthalten, zeigt ihr Stand-Datum: Werte aus diesen Zeiträumen enthalten sie, Werte dazwischen nicht. Tagesaktuelle Preise zeigen Tank-Apps wie Tankerkönig oder der ADAC-Spritpreismonitor.</p>`,
+        html: `<p>Wer aufmerksam tankt, bemerkt: Der Preis an derselben Tankstelle schwankt im Tagesverlauf erheblich. Vom 1. April bis zum 31. Dezember 2026 dürfen Tankstellen ihre Preise nur einmal am Tag erhöhen, um 12 Uhr mittags. Solange das gilt, ist Sprit <strong>kurz vor 12 Uhr am günstigsten</strong> und direkt danach am teuersten: Im Mai 2026 stieg Super E10 mittags im Schnitt um 14,6 Cent je Liter, Diesel um 18,4 Cent (ADAC). Zum Jahreswechsel 2026/2027 fällt die 12-Uhr-Regel weg. Im Jahr 2025, noch ohne sie, lagen die Preise morgens zwischen 7 und 8 Uhr am höchsten und <strong>abends zwischen 19 und 20 Uhr am niedrigsten</strong>, mit rund 13 Cent Unterschied. Über ein Jahr summiert sich das bei regelmäßigem Tanken zu einem dreistelligen Betrag.</p><p>Auch die <strong>Zusammensetzung</strong> des Literpreises ist aufschlussreich. Nur ein Teil entfällt auf den eigentlichen Produktpreis für den Kraftstoff. Hinzu kommen feste Steuern und Abgaben: die Energiesteuer, der CO₂-Preis und obendrauf die Mehrwertsteuer von 19 %, die auch auf die anderen Bestandteile erhoben wird. Steuern und Abgaben machen damit einen erheblichen Anteil des Preises an der Zapfsäule aus.</p><p>Eine Besonderheit gilt 2026: Die Energiesteuer auf Benzin und Diesel ist zweimal befristet gesenkt worden, vom 1. Mai bis 30. Juni und erneut vom 1. Oktober bis 31. Dezember 2026, jeweils um 14,04 Cent je Liter, mit Mehrwertsteuer rund 16,7 Cent. Ob die hier genannten ADAC-Referenzwerte die Senkung enthalten, zeigt ihr Stand-Datum: Werte aus diesen Zeiträumen enthalten sie, Werte dazwischen nicht. Tagesaktuelle Preise zeigen Tank-Apps wie Tankerkönig oder der ADAC-Spritpreismonitor.</p>`,
       },
       {
         typ: 'text',
@@ -243,7 +249,7 @@ export const autoRechner: RechnerConfig[] = [
         typ: 'checkliste',
         titel: '7 Tipps zum Spritsparen',
         punkte: [
-          'Abends tanken — das Tagestief liegt oft zwischen 17 und 19 Uhr, bis zu ~13 Cent/L günstiger als am Morgen (ADAC).',
+          'Zur günstigsten Uhrzeit tanken — bis 31.12.2026 kurz vor 12 Uhr, weil Tankstellen nur mittags erhöhen dürfen; ohne diese Regel lag das Tagestief zuletzt abends zwischen 19 und 20 Uhr (ADAC).',
           'Reifendruck alle vier Wochen prüfen — zu niedriger Druck erhöht den Verbrauch um bis zu 5 %.',
           'Ballast und Dachbox entfernen, wenn nicht gebraucht — jedes Kilo und jede zusätzliche Stirnfläche kostet Sprit.',
           'Vorausschauend fahren — gleichmäßiges Tempo statt ständigem Bremsen und Beschleunigen.',
@@ -282,7 +288,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie wirken sich Spritpreis-Schwankungen auf die Jahreskosten aus?',
-        antwort: 'Bei einer typischen Jahresfahrleistung von 15.000 km und 7,0 L/100km tankt man rund 1.050 Liter pro Jahr. Schwankt der Spritpreis im Jahresverlauf um 20 ct/L (realistisch zwischen Tief- und Hochpreis-Phasen), entspricht das einer Differenz von rund 210 € auf die Jahreskosten — bei Vielfahrern mit 30.000 km/Jahr und 9 L/100km schon über 540 €. Wer am Wochenrhythmus tankt, statt nur bei leerem Tank, spart über das Jahr 80–150 € durch bessere Tagespreise. Sinnvolle Praxis: Vergleichs-Apps wie Tankerkönig oder ADAC-Spritpreismonitor nutzen, in den günstigen Tageszeiten 17–19 Uhr tanken, kein Dauer-Stammtanken nur bei einer Marke.',
+        antwort: 'Bei einer typischen Jahresfahrleistung von 15.000 km und 7,0 L/100km tankt man rund 1.050 Liter pro Jahr. Schwankt der Spritpreis im Jahresverlauf um 20 ct/L (realistisch zwischen Tief- und Hochpreis-Phasen), entspricht das einer Differenz von rund 210 € auf die Jahreskosten — bei Vielfahrern mit 30.000 km/Jahr und 9 L/100km schon über 540 €. Wer am Wochenrhythmus tankt, statt nur bei leerem Tank, spart über das Jahr 80–150 € durch bessere Tagespreise. Sinnvolle Praxis: Vergleichs-Apps wie Tankerkönig oder ADAC-Spritpreismonitor nutzen, zur günstigsten Uhrzeit tanken (bis Ende 2026 kurz vor 12 Uhr, ohne die 12-Uhr-Regel abends), kein Dauer-Stammtanken nur bei einer Marke.',
       },
       {
         frage: 'Wie viel mehr verbraucht man mit Dachbox oder Anhänger?',
@@ -290,12 +296,14 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Lohnt der Wechsel zum E-Auto bei meinem Verbrauchsprofil?',
-        antwort: `Auf 100 km gerechnet: ein Mittelklasse-Benziner mit 7 L/100km bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L kostet ${eur(7 * SPRITPREISE_REFERENZ.superE10)} € Sprit; ein vergleichbares E-Auto mit 18 kWh/100km bei ${eur(STROM)} €/kWh Haushaltsstrom kostet ${eur(18 * STROM)} € — Differenz etwa ${eur(7 * SPRITPREISE_REFERENZ.superE10 - 18 * STROM)} € pro 100 km. Bei 15.000 km/Jahr sind das rund ${eur(150 * (7 * SPRITPREISE_REFERENZ.superE10 - 18 * STROM), 0)} € Energiekosten-Ersparnis pro Jahr. Wer eine eigene Wallbox plus Dynamic-Tarif (zeitvariable Stromtarife, oft 0,20–0,25 €/kWh) hat, fährt nochmals rund 40 % günstiger. Aber: Anschaffungspreis ist beim E-Auto typisch 5.000–10.000 € höher als beim Verbrenner, Wertverlust unsicher, Reichweite/Lade-Infrastruktur prüfen. Break-Even bei reiner Energiekosten-Differenz liegt grob bei 4–8 Jahren — wer überwiegend Kurzstrecken fährt und zu Hause laden kann, profitiert schneller; Vielfahrer auf Langstrecken-Routen rechnen mit Schnellladekosten (0,55–0,75 €/kWh) anders.`,
+        antwort: `Auf 100 km gerechnet: ein Mittelklasse-Benziner mit 7 L/100km bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L kostet ${eur(7 * SPRITPREISE_REFERENZ.superE10)} € Sprit; ein vergleichbares E-Auto mit 18 kWh/100km bei ${eur(STROM)} €/kWh Haushaltsstrom kostet ${eur(18 * STROM)} € — Differenz etwa ${eur(7 * SPRITPREISE_REFERENZ.superE10 - 18 * STROM)} € pro 100 km. Bei 15.000 km/Jahr sind das rund ${eurT(SK_EV_VORTEIL)} € Energiekosten-Ersparnis pro Jahr. Wer eine eigene Wallbox plus Dynamic-Tarif (zeitvariable Stromtarife, oft 0,20–0,25 €/kWh) hat, fährt nochmals rund 40 % günstiger. Aber: Anschaffungspreis ist beim E-Auto typisch 5.000–10.000 € höher als beim Verbrenner, Wertverlust unsicher, Reichweite/Lade-Infrastruktur prüfen. Break-Even bei reiner Energiekosten-Differenz liegt grob bei ${SK_EV_JAHRE(5000)}–${SK_EV_JAHRE(10000)} Jahren — wer überwiegend Kurzstrecken fährt und zu Hause laden kann, profitiert schneller; Vielfahrer auf Langstrecken-Routen rechnen mit Schnellladekosten (0,55–0,75 €/kWh) anders.`,
       },
     ],
     quellen: [
       { titel: 'Statistisches Bundesamt: Preisstatistiken', url: 'https://www.destatis.de/DE/Themen/Wirtschaft/Preise/_inhalt.html', hinweis: 'Verbraucherpreisindex inkl. Erzeugerpreise für Mineralölprodukte (Tabelle 61111)' },
       { titel: 'Energiesteuergesetz (EnergieStG)', url: 'https://www.gesetze-im-internet.de/energiestg/', hinweis: 'Steueranteil im Kraftstoffpreis (Energiesteuer regulär: Benzin 65,45 ct/L, Diesel 47,04 ct/L; vom 01.10. bis 31.12.2026 nach § 68 EnergieStG: 51,41 bzw. 33,00 ct/L)' },
+      { titel: 'ADAC: Aktueller Spritpreis', url: SPRITPREISE_REFERENZ.quelleUrl, hinweis: `Bundesschnitt für Super E10 und Diesel, Stand ${STAND_DE}` },
+      { titel: 'ADAC: Wann ist Tanken am günstigsten?', url: 'https://www.adac.de/verkehr/tanken-kraftstoff-antrieb/tipps-zum-tanken/spritpreise-tagesverlauf/', hinweis: 'Tagesverlauf der Preise mit und ohne 12-Uhr-Regel, Auswertung von mehr als 14.000 Tankstellen (Stand 10.12.2026)' },
       { titel: 'ADAC: Durchschnittsverbrauch und Spritspar-Tipps', hinweis: 'Jährliche ADAC-Tests + Verbrauchsstatistiken, abrufbar über adac.de Themenbereich Verkehr → Tanken' },
     ],
     affiliate: [
@@ -890,7 +898,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'autokosten-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-22',
     titel: 'Autokosten-Rechner',
     beschreibung: 'Autokosten berechnen: Monatliche und jährliche Gesamtkosten Ihres Autos — von Versicherung über Sprit bis Wertverlust.',
     kategorie: 'Auto & Verkehr',
@@ -1004,7 +1012,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Fixkosten: unabhängig von der Fahrleistung',
-        html: `<p>Ein entscheidender Punkt für die Wirtschaftlichkeit: Ein großer Teil der Autokosten ist <strong>fix</strong> — er fällt an, egal ob das Auto bewegt wird oder in der Garage steht. Wertverlust, Versicherung, Kfz-Steuer, der TÜV-Anteil und die Stellplatzmiete laufen weiter. Im Beispiel sind das rund 62 Prozent der Gesamtkosten. Nur die <strong>variablen Kosten</strong> — Kraftstoff sowie verschleißabhängige Wartung und Reifen — hängen direkt an den gefahrenen Kilometern.</p><p>Diese Aufteilung erklärt ein scheinbares Paradox: <strong>Wenigfahrer zahlen pro Kilometer am meisten</strong>. Wer nur 5.000 km im Jahr fährt, verteilt dieselben Fixkosten auf wenige Kilometer — der Kilometersatz steigt stark. Genau hier liegt die Grenze zum Carsharing: In der Stadt ist unterhalb von etwa 10.000 bis 12.000 km im Jahr die Kombination aus Deutschlandticket und gelegentlichem Carsharing oft günstiger als ein eigenes Auto. Auf dem Land ohne ÖPNV-Anbindung ändert sich diese Rechnung, weil das Auto dort oft alternativlos ist und der Zeitgewinn zusätzlich zählt. Auch der Zweitwagen lohnt sich finanziell selten, wenn er nur wenige tausend Kilometer im Jahr bewegt wird.</p>`,
+        html: `<p>Ein entscheidender Punkt für die Wirtschaftlichkeit: Ein großer Teil der Autokosten ist <strong>fix</strong> — er fällt an, egal ob das Auto bewegt wird oder in der Garage steht. Wertverlust, Versicherung, Kfz-Steuer, der TÜV-Anteil und die Stellplatzmiete laufen weiter. Im Beispiel sind das rund ${akAnteil(AK_FIX)} Prozent der Gesamtkosten. Nur die <strong>variablen Kosten</strong> — Kraftstoff sowie verschleißabhängige Wartung und Reifen — hängen direkt an den gefahrenen Kilometern.</p><p>Diese Aufteilung erklärt ein scheinbares Paradox: <strong>Wenigfahrer zahlen pro Kilometer am meisten</strong>. Wer nur 5.000 km im Jahr fährt, verteilt dieselben Fixkosten auf wenige Kilometer — der Kilometersatz steigt stark. Genau hier liegt die Grenze zum Carsharing: In der Stadt ist unterhalb von etwa 10.000 bis 12.000 km im Jahr die Kombination aus Deutschlandticket und gelegentlichem Carsharing oft günstiger als ein eigenes Auto. Auf dem Land ohne ÖPNV-Anbindung ändert sich diese Rechnung, weil das Auto dort oft alternativlos ist und der Zeitgewinn zusätzlich zählt. Auch der Zweitwagen lohnt sich finanziell selten, wenn er nur wenige tausend Kilometer im Jahr bewegt wird.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -1406,7 +1414,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'reichweiten-rechner',
-    letzteAktualisierung: '2026-06-18',
+    letzteAktualisierung: '2026-12-22',
     titel: 'Reichweiten-Rechner (E-Auto)',
     beschreibung: 'Realistische E-Auto-Reichweite berechnen — abhängig von Temperatur, Fahrprofil und Verbrauch.',
     kategorie: 'Auto & Verkehr',

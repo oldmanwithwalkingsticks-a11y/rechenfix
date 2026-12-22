@@ -1,6 +1,6 @@
 import type { RechnerConfig } from './types';
 import { ARBEITSPREIS_DURCHSCHNITT, ARBEITSPREIS_NEUKUNDEN, typischeJahreskosten, arbeitspreisAusMischpreis } from '@/lib/berechnungen/stromvergleich';
-import { getStrompreis } from '@/lib/berechnungen/strompreis';
+import { getStrompreis, STROMPREIS_META } from '@/lib/berechnungen/strompreis';
 
 // Stromvergleich (W182): Beispielwerte aus der Strompreis-SSOT. BDEW-Mittel und Neukundentarif sind
 // Mischpreise inkl. Grundpreis; der Rechner zerlegt sie in Arbeitspreis + 10 €/Monat.
@@ -10,13 +10,18 @@ const SV_NK = Math.round((2500 * ARBEITSPREIS_NEUKUNDEN + 12000)) / 100;
 // Stromkosten-Rechner (W182): BDEW-Mittel 37 ct inkl. Grundpreis = Arbeitspreis SK_AP + 12 €/Monat.
 const SK_AP = arbeitspreisAusMischpreis(getStrompreis('durchschnitt_bdew'), 12);
 const SK = (kwh: number) => Math.round(kwh * SK_AP + 14400) / 100;
+// Stand und ungerundeter Wert der BDEW-Strompreisanalyse, damit eine neue Ausgabe nur in strompreis.ts eingetragen wird.
+const BDEW_STAND = STROMPREIS_META.stand.split('-').reverse().join('/');
+const BDEW_GENAU = SV_FMT(STROMPREIS_META.durchschnittGenau, 1);
+const VERIVOX_STAND = STROMPREIS_META.standNeukunden.split('-').reverse().join('/');
 
 export const wohnenRechner: RechnerConfig[] = [
   {
     slug: 'stromkosten-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-22',
     quellen: [
-      { titel: 'BDEW-Strompreisanalyse 2026 (Bundesverband der Energie- und Wasserwirtschaft)', hinweis: 'Durchschnittlicher Haushaltsstrompreis 37,2 ct/kWh, Preiszusammensetzung, Referenzverbrauch 3.500 kWh/Jahr.' },
+      { titel: `BDEW-Strompreisanalyse ${BDEW_STAND} (Bundesverband der Energie- und Wasserwirtschaft)`, url: 'https://www.bdew.de/service/daten-und-grafiken/bdew-strompreisanalyse/', hinweis: `Durchschnittlicher Haushaltsstrompreis ${BDEW_GENAU} ct/kWh, Preiszusammensetzung, Referenzverbrauch 3.500 kWh/Jahr.` },
+      { titel: 'Verivox: Strompreisentwicklung', url: 'https://www.verivox.de/strom/strompreisentwicklung/', hinweis: 'Preise für Neukunden seit 2025, 4.000 kWh/Jahr inkl. Grundpreis (abgerufen 22.12.2026)' },
       { titel: 'Bundesnetzagentur (BNetzA): Netzentgelte und Strommarkt', url: 'https://www.bundesnetzagentur.de/DE/Vportal/Energie/start.html' },
       { titel: '§ 3 StromStG: Stromsteuer (2,05 ct/kWh)', url: 'https://www.gesetze-im-internet.de/stromstg/__3.html' },
     ],
@@ -97,7 +102,7 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Was den Strompreis beeinflusst — und was nicht',
-        html: `<p>Ein großer Teil des Strompreises ist <strong>nicht verhandelbar</strong>. Rund 59 % entfallen auf Steuern, Abgaben, Umlagen und Netzentgelte: die Stromsteuer (unverändert 2,05 ct/kWh nach § 3 StromStG), die Mehrwertsteuer von 19 % auf den Gesamtpreis, diverse Umlagen sowie die regional unterschiedlichen Netzentgelte. Diese Bestandteile zahlt jeder Haushalt, unabhängig vom Anbieter — sie sind staatlich bzw. behördlich festgelegt.</p><p>Beeinflussbar sind die übrigen rund 41 % für <strong>Beschaffung und Vertrieb</strong>. Hier entscheidet die Anbieter- und Tarifwahl. 2026 ist der Durchschnittspreis laut BDEW auf rund 37,2 ct/kWh gesunken (von 39,3 ct im Vorjahr, etwa 6 % günstiger), unter anderem weil die Netzentgelte durch einen Bundeszuschuss um rund 15 % zurückgingen. Trotzdem bleibt eine erhebliche Spanne: Die Grundversorgung liegt oft bei 34–40 ct/kWh, günstige Tarife beginnen bei rund 26 ct.</p><p>Auffällig ist der Unterschied zwischen <strong>Bestands- und Neukunden</strong>: Wer jahrelang im selben (oft teuren) Tarif bleibt, zahlt regelmäßig mehr als jemand, der aktiv vergleicht und wechselt. Die Grundversorgung ist dabei selten die günstigste Option — sie ist nur der Standardtarif, in dem man ohne aktive Wahl landet.</p><p>Hinter den staatlichen Bestandteilen stecken mehrere Posten: Neben der Stromsteuer und der Mehrwertsteuer fließen verschiedene <strong>Umlagen</strong> in den Preis ein, etwa für Kraft-Wärme-Kopplung oder für Netzbetreiber-Pflichten. Die früher prominente EEG-Umlage zur Förderung erneuerbarer Energien wird seit 2022 nicht mehr über den Strompreis erhoben, sondern aus dem Bundeshaushalt finanziert — das hat die Rechnung spürbar entlastet. Gleichzeitig schwanken die <strong>Beschaffungskosten</strong> mit dem Börsenstrompreis: Nach den Spitzen der Energiekrise haben sie sich 2026 wieder beruhigt, was den leichten Rückgang des Durchschnittspreises miterklärt. Solche Bewegungen treffen vor allem den beeinflussbaren 41-%-Anteil — ein weiterer Grund, den Tarif regelmäßig zu prüfen.</p>`,
+        html: `<p>Ein großer Teil des Strompreises ist <strong>nicht verhandelbar</strong>. Rund 59 % entfallen auf Steuern, Abgaben, Umlagen und Netzentgelte: die Stromsteuer (unverändert 2,05 ct/kWh nach § 3 StromStG), die Mehrwertsteuer von 19 % auf den Gesamtpreis, diverse Umlagen sowie die regional unterschiedlichen Netzentgelte. Diese Bestandteile zahlt jeder Haushalt, unabhängig vom Anbieter — sie sind staatlich bzw. behördlich festgelegt.</p><p>Beeinflussbar sind die übrigen rund 41 % für <strong>Beschaffung und Vertrieb</strong>. Hier entscheidet die Anbieter- und Tarifwahl. 2026 liegt der Durchschnittspreis laut BDEW bisher bei ${BDEW_GENAU} ct/kWh (Stand ${BDEW_STAND}), rund 2 Cent unter dem Vorjahr, vor allem weil die Netzentgelte durch einen Bundeszuschuss um 1,7 Cent zurückgingen. Trotzdem bleibt eine erhebliche Spanne: In der Grundversorgung kostet Strom im Dezember 2026 im Schnitt 40 bis 41 ct/kWh, ein neuer Vertrag rund 33 bis 34 ct (Verivox, jeweils mit Grundpreis).</p><p>Auffällig ist der Unterschied zwischen <strong>Bestands- und Neukunden</strong>: Wer jahrelang im selben (oft teuren) Tarif bleibt, zahlt regelmäßig mehr als jemand, der aktiv vergleicht und wechselt. Die Grundversorgung ist dabei selten die günstigste Option — sie ist nur der Standardtarif, in dem man ohne aktive Wahl landet.</p><p>Hinter den staatlichen Bestandteilen stecken mehrere Posten: Neben der Stromsteuer und der Mehrwertsteuer fließen verschiedene <strong>Umlagen</strong> in den Preis ein, etwa für Kraft-Wärme-Kopplung oder für Netzbetreiber-Pflichten. Die früher prominente EEG-Umlage zur Förderung erneuerbarer Energien wird seit 2022 nicht mehr über den Strompreis erhoben, sondern aus dem Bundeshaushalt finanziert — das hat die Rechnung spürbar entlastet. Gleichzeitig schwanken die <strong>Beschaffungskosten</strong> mit dem Börsenstrompreis: Infolge des Iran-Kriegs sind die Großhandelspreise 2026 deutlich gestiegen. Das spüren zuerst Neukunden, die im Januar noch rund 23 ct/kWh zahlten, und zum Jahreswechsel 2026/2027 auch viele Haushalte in der Grundversorgung. Solche Bewegungen treffen vor allem den beeinflussbaren 41-%-Anteil — ein weiterer Grund, den Tarif regelmäßig zu prüfen.</p>`,
       },
       {
         typ: 'text',
@@ -141,7 +146,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie viel kostet eine kWh Strom 2026?',
-        antwort: 'Der BDEW-Durchschnittspreis für Haushaltskunden liegt 2026 bei rund 37 Cent pro kWh über alle Tarifgruppen (Bestand + Neu + Grundversorgung). Festpreis-Neuverträge starten ab ca. 33 ct, die Grundversorgung liegt bei ca. 40 ct. Hinzu kommt der monatliche Grundpreis von ca. 8–15 Euro.',
+        antwort: 'Der BDEW-Durchschnittspreis für Haushaltskunden liegt 2026 bei rund 37 Cent pro kWh über alle Tarifgruppen (Bestand + Neu + Grundversorgung). Der monatliche Grundpreis von ca. 8–15 Euro ist darin anteilig enthalten (bei 3.500 kWh im Jahr). Festpreis-Neuverträge liegen im Dezember 2026 bei rund 33 ct, die Grundversorgung bei rund 40 ct.',
       },
       {
         frage: 'Was verbraucht am meisten Strom im Haushalt?',
@@ -1767,7 +1772,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'indexmiete-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-22',
     titel: 'Indexmiete-Rechner',
     beschreibung: 'Indexmiete berechnen: Mieterhöhung bei Indexmietvertrag basierend auf dem Verbraucherpreisindex (VPI).',
     kategorie: 'Wohnen & Energie',
@@ -2131,7 +2136,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'photovoltaik-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-22',
     titel: 'Photovoltaik-Rechner',
     beschreibung: 'Photovoltaik-Anlage berechnen: Ertrag, Eigenverbrauch, Einspeisevergütung und Amortisation Ihrer Solaranlage.',
     kategorie: 'Wohnen & Energie',
@@ -2289,7 +2294,7 @@ export const wohnenRechner: RechnerConfig[] = [
     ],
     quellen: [
       { titel: 'Bundesnetzagentur — EEG-Fördersätze (Stand 08/2026)', hinweis: 'Einspeisevergütung bis 10 kWp 7,70 ct/kWh (Teil) / 12,22 ct (Voll), gültig für Inbetriebnahme 01.08.2026–31.01.2027; halbjährliche Degression −1 % (§ 49 EEG 2023); 20 Jahre fest ab Inbetriebnahme.' },
-      { titel: 'BDEW-Strompreisanalyse 04/2026', hinweis: 'Festpreis-Neuvertrag ~33 ct/kWh (Eigenverbrauchs-Ersparnis); Durchschnitt 37 ct/kWh.' },
+      { titel: `BDEW-Strompreisanalyse ${BDEW_STAND}, Verivox ${VERIVOX_STAND}`, hinweis: `Festpreis-Neuvertrag rund 33 ct/kWh (Verivox; Eigenverbrauchs-Ersparnis); Durchschnitt ${BDEW_GENAU} ct/kWh (BDEW).` },
       { titel: 'PV-Ertragsmodell (Mertens „Photovoltaik" / energie-experten, Stand 04/2026)', hinweis: 'Basisertrag 850 kWh/kWp/Jahr (Süd/optimal); Ertrag = kWp × 850 × Ausrichtungs- × Neigungsfaktor.' },
       { titel: 'EEG 2023 / Solarspitzengesetz', hinweis: 'Steuerfreiheit bis 30 kWp; Marktstammdatenregister-Pflicht; 60-%-Drosselung ohne Smart Meter; geplante EEG-Reform ab ~2027 (Stand 2026 nicht beschlossen).' },
     ],
@@ -2939,7 +2944,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'poolkosten-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-22',
     titel: 'Poolkosten-Rechner',
     beschreibung: 'Jährliche Betriebskosten für Pool: Wasser, Strom, Chemie und Wartung — mit Heizung und Abdeckung.',
     kategorie: 'Wohnen & Energie',
@@ -3092,11 +3097,11 @@ export const wohnenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Richtwerte, keine Garantie',
-        text: 'Die berechneten Kosten sind Richtwerte auf Basis durchschnittlicher Preise — insbesondere des mittleren Haushaltsstrompreises von 37 ct/kWh nach der BDEW-Strompreisanalyse 04/2026. Ihr tatsächlicher Tarif kann erheblich abweichen, ebenso der örtliche Wasserpreis. Auch der Wasser- und Chemiebedarf hängt stark von Nutzung, Wetter, Besucherzahl und Pflegegewohnheiten ab und schwankt von Saison zu Saison. Nicht enthalten sind die Erstinvestition in den Pool und seine Technik sowie größere Reparaturen, Reinvestitionen oder Versicherungen. Das Ergebnis dient der Orientierung über die Größenordnung der jährlichen Folgekosten und ist eine unverbindliche Schätzung, kein verbindlicher Kostenplan. Bei Salzwasser-Elektrolyse oder anderen Pflegesystemen verschieben sich die Chemiekosten gegenüber dem hier angesetzten Standard zusätzlich, und auch die Pumpentechnik oder eine ungewöhnliche Beckenform können vom Modell abweichen. Für eine genaue Kalkulation lohnt der Blick auf die eigenen Strom- und Wasserrechnungen. Auch die jeweils gewählte Heizart, die Zieltemperatur und das individuelle Badeverhalten verändern das Ergebnis deutlich — sehen Sie die Jahressumme daher als Größenordnung, nicht als exakte Rechnung.',
+        text: `Die berechneten Kosten sind Richtwerte auf Basis durchschnittlicher Preise — insbesondere des mittleren Haushaltsstrompreises von 37 ct/kWh nach der BDEW-Strompreisanalyse ${BDEW_STAND}. Ihr tatsächlicher Tarif kann erheblich abweichen, ebenso der örtliche Wasserpreis. Auch der Wasser- und Chemiebedarf hängt stark von Nutzung, Wetter, Besucherzahl und Pflegegewohnheiten ab und schwankt von Saison zu Saison. Nicht enthalten sind die Erstinvestition in den Pool und seine Technik sowie größere Reparaturen, Reinvestitionen oder Versicherungen. Das Ergebnis dient der Orientierung über die Größenordnung der jährlichen Folgekosten und ist eine unverbindliche Schätzung, kein verbindlicher Kostenplan. Bei Salzwasser-Elektrolyse oder anderen Pflegesystemen verschieben sich die Chemiekosten gegenüber dem hier angesetzten Standard zusätzlich, und auch die Pumpentechnik oder eine ungewöhnliche Beckenform können vom Modell abweichen. Für eine genaue Kalkulation lohnt der Blick auf die eigenen Strom- und Wasserrechnungen. Auch die jeweils gewählte Heizart, die Zieltemperatur und das individuelle Badeverhalten verändern das Ergebnis deutlich — sehen Sie die Jahressumme daher als Größenordnung, nicht als exakte Rechnung.`,
       },
     ],
     quellen: [
-      { titel: 'BDEW-Strompreisanalyse 04/2026', hinweis: 'Durchschnittlicher Haushaltsstrompreis 37,0 ct/kWh; Grundlage der Filter- und Heizstromkosten.' },
+      { titel: `BDEW-Strompreisanalyse ${BDEW_STAND}`, hinweis: `Durchschnittlicher Haushaltsstrompreis ${BDEW_GENAU} ct/kWh, gerechnet mit gerundet ${getStrompreis('durchschnitt_bdew')} ct; Grundlage der Filter- und Heizstromkosten.` },
       { titel: 'Pool-Betriebskosten (Praxis-Richtwerte)', hinweis: 'Abdeckung spart ~30 % Heizenergie und ~20 % Chemie; Filterpumpe ~8 h/Tag; Wasser-Nachfüllbedarf ~20 % des Volumens.' },
       { titel: 'Poolkosten-Methodik', hinweis: 'Jahreskosten = Wasser (Vol × 1,2 × Preis) + Filterstrom (8 h × Pumpe kW × Tage × Strompreis) + Heizung + Chemie (7,50 €/m³) + Wartung (250 € + 4 €/m³). Richtwerte ohne Erstinvestition.' },
     ],
@@ -3274,7 +3279,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'energiekosten-rechner',
-    letzteAktualisierung: '2026-10-29',
+    letzteAktualisierung: '2026-12-22',
     titel: 'Energiekosten-Rechner',
     beschreibung: 'Stromkosten mehrerer Geräte zusammenrechnen: Leistung, Nutzungszeit und Tage pro Woche je Gerät — Gesamtkosten pro Jahr für deinen Haushalt.',
     kategorie: 'Wohnen & Energie',
@@ -3371,7 +3376,7 @@ export const wohnenRechner: RechnerConfig[] = [
         werte: [
           { label: '1 W Dauerlast', wert: '≈ 3,24 €/Jahr', hinweis: 'rund um die Uhr, bei 37 ct/kWh' },
           { label: 'Beispiel-Geräte-Summe', wert: '≈ 597 kWh ≈ 221 €', hinweis: 'vier Geräte aus der Beispielrechnung' },
-          { label: 'Strompreis (BDEW-Mittel)', wert: '37 ct/kWh', hinweis: 'Stand 04/2026' },
+          { label: 'Strompreis (BDEW-Mittel)', wert: `${getStrompreis('durchschnitt_bdew')} ct/kWh`, hinweis: `Stand ${BDEW_STAND}` },
           { label: 'Anteil Dauerläufer + Stand-by', wert: '≈ 25–40 %', hinweis: 'Kühlen, Router, Stand-by laufen 24/7' },
           { label: 'Geräte im Rechner', wert: 'bis zu 10', hinweis: 'einzeln erfassen und summieren' },
         ],
@@ -3386,7 +3391,7 @@ export const wohnenRechner: RechnerConfig[] = [
           ['BDEW-Mittelwert', '37', '740 €'],
           ['Grundversorgung', '40', '800 €'],
         ],
-        fussnote: 'Dieselbe Geräte-Summe von beispielhaft 2.000 kWh im Jahr kostet je nach Tarif unterschiedlich viel: Ein Wechsel von der Grundversorgung (40 ct) zum Festpreis-Neuvertrag (33 ct) spart hier 140 Euro im Jahr, ohne ein einziges Gerät anzufassen. Arbeitspreise Stand 04/2026 (Quellen: BDEW, Finanztip, ADAC); der Wärmepumpentarif setzt einen separaten Zähler voraus. Maßgeblich ist der eigene Arbeitspreis von der Abrechnung. Die 2.000 kWh dienen nur als runde Beispielsumme — setzen Sie Ihre eigene Geräte-Summe und Ihren Preis ein, um die jährliche Differenz zwischen den Tarifen für Ihren Haushalt zu sehen.',
+        fussnote: `Dieselbe Geräte-Summe von beispielhaft 2.000 kWh im Jahr kostet je nach Tarif unterschiedlich viel: Ein Wechsel von der Grundversorgung (40 ct) zum Festpreis-Neuvertrag (33 ct) spart hier 140 Euro im Jahr, ohne ein einziges Gerät anzufassen. Gerundete Preise: Durchschnitt nach BDEW (Stand ${BDEW_STAND}), Neukundentarif und Grundversorgung nach Verivox (Stand ${VERIVOX_STAND}); der Wärmepumpentarif ist ein Richtwert und setzt einen separaten Zähler voraus. Maßgeblich ist der eigene Arbeitspreis von der Abrechnung. Die 2.000 kWh dienen nur als runde Beispielsumme — setzen Sie Ihre eigene Geräte-Summe und Ihren Preis ein, um die jährliche Differenz zwischen den Tarifen für Ihren Haushalt zu sehen.`,
       },
       {
         typ: 'text',
@@ -3417,11 +3422,11 @@ export const wohnenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Strompreis ist ein Referenzwert',
-        text: 'Der voreingestellte Strompreis von 37 ct/kWh ist der BDEW-Mittelwert mit Stand 04/2026 und dient nur als Ausgangspunkt. Strompreise schwanken stark nach Tarif, Anbieter und Region: Die Grundversorgung liegt oft bei 40 ct und mehr, günstige Festpreis-Neuverträge teils unter 33 ct. Tragen Sie deshalb Ihren eigenen Arbeitspreis von der Stromrechnung ein. Beachten Sie außerdem den monatlichen Grundpreis Ihres Vertrags, der hier nicht enthalten ist. Wenn Sie Ihren gesamten Jahresverbrauch bereits von der Abrechnung kennen, ist der Stromkosten-Rechner für den Haushalt das passendere Werkzeug; dieser Rechner ist für das Erfassen und Aufsummieren einzelner Geräte gedacht. Die hinterlegten Preise werden nach jeder BDEW-Veröffentlichung aktualisiert, können zwischen den Updates aber bereits überholt sein.',
+        text: `Der voreingestellte Strompreis von 37 ct/kWh ist der BDEW-Mittelwert mit Stand ${BDEW_STAND} und dient nur als Ausgangspunkt. Strompreise schwanken stark nach Tarif, Anbieter und Region: Die Grundversorgung liegt oft bei 40 ct und mehr, günstige Festpreis-Neuverträge teils unter 33 ct. Tragen Sie deshalb Ihren eigenen Arbeitspreis von der Stromrechnung ein. Beachten Sie außerdem den monatlichen Grundpreis Ihres Vertrags, der hier nicht enthalten ist. Wenn Sie Ihren gesamten Jahresverbrauch bereits von der Abrechnung kennen, ist der Stromkosten-Rechner für den Haushalt das passendere Werkzeug; dieser Rechner ist für das Erfassen und Aufsummieren einzelner Geräte gedacht. Die hinterlegten Preise werden nach jeder BDEW-Veröffentlichung aktualisiert, können zwischen den Updates aber bereits überholt sein.`,
       },
     ],
     quellen: [
-      { titel: 'BDEW — Strompreisanalyse 2026', url: 'https://www.bdew.de', hinweis: 'Durchschnittliche Strompreise für Haushalte (Stand 04/2026).' },
+      { titel: 'BDEW — Strompreisanalyse 2026', url: 'https://www.bdew.de', hinweis: `Durchschnittliche Strompreise für Haushalte (Stand ${BDEW_STAND}).` },
       { titel: 'Statistisches Bundesamt (Destatis) — Energiepreise der Haushalte', url: 'https://www.destatis.de', hinweis: 'Preisentwicklung Strom für private Haushalte.' },
       { titel: 'Methodik der Berechnung', hinweis: 'Jahresverbrauch je Gerät = Leistung (W) × Stunden/Tag × Nutzungstage/Woche × 52 ÷ 1.000; Kosten = kWh × Arbeitspreis (ct/kWh) ÷ 100; Summe über alle Geräte. Voreingestellter Strompreis 37 ct/kWh (BDEW-Mittel 2026), eigene Eingabe maßgeblich.' },
     ],

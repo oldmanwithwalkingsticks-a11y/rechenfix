@@ -21,6 +21,7 @@ import {
   VPI_JAHRESDURCHSCHNITTE,
   VPI_AKTUELL,
 } from '../lib/berechnungen/vpi';
+import { arbeitRechner } from '../lib/rechner-config/arbeit';
 
 const componentTs = readFileSync(
   join(process.cwd(), 'components/rechner/ZugewinnausgleichRechner.tsx'),
@@ -232,6 +233,16 @@ cases.push({
   expected: false,
   quelle: '149b — alter Beispielwert ohne Indexierung raus',
 });
+
+// Die beiden Beispielergebnisse im Text müssen dem Rechner entsprechen, also ungerundet gerechnet sein.
+{
+  const text = JSON.stringify(arbeitRechner.find((r) => r.slug === 'zugewinnausgleich-rechner'));
+  const euro = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
+  const z1 = 80000 - indexiereVermoegen(15000, 2010, ENDE);
+  const z2 = 120000 - indexiereVermoegen(5000, 2010, ENDE);
+  cases.push({ name: 'Text: Ausgleich im Hauptbeispiel wie im Rechner', actual: text.includes(`"≈ ${euro((z2 - z1) / 2)} €"`), expected: true, quelle: 'Rechenweg ZugewinnausgleichRechner.tsx' });
+  cases.push({ name: 'Text: Ausgleich im Erbschaftsbeispiel wie im Rechner', actual: text.includes(`"≈ ${euro(z2 / 2)} €"`), expected: true, quelle: 'Rechenweg ZugewinnausgleichRechner.tsx' });
+}
 
 // === GRUPPE 5: Component-Drift-Tests ===
 

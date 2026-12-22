@@ -3752,7 +3752,7 @@ export const alltagRechner: RechnerConfig[] = [
   },
   {
     slug: 'reisekosten-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-22',
     titel: 'Reisekosten-Rechner',
     beschreibung: 'Reisekosten berechnen: Gesamtbudget für Anreise, Unterkunft, Essen und Aktivitäten planen.',
     kategorie: 'Alltag & Leben',

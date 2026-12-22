@@ -1,4 +1,5 @@
 import { SPRITPREISE_REFERENZ } from './spritpreise-parameter';
+import { STROMPREIS_2026 } from './strompreis';
 
 export type Antriebsart = 'benzin' | 'diesel' | 'elektro' | 'hybrid';
 export type FinanzierungsModus = 'bar' | 'finanziert';
@@ -82,7 +83,8 @@ const WERTVERLUST_GEBRAUCHT_RATE = 0.06;
 export const STANDARD_PREISE: Record<Antriebsart, number> = {
   benzin: SPRITPREISE_REFERENZ.superE10,
   diesel: SPRITPREISE_REFERENZ.diesel,
-  elektro: 0.35,
+  // Haushaltsstrom aus der Strompreis-SSOT; vorher fest 0,35 €, während der Text 0,37 € nannte.
+  elektro: STROMPREIS_2026.durchschnitt_bdew / 100,
   hybrid: SPRITPREISE_REFERENZ.superE10,
 };
 

@@ -9,15 +9,16 @@
  * autokosten-rechner. Die Zahlen leiten sich automatisch ab, die Saetze nicht.
  */
 export const SPRITPREISE_REFERENZ = {
-  superE10: 2.126,        // €/L
-  diesel: 2.233,          // €/L
-  stand: '2026-10-07',    // ISO, ADAC-Bundesschnitt
+  superE10: 1.842,        // €/L
+  diesel: 2.056,          // €/L
+  stand: '2026-12-16',    // ISO, ADAC-Bundesschnitt
   quelle: 'ADAC',
   quelleUrl: 'https://www.adac.de/news/aktueller-spritpreis/',
-  // ADAC, Seite 'Aktueller Spritpreis', veroeffentlicht 07.10.2026, 13:00 Uhr: erster
-  // Wochenwert nach Beginn des Tankrabatts am 01.10.2026. Ein Erhebungstag ist nicht
-  // genannt; stand ist der Tag der Veroeffentlichung. Vorwoche (29.09.2026): Super E10
-  // 2,258, Diesel 2,409. Diesel liegt weiter ueber Super E10.
+  // ADAC, Seite 'Aktueller Spritpreis', veroeffentlicht 16.12.2026, 13:30 Uhr. Ein
+  // Erhebungstag ist nicht genannt; stand ist der Tag der Veroeffentlichung. Vorwoche
+  // (09.12.2026): Super E10 1,842, Diesel 2,062. Diesel liegt weiter ueber Super E10
+  // (21,4 Cent). Der Tankrabatt ist enthalten und endet am 31.12.2026: naechste
+  // Aktualisierung mit dem ersten ADAC-Wert im Januar (Termin tankrabatt-ende-2026).
   // Quelle: § 68 EnergieStG, gesetze-im-internet.de, abgerufen 01.10.2026. Vom 01.10. bis
   // 31.12.2026 je 1.000 l: Benzin 514,10 € (statt 654,50 € nach § 2 Abs. 1 Nr. 1 b),
   // Diesel 330,00 € (statt 470,40 € nach § 2 Abs. 1 Nr. 4 b). Differenz je 140,40 € =

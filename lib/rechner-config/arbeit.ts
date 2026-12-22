@@ -19,10 +19,11 @@ const ZG_Z1 = 80000 - ZG_AV1;
 const ZG_AV2 = Math.round(5000 * ZG_F);
 const ZG_Z2 = 120000 - ZG_AV2;
 const ZG_DIFF = ZG_Z2 - ZG_Z1;
-const ZG_AUSGLEICH = Math.round(ZG_DIFF / 2);
+// Ergebnisse ungerundet wie im Rechner; aus den gerundeten Zwischenwerten wären es beim VPI 125,9 je 1 € mehr.
+const ZG_AUSGLEICH = Math.round((120000 - 5000 * ZG_F - (80000 - 15000 * ZG_F)) / 2);
 const ZG_ERBE = Math.round(50000 * ZG_VPI / VPI_JAHRESDURCHSCHNITTE[2018]);
 const ZG_AV1_ERBE = ZG_AV1 + ZG_ERBE;
-const ZG_AUSGLEICH_ERBE = Math.round(ZG_Z2 / 2);
+const ZG_AUSGLEICH_ERBE = Math.round((120000 - 5000 * ZG_F) / 2);
 /** Jahresdurchschnitt aus der VPI-SSOT als Text, z. B. „88,1“ (W180: vorher fest im Text). */
 const ZG_VJ = (jahr: number) => fmtZ(VPI_JAHRESDURCHSCHNITTE[jahr], 1);
 
@@ -2215,7 +2216,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'zugewinnausgleich-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-22',
     titel: 'Zugewinnausgleich-Rechner',
     beschreibung: 'Zugewinnausgleich berechnen: Zugewinn beider Ehepartner und Ausgleichsanspruch bei Scheidung oder Erbfall.',
     kategorie: 'Arbeit & Recht',

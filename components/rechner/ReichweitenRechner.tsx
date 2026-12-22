@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import { getStrompreis } from '@/lib/berechnungen/strompreis';
+import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -188,8 +189,8 @@ export default function ReichweitenRechner() {
       {/* Strompreis */}
       <div className="mb-6">
         <label htmlFor="reichweiten-strompreis" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Strompreis</label>
-        <NummerEingabe id="reichweiten-strompreis" value={strompreis} onChange={setStrompreis} placeholder="32" einheit="ct/kWh" />
-        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Haushaltsstrom ≈ 32 ct, Wallbox-Sondertarif ≈ 28 ct, öffentlich AC ≈ 45 ct, DC-Schnelllader ≈ 60 ct.</p>
+        <NummerEingabe id="reichweiten-strompreis" value={strompreis} onChange={setStrompreis} placeholder={STROMPREIS_DEFAULT} einheit="ct/kWh" />
+        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Neuer Haushaltsstrom-Vertrag ≈ {getStrompreis('neukunden_festpreis')} ct, Durchschnitt aller Tarife ≈ {getStrompreis('durchschnitt_bdew')} ct, öffentlich AC ≈ {Math.round(LADEPREISE.oeffentlichAC * 100)} ct, DC-Schnelllader ≈ {Math.round(LADEPREISE.dcSchnell * 100)} ct.</p>
       </div>
 
       {ergebnis && (

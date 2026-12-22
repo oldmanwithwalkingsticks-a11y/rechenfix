@@ -4,8 +4,8 @@
  * Quelle: Statistisches Bundesamt (Destatis), Pressemitteilung VPI (monatlich,
  *   ~10. des Folgemonats) und Lange Reihen (Genesis-Tabelle 61111-0001,
  *   retrospektiv auf Basisjahr 2020 = 100 normiert).
- * Stand: 09/2026 (September, endgültig — Destatis PM Nr. 364 vom 13.10.2026: 126,6, +3,3 % zum
- *   Vorjahresmonat). Update monatlich nach Destatis-Veröffentlichung; check-jahreswerte warnt, wenn
+ * Stand: 11/2026 (November, endgültig — Destatis PM Nr. 429 vom 10.12.2026: 125,9, +2,6 % zum
+ *   Vorjahresmonat, −0,5 % zum Vormonat). Update monatlich nach Destatis-Veröffentlichung; check-jahreswerte warnt, wenn
  *   VPI_AKTUELL.monat älter als 75 Tage ist (W180: der Wert stand vorher noch auf Mai 2026).
  *
  * Verwendung:
@@ -21,11 +21,11 @@ export const VPI_BASISJAHR = 2020;
 
 export const VPI_AKTUELL = {
   /** Letzter veröffentlichter Monatswert, ISO YYYY-MM */
-  monat: '2026-09',
-  /** Indexstand September 2026 (Basisjahr 2020 = 100) */
-  wert: 126.6,
+  monat: '2026-11',
+  /** Indexstand November 2026 (Basisjahr 2020 = 100) */
+  wert: 125.9,
   /** Veränderung gegenüber Vorjahresmonat in Prozent */
-  veraenderungVorjahresmonat: 3.3,
+  veraenderungVorjahresmonat: 2.6,
 } as const;
 
 /**

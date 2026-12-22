@@ -26,6 +26,7 @@ import {
 } from '../lib/berechnungen/eeg-einspeiseverguetung';
 import {
   STROMPREIS_2026,
+  STROMPREIS_META,
   getStrompreis,
 } from '../lib/berechnungen/strompreis';
 import {
@@ -35,6 +36,7 @@ import {
   einkommensbonusFuerZvE,
 } from '../lib/berechnungen/beg-foerderung';
 import { VPI_AKTUELL, VPI_JAHRESDURCHSCHNITTE } from '../lib/berechnungen/vpi';
+import { STANDARD_PREISE } from '../lib/berechnungen/autokosten';
 import { berechneBaufinanzierung } from '../lib/berechnungen/baufinanzierung';
 
 interface Fall {
@@ -125,11 +127,14 @@ cases.push({ name: 'EEG 8 kWp Misch (Teil) → 7,78 ct', actual: getMischVerguet
 // Mischvergütung 15 kWp → 10/15 × 7.78 + 5/15 × 6.73 = 5.187 + 2.243 = 7.43 ct
 cases.push({ name: 'EEG 15 kWp Misch (Teil) → 7,43 ct', actual: getMischVerguetung(15, 'teil', new Date('2026-04-25')), expected: 7.43, tol: 0.01, quelle: '10/15 × 7,78 + 5/15 × 6,73' });
 
-// === GRUPPE 5: Strompreis-SSOT (BDEW 04/2026) ===
+// === GRUPPE 5: Strompreis-SSOT (BDEW 10/2026, Verivox 12/2026) ===
 
-cases.push({ name: 'Strompreis BDEW-Durchschnitt → 37 ct', actual: STROMPREIS_2026.durchschnitt_bdew, expected: 37, quelle: 'BDEW 04/2026' });
-cases.push({ name: 'Strompreis Neukunden-Festpreis → 33 ct', actual: STROMPREIS_2026.neukunden_festpreis, expected: 33, quelle: 'Verivox/Check24' });
-cases.push({ name: 'Strompreis Grundversorgung → 40 ct', actual: STROMPREIS_2026.grundversorgung, expected: 40, quelle: 'BDEW Worst-Case' });
+cases.push({ name: 'Strompreis BDEW-Durchschnitt → 37 ct', actual: STROMPREIS_2026.durchschnitt_bdew, expected: 37, quelle: 'BDEW 28.10.2026: 37,3 ct, gerundet' });
+cases.push({ name: 'Strompreis BDEW genau → 37,3 ct', actual: STROMPREIS_META.durchschnittGenau, expected: 37.3, quelle: 'BDEW 28.10.2026' });
+cases.push({ name: 'Strompreis BDEW: ganzer Cent = gerundeter genauer Wert', actual: Math.round(STROMPREIS_META.durchschnittGenau), expected: STROMPREIS_2026.durchschnitt_bdew, quelle: 'Rundung' });
+cases.push({ name: 'Autokosten: Startwert Elektro = BDEW-Mittel', actual: STANDARD_PREISE.elektro * 100, expected: STROMPREIS_2026.durchschnitt_bdew, tol: 1e-9, quelle: 'SSOT' });
+cases.push({ name: 'Strompreis Neukunden-Festpreis → 33 ct', actual: STROMPREIS_2026.neukunden_festpreis, expected: 33, quelle: 'Verivox 02.12. und 17.12.2026' });
+cases.push({ name: 'Strompreis Grundversorgung → 40 ct', actual: STROMPREIS_2026.grundversorgung, expected: 40, quelle: 'Verivox 02.12.2026: 40 bis 41 ct' });
 cases.push({ name: 'Strompreis Wärmepumpen-Tarif → 28 ct', actual: STROMPREIS_2026.waermepumpen_tarif, expected: 28, quelle: 'HT-Spezialtarif' });
 cases.push({ name: 'getStrompreis() → 37 ct (Default = BDEW)', actual: getStrompreis(), expected: 37, quelle: 'Default-API' });
 cases.push({ name: 'getStrompreis(neukunden_festpreis) → 33', actual: getStrompreis('neukunden_festpreis'), expected: 33, quelle: 'Profil-API' });
@@ -164,11 +169,11 @@ cases.push({ name: 'BEG 30.000 €, Klima + 30 % → 19.600 € (28.000 × 70 %)
 cases.push({ name: 'BEG 30.000 €, nur Grund → 8.400 €', actual: berechneBegZuschuss(30_000, { klimageschwindigkeit: false, einkommensbonus: 0 }, 1), expected: 8_400, quelle: '28.000 × 30 %' });
 cases.push({ name: 'BEG 20.000 €, Klima → 9.200 € (unter der Obergrenze)', actual: berechneBegZuschuss(20_000, { klimageschwindigkeit: true, einkommensbonus: 0 }, 1), expected: 9_200, quelle: '20.000 × 46 %' });
 
-// === GRUPPE 7: VPI (Destatis September 2026, PM Nr. 364 vom 13.10.2026) ===
+// === GRUPPE 7: VPI (Destatis November 2026, PM Nr. 429 vom 10.12.2026) ===
 
-cases.push({ name: 'VPI aktueller Monat → 2026-09', actual: VPI_AKTUELL.monat, expected: '2026-09', quelle: 'Destatis 13.10.2026' });
-cases.push({ name: 'VPI September 2026 → 126,6', actual: VPI_AKTUELL.wert, expected: 126.6, quelle: 'Destatis VPI' });
-cases.push({ name: 'VPI Veränd. Vorjahr → +3,3 %', actual: VPI_AKTUELL.veraenderungVorjahresmonat, expected: 3.3, quelle: 'Destatis' });
+cases.push({ name: 'VPI aktueller Monat → 2026-11', actual: VPI_AKTUELL.monat, expected: '2026-11', quelle: 'Destatis 10.12.2026' });
+cases.push({ name: 'VPI November 2026 → 125,9', actual: VPI_AKTUELL.wert, expected: 125.9, quelle: 'Destatis VPI' });
+cases.push({ name: 'VPI Veränd. Vorjahr → +2,6 %', actual: VPI_AKTUELL.veraenderungVorjahresmonat, expected: 2.6, quelle: 'Destatis' });
 cases.push({ name: 'VPI 2025 Jahresdurchschnitt → 121,9', actual: VPI_JAHRESDURCHSCHNITTE[2025], expected: 121.9, quelle: 'Destatis vpi141a, Stand 13.10.2026' });
 cases.push({ name: 'VPI 2020 Basisjahr → 100,0', actual: VPI_JAHRESDURCHSCHNITTE[2020], expected: 100.0, quelle: 'Destatis Basisjahr' });
 

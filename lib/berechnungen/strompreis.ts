@@ -1,8 +1,9 @@
 /**
  * Strompreis Deutschland — zentrale SSOT.
  *
- * Quelle: BDEW-Strompreisanalyse 04/2026 · Finanztip · ADAC Strompreisartikel 04/2026.
- * Stand: 04/2026 — jährlich aktualisieren nach BDEW-Q1-Veröffentlichung.
+ * Quelle: BDEW-Strompreisanalyse Oktober 2026 (28.10.2026) für den Durchschnitt, Verivox
+ * (Dezember 2026) für Neukundentarif und Grundversorgung. Alle Preise auf ganze Cent gerundet.
+ * Aktualisieren, sobald der BDEW eine neue Ausgabe veröffentlicht (wenige Male im Jahr).
  *
  * Konsumenten importieren ausschließlich `getStrompreis(profil)` oder die
  * passende benannte Konstante — niemals hartcodierte Werte (32, 36, 37 ct
@@ -10,13 +11,17 @@
  */
 
 export const STROMPREIS_2026 = {
-  /** BDEW-Mittelwert aller Tarife (Bestand + Neu + Grundversorgung), 3.500 kWh/Jahr */
+  /** BDEW-Mittelwert aller Tarife (Bestand + Neu + Grundversorgung), 3.500 kWh/Jahr, inkl. Grundpreis; genau 37,3 (STROMPREIS_META.durchschnittGenau) */
   durchschnitt_bdew: 37,
-  /** Typischer Festpreis-Neukundentarif (Verivox/Check24), 3.500 kWh */
+  /** Typischer Festpreis-Neukundentarif inkl. Grundpreis. Verivox 02.12.2026 und Jahresrückblick 17.12.2026 rund 33, Tageswert 18.12.2026 rund 34 (4.000 kWh) */
   neukunden_festpreis: 33,
-  /** Worst-Case Grundversorgungstarif (Arbeitspreis) */
+  /** Grundversorgungstarif. Verivox 02.12.2026: 40 bis 41 ct inkl. Grundpreis (4.000 kWh) */
   grundversorgung: 40,
-  /** Wärmepumpenstrom-Spezialtarif (HT, separater Zähler) */
+  /**
+   * Wärmepumpenstrom-Spezialtarif (HT, separater Zähler). Am 22.12.2026 bewusst nicht geändert: Der
+   * Monitoringbericht 2026 der Bundesnetzagentur nennt 25,99 ct (01.04.2026, getrennte Messung). Der
+   * Wert gehört mit dem Gaspreis zusammen umgestellt, sonst kippt der Vergleich Wärmepumpe gegen Gas.
+   */
   waermepumpen_tarif: 28,
 } as const;
 
@@ -27,17 +32,21 @@ export const STROMPREIS_2026 = {
  */
 export const STROMPREIS_META = {
   /** Datenstand der Quelle. BDEW veroeffentlicht wenige Male im Jahr. */
-  stand: '2026-04',
+  stand: '2026-10',
+  /** Ungerundeter BDEW-Durchschnitt der Ausgabe `stand`, ct/kWh; durchschnitt_bdew ist dieser Wert auf ganze Cent gerundet. */
+  durchschnittGenau: 37.3,
   /**
    * Tag, an dem zuletzt gegen die BDEW-Seite abgeglichen wurde, ob eine neuere
    * Ausgabe vorliegt. Diesen Wert prueft check-jahreswerte, nicht `stand`:
    * Ein alter Datenstand bedeutet hier keinen falschen Wert, sondern nur, dass
    * die Quelle selbst noch nichts Neueres veroeffentlicht hat.
-   * Zuletzt bestaetigt: Analyse vom 15.04.2026, Haushalte 37,0 ct/kWh
-   * (Januar-Ausgabe 37,2 ct/kWh).
+   * Zuletzt bestaetigt: Ausgabe Oktober 2026 (28.10.2026), Haushalte bisher
+   * 37,3 ct/kWh (April-Ausgabe 37,0, Januar-Ausgabe 37,2 ct/kWh).
    */
-  geprueft: '2026-08-14',
+  geprueft: '2026-12-22',
   quelle: 'BDEW-Strompreisanalyse',
+  /** Monat der Verivox-Preise fuer neukunden_festpreis und grundversorgung. */
+  standNeukunden: '2026-12',
 } as const;
 
 export type StromTarifProfil = keyof typeof STROMPREIS_2026;
