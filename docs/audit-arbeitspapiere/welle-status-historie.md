@@ -6,6 +6,72 @@
 
 ---
 
+## 23.12.2026 — Welle 228: Rechenwege, Stromsteuer 2027 und EEG 2027 — ✅ ABGESCHLOSSEN 23.12.2026
+
+**Anlass:** Karolas Abnahme von Welle 227 (22.12.2026) ergab vier ältere Befunde. Karsten hat dazu die Ablaufdaten der Domains geliefert und den Lauf selbst gestartet. Die Nummer wurde erst beim Ausführen vergeben (`welle-strom-eeg-nummer.mjs`). Stromsteuer und EEG 2027 gelten ab dem 01.01.2027, die Welle sollte vorher live sein.
+
+| Befund | vorher | nachher |
+|---|---|---|
+| A1 Rechenweg zeigt gerundete Eingaben | E-Auto-Ladekosten bei 21,5 kWh: „22 kWh × 0,65 € = 13,98 €“ | „21,5 kWh × 0,65 € = 13,98 €“; dasselbe Muster in 33 Rechnern behoben |
+| B1 Stromsteuer | nur 2,05 ct/kWh | dazu 0,1 ct/kWh vom 01.01. bis 31.12.2027, mit Folge für die Rechnung |
+| B2 Einspeisevergütung | Sätze des EEG 2023, auch für 2027 | EEG 2027: 7,0 ct/kWh unter 20 kWp, ab 20 kWp keine feste Vergütung; Auswahl „Inbetriebnahme“ |
+| B3 doppelte Feld-ids | Energiekosten-Rechner ab zwei Geräten, Abi-Rechner | ids je Zeile |
+
+**Rechtsstand** (am 22. und 23.12.2026 in der Chat-Sitzung an der Primärquelle gelesen):
+
+| Regel | Fundstelle |
+|---|---|
+| Stromsteuer 1,00 €/MWh vom 01.01. bis 31.12.2027 | § 16 Abs. 2 StromStG, Art. 15 Haushaltsbegleitgesetz 2027, BGBl. 2026 I Nr. 393 vom 21.12.2026 |
+| Lieferanten müssen die Senkung in der Abrechnung berücksichtigen | § 118 Abs. 55 EnWG, Art. 17 desselben Gesetzes |
+| Gebäude-PV unter 20 kW: anzulegender Wert 8 ct minus 1 ct = 7,0 ct/kWh | § 48 Abs. 2 und § 53 Abs. 2 EEG 2027, BR-Drs. 735/26 (Bundestag 10.12., Bundesrat 18.12.2026) |
+| Ab 20 kW keine Einspeisevergütung, Direktvermarktung mit 6,2 ct | § 21 Abs. 1 Nr. 1, § 48 Abs. 1 EEG 2027 |
+| Absenkung um 1 % je Halbjahr ab 01.08.2027 | § 49 EEG 2027 |
+| Auszahlung erst nach Genehmigung der EU-Kommission | § 104 EEG 2027 |
+
+Das EEG 2027 war am 23.12.2026 noch nicht im Bundesgesetzblatt verkündet (letzte Nummer 412, Stand 00:14 Uhr). Die Texte sagen deshalb „beschlossen“ und nennen die fehlende Genehmigung; der Termin `eeg-2027-genehmigung` (04.01.2027) holt beides nach.
+
+**Änderungen** (Commit `a069f2e`, 47 Dateien, 556 Einfügungen, 248 Löschungen):
+- **Lib:** `lib/zahlenformat.ts` bekommt `formatEingabe` (Eingaben und weitergerechnete Zwischenwerte ungerundet, höchstens vier Nachkommastellen); `strompreis.ts` bekommt `STROMSTEUER`; `eeg-einspeiseverguetung.ts` bekommt `EEG_2027` und `istEeg2027`, `getEegSatz` gilt nur noch bis zum Stichtag 31.12.2026 und wirft danach, die ungenutzte Konstante `EEG_DEGRESSION_HINWEIS` entfällt; `beton.ts` schreibt beim Gewicht „≈“, weil dort ein gerundetes Volumen steht.
+- **Komponenten** (35 Dateien in `components/rechner/`): 32 Rechenwege mit `formatEingabe`; `PhotovoltaikRechner.tsx` mit der Auswahl „Inbetriebnahme“ und dem Hinweis zur Direktvermarktung ab 20 kWp; `EnergiekostenRechner.tsx` und `AbiRechner.tsx` mit eindeutigen ids.
+- **Texte:** `wohnen.ts` zu Stromkosten, Stromvergleich und Photovoltaik, ein Halbsatz bei der Baufinanzierung und eine Rechenkette im Energiekosten-Rechner; `sport.ts` (Kalorienbedarf, Grundumsatz) und `arbeit.ts` (Freelancer) je eine Rechenkette, die jetzt aufgeht. `letzteAktualisierung` rückt bei Stromkosten-, Stromvergleich-, Photovoltaik- und Baufinanzierungs-Rechner auf den 23.12.2026.
+- **Termine:** `domain-checkdomain` heißt jetzt `domain-rechenfix` (01.01.2028); neu `wz-domain-ablauf`, `km-domain-ablauf`, `domain-vierte`, `eeg-2027-genehmigung`, `strompreis-2027`, `eeg-2027-absenkung`, `stromsteuer-befristung-2027`. Die vierte Domain steht ohne Namen da, weil das Repo öffentlich ist.
+- **Prüfskripte:** `verify-rechenweg.ts` neu mit 7 Fällen, `verify-barrierefreiheit.ts` mit Regel 10 (feste ids in Listen) jetzt 11, `verify-wohnen-p1.ts` mit 13 neuen Fällen zu Strom und Photovoltaik jetzt 79.
+- **`CLAUDE.md`:** zwei Tabellenzeilen, zwei Stichtag-Absätze, zwei Anti-Muster.
+
+Nicht angefasst: die Strompreise 37, 33, 40 und 28 ct (Termin `strompreis-2027`), `app/api/explain/route.ts`, `components/AffiliateBox.tsx`, `lib/social/*`, das private Skill-Repo.
+
+**Nebenbefunde** (mit dieser Welle behoben):
+- Der Seitenverhältnis-Rechner zeigte bei 2,35:1 „1.920 × 1 ÷ 2“; das Ergebnis war richtig, der Rechenweg falsch.
+- Kalorienbedarf und Schritte-Rechner gingen schon mit den Startwerten nicht auf: 1.718 × 1,55 ist nicht 2.662, 500.000 ÷ 72,6 ist nicht 6.885.
+
+**Gegenproben:**
+- Eingabe im E-Auto-Ladekosten-Rechner wieder gerundet: `verify-rechenweg` „Rechenwege: 6/7 grün“, Exit 1, Fundstelle `EautoLadekostenRechner.tsx:152`.
+- Alter Vergütungssatz 7,7 ct für 2027: `verify-wohnen-p1` „73/79 Testfälle grün — 6 FAIL.“, Exit 1.
+- Feste id in der Geräteliste: `verify-barrierefreiheit` „Barrierefreiheit: 9/11 grün“, Exit 1, Fundstelle `EnergiekostenRechner.tsx:137`.
+- Danach jeweils die neue Fassung zurück, wieder „46 files changed, 474 insertions(+), 248 deletions(-)“.
+
+**Gates (23.12.2026, Windows, Git Bash):**
+- Phase 0: HEAD `a812006`, `git status` leer, Fundstellen `1`, `1`, `0`, verify:alle „Prüfskripte: 95/95 grün.“.
+- Phase 1: „OK — 187 Ersetzungen in 46 Dateien, 1 neue Dateien.“, Exit 0, 47 Einträge in `git status` wie vorgesehen, viermal neues Datum.
+- `verify-wohnen-p1` „79/79 Testfälle grün.“, `verify-rechenweg` „Rechenwege: 7/7 grün“, `verify-barrierefreiheit` „Barrierefreiheit: 11/11 grün“, `verify-termine` „12/12 grün“.
+- Karola: „Selbsttest: 65 von 65 Faellen wie erwartet — gruen.“; bei allen 40 Rechnern „Register: 0 Befund(e)“ und im Formel-Prüfer 0 Befunde, 0 Hinweise; über das ganze Repo „193 Ketten in 456 Dateien, 0 Befund(e), 0 Hinweis(e)“; Zahlen-Inventar für Stromkosten, Stromvergleich und Photovoltaik dreimal Exit 0.
+- verify:alle Ortszeit „Prüfskripte: 96/96 grün.“, TZ=UTC „Prüfskripte: 96/96 grün.“.
+- Build Exit 0, „(274/274)“; im HTML vorhanden: „13,6 Jahren“ und „BR-Drs. 735/26“ (Photovoltaik), „BGBl. 2026 I Nr. 393“ (Stromkosten), „0,1 ct“ (Stromvergleich), „1.717,5“ (Kalorienbedarf), `energiekosten-geraet-1-leistung` (Energiekosten); `dateModified` 2026-12-23 beim Photovoltaik-Rechner.
+- Phase 3: `origin/main` unverändert, kein Nachziehen nötig. Baum von Commit A `f3c2f06`, genau der aus dem Probelauf.
+
+**Lehren:**
+- Ein Rechenweg wird mit Nachkommastellen geprüft, nicht mit den Startwerten.
+- Eine Prüfung, die nichts findet, braucht eine Gegenprobe am alten Stand: Der erste Browserdurchlauf meldete null Treffer, weil er die Eingabefelder vor dem Laden suchte.
+- Bei Vergütungen zählt der Tag der Inbetriebnahme, nicht das heutige Datum.
+
+**Abnahme durch Karola Rechner steht aus** (nach dem Deploy).
+
+**Probelauf in der Chat-Sitzung** (23.12.2026, Linux, Stand `a812006`): Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe; `verify:alle` 96/96 in Berlin, UTC, New York und Tokio; Build 274 Seiten; Rechenwege aller 207 Rechnerseiten im Browser in 1.632 Einstellungen mit Nachkommastellen nachgerechnet; 14 Rechner bei 1280, 390 und 320 px hell und dunkel ohne Überbreite, axe (WCAG 2.1 A/AA und best-practice) ohne Verstoß; Nummernskript ergab 228, Baum A `f3c2f06` (Ausführungstag 23.12.2026) oder `a98887d` (24.12.2026).
+
+**Commits:** `a069f2e` (Inhalt), dieser Commit (Historie).
+
+---
+
 ## 22.12.2026 — Welle 227: Spritpreise, Strompreis und Verbraucherpreisindex auf aktuellem Stand — ✅ ABGESCHLOSSEN 22.12.2026
 
 **Anlass:** `scripts/check-jahreswerte.mjs` meldete am 22.12.2026 drei veraltete Werte: Spritpreise 76 Tage (Schwelle 45), Strompreis 130 (90), Verbraucherpreisindex 112 (75). Freigabe von Karsten am 22.12.2026 („ja“). Die Nummer wurde erst beim Ausführen vergeben (`welle-preiswerte-nummer.mjs`); 225 und 226 gingen am selben Tag an andere Wellen.
