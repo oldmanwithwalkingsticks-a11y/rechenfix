@@ -6,6 +6,75 @@
 
 ---
 
+## 22.12.2026 — Welle 227: Spritpreise, Strompreis und Verbraucherpreisindex auf aktuellem Stand — ✅ ABGESCHLOSSEN 22.12.2026
+
+**Anlass:** `scripts/check-jahreswerte.mjs` meldete am 22.12.2026 drei veraltete Werte: Spritpreise 76 Tage (Schwelle 45), Strompreis 130 (90), Verbraucherpreisindex 112 (75). Freigabe von Karsten am 22.12.2026 („ja“). Die Nummer wurde erst beim Ausführen vergeben (`welle-preiswerte-nummer.mjs`); 225 und 226 gingen am selben Tag an andere Wellen.
+
+**Werte** (alle am 22.12.2026 an der Primärquelle gelesen):
+
+| Wert | alt | neu | Quelle |
+|---|---|---|---|
+| Super E10 | 2,126 €/l | 1,842 €/l | ADAC, „Aktueller Spritpreis“, 16.12.2026 |
+| Diesel | 2,233 €/l | 2,056 €/l | dieselbe Seite; Diesel bleibt über Super E10 |
+| Strom, BDEW-Durchschnitt | 37 (genau 37,0) | 37 (genau 37,3) | BDEW-Strompreisanalyse Oktober 2026, 28.10.2026 |
+| Strom, Neukunden | 33 | 33, bestätigt | Verivox 02.12. und 17.12.2026 (Tageswert 18.12.: rund 34) |
+| Strom, Grundversorgung | 40 | 40, bestätigt | Verivox 02.12.2026: 40 bis 41 ct |
+| Verbraucherpreisindex | 126,6 (09/2026, +3,3 %) | 125,9 (11/2026, +2,6 %) | Destatis PM Nr. 429 vom 10.12.2026 |
+
+Bewusst nicht geändert ist der Wärmepumpentarif (28 ct). Der Monitoringbericht 2026 der Bundesnetzagentur nennt 25,99 ct; der Wert gehört aber mit dem Gaspreis zusammen umgestellt, sonst kippt der Vergleich Wärmepumpe gegen Gas. Der Kommentar in `strompreis.ts` sagt das.
+
+**Änderungen** (Commit `89713ac`, 15 Dateien, 120 Einfügungen, 76 Löschungen):
+- `lib/berechnungen/spritpreise-parameter.ts`: Super E10, Diesel, Stand und Quellenkommentar.
+- `lib/berechnungen/strompreis.ts`: Stand und Quellenkommentare; `STROMPREIS_META` bekommt `durchschnittGenau` (37,3) und `standNeukunden` (2026-12), damit Texte beides von dort lesen.
+- `lib/berechnungen/vpi.ts`: Monat, Indexstand und Veränderung zum Vorjahresmonat.
+- `lib/berechnungen/autokosten.ts`: Der Startwert Elektro kommt aus der Strompreis-SSOT (0,37 €).
+- `lib/rechner-config/auto.ts`: Break-Even des E-Autos und Fixkostenanteil im Autokosten-Beispiel werden gerechnet; Tageszeit-Absatz, Checkliste und eine FAQ nennen die 12-Uhr-Regel und ihr Ende zum Jahreswechsel; zwei ADAC-Quellen; Tausenderpunkte.
+- `lib/rechner-config/technik.ts`: Stände und Jahresersparnis im E-Auto-Ladekosten-Rechner aus den zentralen Werten.
+- `lib/rechner-config/wohnen.ts`: Stromkosten-Texte nach der Oktober-Ausgabe des BDEW; Stände in Pool-, Energiekosten- und Photovoltaik-Rechner aus `STROMPREIS_META`.
+- `lib/rechner-config/arbeit.ts`: Beide Beispielergebnisse im Zugewinnausgleich rechnen ungerundet wie der Rechner (27.145 €).
+- `lib/rechner-config/alltag.ts`: nur `letzteAktualisierung` des Reisekosten-Rechners, der die Spritpreise mitliest. Das Datum rückt bei allen zwölf betroffenen Rechnern auf den 22.12.2026.
+- `components/rechner/ReichweitenRechner.tsx`: Hinweis und Platzhalter am Strompreis-Feld aus den zentralen Strom- und Ladepreisen.
+- `components/rechner/PhotovoltaikRechner.tsx`: Der Stand im Hinweis zum Strompreis kommt aus `STROMPREIS_META`.
+- `lib/termine.ts`: Der Termin `tankrabatt-ende-2026` (02.01.2027) nennt auch die Stellen zur 12-Uhr-Regel und den Spritpreisdeckel; Datum unverändert.
+- `scripts/verify-wohnen-p1.ts`: neue Sollwerte und drei Fälle, jetzt 66.
+- `scripts/verify-zugewinnausgleich.ts`: zwei Fälle, die die Beispielergebnisse im Text gegen den Rechenweg des Rechners prüfen, jetzt 38.
+- `CLAUDE.md`: die Tabellenzeile zu `strompreis.ts`.
+
+Nicht angefasst: alle anderen Rechner-Configs und Komponenten, `lib/berechnungen/ladepreise-parameter.ts`, der Wert `waermepumpen_tarif`, `scripts/check-jahreswerte.mjs`, `app/api/explain/route.ts`, `components/AffiliateBox.tsx`, `lib/social/*`, die übrigen Termine, das private Skill-Repo.
+
+**Nebenbefunde** (mit dieser Welle behoben):
+- Der Fixkostenanteil im Autokosten-Beispiel stand fest mit 62 Prozent im Text, gerechnet sind es 54; schon mit den alten Preisen war die Zahl falsch.
+- Der Autokosten-Rechner startete beim Elektroauto mit 0,35 €/kWh, sein Text nannte 0,37 €.
+- Der Hinweis im Reichweiten-Rechner nannte fest 32 ct für Haushaltsstrom.
+- Die FAQ im Stromkosten-Rechner zählte den Grundpreis zum BDEW-Durchschnitt hinzu, in dem er schon enthalten ist.
+- Der Absatz zur Tageszeit im Spritkosten-Rechner (abends am günstigsten) war seit der 12-Uhr-Regel vom 01.04.2026 überholt.
+- Im Zugewinnausgleich hätten die gerundeten Zwischenwerte beim neuen Index 27.146 € ergeben, der Rechner zeigt 27.145 €.
+
+**Gegenproben:**
+- Elektro-Startwert wieder fest auf 0,35: `verify-wohnen-p1` „65/66 Testfälle grün — 1 FAIL.“, Exit 1.
+- Ausgleich aus gerundeten Zwischenwerten: `verify-zugewinnausgleich` „37/38 Testfälle grün — 1 FAIL.“, Exit 1.
+- Danach jeweils die neue Fassung zurück, wieder „15 files changed, 120 insertions(+), 76 deletions(-)“.
+
+**Gates (22.12.2026, Windows, Git Bash):**
+- Phase 0: HEAD `63d88e0`, `git status` leer, Fundstellen dreimal 1, verify:alle „Prüfskripte: 95/95 grün.“ (zwei mehr als im Prompt, aus den Wellen 225 und 226). Keine der 15 Dateien war seit `c328dbb` geändert.
+- Phase 1: „OK — 60 Ersetzungen in 15 Dateien.“, Exit 0, `git status` wie vorgesehen, zwölfmal neues Datum; `check-jahreswerte.mjs` Exit 0 mit 0 statt 3 Warnungen.
+- Werte zusätzlich nachgelesen: ADAC 1,842 und 2,056 € (16.12.2026, 13:30 Uhr), BDEW 37,3 ct, Destatis 125,9 / +2,6 % / −0,5 % zum Vormonat, Verivox-Tageswert am 22.12.2026 rund 34 ct. Das Ende der 12-Uhr-Regel steht beim ADAC (10.12.2026) noch als Plan; der Bundesrat hat am 18.12.2026 zugestimmt.
+- `verify-wohnen-p1` „66/66 Testfälle grün.“, `verify-zugewinnausgleich` „38/38 Testfälle grün.“.
+- Karola: „Selbsttest: 65 von 65 Faellen wie erwartet — gruen.“; bei allen zwölf Rechnern (Reisekosten, Spritkosten, Autokosten, Reichweite, E-Auto-Ladekosten, Stromverbrauch Geräte, Stromkosten, Indexmiete, Photovoltaik, Poolkosten, Energiekosten, Zugewinnausgleich) „Register: 0 Befund(e)“ und im Formel-Prüfer 0 Befunde. Einziger Hinweis wie erwartet beim Energiekosten-Rechner (2.000 × 0,167 ÷ 1.000 = 0,333, gerundeter Zwischenwert, vor dieser Welle schon da).
+- verify:alle Ortszeit „Prüfskripte: 95/95 grün.“, TZ=UTC „Prüfskripte: 95/95 grün.“.
+- Build Exit 0, „(274/274)“; im HTML des Spritkosten-Rechners „1,842“ vorhanden, „2,126“ 0, „kurz vor 12 Uhr“ vorhanden, Break-Even „5–11 Jahren“, `dateModified` 2026-12-22; „54 Prozent“ im Autokosten-, „37,3 ct/kWh“ im Stromkosten-, „27.145“ im Zugewinnausgleich-Rechner vorhanden, dort „126,6“ 0.
+- Baum von Commit A `48ea055`. Dieselben 15 Dateien auf den Stand `c328dbb` gelegt ergeben `1e8a00a`, genau den Baum aus dem Probelauf.
+
+**Lehre:** Bei einer Wertewelle die Texte der betroffenen Rechner mit alten und neuen Werten vergleichen und jeden Satz lesen, der eine Folge des Preises nennt (Jahre, Anteile, „über 1.000 €“). Beispielergebnisse nie aus gerundeten Zwischenwerten weiterrechnen.
+
+**Abnahme durch Karola Rechner steht aus** (nach dem Deploy).
+
+**Probelauf in der Chat-Sitzung** (22.12.2026, Linux, Stand `c328dbb`): Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe; `verify:alle` 93/93 in Berlin, UTC, New York und Tokio; Build 274 Seiten ohne Warnung; zwölf Rechner im Browser bei 1280, 390 und 320 px ohne Skriptfehler und ohne Überbreite, axe (WCAG 2.1 A/AA und best-practice) hell und dunkel ohne Verstoß; Haralds Skript liest den neuen Stand, kein Wert über der Schwelle; Nummernskript ergab 225, Commit A „15 files changed, 120 insertions(+), 76 deletions(-)“, Baum A `1e8a00a` (Ausführungstag 22.12.2026) oder `ff27a0e` (23.12.2026).
+
+**Commits:** `89713ac` (Inhalt), dieser Commit (Historie).
+
+---
+
 ## 22.12.2026 — Welle 226: Feedback-Knopf ohne Auslesen der Fensterbreite, Abschnitt 8a der Datenschutzerklärung berichtigt — ✅ ABGESCHLOSSEN 22.12.2026
 
 **Anlass:** Offener Punkt aus Welle 225, Auftrag von Karsten am 22.12.2026 („Ja, berichtigen“). Abschnitt 8a von `/datenschutz` nannte beim Rechner-Feedback nur Bewertung, Pfad und Zeitstempel. Gespeichert werden seit Welle 129 (02.09.2026, `95fef3e`) auch die Zahl der Eingaben, die Sekunden auf der Seite, die Geräteklasse und der gewählte Grund. Der letzte Satz trug außerdem dieselbe falsche Begründung zur Einwilligung wie vorher Abschnitt 6.
