@@ -153,6 +153,8 @@ async function messe(kontext, url, ansicht, axeQuelle, tags) {
   // Vorabladen verlinkter Seiten (Next.js-Prefetch, `?_rsc=`) ändert den DOM nicht, hält das Netz aber
   // sekundenlang beschäftigt; abgebrochen, damit „Netz ruht“ unten schnell erreicht wird.
   await page.route(/[?&]_rsc=/, (r) => r.abort());
+  // Eigene Messlaeufe nicht als Besuche zaehlen (components/Reichweitenmessung.tsx, Welle 225).
+  await page.route(/\/(_vercel\/insights|[0-9a-f]{16})\/view$/, (r) => r.abort());
   try {
     const resp = await page.goto(url, { waitUntil: 'load', timeout: 60_000 });
     const status = resp ? resp.status() : 0;

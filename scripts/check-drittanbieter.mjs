@@ -8,6 +8,10 @@
 //   berechtigtes Interesse).
 // Regel 2 (werbe-domains-gating): Die bekannten Werbe- und Messdienste duerfen
 //   im Quelltext ebenfalls nur unterhalb von components/cookie/ auftauchen.
+// Regel 3 (messpaket-gating): Messpakete, deren Skript auf das Endgeraet
+//   zugreift, werden nirgends eingebunden. Das Skript von @vercel/analytics las
+//   bei jedem Aufruf den lokalen Speicher (gemessen 22.12.2026); gezaehlt wird
+//   seit Welle 225 ueber components/Reichweitenmessung.tsx.
 //
 // Anlass: Bis W73 stand ein zweiter, ungegateter Anzeigen-Loader in
 // app/layout.tsx (Rest aus W15C-T4-F1) neben dem gegateten in
@@ -45,6 +49,8 @@ const TRACKER_HOSTS = [
   'static.hotjar.com',
   'cdn.matomo.cloud',
 ];
+
+const MESSPAKETE = ['@vercel/analytics', '@vercel/speed-insights'];
 
 function collectFiles(startDir) {
   const out = [];
@@ -122,6 +128,16 @@ for (const file of files) {
           rule: 'werbe-domains-gating',
           message: `Fremddienst "${host}" ausserhalb der Einwilligung in ${rel}:${i + 1}.`,
           hint: `Aufruf gehoert nach ${ALLOWED_PREFIX}, gesteuert ueber den Einwilligungszustand.`,
+        });
+      }
+    }
+    // --- Regel 3: Messpakete ---
+    for (const paket of MESSPAKETE) {
+      if (new RegExp(`(from|import|require\\()\\s*\\(?['"]${paket}`).test(zeile)) {
+        errors.push({
+          rule: 'messpaket-gating',
+          message: `Messpaket "${paket}" eingebunden in ${rel}:${i + 1}.`,
+          hint: 'Fremdes Messskript, greift auf das Endgeraet zu (§ 25 TDDDG). Die Zaehlung steht in lib/reichweite.ts.',
         });
       }
     }

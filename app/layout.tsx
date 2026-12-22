@@ -21,7 +21,7 @@ import StructuredData from '@/components/seo/StructuredData';
 import CssLoader from '@/components/CssLoader';
 import PwaStart from '@/components/pwa/PwaStart';
 import { generateWebsiteSchema } from '@/lib/seo';
-import { Analytics } from '@vercel/analytics/next';
+import Reichweitenmessung from '@/components/Reichweitenmessung';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -123,7 +123,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ScrollToTop />
         </ThemeProvider>
         <EinwilligungsspeicherAufraeumen />
-        <Analytics />
+        <Reichweitenmessung />
         <PwaStart />
       </body>
     </html>

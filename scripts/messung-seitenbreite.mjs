@@ -184,6 +184,8 @@ async function messe(kontext, basis, pfad, breite) {
   // Vorabladen verlinkter Seiten (Next.js-Prefetch, `?_rsc=`) ändert den DOM nicht, hält das Netz aber
   // beschäftigt. Bilder und Videos werden geladen: Sie bestimmen die Breite mit.
   await page.route(/[?&]_rsc=/, (r) => r.abort());
+  // Eigene Messlaeufe nicht als Besuche zaehlen (components/Reichweitenmessung.tsx, Welle 225).
+  await page.route(/\/(_vercel\/insights|[0-9a-f]{16})\/view$/, (r) => r.abort());
   try {
     const resp = await page.goto(basis + pfad, { waitUntil: 'load', timeout: 60_000 });
     const status = resp ? resp.status() : 0;
