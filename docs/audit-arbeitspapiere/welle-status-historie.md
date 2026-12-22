@@ -6,6 +6,33 @@
 
 ---
 
+## 22.12.2026 — Welle 226: Feedback-Knopf ohne Auslesen der Fensterbreite, Abschnitt 8a der Datenschutzerklärung berichtigt — ✅ ABGESCHLOSSEN 22.12.2026
+
+**Anlass:** Offener Punkt aus Welle 225, Auftrag von Karsten am 22.12.2026 („Ja, berichtigen“). Abschnitt 8a von `/datenschutz` nannte beim Rechner-Feedback nur Bewertung, Pfad und Zeitstempel. Gespeichert werden seit Welle 129 (02.09.2026, `95fef3e`) auch die Zahl der Eingaben, die Sekunden auf der Seite, die Geräteklasse und der gewählte Grund. Der letzte Satz trug außerdem dieselbe falsche Begründung zur Einwilligung wie vorher Abschnitt 6.
+
+**Dabei gefunden:** Die Geräteklasse kam aus `window.innerWidth`. § 25 TDDDG schützt auch „technische Informationen über den Zustand eines Endgeräts“ (BGH, 17.12.2026, I ZR 5/26, Rn. 80). Mit diesem Zugriff wäre der neue Satz „weder speichern noch auslesen“ falsch gewesen. Karsten hat am 22.12.2026 entschieden: weglassen. Benutzt wurde der Wert nur als Zusatzangabe je Bewertung in `/admin/affiliate-stats`.
+
+**Änderungen** (Commit `5f1ef93`):
+- `components/ui/FeedbackButtons.tsx`: `geraeteKlasse()` und das Feld `geraet` entfallen.
+- `app/api/track/route.ts`: nimmt `geraet` nicht mehr an; schickt eine ältere, noch offene Seite es mit, wird es nicht gespeichert.
+- `scripts/verify-nutzungsstatistik.ts` neu (53 Fälle, läuft mit `verify:alle`, jetzt 95 Prüfskripte): Der Endpunkt läuft gegen eine Attrappe der Datenbank. Je Ereignisart müssen die gespeicherten Felder der Tabelle im Skript entsprechen und jede Angabe im passenden Punkt von Abschnitt 8a stehen. Ein neues Feld ist rot, bis der Text nachgezogen ist.
+
+**Rechtstext** (Commit `bffaf23`, `recht:`): `/datenschutz` Abschnitt 8a, drei Stellen; Stand-Datum bleibt 22. Dezember 2026. Einzelheiten in `docs/rechtstexte/aenderungshistorie.md`.
+
+**Gegenproben:** Prüfskript am alten Stand: „9 von 53 Fällen rot“. Browserprobe am alten Live-Stand (Handy und Desktop, Meldungen abgefangen): `innerWidth` beim Klick gelesen, `"geraet":"mobil"` gesendet.
+
+**Messung nachher** (Produktions-Build lokal, dieselbe Probe): beim Klick auf „Nein“ und auf einen Grund kein Zugriff auf die Fensterbreite; gesendet werden `feedback, rechner, eingaben, sekunden` und `grund, rechner`.
+
+**Gates (22.12.2026, Windows, Git Bash):** verify:alle Ortszeit und TZ=UTC „Prüfskripte: 95/95 grün.“; Build Exit 0, „(274/274)“; `/datenschutz` und `/finanzen/kreditrechner` axe in drei Ansichten ohne Verstoß; `/datenschutz` bei 320, 360 und 375 px nicht zu breit. Karola nicht nötig: kein Rechner, kein Rechentext geändert.
+
+**Offen:** Einträge von vor dieser Welle enthalten die Geräteklasse noch. Sie fallen heraus, sobald die Liste 20.000 Einträge überschreitet; gelöscht wurde nichts.
+
+**Lehre:** Ein neues Feld in `/api/track` ist eine Änderung an der Datenschutzerklärung. Der Kommentar „nichts Personenbezogenes“ im Code hat die Frage nach dem Text drei Monate lang verdeckt.
+
+**Commits:** `5f1ef93` (Code), `bffaf23` (Rechtstext), dieser Commit (Historie).
+
+---
+
 ## 22.12.2026 — Welle 225: Zählung der Seitenaufrufe ohne Zugriff auf das Endgerät (Vercel-Skript ersetzt, Datenschutz berichtigt) — ✅ ABGESCHLOSSEN 22.12.2026
 
 **Anlass:** BGH, Urteil vom 17.12.2026, I ZR 5/26, Volltext gelesen am 22.12.2026. § 25 TDDDG schützt jede Information auf dem Endgerät, ob mit oder ohne Personenbezug (Rn. 79 f.); berechtigte Interessen nach der DSGVO ersetzen die Einwilligung nicht (Rn. 101). Abschnitt 6 von `/datenschutz` begründete den Verzicht auf eine Einwilligung seit dem 19.05.2026 (`09c0cd2`) mit dem fehlenden Personenbezug. Auftrag von Karsten am 22.12.2026 („Ja, umstellen“).
