@@ -27,7 +27,7 @@ export default function DatenschutzSeite() {
         <h1 className="text-2xl md:text-3xl font-extrabold text-primary-700 dark:text-primary-300 mb-2">
           Datenschutzerklärung
         </h1>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-8">Stand: 30. November 2026</p>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-8">Stand: 22. Dezember 2026</p>
 
         <div className="space-y-10 text-gray-700 dark:text-gray-300 text-[15px] leading-relaxed">
 
@@ -43,7 +43,7 @@ export default function DatenschutzSeite() {
             <ul className="list-disc pl-5 space-y-1 mt-3">
               <li>Bereitstellung der Website und Gewährleistung ihrer Funktionalität</li>
               <li>Hosting und technische Infrastruktur</li>
-              <li>Anonyme Reichweitenmessung über Vercel Analytics (cookielos, ohne Personenbezug)</li>
+              <li>Zählung der Seitenaufrufe über Vercel Analytics (ohne Cookies und ohne Auslesen Ihres Geräts)</li>
               <li>Einbindung von Affiliate-Links</li>
               <li>Serverseitige, anonyme Nutzungsstatistik (Klicks, Feedback, Berechnungszähler, PDF-Downloads, KI-Nutzung)</li>
               <li>Kontaktaufnahme per E-Mail</li>
@@ -61,7 +61,7 @@ export default function DatenschutzSeite() {
                 <strong>Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO):</strong> Soweit die Verarbeitung zur Bereitstellung unserer kostenlosen Online-Rechner erforderlich ist.
               </li>
               <li>
-                <strong>Berechtigte Interessen (Art. 6 Abs. 1 lit. f DSGVO):</strong> Für das Hosting der Website, die SSL/TLS-Verschlüsselung, die anonyme Reichweitenmessung über Vercel Analytics sowie die Einbindung von Affiliate-Links zur Finanzierung des Angebots.
+                <strong>Berechtigte Interessen (Art. 6 Abs. 1 lit. f DSGVO):</strong> Für das Hosting der Website, die SSL/TLS-Verschlüsselung, die Zählung der Seitenaufrufe über Vercel Analytics sowie die Einbindung von Affiliate-Links zur Finanzierung des Angebots.
               </li>
             </ul>
             <p className="mt-3">
@@ -119,15 +119,18 @@ export default function DatenschutzSeite() {
           </Section>
 
           {/* 6. Vercel Analytics */}
-          <Section nr="6" titel="Vercel Analytics (anonyme Reichweitenmessung)">
+          <Section nr="6" titel="Vercel Analytics (Zählung der Seitenaufrufe)">
             <p>
-              Wir nutzen <strong>Vercel Analytics</strong>, einen Dienst der Vercel Inc. (440 N Barranca Avenue #4133, Covina, CA 91723, USA), zur anonymen Reichweitenmessung. Vercel Analytics erfasst aggregierte Nutzungsdaten wie Seitenaufrufe, Verweildauer, ungefähren Standort (Land), Gerätekategorie sowie Referrer.
+              Wir zählen, wie oft die Seiten dieser Website aufgerufen werden. Dafür nutzen wir <strong>Vercel Analytics</strong>, einen Dienst der Vercel Inc. (440 N Barranca Avenue #4133, Covina, CA 91723, USA), die diese Website auch hostet (Abschnitt 5).
             </p>
             <p className="mt-3">
-              Die Messung erfolgt <strong>cookielos</strong> und <strong>ohne Personenbezug</strong>. IP-Adressen werden nicht gespeichert; statt eindeutiger Kennungen wird ein anonymer Tageshash gebildet, der keine wiederkehrenden Nutzer identifiziert. Es findet kein Tracking über Geräte oder Sitzungen hinweg statt.
+              Bei jedem Seitenaufruf schickt ein von uns selbst geschriebenes Programm eine Meldung an den Zähldienst. <strong>Diese Meldung enthält nur die Adresse der aufgerufenen Seite</strong>, ohne Suchparameter. Ein Programm von Vercel laden wir dafür nicht. Unser Programm vergibt keine Kennung. Es speichert nichts auf Ihrem Gerät und liest dort nichts aus, weder Cookies noch den Speicher Ihres Browsers noch die Seite, von der Sie gekommen sind.
             </p>
             <p className="mt-3">
-              Da keine personenbezogenen Daten verarbeitet werden, ist eine Einwilligung nach § 25 TDDDG nicht erforderlich. Rechtsgrundlage für die Verarbeitung ist unser berechtigtes Interesse an einer datensparsamen Messung der Reichweite und Performance unseres Angebots gemäß Art. 6 Abs. 1 lit. f DSGVO.
+              Wie bei jedem Abruf im Internet erhält der Server dabei auch Ihre IP-Adresse und die Kennung Ihres Browsers. Daraus bestimmt Vercel den ungefähren Standort (Land, Region, Stadt), den Browser, das Betriebssystem und die Geräteart und bildet einen Prüfwert, mit dem sich mehrere Aufrufe desselben Tages zusammenzählen lassen. Nach Angaben von Vercel verfällt dieser Prüfwert nach einem Tag, lässt keine Wiedererkennung an anderen Tagen oder auf anderen Websites zu, und die gespeicherten Zähldaten sind nicht mit Ihrer IP-Adresse verknüpft.
+            </p>
+            <p className="mt-3">
+              Rechtsgrundlage ist unser berechtigtes Interesse daran, zu erfahren, welche Seiten genutzt werden (Art. 6 Abs. 1 lit. f DSGVO). Eine Einwilligung nach § 25 Abs. 1 TDDDG ist nach unserer Auffassung nicht erforderlich, weil die Zählung weder Informationen auf Ihrem Endgerät speichert noch dort gespeicherte Informationen ausliest. Ob Daten einen Personenbezug haben, spielt für diese Vorschrift keine Rolle.
             </p>
             <p className="mt-3">
               Weitere Informationen finden Sie in den{' '}
@@ -140,7 +143,7 @@ export default function DatenschutzSeite() {
           {/* 7. Cookies */}
           <Section nr="7" titel="Cookies und Speicherung auf Ihrem Endgerät">
             <p>
-              Diese Website setzt <strong>keine Cookies zu Werbe- oder Analysezwecken</strong> ein und bindet keine Dienste Dritter ein, die auf Ihr Endgerät zugreifen. Im Browser gespeichert wird ausschließlich, was Sie selbst einschalten: Ihre Darstellungseinstellung, die Offline-Nutzung und &mdash; falls von Ihnen aktiviert &mdash; Ihr Rechenverlauf. Diese Angaben verlassen Ihr Gerät nicht.
+              Diese Website setzt <strong>keine Cookies zu Werbe- oder Analysezwecken</strong> ein und bindet keine Dienste Dritter ein, die auf Ihrem Endgerät etwas speichern oder dort Gespeichertes auslesen. Im Browser gespeichert wird ausschließlich, was Sie selbst einschalten: Ihre Darstellungseinstellung, die Offline-Nutzung und &mdash; falls von Ihnen aktiviert &mdash; Ihr Rechenverlauf. Diese Angaben verlassen Ihr Gerät nicht.
             </p>
             <p className="mt-3">
               Beim gewöhnlichen Besuch dieser Website wird nichts auf Ihrem Gerät abgelegt. Deshalb gibt es auch keinen Einwilligungsbanner: Über jede Speicherung entscheiden Sie dort, wo die zugehörige Funktion steht. Schalten Sie eine Funktion wieder ab, werden die dazu gespeicherten Angaben gelöscht.
@@ -175,7 +178,7 @@ export default function DatenschutzSeite() {
                 </tbody>
               </table>
               <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                Vercel Analytics ist nicht in dieser Tabelle aufgeführt, da der Dienst cookielos arbeitet (siehe Abschnitt 6).
+                Vercel Analytics steht nicht in dieser Tabelle, weil die Zählung auf Ihrem Endgerät nichts speichert und nichts dort Gespeichertes ausliest (siehe Abschnitt 6).
               </p>
             </div>
           </Section>
