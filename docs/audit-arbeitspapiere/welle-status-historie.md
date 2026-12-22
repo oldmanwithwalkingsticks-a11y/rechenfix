@@ -6,6 +6,42 @@
 
 ---
 
+## 22.12.2026 — Welle 225: Zählung der Seitenaufrufe ohne Zugriff auf das Endgerät (Vercel-Skript ersetzt, Datenschutz berichtigt) — ✅ ABGESCHLOSSEN 22.12.2026
+
+**Anlass:** BGH, Urteil vom 17.12.2026, I ZR 5/26, Volltext gelesen am 22.12.2026. § 25 TDDDG schützt jede Information auf dem Endgerät, ob mit oder ohne Personenbezug (Rn. 79 f.); berechtigte Interessen nach der DSGVO ersetzen die Einwilligung nicht (Rn. 101). Abschnitt 6 von `/datenschutz` begründete den Verzicht auf eine Einwilligung seit dem 19.05.2026 (`09c0cd2`) mit dem fehlenden Personenbezug. Auftrag von Karsten am 22.12.2026 („Ja, umstellen“).
+
+**Messung vorher** (live, Chromium über Playwright, Zählmeldungen abgefangen): Das Skript von Vercel (0.1.3, 4.518 B, unter `/_vercel/insights/script.js` und dem eigenen Pfad des Projekts byte-gleich) las bei jedem Seitenaufruf `localStorage.__va_attribution` und `document.referrer`, beim ersten Aufruf auch `navigator.webdriver` und `navigator.userAgent`. Gemeldet hat es Adresse samt Suchparametern, Referrer, Fassung und Routenmuster.
+
+**Eingang bei Vercel** (22.12.2026, `curl`, dessen Kennung Vercel nicht mitzählt): `{"o":"<Adresse>"}` allein ergibt 200 OK, `{}` ergibt 400 „body must have required property 'o'“. Den Besucherwert je Tag bildet Vercel aus der eingehenden Anfrage, Automaten filtert es über die Browserkennung (vercel.com/docs/analytics).
+
+**Änderungen** (Commit `6e3849c`):
+- `lib/reichweite.ts` neu: `meldeSeitenaufruf()` schickt allein `o` = feste Domain + Pfad, ohne Cookies und ohne Referer-Kopfzeile; `messadresse()` nimmt den Projektpfad aus `NEXT_PUBLIC_VERCEL_OBSERVABILITY_CLIENT_CONFIG`, sonst `/_vercel/insights/view`.
+- `components/Reichweitenmessung.tsx` neu, im Layout statt `<Analytics />`; der Pfad kommt aus `usePathname()`.
+- `@vercel/analytics` aus `package.json` und Lockfile entfernt.
+- `scripts/check-drittanbieter.mjs` (prebuild): neue Regel 3, `@vercel/analytics` und `@vercel/speed-insights` dürfen nicht eingebunden werden.
+- `scripts/verify-reichweitenmessung.ts` neu (27 Fälle, läuft mit `verify:alle`, jetzt 94 Prüfskripte): lässt die Meldung gegen Attrappen laufen und ist rot, sobald sie Speicher, Cookies, Referrer oder Browserdaten anfasst; prüft auch den Text von Abschnitt 6.
+- `scripts/messung-barrierefreiheit.mjs` und `scripts/messung-seitenbreite.mjs`: eigene Messläufe melden keine Aufrufe. Vorher brach das Skript von Vercel bei automatisierten Browsern selbst ab.
+
+**Rechtstext** (Commit `33e98e6`, `recht:`): `/datenschutz` Abschnitte 2, 3, 6 und 7, Stand 22. Dezember 2026; Einzelheiten in `docs/rechtstexte/aenderungshistorie.md`.
+
+**Was dadurch entfällt:** Herkunftsseiten, Suchparameter (`utm_…`, `ref`) und die Ansicht „Routes“ im Dashboard von Vercel. Seiten, Besucher, Land, Browser und Geräteart bleiben.
+
+**Messung nachher** (Produktions-Build lokal, dieselbe Messung): drei Aufrufe (direkt, Klick, zurück), drei Meldungen, Inhalt nur die Adresse, keine Cookies, kein Referer; kein Zugriff der Zählung auf das Endgerät, kein Skript von Vercel. Weiter gelesen werden allein `rechenfix-theme` (Darstellung) und, zum Löschen, `cookie-consent`.
+
+**Gegenproben:** alter Text: „6 von 27 Fällen rot“; `document.referrer` in die Meldung eingebaut: rot mit „document document.referrer“; Import von `@vercel/analytics` in einer Probedatei: `check-drittanbieter` Exit 1.
+
+**Gates (22.12.2026, Windows, Git Bash):** verify:alle Ortszeit und TZ=UTC „Prüfskripte: 94/94 grün.“; Build Exit 0, „(274/274)“; `/datenschutz` axe in drei Ansichten ohne Verstoß, bei 320, 360 und 375 px nicht zu breit.
+
+**Offen:**
+- Die Abfrage-Schnittstelle von Vercel antwortete am 22.12.2026 mit 404 „Web Analytics not found“, obwohl die Messung eingeschaltet ist. Ob die Aufrufe im Dashboard ankommen, sieht nur Karsten dort.
+- Abschnitt 8a von `/datenschutz` nennt beim Feedback-Knopf nicht alles, was `/api/track` speichert (Zahl der Eingaben, Sekunden auf der Seite, Bildschirmklasse, Grund), und trägt am Ende dieselbe Begründung wie vorher Abschnitt 6. In dieser Welle nicht geändert.
+
+**Lehre:** „Cookielos“ sagt nichts über den lokalen Speicher. Ein Skript von Dritten vor der Einordnung nach § 25 TDDDG im Browser ausführen und jeden Zugriff mitschreiben, nicht aus der Produktbeschreibung ableiten.
+
+**Commits:** `6e3849c` (Code), `33e98e6` (Rechtstext), dieser Commit (Historie).
+
+---
+
 ## 22.12.2026 — Welle 224: E-Auto-Förderrechner, Korrekturen nach Karolas Abnahme (leeres Bescheid-Feld, Texte nach der BAFA-FAQ) — ✅ ABGESCHLOSSEN 22.12.2026
 
 **Anlass:** Karolas Abnahme von Welle 223 am 22.12.2026, Urteil „nachbessern“. Beträge, Grenzen und Fristen stimmen; ein Befund der Stufe B, fünf Hinweise der Stufe C aus den Häufigen Fragen des BAFA (abgerufen am 22.12.2026).
