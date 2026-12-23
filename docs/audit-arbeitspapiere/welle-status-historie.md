@@ -6,6 +6,31 @@
 
 ---
 
+## 23.12.2026 — Welle 231: Rechner ohne Social-Posts im Kachel-Generator — ✅ ABGESCHLOSSEN 23.12.2026
+
+**Anlass:** Nebenbefund aus Welle 229. Der E-Auto-Förderrechner bekommt laut Prompt seiner Welle keine Social-Posts, war aber nirgends als Ausnahme eingetragen. `--check` meldete für Kachel und Hochformat „Veraltet: 1“, `--stale` erzeugte Bilder für ihn. Freigabe von Karsten am 23.12.2026 („Ja, einbauen“, danach für alle sechs Dateien „Ja, alle sechs ändern“).
+
+**Entscheidung:** eine ausdrückliche Liste statt der Regel „steht nicht in der Queue“. Sonst würde ein neuer Rechner, den jemand in der Queue vergisst, still übersprungen; so meldet `--check` ihn weiter als „Bild fehlt“.
+
+**Änderungen** (Commit `31bed53`, 6 Dateien, 61 Einfügungen, 9 Löschungen):
+- `lib/social/config.ts`: Liste `OHNE_SOCIAL_POSTS`, derzeit nur `eauto-foerderung-rechner`.
+- `scripts/dump-rechner-data.ts`: gibt die Liste über den Schnappschuss weiter und bricht ab, wenn sie einen unbekannten Rechner oder einen aus der Queue nennt.
+- `scripts/social-image-builder.py`: überspringt diese Rechner in jedem Modus und nennt sie in der Ausgabe; mit einem Schnappschuss von vor dieser Welle bricht er ab und nennt den nötigen Befehl.
+- `scripts/build-social-queue.ts`: nimmt sie nicht in die Queue auf. Vorher hätte der nächste Lauf den Rechner angehängt.
+- `CLAUDE.md`: fünfte Regel unter „Social-Post-Bilder“; `docs/social-pipeline.md`: eine Zeile.
+
+**Proben:** Alle drei `--check` Exit 0, „Aktuell: 206“, „Veraltet: 0“; dreimal `--stale` ohne neue Datei; `build-social-queue.ts` ließ die Reihenfolge der 206 Einträge unverändert (nur `generatedAt` anders, Datei danach zurückgesetzt).
+
+**Gegenproben:**
+- Liste geleert: `--check` Exit 1, „eauto-foerderung-rechner Bild fehlt“, „Veraltet: 1“.
+- `bmi-rechner` und ein erfundener Slug auf der Liste: `dump-rechner-data.ts` Exit 1, beide gemeldet.
+
+**Gates:** verify:alle in Europe/Berlin und UTC je „Prüfskripte: 97/97 grün.“; Build Exit 0, „(274/274)“.
+
+**Commits:** `31bed53` (Inhalt), dieser Commit (Historie).
+
+---
+
 ## 23.12.2026 — Welle 230: Änderungsprotokoll auf /aktualisierungen — ✅ ABGESCHLOSSEN 23.12.2026
 
 **Anlass:** Karsten am 23.12.2026: „können wir auf rechenfix eine seite mit den anpassungen seit erstellung anlegen, quasi die changelogs, die stattgefunden haben, wie gesetzliche anpassungen, etc, sodass jeder nutzer nachverfolgen kann, dass hier wirklich auf aktualität geachtet wird.“ Auf die Frage, ob die eigenen Korrekturen darin stehen sollen, hat er „ja“ geantwortet. Karsten hat den Lauf selbst gestartet; die Nummer wurde erst beim Ausführen vergeben (`welle-aenderungen-nummer.mjs`).
