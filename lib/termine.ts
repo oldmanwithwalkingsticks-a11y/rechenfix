@@ -373,7 +373,7 @@ export const TERMINE: Termin[] = [
     vorlaufTage: 0,
     bereich: 'Gesetzeswerte',
     projekt: 'rechenfix.de',
-    was: 'Stand 22.12.2026: Bundestag (10.12.) und Bundesrat (18.12.) haben das EEG 2027 beschlossen, im Bundesgesetzblatt stand es noch nicht, die Genehmigung der EU-Kommission (§ 104) fehlte. Prüfen: 1. Verkündung auf recht.bund.de, Fundstelle in lib/berechnungen/eeg-einspeiseverguetung.ts und in die Quellen des Photovoltaik-Rechners. 2. Genehmigung im Bundesanzeiger; ist sie da, den Hinweis unter der Auswahl „Inbetriebnahme“ (PhotovoltaikRechner.tsx), die FAQ zur Einspeisevergütung und die Infobox zur Rechtslage (lib/rechner-config/wohnen.ts) anpassen. 3. Fördersätze der Bundesnetzagentur ab 01.01.2027: 7,0 ct unter 20 kW bestätigt? Gibt es noch einen höheren Satz für Volleinspeisung (§ 48 Abs. 2a ist im Beschluss nicht ausdrücklich gestrichen)? Fehlt die Genehmigung noch, das Datum hier bewusst weiterschieben.',
+    was: 'Stand 22.12.2026: Bundestag (10.12.) und Bundesrat (18.12.) haben das EEG 2027 beschlossen, im Bundesgesetzblatt stand es noch nicht, die Genehmigung der EU-Kommission (§ 104) fehlte. Prüfen: 1. Verkündung auf recht.bund.de, Fundstelle in lib/berechnungen/eeg-einspeiseverguetung.ts und in die Quellen des Photovoltaik-Rechners. 2. Genehmigung im Bundesanzeiger; ist sie da, den Hinweis unter der Auswahl „Inbetriebnahme“ (PhotovoltaikRechner.tsx), die FAQ zur Einspeisevergütung, die Infobox zur Rechtslage (lib/rechner-config/wohnen.ts) und den Satz zur EU-Kommission im Social-Text (lib/social/captions.json, photovoltaik-rechner, zweimal) anpassen. 3. Fördersätze der Bundesnetzagentur ab 01.01.2027: 7,0 ct unter 20 kW bestätigt? Gibt es noch einen höheren Satz für Volleinspeisung (§ 48 Abs. 2a ist im Beschluss nicht ausdrücklich gestrichen)? Fehlt die Genehmigung noch, das Datum hier bewusst weiterschieben.',
     quelle: 'BR-Drs. 735/26; lib/berechnungen/eeg-einspeiseverguetung.ts, EEG_2027',
   },
   {
@@ -383,7 +383,7 @@ export const TERMINE: Termin[] = [
     vorlaufTage: 5,
     bereich: 'Gesetzeswerte',
     projekt: 'rechenfix.de',
-    was: 'Seit 01.01.2027 beträgt die Stromsteuer 0,1 statt 2,05 ct/kWh (§ 16 Abs. 2 StromStG), mit Mehrwertsteuer rund 2,3 ct weniger. In lib/berechnungen/strompreis.ts alle vier Werte neu belegen (BDEW-Strompreisanalyse, Ausgabe Januar 2027; Verivox für Neukunden und Grundversorgung), dazu STROMPREIS_META. In lib/rechner-config/wohnen.ts beim Stromkosten-Rechner im Abschnitt „Was den Strompreis beeinflusst“ die Anteile 59 und 41 Prozent, die Preise vom Dezember 2026 und den Satz „Die Preise auf dieser Seite haben noch den Stand 2026“ ersetzen. Danach Karola für alle Rechner mit Strompreis.',
+    was: 'Seit 01.01.2027 beträgt die Stromsteuer 0,1 statt 2,05 ct/kWh (§ 16 Abs. 2 StromStG), mit Mehrwertsteuer rund 2,3 ct weniger. In lib/berechnungen/strompreis.ts alle vier Werte neu belegen (BDEW-Strompreisanalyse, Ausgabe Januar 2027; Verivox für Neukunden und Grundversorgung), dazu STROMPREIS_META. In lib/rechner-config/wohnen.ts beim Stromkosten-Rechner im Abschnitt „Was den Strompreis beeinflusst“ die Anteile 59 und 41 Prozent, die Preise vom Dezember 2026 und den Satz „Die Preise auf dieser Seite haben noch den Stand 2026“ ersetzen. In lib/social/captions.json die Einträge mit Strompreis neu rechnen (photovoltaik, stromkosten, stromvergleich, energiekosten, heizkosten, poolkosten, eauto-ladekosten, stromverbrauch-geraete), danach Bilder und Videos nach CLAUDE.md. Danach Karola für alle Rechner mit Strompreis.',
     quelle: 'BGBl. 2026 I Nr. 393 vom 21.12.2026, Art. 15 und 17',
   },
   {
@@ -484,7 +484,7 @@ export const TERMINE: Termin[] = [
     vorlaufTage: 30,
     bereich: 'Gesetzeswerte',
     projekt: 'rechenfix.de',
-    was: 'Für Inbetriebnahmen ab 01.08.2027 sinkt der anzulegende Wert um 1 Prozent, danach alle sechs Monate (§ 49 EEG 2027). Den Satz der Bundesnetzagentur als neuen Stichtag in lib/berechnungen/eeg-einspeiseverguetung.ts eintragen, die Auswahl „Inbetriebnahme“ im Photovoltaik-Rechner und die Tabelle „Einspeisevergütung nach Inbetriebnahme und Anlagengröße“ (lib/rechner-config/wohnen.ts) ergänzen. Danach diesen Termin auf den 01.02.2028 setzen.',
+    was: 'Für Inbetriebnahmen ab 01.08.2027 sinkt der anzulegende Wert um 1 Prozent, danach alle sechs Monate (§ 49 EEG 2027). Den Satz der Bundesnetzagentur als neuen Stichtag in lib/berechnungen/eeg-einspeiseverguetung.ts eintragen, die Auswahl „Inbetriebnahme“ im Photovoltaik-Rechner und die Tabelle „Einspeisevergütung nach Inbetriebnahme und Anlagengröße“ (lib/rechner-config/wohnen.ts) ergänzen. In lib/social/captions.json den Eintrag photovoltaik-rechner mit dem Rechner neu rechnen (8 kWp, 6.800 kWh, 10.400 €), danach Bilder und Video nach CLAUDE.md. Danach diesen Termin auf den 01.02.2028 setzen.',
     quelle: 'BR-Drs. 735/26, § 49 EEG 2027',
   },
   {

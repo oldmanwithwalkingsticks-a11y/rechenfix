@@ -1578,13 +1578,13 @@
       "eingaben": {
         "emoji": "☀️",
         "eyebrow": "Solar-Check",
-        "headline": "1.040 € / Jahr",
+        "headline": "1.006 € / Jahr",
         "layout": "hochformat-2",
         "zeilen": [
           "Photovoltaik-Rechner"
         ]
       },
-      "sha256": "b3fa9d2ba3ffe1a1157dfa8cf055cf307ddde6d61df652e4a9964bc08ca13b69"
+      "sha256": "2c876d52a7733ec8ac0bcb156101265de56260563001865b3954a588ac4a77ff"
     },
     "pizzateig-rechner": {
       "eingaben": {
@@ -5394,7 +5394,7 @@
         ],
         "emoji": "☀️",
         "eyebrow": "Solar-Check",
-        "headline": "1.040 € / Jahr",
+        "headline": "1.006 € / Jahr",
         "hintergrund": [
           227,
           242,
@@ -5405,7 +5405,7 @@
           "Photovoltaik-Rechner"
         ]
       },
-      "sha256": "0cd1fed56a86a662f00349a5804700d4d68506729012ca6588e6ae2acc6ab052"
+      "sha256": "c7cbd72ab6100330bee17f0cf58a4838e0c496871065057f668971985dd57ac3"
     },
     "pizzateig-rechner": {
       "eingaben": {
@@ -7766,8 +7766,8 @@
     },
     "photovoltaik-rechner": {
       "fassung": "zoom-2",
-      "quelleSha256": "b3fa9d2ba3ffe1a1157dfa8cf055cf307ddde6d61df652e4a9964bc08ca13b69",
-      "sha256": "11fb93a7521d734fb6774bb54e3a6817cb9f9ac56f2a1be8bdc9eebe2247504d"
+      "quelleSha256": "2c876d52a7733ec8ac0bcb156101265de56260563001865b3954a588ac4a77ff",
+      "sha256": "14caf47df47fa5dfb03d159211a19161c2c280cd3475f61f4fc33cf945d07d8f"
     },
     "pizzateig-rechner": {
       "fassung": "zoom-2",
