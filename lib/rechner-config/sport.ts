@@ -354,7 +354,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'kalorienverbrauch-rechner',
-    letzteAktualisierung: '2026-06-19',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Kalorienverbrauch-Rechner',
     beschreibung: 'Energieverbrauch bei Sport und Bewegung schätzen — mit der MET-Methode nach Aktivität, Gewicht und Dauer.',
     kategorie: 'Sport & Fitness',
@@ -537,7 +537,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'vo2max-rechner',
-    letzteAktualisierung: '2026-06-19',
+    letzteAktualisierung: '2026-12-23',
     titel: 'VO2max-Rechner',
     beschreibung: 'VO2max schätzen — die maximale Sauerstoffaufnahme als Maß der Ausdauer, per Cooper-Test oder Puls-Methode.',
     kategorie: 'Sport & Fitness',
@@ -712,7 +712,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: '1rm-rechner',
-    letzteAktualisierung: '2026-06-19',
+    letzteAktualisierung: '2026-12-23',
     titel: '1RM-Rechner (Maximalkraft)',
     beschreibung: 'Maximalkraft (1RM) aus einem Satz schätzen — mit Epley- und Brzycki-Formel und Prozenttabelle fürs Training.',
     kategorie: 'Sport & Fitness',
@@ -1024,7 +1024,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'laufband-steigung-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Laufband-Steigung-Rechner',
     beschreibung: 'Laufband-Tempo in ein Outdoor-Äquivalent umrechnen: Wie schnell läufst du bei gegebener Band-Geschwindigkeit und Steigung auf der Straße?',
     kategorie: 'Sport & Fitness',
@@ -1187,7 +1187,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'ftp-rechner',
-    letzteAktualisierung: '2026-07-01',
+    letzteAktualisierung: '2026-12-23',
     titel: 'FTP-Rechner (Rad-Trainingszonen)',
     beschreibung: 'FTP aus einem Leistungstest schätzen und daraus die sieben Coggan-Trainingszonen sowie das Leistungsgewicht (W/kg) ableiten.',
     kategorie: 'Sport & Fitness',
@@ -1334,7 +1334,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'schwimm-pace-rechner',
-    letzteAktualisierung: '2026-07-01',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Schwimm-Pace-Rechner (CSS)',
     beschreibung: 'Schwimm-Pace pro 100 m umrechnen und die CSS-Schwellenpace aus einem 400- und 200-Meter-Test bestimmen — inklusive Trainingszonen.',
     kategorie: 'Sport & Fitness',
@@ -1473,7 +1473,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'schritte-kilometer-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Schritte-in-Kilometer-Rechner',
     beschreibung: 'Schritte in Kilometer umrechnen (und zurück): mit größenabhängiger Schrittlänge statt Pauschalwert — plus grober Kalorienschätzung.',
     kategorie: 'Sport & Fitness',
@@ -1623,7 +1623,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'ffmi-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'FFMI-Rechner (Muskelmasse-Index)',
     beschreibung: 'FFMI berechnen: den Fat-Free-Mass-Index als Kennzahl für die Muskulosität, die anders als der BMI Muskel- von Fettmasse trennt.',
     kategorie: 'Sport & Fitness',
@@ -1763,7 +1763,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'grundumsatz-rechner',
-    letzteAktualisierung: '2026-07-01',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Grundumsatz-Rechner (BMR)',
     beschreibung: 'Grundumsatz nach Mifflin-St Jeor berechnen: wie viele Kalorien der Körper in völliger Ruhe pro Tag verbraucht — die Basis-Energie.',
     kategorie: 'Sport & Fitness',
@@ -1903,7 +1903,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'kalorienbedarf-rechner',
-    letzteAktualisierung: '2026-07-01',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Kalorienbedarf-Rechner (TDEE)',
     beschreibung: 'Täglichen Kalorienbedarf (TDEE) berechnen: Grundumsatz mal Aktivitätsfaktor ergibt den Gesamtbedarf zum Gewicht-Halten.',
     kategorie: 'Sport & Fitness',
@@ -2049,7 +2049,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'makronaehrstoffe-rechner',
-    letzteAktualisierung: '2026-07-01',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Makronährstoffe-Rechner',
     beschreibung: 'Makronährstoffe berechnen: ein Kalorienziel auf Protein, Kohlenhydrate und Fett in Gramm verteilen — nach wählbarem, ausgewogenem Split.',
     kategorie: 'Sport & Fitness',
@@ -2194,7 +2194,7 @@ export const sportRechner: RechnerConfig[] = [
   },
   {
     slug: 'trinkmenge-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Trinkmenge-Rechner (Flüssigkeitsbedarf)',
     beschreibung: 'Täglichen Flüssigkeitsbedarf schätzen: aus Körpergewicht, Sportdauer und Klima — als grobe Orientierung, besonders an Trainingstagen.',
     kategorie: 'Sport & Fitness',

@@ -1,0 +1,1015 @@
+/**
+ * Öffentliches Änderungsprotokoll: was sich an den Rechnern geändert hat (/aktualisierungen).
+ *
+ * Konsumiert von app/aktualisierungen/page.tsx, components/StandHinweis.tsx (Link am „Aktualisiert am“-Datum jeder
+ * Rechnerseite) und app/sitemap.ts. Nutzerwünsche stehen weiter in lib/feedback-log.ts; die Seite zeigt beide.
+ *
+ * REGEL: Setzt eine Änderung `letzteAktualisierung` eines Rechners neu, bekommt sie hier einen Eintrag mit demselben
+ * Datum und dem Slug des Rechners. scripts/verify-aenderungen.ts prüft das für jeden Rechner.
+ *
+ * Was hineingehört: neue Gesetze und Werte, neue Rechner, Verbesserungen, die man bemerkt, und eigene Fehler, wenn ein
+ * angezeigtes Ergebnis oder eine Aussage falsch war (Karstens Entscheidung vom 23.12.2026). Was nicht hineingehört:
+ * Technik, Gestaltung ohne Folge für die Bedienung, interne Bezeichnungen. Geschrieben für Leser, die keine Welle kennen:
+ * erst was falsch oder anders ist, dann ein Beispiel mit Zahlen.
+ *
+ * Reihenfolge: neueste zuerst. Mehrere Tage: `von` bis `datum`.
+ */
+
+export type AenderungsArt = 'gesetz' | 'korrektur' | 'neu' | 'verbesserung';
+
+export type Aenderung = {
+  /** ISO JJJJ-MM-TT; bei mehreren Tagen der letzte. */
+  datum: string;
+  /** ISO, erster Tag, wenn sich die Änderung über mehrere Tage zog. */
+  von?: string;
+  art: AenderungsArt;
+  titel: string;
+  text: string;
+  /** Einzelne Änderungen je Rechner, wenn ein Eintrag mehrere bündelt. */
+  punkte?: { rechner: string[]; text: string }[];
+  /** Slugs der betroffenen Rechner (die aus `punkte` kommen von selbst dazu). */
+  rechner?: string[];
+  /** Betrifft alle Rechner, die es an dem Tag gab. */
+  alleRechner?: true;
+  quellen?: { titel: string; url: string }[];
+};
+
+export const START_DATUM = '2026-04-03';
+
+const GII = 'https://www.gesetze-im-internet.de';
+
+export const AENDERUNGEN: Aenderung[] = [
+  // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
+  {
+    datum: '2026-12-23',
+    art: 'verbesserung',
+    titel: 'Änderungen je Rechner nachlesen',
+    text:
+      'Neben dem Datum „Aktualisiert am“ steht jetzt auf jeder Rechnerseite ein Link zu den Änderungen dieses Rechners. ' +
+      'Vorher standen auf dieser Seite nur Nutzerwünsche.',
+    alleRechner: true,
+  },
+  {
+    datum: '2026-12-23',
+    art: 'gesetz',
+    titel: 'Stromsteuer 2027: 0,1 statt 2,05 ct/kWh',
+    text:
+      'Von Januar bis Dezember 2027 gilt eine gesenkte Stromsteuer. Beide Rechner nennen sie jetzt und sagen, was sie ' +
+      'ausmacht: mit Mehrwertsteuer rund 2,3 Cent je Kilowattstunde, bei 3.500 kWh etwa 81 € im Jahr.',
+    rechner: ['stromkosten-rechner', 'stromvergleich-rechner'],
+    quellen: [{ titel: 'Haushaltsbegleitgesetz 2027, BGBl. 2026 I Nr. 393', url: 'https://www.recht.bund.de/bgbl/1/2026/393/VO.html' }],
+  },
+  {
+    datum: '2026-12-23',
+    art: 'gesetz',
+    titel: 'EEG 2027: neue Einspeisevergütung für Photovoltaik',
+    text:
+      'Der Photovoltaik-Rechner fragt jetzt, wann die Anlage in Betrieb geht. Für neue Dachanlagen ab Januar 2027 rechnet ' +
+      'er mit 7,0 ct/kWh, wenn sie kleiner als 20 kWp sind. Ab 20 kWp gibt es keine feste Vergütung mehr. Die Genehmigung ' +
+      'der EU-Kommission stand am 22. Dezember 2026 noch aus.',
+    rechner: ['photovoltaik-rechner'],
+    quellen: [{ titel: 'EEG 2027, Gesetzesbeschluss, BR-Drs. 735/26', url: 'https://dserver.bundestag.de/brd/2026/0735-26.pdf' }],
+  },
+  {
+    datum: '2026-12-23',
+    art: 'korrektur',
+    titel: 'Rechenwege gehen auch mit Nachkommastellen auf',
+    text:
+      'In 33 Rechnern zeigte der Rechenweg gerundete Zahlen, obwohl mit den genauen gerechnet wurde. Beim ' +
+      'E-Auto-Ladekosten-Rechner stand bei 21,5 kWh „22 kWh × 0,65 € = 13,98 €“. Die Ergebnisse stimmten, die gezeigte ' +
+      'Rechnung nicht.',
+    rechner: [
+      'akku-ladezeit-rechner', 'aufloesung-seitenverhaeltnis-rechner', 'bildschirmgroesse-ppi-rechner', 'download-rechner',
+      'dpi-druck-rechner', 'eauto-ladekosten-rechner', 'eauto-ladezeit-rechner', '1rm-rechner', 'ffmi-rechner',
+      'ftp-rechner', 'grundumsatz-rechner', 'internetgeschwindigkeit-rechner', 'kalorienbedarf-rechner',
+      'kalorienverbrauch-rechner', 'kfz-steuer-rechner', 'kw-ps-umrechner', 'laufband-steigung-rechner',
+      'makronaehrstoffe-rechner', 'megapixel-rechner', 'netzteil-watt-rechner', 'powerbank-rechner',
+      'reifengroesse-rechner', 'reis-wasser-rechner', 'schritte-kilometer-rechner', 'schwimm-pace-rechner',
+      'stromverbrauch-geraete-rechner', 'trinkmenge-rechner', 'umzugskosten-rechner', 'usv-laufzeit-rechner',
+      'video-dateigroesse-rechner', 'vo2max-rechner', 'wertverlust-auto-rechner', 'beton-rechner',
+    ],
+  },
+  {
+    datum: '2026-12-23',
+    art: 'korrektur',
+    titel: 'Baufinanzierung: falscher Verweis entfernt',
+    text:
+      'Der Text versprach, der Mietrechner zeige, ob sich Kaufen gegenüber Mieten lohnt. Das rechnet er nicht. Der ' +
+      'Halbsatz ist gestrichen.',
+    rechner: ['baufinanzierung-rechner'],
+  },
+  {
+    datum: '2026-12-23',
+    art: 'verbesserung',
+    titel: 'Eingabefelder eindeutig beschriftet',
+    text:
+      'Ab dem zweiten Gerät im Energiekosten-Rechner und bei den Prüfungsnoten im Abi-Rechner führte die Beschriftung zum ' +
+      'ersten Feld. Screenreader lesen jetzt an jedem Feld die richtige vor.',
+    rechner: ['energiekosten-rechner', 'abi-rechner'],
+  },
+  {
+    datum: '2026-12-22',
+    art: 'gesetz',
+    titel: 'Neue Werte: Spritpreise, Strompreis, Verbraucherpreisindex',
+    text:
+      'Super E10 kostet im Bundesschnitt 1,842 €, Diesel 2,056 € je Liter (ADAC, 16. Dezember 2026). Haushaltsstrom liegt ' +
+      'im Mittel bei 37,3 ct/kWh (BDEW, Oktober 2026). Der Verbraucherpreisindex steht für November 2026 bei 125,9 (Destatis).',
+    rechner: [
+      'spritkosten-rechner', 'autokosten-rechner', 'reichweiten-rechner', 'reisekosten-rechner', 'eauto-ladekosten-rechner',
+      'stromverbrauch-geraete-rechner', 'poolkosten-rechner', 'energiekosten-rechner', 'stromkosten-rechner',
+      'photovoltaik-rechner', 'indexmiete-rechner', 'zugewinnausgleich-rechner',
+    ],
+    quellen: [{ titel: 'Destatis: Verbraucherpreisindex', url: 'https://www.destatis.de/DE/Themen/Wirtschaft/Preise/Verbraucherpreisindex/_inhalt.html' }],
+  },
+  {
+    datum: '2026-12-22',
+    art: 'korrektur',
+    titel: 'Texte, die an alten Preisen hingen',
+    text: 'Beim Umstellen der Preise fielen Sätze auf, die schon vorher nicht mehr stimmten.',
+    punkte: [
+      { rechner: ['spritkosten-rechner'], text: 'Der Abschnitt zur besten Tankzeit war überholt. Von April bis Dezember 2026 dürfen Tankstellen nur um 12 Uhr erhöhen, deshalb ist Sprit kurz vorher am günstigsten.' },
+      { rechner: ['autokosten-rechner'], text: 'Der Fixkostenanteil im Beispiel beträgt 54 statt 62 Prozent. Das Elektroauto startet mit 0,37 statt 0,35 € je kWh.' },
+      { rechner: ['stromkosten-rechner'], text: 'Eine Antwort zählte den Grundpreis doppelt.' },
+      { rechner: ['zugewinnausgleich-rechner'], text: 'Das Beispiel wich um 1 € vom Rechner ab, weil es mit gerundeten Zwischenwerten rechnete.' },
+    ],
+    quellen: [{ titel: 'ADAC: Wann ist Tanken am günstigsten?', url: 'https://www.adac.de/verkehr/tanken-kraftstoff-antrieb/tipps-zum-tanken/spritpreise-tagesverlauf/' }],
+  },
+  {
+    datum: '2026-12-22',
+    art: 'neu',
+    titel: 'E-Auto-Förderrechner',
+    text:
+      'Berechnet den Zuschuss für neue Elektroautos und Plug-in-Hybride nach Haushaltseinkommen und Kinderzahl, dazu ' +
+      'Antragsfrist und Haltedauer.',
+    rechner: ['eauto-foerderung-rechner'],
+    quellen: [{ titel: 'Förderrichtlinie vom 19.05.2026 (BMUKN)', url: 'https://www.bundesumweltministerium.de/fileadmin/Daten_BMU/Download_PDF/Foerderprogramme/foerderrichtlinie_e-auto_foerderung_bf.pdf' }],
+  },
+  {
+    datum: '2026-12-22',
+    art: 'korrektur',
+    titel: 'E-Auto-Förderrechner: leeres Feld zählte als 0 €',
+    text:
+      'Am Tag des Starts zeigte der Rechner eine zu hohe Förderung, wenn nur ein Steuerbescheid eingetragen war: Das leere ' +
+      'Feld galt als Einkommen von 0 €. Jetzt bittet er um beide Bescheide.',
+    rechner: ['eauto-foerderung-rechner'],
+    quellen: [{ titel: 'BAFA: Häufige Fragen zur E-Auto-Förderung', url: 'https://www.bafa.de/DE/Energie/Energieeffizienz/E-Auto_Foerderung_2026/Haeufige_Fragen/Haeufige_Fragen_node.html' }],
+  },
+  {
+    datum: '2026-12-17',
+    art: 'verbesserung',
+    titel: 'Minijob-Rechner: Grenzen mit Jahreszahl',
+    text:
+      'Die Grenze von 603 € steht jetzt an jeder Stelle mit dem Jahr 2026. Ab Januar 2027 sind es 633 €.',
+    rechner: ['minijob-rechner'],
+  },
+
+  // ── November 2026 ──────────────────────────────────────────────────────────────────────────────
+  {
+    datum: '2026-11-29',
+    art: 'korrektur',
+    titel: 'Arbeitstage-Rechner: Brückentage und Feiertage',
+    text:
+      'Zu Weihnachten 2026 standen dort „mit 3 Urlaubstagen über 8 freie Tage“. Richtig sind höchstens 6 am Stück; mit 4 ' +
+      'Urlaubstagen werden es 10. Brandenburg hat 12 statt 10 gesetzliche Feiertage, weil Ostersonntag und Pfingstsonntag ' +
+      'dort im Gesetz stehen. Neu ist die Antwort auf die Frage, wie viele Arbeitstage 2027 hat: 253 bis 256, je nach Land.',
+    rechner: ['arbeitstage-rechner'],
+  },
+  {
+    datum: '2026-11-28',
+    art: 'verbesserung',
+    titel: 'Bruchrechner: Eingabe am Handy erklärt',
+    text:
+      'Am Handy hat die Zahlentastatur keinen Schrägstrich. Die Anleitung sagt jetzt, dass Zähler und Nenner dort einzeln ' +
+      'eingetragen werden.',
+    rechner: ['bruchrechner'],
+  },
+  {
+    datum: '2026-11-25',
+    art: 'gesetz',
+    titel: 'Minijob ab 2027: höhere Pauschale zur Krankenversicherung',
+    text:
+      'Arbeitgeber zahlen für gewerbliche Minijobs ab dem 1. Januar 2027 17,5 statt 13 Prozent. Der Rechner stellt am ' +
+      'Stichtag um.',
+    rechner: ['minijob-rechner'],
+    quellen: [{ titel: '§ 249b SGB V', url: `${GII}/sgb_5/__249b.html` }],
+  },
+  {
+    datum: '2026-11-25',
+    art: 'korrektur',
+    titel: 'Minijob-Rechner: über der Grenze ist es kein Minijob',
+    text:
+      'Oberhalb von 603 € rechnete er mit den Pauschalen des Minijobs weiter. Bei 1.500 € zeigte er dadurch ein Netto in ' +
+      'Höhe des Bruttos. Jetzt verweist er dort auf den Midijob-Rechner.',
+    rechner: ['minijob-rechner'],
+  },
+  {
+    datum: '2026-11-25',
+    art: 'verbesserung',
+    titel: 'Minijob-Grenze mit Jahreszahl in fünf weiteren Rechnern',
+    text: 'Wo 603 € steht, steht jetzt auch 2026 dabei, damit der Satz nach dem Jahreswechsel nicht falsch wird.',
+    rechner: ['nebenjob-rechner', 'hochrechner', 'stundenlohn-rechner', 'bafoeg-rechner', 'teilzeit-rechner'],
+  },
+  {
+    datum: '2026-11-25',
+    art: 'verbesserung',
+    titel: 'Keine Seite breiter als das Handy',
+    text: 'Auf schmalen Bildschirmen musste man einige Seiten seitlich schieben. Seither passt jede Seite ab 320 Pixel Breite.',
+    alleRechner: true,
+  },
+  {
+    datum: '2026-11-04',
+    von: '2026-11-03',
+    art: 'verbesserung',
+    titel: 'Barrierefreiheit: Felder, Schalter und Tabellen',
+    text:
+      '321 Eingabefelder auf 207 Seiten hatten keine Beschriftung, die ein Screenreader vorlesen kann. Das ist behoben. ' +
+      'Schalter sagen jetzt ihren Zustand an, breite Tabellen lassen sich mit der Tastatur bedienen.',
+    alleRechner: true,
+  },
+
+  // ── Oktober 2026 ───────────────────────────────────────────────────────────────────────────────
+  {
+    datum: '2026-10-29',
+    art: 'gesetz',
+    titel: 'Vorbereitet auf den 1. Januar 2027',
+    text:
+      'Mindestlohn und Minijob-Grenze wechseln in diesen Rechnern am Stichtag von selbst. Ohne die Änderung hätte der ' +
+      'Stundenlohn-Rechner 14,00 € im Januar 2027 noch als „über dem Mindestlohn“ eingeordnet, obwohl dann 14,60 € gelten.',
+    rechner: ['stundenlohn-rechner', 'hochrechner', 'minijob-rechner', 'nebenjob-rechner', 'bafoeg-rechner', 'aufstiegs-bafoeg-rechner', 'brutto-netto-rechner'],
+    quellen: [{ titel: 'Fünfte Mindestlohnanpassungsverordnung', url: `${GII}/milov5/BJNR10C0A0025.html` }],
+  },
+  {
+    datum: '2026-10-29',
+    art: 'korrektur',
+    titel: 'Ein Monat hat 4,333 Wochen, nicht 4,33',
+    text:
+      'Mehrere Beispiele rechneten mit 4,33 Wochen im Monat, die Rechner mit 52 ÷ 12. Beide gehen jetzt gleich vor. Der ' +
+      'Energiekosten-Rechner teilt die Jahreskosten durch zwölf, statt die Wochenkosten mal 4,33 zu nehmen.',
+    rechner: ['ueberstunden-rechner', 'streaming-kosten-rechner', 'energiekosten-rechner'],
+  },
+  {
+    datum: '2026-10-27',
+    art: 'korrektur',
+    titel: 'Netto pro Stunde: 173,33 statt 160 Monatsstunden',
+    text:
+      'Der Brutto-Netto-Rechner zählte vier Wochen je Monat, bei 40 Wochenstunden also 160. Richtig sind ' +
+      '40 × 52 ÷ 12 = 173,33. Bei 3.500 € brutto zeigt er jetzt 13,46 € netto pro Stunde, vorher waren es 14,58 €. Betroffen ' +
+      'waren auch der Mindestlohn-Hinweis im selben Rechner und die Seite „Mindestlohn netto“.',
+    rechner: ['brutto-netto-rechner'],
+  },
+  {
+    datum: '2026-10-21',
+    art: 'gesetz',
+    titel: 'Kindergeld ohne Antrag ab 2027',
+    text:
+      'Ab 2027 kann die Familienkasse nach einer Geburt auf den Antrag verzichten. Der Text sagt, für wen das zuerst gilt. ' +
+      'Berichtigt: Der elektronische Antrag ist der Regelfall, eine Geburtsurkunde wird nur bei Auslandsbezug gebraucht.',
+    rechner: ['kindergeld-rechner'],
+    quellen: [{ titel: 'Gesetz zum Kindergeld ohne Antrag, BGBl. 2026 I Nr. 307', url: 'https://www.recht.bund.de/bgbl/1/2026/307/VO.html' }],
+  },
+  {
+    datum: '2026-10-21',
+    art: 'korrektur',
+    titel: 'Fristen und Kalenderdaten: teils einen Tag daneben',
+    text: 'Zeitumstellung und Monatsenden verschoben einzelne Daten. Diese Rechner waren betroffen:',
+    punkte: [
+      { rechner: ['kuendigungsfrist-rechner'], text: 'Bei Zugang am 17. September 2026 nannte er für Arbeitnehmer den 31. statt den 15. Oktober. Entscheidend ist außerdem die Betriebszugehörigkeit beim Zugang der Kündigung, nicht am Ende der Frist.' },
+      { rechner: ['elternzeit-rechner'], text: 'Der Beginn der Elternzeit und die Anmeldefrist lagen über die Zeitumstellung hinweg einen Tag zu früh.' },
+      { rechner: ['zyklusrechner'], text: 'Im Kalender fehlte die Markierung am ersten Perioden- und am ersten fruchtbaren Tag.' },
+      { rechner: ['geburtstag-rechner'], text: 'Der 10.000. Lebenstag lag bei manchen Geburtsdaten einen Tag zu früh.' },
+      { rechner: ['arbeitstage-rechner'], text: 'Für Oktober 2026 zählte er in Nordrhein-Westfalen 21 statt 22 Arbeitstage.' },
+      { rechner: ['buergergeld-rechner'], text: 'Der Juli 2026 zählte noch als Bürgergeld statt als Grundsicherungsgeld.' },
+      { rechner: ['gefrierdauer-rechner'], text: 'Bei Lagerzeiten unter einem Monat stand als Haltbarkeitsdatum der Einfriertag.' },
+    ],
+    quellen: [{ titel: '§ 622 BGB', url: `${GII}/bgb/__622.html` }],
+  },
+  {
+    datum: '2026-10-21',
+    art: 'verbesserung',
+    titel: 'Gehaltsvergleich und Kaffee-Wasser-Rechner',
+    text: 'Zwei kleinere Änderungen:',
+    punkte: [
+      { rechner: ['gehaltsvergleich'], text: 'Das Ergebnis heißt jetzt „mehr als … Prozent“ der Vergleichsgruppe und lässt sich nicht mehr falsch herum lesen.' },
+      { rechner: ['kaffee-wasser-rechner'], text: 'Beim Wechsel der Rechenrichtung übernimmt er das letzte Ergebnis als Eingabe.' },
+    ],
+  },
+  {
+    datum: '2026-10-21',
+    art: 'verbesserung',
+    titel: 'Besser lesbar im hellen und dunklen Modus',
+    text: 'Schrift und Farbflächen erreichen auf allen Seiten den Kontrast der Richtlinie WCAG 2.1 AA.',
+    alleRechner: true,
+  },
+  {
+    datum: '2026-10-20',
+    art: 'korrektur',
+    titel: 'Alle Beispiele nachgerechnet: Steuern',
+    text:
+      'Im Oktober 2026 haben wir die Beispiele zu allen 206 Rechnern nachgerechnet und mit Gesetzen und Quellen verglichen. ' +
+      'Dabei fielen Fehler auf, die wir in diesen Tagen behoben haben. Bei den Steuerrechnern:',
+    punkte: [
+      { rechner: ['steuerklassen-vergleich-rechner'], text: 'Er rechnet nach dem amtlichen Programmablaufplan 2026. Bei 55.000 und 35.000 € beträgt die Jahressteuer 11.140 statt 13.374 €.' },
+      { rechner: ['riester-rechner'], text: 'Der Steuersatz folgt aus dem Einkommen, statt fest 35 Prozent zu betragen. Mindest- und Höchstbetrag gelten bei Paaren je Person.' },
+      { rechner: ['afa-rechner'], text: 'Die degressive Abschreibung ist nur noch in den Zeiträumen wählbar, die das Gesetz nennt.' },
+      { rechner: ['spenden-rechner'], text: 'Er zeigte bei den Startwerten 100 Prozent Grenzsteuersatz, richtig sind 35 Prozent. Die Ersparnis stimmte.' },
+      { rechner: ['gmbh-geschaeftsfuehrer-rechner'], text: 'Für beherrschende Geschäftsführer in der gesetzlichen Krankenversicherung fehlten die Beiträge. Das Netto im Startbeispiel sinkt von 4.451 auf 3.712 €.' },
+      { rechner: ['erbschaftsteuer-rechner'], text: 'Ohne Altersangabe setzte er für Kinder den höchsten Versorgungsfreibetrag an. Bei 500.000 € zeigte er 3.360 statt 11.000 € Steuer.' },
+      { rechner: ['schenkungssteuer-rechner'], text: 'Der Erwerb wird auf volle 100 € abgerundet, wie es das Gesetz vorsieht.' },
+      { rechner: ['steuererstattung-rechner', 'pendlerpauschale-rechner'], text: 'Werbungskosten wirken nur, soweit sie über dem Pauschbetrag von 1.230 € liegen. Vorher war die Ersparnis zu hoch.' },
+      { rechner: ['splitting-rechner'], text: 'Gefragt ist jetzt das zu versteuernde Einkommen je Partner. Vorher fragte er nach dem Brutto und zog davon nur 1.266 € ab.' },
+      { rechner: ['einkommensteuer-rechner', 'steuerprogression-rechner'], text: 'Texte zu Solidaritätszuschlag und Spitzensteuersatz auf die Werte 2026 berichtigt.' },
+      { rechner: ['mwst-rueckerstattung-rechner'], text: 'Die Auszahlung für Touristen war zu hoch angesetzt. Als Richtwert gelten 25 Prozent der Mehrwertsteuer.' },
+    ],
+  },
+  {
+    datum: '2026-10-20',
+    art: 'korrektur',
+    titel: 'Alle Beispiele nachgerechnet: Arbeit, Familie und Sozialleistungen',
+    text: 'Behoben wurden:',
+    punkte: [
+      { rechner: ['krankengeld-rechner'], text: 'Er zog zu wenig Sozialabgaben ab. Bei 3.500 € brutto und einem Kind sind es 1.853 statt 1.985 € im Monat.' },
+      { rechner: ['arbeitslosengeld-rechner'], text: 'Tagesentgelt und Abzüge folgen jetzt dem Gesetz. Kirchensteuer wird nicht mehr abgezogen.' },
+      { rechner: ['kurzarbeitergeld-rechner'], text: 'Im Jahr 2026 kann Kurzarbeitergeld bis zu 24 Monate laufen, nicht nur 12.' },
+      { rechner: ['midijob-rechner'], text: 'Der Text überschätzte den Mehrbetrag des Arbeitgebers. Bei 1.500 € sind es 14,78 €.' },
+      { rechner: ['rentenrechner'], text: 'Besteuerungsanteil 2026 von 84 Prozent, dazu Kranken- und Pflegebeiträge der Rentner.' },
+      { rechner: ['elterngeld-rechner'], text: 'Die Gesamtsumme zählte 14 Monate, auch wenn nur ein Elternteil Elterngeld bezieht. Das sind höchstens 12.' },
+      { rechner: ['mutterschutz-rechner'], text: 'Der Tag der Geburt fehlte. Die Schutzfrist dauert im Regelfall 99 statt 98 Tage.' },
+      { rechner: ['urlaubstage-rechner'], text: 'Wer nach der Wartezeit von sechs Monaten im selben Jahr noch da ist, bekommt den vollen Urlaub. Vorher kürzte der Rechner auch dann. Bei einer Sechs-Tage-Woche sind es mindestens 24 Tage.' },
+      { rechner: ['elternzeit-rechner'], text: 'Kündigungsschutz ab dem dritten Geburtstag 14 statt 8 Wochen vor Beginn. Anträge gehen für Geburten ab Mai 2025 in Textform.' },
+      { rechner: ['buergergeld-rechner'], text: 'Für Auszubildende unter 25 gilt der Freibetrag von 603 € plus Anteile darüber. Bei 800 € Verdienst sind es 980 statt 849 €.' },
+      { rechner: ['unterhaltsrechner', 'ehegattenunterhalt-rechner'], text: 'Der Zahlbetrag wird nicht mehr ein zweites Mal aufgerundet: 512,50 statt 513 €. Das Beispiel zum Ehegattenunterhalt nutzt die richtige Einkommensgruppe.' },
+      { rechner: ['scheidungskosten-rechner'], text: 'Eine Einigungsgebühr fällt für die Scheidung selbst nicht an und ist entfernt. Der Versorgungsausgleich zählt je Anrecht.' },
+      { rechner: ['wohngeld-rechner'], text: 'Beispiele nach den Tabellen des Wohngeldgesetzes neu gerechnet.' },
+      { rechner: ['pflegegeld-rechner'], text: 'Verhinderungs- und Kurzzeitpflege teilen sich einen Jahresbetrag von 3.539 €. Er stand dort zweimal.' },
+      { rechner: ['bafoeg-rechner', 'aufstiegs-bafoeg-rechner'], text: 'Freibeträge der Eltern und Sozialpauschale auf den geltenden Stand gebracht.' },
+      { rechner: ['freelancer-stundensatz-rechner'], text: 'Das Beispiel nutzt die Arbeitstage 2026: 1.278 Stunden und 52,98 € statt 1.200 Stunden und 56,43 €.' },
+      { rechner: ['nettolohn-optimierer'], text: 'Ein Netto-Beispiel um knapp einen Euro berichtigt.' },
+      { rechner: ['wahrer-stundenlohn'], text: 'Der Rechenweg nennt 173,33 und 203,07 Stunden, statt sie zu runden.' },
+      { rechner: ['gehaltsvergleich'], text: 'Die Einordnung in Prozent war falsch berechnet, und der mittlere Verdienst ist aktualisiert.' },
+    ],
+  },
+  {
+    datum: '2026-10-20',
+    art: 'korrektur',
+    titel: 'Alle Beispiele nachgerechnet: Geld, Wohnen und Energie',
+    text: 'Behoben wurden:',
+    punkte: [
+      { rechner: ['stromvergleich-rechner', 'stromkosten-rechner'], text: 'Der Grundpreis war in den Vergleichspreisen doppelt enthalten.' },
+      { rechner: ['photovoltaik-rechner'], text: 'Mit Speicher zeigte er mehr Eigenverbrauch, als der Haushalt überhaupt an Strom braucht. Einspeisesätze ab August 2026 nach der Bundesnetzagentur.' },
+      { rechner: ['mietpreisbremse-rechner'], text: 'Wer innerhalb von 30 Monaten nach Mietbeginn rügt, bekommt zu viel gezahlte Miete ab Mietbeginn zurück. Vorher stand dort: erst ab der Rüge.' },
+      { rechner: ['grundsteuer-rechner'], text: 'Das Bundesmodell rechnet jetzt nach den Vorschriften des Bewertungsgesetzes, mit Land, Mietniveau und Miteigentumsanteil.' },
+      { rechner: ['nebenkosten-rechner'], text: 'Vergleichswerte aus dem Betriebskostenspiegel 2024: 2,67 € je Quadratmeter, mit allen Posten 3,68 €.' },
+      { rechner: ['beton-rechner'], text: 'Lieferbeton war viel zu billig angesetzt: Eine kleine Platte kostet mit Mindermengenzuschlag rund 423 statt 99 €.' },
+      { rechner: ['indexmiete-rechner', 'zugewinnausgleich-rechner'], text: 'Die Jahreswerte des Verbraucherpreisindex waren bis auf 2020 falsch und stammen jetzt aus der amtlichen Reihe.' },
+      { rechner: ['baufinanzierung-rechner', 'poolkosten-rechner', 'dachflaechen-rechner', 'balkon-solar-rechner'], text: 'Beispielwerte neu gerechnet.' },
+      { rechner: ['zinsrechner'], text: 'Das Kapital wurde jedes Jahr auf den Cent gerundet. Das machte im Startbeispiel einen Cent aus.' },
+      { rechner: ['sparrechner', 'kreditrechner'], text: 'Beispiele neu gerechnet. Der Kredit im Beispiel kostet 192,86 statt 192,80 € im Monat.' },
+    ],
+    quellen: [{ titel: '§ 556g BGB', url: `${GII}/bgb/__556g.html` }],
+  },
+  {
+    datum: '2026-10-20',
+    art: 'gesetz',
+    titel: 'Heizungsförderung: Bedingungen für Anträge ab 21. Juli 2026',
+    text:
+      'Förderfähig sind 28.000 statt 30.000 €, der Bonus für schnellen Umstieg beträgt 16 statt 20 Prozent, der ' +
+      'Effizienzbonus entfällt, und der Einkommensbonus ist gestaffelt.',
+    rechner: ['waermepumpen-rechner', 'heizkosten-rechner'],
+  },
+  {
+    datum: '2026-10-20',
+    art: 'korrektur',
+    titel: 'Alle Beispiele nachgerechnet: Auto, Alltag und Technik',
+    text: 'Behoben wurden:',
+    punkte: [
+      { rechner: ['leasing-rechner'], text: 'Er schlug auf eine Rate, die die Mehrwertsteuer schon enthält, noch einmal 19 Prozent auf: 354,03 statt 297,50 €.' },
+      { rechner: ['autokosten-rechner'], text: 'Er startete mit einem alten Spritpreis von 1,75 € je Liter.' },
+      { rechner: ['kfz-steuer-rechner'], text: 'Für Autos mit Erstzulassung von Juli 2009 bis 2020 gelten eigene CO₂-Schwellen. Vorher rechnete er sie wie Neuwagen.' },
+      { rechner: ['bussgeldrechner'], text: 'Eigene Tabelle für Lkw. Ein Fahrverbot droht bei leichteren Verstößen nur im Wiederholungsfall.' },
+      { rechner: ['fuehrerschein-rechner'], text: 'Prüfungsgebühren auf 24,99 und 129,83 € aktualisiert.' },
+      { rechner: ['kw-ps-umrechner'], text: 'Umrechnung mit dem genauen Faktor.' },
+      { rechner: ['uhrzeitrechner'], text: 'Die Sommerzeit fehlte. Um 12 Uhr in Berlin ist es im Oktober in Tokio 19 Uhr, nicht 20 Uhr.' },
+      { rechner: ['handykosten-rechner'], text: 'Bei monatlich kündbaren Verträgen zählte er das Gerät zwölfmal: 7.320 statt 720 € im Jahr.' },
+      { rechner: ['streaming-kosten-rechner'], text: 'Preise der Anbieter auf Oktober 2026 aktualisiert.' },
+      { rechner: ['waehrungsrechner'], text: 'Referenzkurse der EZB vom 19. Oktober 2026. Lew und Rubel sind entfallen.' },
+      { rechner: ['schuhgroessen-rechner'], text: 'Eine gemeinsame Tabelle für die Zuordnung von EU-, UK-Größe und Zentimetern statt zweier, die sich widersprachen.' },
+      { rechner: ['lebenszeit-rechner'], text: 'Lebenserwartung nach der Sterbetafel 2023/2025: Männer 78,8, Frauen 83,4 Jahre.' },
+      { rechner: ['dm-euro-rechner'], text: 'Wer beim Umrechnen einfach halbiert, liegt 2,2 Prozent zu niedrig, nicht 2,3 Prozent.' },
+      { rechner: ['tagerechner'], text: 'Der Umschalter sagt jetzt genau, welcher Tag nicht mitzählt.' },
+      { rechner: ['einheiten-umrechner'], text: 'Ein Acre ist kein Morgen. Die Beschriftung ist berichtigt.' },
+      { rechner: ['zufallszahl-generator'], text: 'Passwörter entstehen jetzt mit dem sicheren Zufallsgenerator des Browsers.' },
+      { rechner: ['aufloesung-seitenverhaeltnis-rechner', 'powerbank-rechner', 'binaer-rechner', 'gleichungsrechner', 'potenz-rechner', 'primzahl-rechner'], text: 'Fachliche Ungenauigkeiten in Texten und Rechenwegen berichtigt.' },
+      { rechner: ['usv-laufzeit-rechner'], text: 'Die Laufzeit ist jetzt als rechnerischer Höchstwert gekennzeichnet.' },
+    ],
+  },
+  {
+    datum: '2026-10-20',
+    art: 'korrektur',
+    titel: 'Alle Beispiele nachgerechnet: Gesundheit, Sport und Kochen',
+    text: 'Behoben wurden:',
+    punkte: [
+      { rechner: ['ssw-rechner', 'geburtstermin-rechner'], text: 'Über die Zeitumstellung hinweg fehlte ein Tag.' },
+      { rechner: ['alkohol-abbau-rechner'], text: 'Der höchste Promillewert war um ein Zehntel zu niedrig, die Zeit bis null dadurch zu kurz. Er rechnet jetzt wie der Promillerechner.' },
+      { rechner: ['alkoholgehalt-rechner'], text: 'Ein Standardglas hat 10 g Alkohol. Das entspricht 0,25 l Bier, nicht 0,33 l.' },
+      { rechner: ['wasserbedarf-rechner', 'trinkmenge-rechner'], text: 'Der Gesamtbedarf stand dort als Trinkmenge. Beides ist jetzt getrennt: bei 75 kg 2,6 l insgesamt, davon 1,4 l aus Getränken.' },
+      { rechner: ['whr-rechner'], text: 'Der Grenzwert der WHO für Männer liegt bei 0,90, nicht bei 1,00.' },
+      { rechner: ['koerperfett-rechner', 'ffmi-rechner', 'idealgewicht-rechner', 'kalorienrechner'], text: 'Einordnung und Beispielwerte berichtigt.' },
+      { rechner: ['schwangerschaft-gewicht-rechner'], text: 'Hinweis zu Zwillingen berichtigt.' },
+      { rechner: ['sonnenschutz-rechner'], text: 'Die Zeiten beziehen sich auf UV-Index 8. Als Untergrenze gilt Lichtschutzfaktor 30.' },
+      { rechner: ['schritte-rechner', 'schritte-kilometer-rechner'], text: 'Der Kalorienverbrauch war zu hoch: 8.000 Schritte sind im Beispiel 331 statt 392 kcal.' },
+      { rechner: ['herzfrequenz-zonen-rechner'], text: 'Die meisten Gramm Fett pro Stunde verbrennt man bei mittlerem Tempo, nicht in den höchsten Zonen.' },
+      { rechner: ['laufband-steigung-rechner'], text: 'Zwei Modelle widersprachen sich. Jetzt gilt die Laufgleichung des American College of Sports Medicine.' },
+      { rechner: ['backzeit-rechner'], text: 'Beim Wechsel auf Umluft verlängerte er die Backzeit von 45 auf 57 Minuten. Sie bleibt gleich, wenn die Temperatur um 20 Grad sinkt.' },
+      { rechner: ['backform-umrechner'], text: 'Kastenformen rechnet er über das Volumen, vorher blieb die Höhe unbeachtet.' },
+      { rechner: ['zucker-umrechner'], text: 'Mengen für Ahornsirup, Honig und Agavendicksaft berichtigt.' },
+      { rechner: ['kochzeit-rechner', 'naehrwert-rechner'], text: 'Einzelne Richtwerte und Beispielzahlen berichtigt.' },
+    ],
+  },
+  {
+    datum: '2026-10-19',
+    art: 'korrektur',
+    titel: 'Minijob und Midijob im Brutto-Netto-Rechner',
+    text:
+      'Bei einem Minijob mit 500 € zog der Rechner 108,75 € ab. Richtig sind 18,00 €, nur der Eigenanteil zur Rente. Im ' +
+      'Übergangsbereich bis 2.000 € gelten gesenkte Beiträge: Bei 1.000 € bleiben 874,67 statt 782,00 €.',
+    rechner: ['brutto-netto-rechner', 'midijob-rechner'],
+    quellen: [{ titel: '§ 20 SGB IV', url: `${GII}/sgb_4/__20.html` }],
+  },
+  {
+    datum: '2026-10-19',
+    art: 'korrektur',
+    titel: 'Minijob-Rechner: Privathaushalt und kleine Verdienste',
+    text:
+      'Im Privathaushalt trägt der Minijobber 13,6 Prozent zur Rente. Bei 603 € sind das 82,01 € statt 21,71 €. Unter 175 € ' +
+      'Verdienst gilt ein Mindestbeitrag.',
+    rechner: ['minijob-rechner'],
+  },
+  {
+    datum: '2026-10-19',
+    art: 'korrektur',
+    titel: 'Nebenjob-Rechner neu gerechnet',
+    text:
+      'Im Minijob fehlte der Eigenanteil zur Rente: Von 450 € bleiben 433,80 €. In Steuerklasse VI schätzte er pauschal und ' +
+      'zeigte 245,70 €. Mit der richtigen Lohnsteuer bleiben rund 377 €, dafür folgt oft eine Nachzahlung mit der Steuererklärung.',
+    rechner: ['nebenjob-rechner'],
+  },
+  {
+    datum: '2026-10-19',
+    art: 'korrektur',
+    titel: 'Kurzarbeitergeld nach dem Gesetzestext',
+    text:
+      'Er rechnete mit 21 statt 20 Prozent Sozialpauschale und zog Kirchensteuer ab. Im Beispiel mit 3.500 € und halber ' +
+      'Arbeitszeit sind es 617,10 statt 610 €.',
+    rechner: ['kurzarbeitergeld-rechner'],
+    quellen: [{ titel: '§ 106 SGB III', url: `${GII}/sgb_3/__106.html` }],
+  },
+  {
+    datum: '2026-10-19',
+    art: 'korrektur',
+    titel: 'Wahrer Stundenlohn: richtiges Netto, echte Arbeitstage',
+    text:
+      'Das Netto kam aus einer eigenen Schätzung, 2.197,69 statt 2.333,25 € bei 3.500 € brutto. Fahrt- und Essenskosten ' +
+      'zählten außerdem auch an Urlaubs- und Feiertagen.',
+    rechner: ['wahrer-stundenlohn'],
+  },
+  {
+    datum: '2026-10-19',
+    art: 'gesetz',
+    titel: 'Betriebliche Altersvorsorge: Grenzen 2026',
+    text:
+      'Steuerfrei sind 676 €, frei von Sozialabgaben 338 € im Monat. Vorher stand dort die Grenze von 2024 (302 €).',
+    rechner: ['nettolohn-optimierer', 'gehaltserhoehung-rechner'],
+  },
+  {
+    datum: '2026-10-19',
+    art: 'gesetz',
+    titel: 'Raucher-Rechner: Schachtelpreis 2026',
+    text: 'Eine Schachtel kostet im Schnitt 8,05 €, rund die Hälfte davon ist Tabaksteuer.',
+    rechner: ['raucher-rechner'],
+  },
+  {
+    datum: '2026-10-01',
+    art: 'gesetz',
+    titel: 'Energiesteuer auf Sprit bis Jahresende gesenkt',
+    text:
+      'Vom 1. Oktober bis 31. Dezember 2026 gelten 51,41 Cent je Liter Benzin und 33,00 Cent je Liter Diesel. Berichtigt: ' +
+      'Der Text behauptete noch, die erste Senkung vom Mai laufe weiter. Sie endete am 30. Juni.',
+    rechner: ['spritkosten-rechner'],
+    quellen: [{ titel: 'Energiesteuergesetz', url: `${GII}/energiestg/` }],
+  },
+
+  // ── Juli bis September 2026 ────────────────────────────────────────────────────────────────────
+  {
+    datum: '2026-09-30',
+    art: 'korrektur',
+    titel: 'Bruchrechner rechnet exakt',
+    text:
+      'Bei sehr großen Zählern und Nennern gingen Stellen verloren, im Extremfall stand als Ergebnis 0. Jetzt rechnet er mit ' +
+      'beliebig großen ganzen Zahlen. Ein gerundeter Dezimalwert steht mit ≈ statt mit =.',
+    rechner: ['bruchrechner'],
+  },
+  {
+    datum: '2026-09-23',
+    art: 'korrektur',
+    titel: 'Brutto-Netto-Rechner: Soli und Kirchensteuer',
+    text:
+      'Beide kamen aus einer Kurzformel statt aus dem amtlichen Programmablaufplan. Bei 8.000 € in Steuerklasse I zog er ' +
+      '100,37 € Solidaritätszuschlag ab statt 13,62 €. Bei 4.500 € in Klasse IV mit zwei Kindern waren es 59,63 € ' +
+      'Kirchensteuer statt 37,11 €.',
+    rechner: ['brutto-netto-rechner', 'lohnsteuer-rechner', 'nettolohn-optimierer', 'gehaltserhoehung-rechner'],
+    quellen: [{ titel: 'BMF: Programmablaufplan Lohnsteuer', url: 'https://www.bundesfinanzministerium.de/Web/DE/Themen/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/programmablaufplan.html' }],
+  },
+  {
+    datum: '2026-09-02',
+    art: 'verbesserung',
+    titel: 'Zeitwert-Rechner kann Fahrzeuge',
+    text:
+      'In der Auswahl fehlte das Auto, obwohl die meisten danach suchen. Die Nutzungsdauern stammen jetzt aus der amtlichen ' +
+      'Abschreibungstabelle.',
+    rechner: ['zeitwert-rechner'],
+  },
+  {
+    datum: '2026-08-13',
+    von: '2026-08-12',
+    art: 'gesetz',
+    titel: 'Energiepreise aus einer gemeinsamen Quelle',
+    text:
+      'Sprit- und Strompreise stehen für alle Rechner an einer Stelle. Vorher konnten zwei Seiten verschiedene Preise ' +
+      'nennen, und ein Teil war veraltet.',
+    rechner: ['spritkosten-rechner', 'autokosten-rechner', 'reisekosten-rechner', 'eauto-ladekosten-rechner', 'stromverbrauch-geraete-rechner'],
+  },
+  {
+    datum: '2026-08-12',
+    art: 'verbesserung',
+    titel: 'Bremsweg-Rechner mit physikalischer Ansicht',
+    text: 'Neben der Faustformel rechnet er jetzt mit Fahrbahn und Reaktionszeit.',
+    rechner: ['bremsweg-rechner'],
+  },
+  {
+    datum: '2026-08-09',
+    art: 'verbesserung',
+    titel: 'Rechner ohne Internet nutzen',
+    text: 'Wer möchte, speichert die Rechner im Browser und nutzt sie offline. Das ist freiwillig und lässt sich wieder abschalten.',
+    alleRechner: true,
+  },
+  {
+    datum: '2026-07-31',
+    art: 'verbesserung',
+    titel: 'DM-Euro-Rechner: 21 Währungen',
+    text: 'Neben der D-Mark rechnet er die früheren Währungen der anderen Euro-Länder um, mit den festgelegten Kursen.',
+    rechner: ['dm-euro-rechner'],
+  },
+  {
+    datum: '2026-07-28',
+    art: 'korrektur',
+    titel: 'Schuhgrößen: Fußlänge und Leistenlänge verwechselt',
+    text: 'Die Formel für die Fußlänge addierte zwei Größen, statt sie abzuziehen. Sie folgt jetzt der Norm ISO 19407.',
+    rechner: ['schuhgroessen-rechner'],
+  },
+  {
+    datum: '2026-07-23',
+    art: 'verbesserung',
+    titel: 'KI-Rechner rechnet mit den Formeln der Seite',
+    text:
+      'Wer seine Frage in Worten stellt, bekommt ein Ergebnis aus denselben Berechnungen wie in den Rechnern. Vorher ' +
+      'rechnete die KI frei.',
+  },
+  {
+    datum: '2026-07-22',
+    art: 'verbesserung',
+    titel: 'Ergebnisse als PDF speichern',
+    text: 'Unter fast jedem Ergebnis gibt es einen Knopf, der Eingaben und Ergebnis als PDF ablegt.',
+    alleRechner: true,
+  },
+  {
+    datum: '2026-07-06',
+    art: 'korrektur',
+    titel: 'Wohngeld: Zuschlag für Heizkosten zu niedrig',
+    text:
+      'Die Seite nannte für eine Person 23,80 € im Monat. Nach dem Wohngeldgesetz sind es 110,40 €, bei fünf Personen ' +
+      '225,40 € statt 51,00 €.',
+    rechner: ['wohngeld-rechner'],
+    quellen: [{ titel: '§ 12 WoGG', url: `${GII}/wogg/__12.html` }],
+  },
+  {
+    datum: '2026-07-02',
+    von: '2026-07-01',
+    art: 'neu',
+    titel: 'Sieben neue Rechner: Auto und Kochen',
+    text: 'Bremsweg, Reifengröße, Leasingfaktor und Wertverlust, dazu Reis, Kaffee und die Garzeit von Fleisch.',
+    rechner: [
+      'bremsweg-rechner', 'reifengroesse-rechner', 'leasingfaktor-rechner', 'wertverlust-auto-rechner', 'reis-wasser-rechner',
+      'kaffee-wasser-rechner', 'fleisch-garzeit-rechner',
+    ],
+  },
+  {
+    datum: '2026-07-01',
+    art: 'gesetz',
+    titel: 'Neue Werte zum 1. Juli 2026',
+    text:
+      'Ein Rentenpunkt ist 42,52 € wert (vorher 40,79 €). Bis 1.587,40 € netto im Monat ist Arbeitseinkommen vor Pfändung ' +
+      'geschützt (vorher 1.555,00 €). Aus dem Bürgergeld wird das Grundsicherungsgeld, mit Freibeträgen für Vermögen nach Alter.',
+    rechner: ['rentenrechner', 'witwenrente-rechner', 'pfaendungsrechner', 'buergergeld-rechner'],
+    quellen: [
+      { titel: '§ 850c ZPO', url: `${GII}/zpo/__850c.html` },
+      { titel: '§ 12 SGB II', url: `${GII}/sgb_2/__12.html` },
+    ],
+  },
+  {
+    datum: '2026-07-01',
+    von: '2026-06-30',
+    art: 'neu',
+    titel: 'Zwanzig neue Rechner: Technik und Sport',
+    text: 'Je zehn Rechner für Technik und Sport, vom Download bis zum E-Auto-Laden und vom Grundumsatz bis zur Schwimmzeit.',
+    rechner: [
+      'download-rechner', 'akku-ladezeit-rechner', 'powerbank-rechner', 'aufloesung-seitenverhaeltnis-rechner', 'dpi-druck-rechner',
+      'video-dateigroesse-rechner', 'netzteil-watt-rechner', 'usv-laufzeit-rechner', 'eauto-ladezeit-rechner', 'eauto-ladekosten-rechner',
+      'vdot-rechner', 'laufband-steigung-rechner', 'ftp-rechner', 'schwimm-pace-rechner', 'schritte-kilometer-rechner', 'ffmi-rechner',
+      'grundumsatz-rechner', 'kalorienbedarf-rechner', 'makronaehrstoffe-rechner', 'trinkmenge-rechner',
+    ],
+  },
+
+  // ── Mai und Juni 2026 ──────────────────────────────────────────────────────────────────────────
+  {
+    datum: '2026-06-30',
+    von: '2026-06-10',
+    art: 'verbesserung',
+    titel: 'Neue Erklärtexte mit Beispielen und Quellen',
+    text:
+      'Jeder der damals 178 Rechner bekam einen neuen Text mit nachgerechnetem Beispiel, häufigen Fragen und ' +
+      'Quellenangaben. Dabei fielen einzelne falsche oder veraltete Werte auf, die eigene Einträge haben.',
+    alleRechner: true,
+  },
+  {
+    datum: '2026-06-26',
+    art: 'korrektur',
+    titel: 'Abi-Rechner: Note nach der amtlichen Formel',
+    text:
+      'Die Durchschnittsnote wird auf eine Stelle abgeschnitten, nicht gerundet. Eine 1,0 gibt es ab 823 Punkten. Vorher ' +
+      'zeigte er dort 1,09.',
+    rechner: ['abi-rechner'],
+  },
+  {
+    datum: '2026-06-25',
+    art: 'gesetz',
+    titel: 'Degressive Abschreibung wieder möglich',
+    text:
+      'Für Anschaffungen von Juli 2025 bis Ende 2027 sind bis zu 30 Prozent im Jahr erlaubt. Der Rechner hatte sie ab 2026 ' +
+      'gesperrt.',
+    rechner: ['afa-rechner'],
+    quellen: [{ titel: '§ 7 EStG', url: `${GII}/estg/__7.html` }],
+  },
+  {
+    datum: '2026-06-25',
+    art: 'gesetz',
+    titel: 'Essenszuschuss 2026',
+    text: 'Steuerfrei sind 7,67 € je Arbeitstag, bei 15 Tagen 115,05 € im Monat. Vorher rechneten beide Rechner mit alten Werten.',
+    rechner: ['nettolohn-optimierer', 'gehaltserhoehung-rechner'],
+  },
+  {
+    datum: '2026-06-23',
+    art: 'korrektur',
+    titel: 'Pflegegeld: Beträge waren veraltet',
+    text:
+      'Seit Januar 2025 sind die Leistungen 4,5 Prozent höher. Der Rechner zeigte noch die alten, bei Pflegegrad 2 zum ' +
+      'Beispiel 332 statt 347 € im Monat.',
+    rechner: ['pflegegeld-rechner'],
+    quellen: [{ titel: '§ 37 SGB XI', url: `${GII}/sgb_11/__37.html` }],
+  },
+  {
+    datum: '2026-06-22',
+    art: 'korrektur',
+    titel: 'Einkommensteuer: Beispiel berichtigt',
+    text: 'Bei 50.000 € zu versteuerndem Einkommen sind es 10.548 € Einkommensteuer, nicht 9.758 €. Der Rechner selbst rechnete richtig.',
+    rechner: ['einkommensteuer-rechner'],
+    quellen: [{ titel: '§ 32a EStG', url: `${GII}/estg/__32a.html` }],
+  },
+  {
+    datum: '2026-06-20',
+    art: 'korrektur',
+    titel: 'Firmenwagen: Preisgrenze für E-Autos bei 100.000 €',
+    text:
+      'Reine Elektroautos ab Juli 2025 versteuert man bis 100.000 € Listenpreis mit 0,25 Prozent. Der Rechner zog die Grenze ' +
+      'noch bei 70.000 €. Bei 85.000 € war der angesetzte Vorteil deshalb doppelt so hoch wie richtig.',
+    rechner: ['firmenwagen-rechner'],
+    quellen: [{ titel: '§ 6 EStG', url: `${GII}/estg/__6.html` }],
+  },
+  {
+    datum: '2026-06-19',
+    art: 'neu',
+    titel: 'Neue Kategorie Technik und drei Sportrechner',
+    text: 'Internetgeschwindigkeit, Datenmengen, Megapixel, Stromverbrauch und Bildschirmgröße, dazu Kalorienverbrauch, VO2max und Maximalkraft.',
+    rechner: [
+      'internetgeschwindigkeit-rechner', 'datenmengen-umrechner', 'megapixel-rechner', 'stromverbrauch-geraete-rechner',
+      'bildschirmgroesse-ppi-rechner', 'kalorienverbrauch-rechner', 'vo2max-rechner', '1rm-rechner',
+    ],
+  },
+  {
+    datum: '2026-06-18',
+    art: 'korrektur',
+    titel: 'Pendlerpauschale: nur volle Kilometer',
+    text:
+      'Angefangene Kilometer zählen nicht mit. 24,7 km gelten als 24, der Rechner rundete auf 25. Bei 220 Tagen waren das ' +
+      '2.090,00 statt 2.006,40 €.',
+    rechner: ['pendlerpauschale-rechner'],
+    quellen: [{ titel: '§ 9 EStG', url: `${GII}/estg/__9.html` }],
+  },
+  {
+    datum: '2026-06-17',
+    art: 'gesetz',
+    titel: 'Vom Bürgergeld zum Grundsicherungsgeld',
+    text:
+      'Der Text erklärt, was sich ab dem 1. Juli 2026 ändert: Vermittlung in Arbeit geht wieder vor, Sanktionen werden ' +
+      'strenger, bestehende Bewilligungen laufen weiter.',
+    rechner: ['buergergeld-rechner'],
+    quellen: [{ titel: 'SGB II', url: `${GII}/sgb_2/` }],
+  },
+  {
+    datum: '2026-06-11',
+    art: 'korrektur',
+    titel: 'Minijob-Grenze: 603 statt 602 €',
+    text: 'Das Gesetz schreibt vor, auf volle Euro aufzurunden. Der Rechner rundete kaufmännisch.',
+    rechner: ['minijob-rechner', 'midijob-rechner'],
+    quellen: [{ titel: '§ 8 SGB IV', url: `${GII}/sgb_4/__8.html` }],
+  },
+  {
+    datum: '2026-05-21',
+    art: 'verbesserung',
+    titel: 'Jede Rechnerseite nennt ihr Datum',
+    text: 'Seither steht über jedem Rechner, wann er zuletzt aktualisiert wurde.',
+    alleRechner: true,
+  },
+  {
+    datum: '2026-05-08',
+    art: 'korrektur',
+    titel: 'Texte zu Soli und Steuertarif auf dem Stand 2026',
+    text: 'Zwei Erklärtexte nannten noch die Soli-Freigrenze von 2024 und die Tarifzonen von 2025. Die Rechner nutzten schon die neuen Werte.',
+    rechner: ['brutto-netto-rechner', 'einkommensteuer-rechner'],
+  },
+  {
+    datum: '2026-05-04',
+    art: 'korrektur',
+    titel: 'Arbeitslosengeld: Steuerklassen V und VI',
+    text: 'Die Lohnsteuer in diesen Klassen war nur geschätzt. Sie folgt jetzt dem amtlichen Programmablaufplan.',
+    rechner: ['arbeitslosengeld-rechner'],
+  },
+
+  // ── April 2026 ─────────────────────────────────────────────────────────────────────────────────
+  {
+    datum: '2026-04-28',
+    art: 'gesetz',
+    titel: 'Mobilitätsprämie für Geringverdiener',
+    text: 'Wer keine Einkommensteuer zahlt, kann ab dem 21. Kilometer eine Prämie bekommen. Der Text erklärt, wie.',
+    rechner: ['pendlerpauschale-rechner'],
+  },
+  {
+    datum: '2026-04-26',
+    art: 'korrektur',
+    titel: 'Zugewinnausgleich: Anfangsvermögen wird hochgerechnet',
+    text:
+      'Das Vermögen bei der Heirat zählt mit dem Kaufkraftverlust bis heute. Ohne diese Anpassung war der Ausgleich bei ' +
+      'langen Ehen zu hoch.',
+    rechner: ['zugewinnausgleich-rechner'],
+  },
+  {
+    datum: '2026-04-26',
+    art: 'korrektur',
+    titel: 'Scheidungskosten: Anwaltsgebühren zu niedrig',
+    text:
+      'Die Anwaltskosten kamen aus der Tabelle für Gerichtskosten und waren rund 50 Prozent zu niedrig. Dazu gelten die ' +
+      'Gebühren seit Juni 2025.',
+    rechner: ['scheidungskosten-rechner'],
+    quellen: [{ titel: '§ 13 RVG', url: `${GII}/rvg/__13.html` }],
+  },
+  {
+    datum: '2026-04-26',
+    art: 'korrektur',
+    titel: 'Unterhalt: Selbstbehalt und Elternunterhalt',
+    text:
+      'Beim Ehegattenunterhalt hängt der Selbstbehalt davon ab, ob der Zahlende arbeitet (1.600 €) oder nicht (1.475 €). ' +
+      'Der Rechner unterschied stattdessen nach Trennung und Scheidung. Für Eltern zahlen Kinder nur, wenn sie mehr als ' +
+      '100.000 € brutto im Jahr verdienen.',
+    rechner: ['ehegattenunterhalt-rechner', 'unterhaltsrechner'],
+    quellen: [{ titel: '§ 94 SGB XII', url: `${GII}/sgb_12/__94.html` }],
+  },
+  {
+    datum: '2026-04-26',
+    art: 'gesetz',
+    titel: 'Mutterschutz nach einer Fehlgeburt',
+    text: 'Seit Juni 2025 gibt es ab der 13. Schwangerschaftswoche eine Schutzfrist von zwei, sechs oder acht Wochen. Sie ist ergänzt.',
+    rechner: ['mutterschutz-rechner'],
+    quellen: [{ titel: '§ 3 MuSchG', url: `${GII}/muschg_2018/__3.html` }],
+  },
+  {
+    datum: '2026-04-25',
+    art: 'korrektur',
+    titel: 'Solarstrom: veraltete Sätze und Leistungsgrenze',
+    text: 'Zwei Rechner waren betroffen:',
+    punkte: [
+      { rechner: ['photovoltaik-rechner'], text: 'Er rechnete mit der Einspeisevergütung von 2024, 8,03 statt 7,78 ct/kWh.' },
+      { rechner: ['balkon-solar-rechner'], text: 'Mehr als 800 Watt sind bei Steckersolar nicht erlaubt, der Rechner nahm jede Leistung an. Den Ertrag an Nordbalkonen schätzte er um ein Drittel zu niedrig.' },
+    ],
+  },
+  {
+    datum: '2026-04-24',
+    art: 'gesetz',
+    titel: 'Taxitarife aus den Verordnungen der Städte',
+    text: 'Für sieben Großstädte gelten jetzt die amtlichen Tarife. Der neue Kölner Tarif gilt seit dem 1. Juni 2026, der Rechner stellte an dem Tag von selbst um.',
+    rechner: ['taxi-rechner'],
+  },
+  {
+    datum: '2026-04-24',
+    art: 'verbesserung',
+    titel: 'Mehr Vorsicht bei Gesundheitswerten',
+    text:
+      'Der Kalorienrechner empfiehlt nie weniger als den Grundumsatz. Der BMI-Rechner ordnet unter 18 Jahren nicht mehr ein, ' +
+      'weil die Grenzwerte nur für Erwachsene gelten.',
+    rechner: ['kalorienrechner', 'bmi-rechner'],
+  },
+  {
+    datum: '2026-04-23',
+    art: 'korrektur',
+    titel: 'Kfz-Steuer: CO₂-Stufen und Elektroautos',
+    text:
+      'Die Stufen für den CO₂-Ausstoß wichen vom Gesetz ab und machten viele Autos rund 15 bis 60 € im Jahr zu teuer. Die ' +
+      'Befreiung für Elektroautos endet spätestens Ende 2035.',
+    rechner: ['kfz-steuer-rechner'],
+    quellen: [{ titel: '§ 9 KraftStG', url: `${GII}/kraftstg/__9.html` }, { titel: '§ 3d KraftStG', url: `${GII}/kraftstg/__3d.html` }],
+  },
+  {
+    datum: '2026-04-22',
+    von: '2026-04-21',
+    art: 'korrektur',
+    titel: 'Sozialleistungen nach den geltenden Tabellen',
+    text: 'Behoben wurden:',
+    punkte: [
+      { rechner: ['bafoeg-rechner'], text: 'Der Höchstsatz beträgt 992 €. Der Rechner zeigte 1.056 €.' },
+      { rechner: ['wohngeld-rechner'], text: 'Höchstbeträge der Miete und weitere Werte stammten zum Teil von 2023.' },
+      { rechner: ['pfaendungsrechner'], text: 'Er rundet das Netto auf volle 10 € ab, wie die amtliche Tabelle.' },
+    ],
+    quellen: [{ titel: '§ 850c ZPO', url: `${GII}/zpo/__850c.html` }],
+  },
+  {
+    datum: '2026-04-22',
+    art: 'neu',
+    titel: 'Aufstiegs-BAföG-Rechner',
+    text: 'Förderung für Meister, Techniker und Fachwirte.',
+    rechner: ['aufstiegs-bafoeg-rechner'],
+  },
+  {
+    datum: '2026-04-21',
+    art: 'korrektur',
+    titel: 'Steuern: vier Berechnungen berichtigt',
+    text: 'Behoben wurden:',
+    punkte: [
+      { rechner: ['lohnsteuer-rechner', 'brutto-netto-rechner'], text: 'In Klasse V war die Lohnsteuer bei kleinen Gehältern doppelt so hoch wie richtig, in Klasse VI viel zu niedrig. Bei 1.500 € sind es 153,50 € und 178,41 €.' },
+      { rechner: ['erbschaftsteuer-rechner', 'schenkungssteuer-rechner'], text: 'Kurz über einer Tarifstufe begrenzt das Gesetz den Anstieg. Bei 300.001 € sind es rund 33.000 statt 45.000 €.' },
+      { rechner: ['firmenwagen-rechner'], text: 'Plug-in-Hybride bekommen den halben Satz nur, wenn sie die Bedingungen für CO₂-Ausstoß oder Reichweite erfüllen.' },
+    ],
+    quellen: [{ titel: '§ 19 ErbStG', url: `${GII}/erbstg_1974/__19.html` }],
+  },
+  {
+    datum: '2026-04-20',
+    art: 'korrektur',
+    titel: 'Elterngeld: Einkommensgrenze und Teilzeit',
+    text:
+      'Über 175.000 € zu versteuerndem Einkommen gibt es kein Elterngeld. Das prüfte der Rechner nicht. Bei Teilzeit nach der ' +
+      'Geburt war das Ergebnis zu hoch: 975 statt 825,50 € bei 3.000 € vorher und 1.500 € danach.',
+    rechner: ['elterngeld-rechner'],
+  },
+  {
+    datum: '2026-04-20',
+    art: 'korrektur',
+    titel: 'Arbeitsrecht und Minijob',
+    text: 'Behoben wurden:',
+    punkte: [
+      { rechner: ['minijob-rechner'], text: 'Die Rentenpunkte waren rund 13 Prozent zu hoch.' },
+      { rechner: ['urlaubstage-rechner', 'teilzeit-rechner'], text: 'Halbe Urlaubstage werden aufgerundet, wie es das Gesetz vorsieht.' },
+      { rechner: ['midijob-rechner'], text: 'Beiträge, Lohnsteuer und Solidaritätszuschlag folgen den Regeln des Übergangsbereichs.' },
+    ],
+  },
+  {
+    datum: '2026-04-19',
+    art: 'korrektur',
+    titel: 'Steuerrechner auf dem Stand 2026',
+    text: 'Behoben wurden:',
+    punkte: [
+      { rechner: ['pendlerpauschale-rechner', 'steuererstattung-rechner'], text: 'Seit 2026 gelten 0,38 € ab dem ersten Kilometer. Beide rechneten noch mit 0,30 € für die ersten 20.' },
+      { rechner: ['kindergeld-rechner'], text: 'Der Kinderfreibetrag beträgt für beide Eltern 9.756 €. Hinterlegt waren 15.612 €, deshalb empfahl er zu oft den Freibetrag.' },
+      { rechner: ['abfindungsrechner'], text: 'Er rechnete mit Faktoren je Steuerklasse, die es im Gesetz nicht gibt.' },
+      { rechner: ['gmbh-geschaeftsfuehrer-rechner', 'spenden-rechner', 'nebenjob-rechner'], text: 'Der Solidaritätszuschlag steigt oberhalb der Freigrenze langsam an. Vorher war er sofort in voller Höhe abgezogen.' },
+      { rechner: ['witwenrente-rechner'], text: 'Der Rentenwert war der von 2024.' },
+    ],
+    quellen: [{ titel: '§ 9 EStG', url: `${GII}/estg/__9.html` }, { titel: '§ 32 EStG', url: `${GII}/estg/__32.html` }],
+  },
+  {
+    datum: '2026-04-18',
+    art: 'gesetz',
+    titel: 'Steuertarif, Beiträge und Mindestlohn 2026',
+    text:
+      'Mehrere Rechner nutzten zum Start noch Werte aus 2024 und 2025. Seither gelten der Steuertarif 2026, die ' +
+      'Beitragssätze und Bemessungsgrenzen 2026, 259 € Kindergeld und 13,90 € Mindestlohn. Das Netto bei 3.500 € in ' +
+      'Klasse I stimmt auf den Cent mit dem Rechner des Bundesfinanzministeriums überein: 2.333,25 €.',
+    rechner: [
+      'brutto-netto-rechner', 'lohnsteuer-rechner', 'einkommensteuer-rechner', 'steuerklassen-vergleich-rechner', 'splitting-rechner',
+      'steuerprogression-rechner', 'arbeitslosengeld-rechner', 'kurzarbeitergeld-rechner', 'midijob-rechner', 'minijob-rechner',
+      'gmbh-geschaeftsfuehrer-rechner', 'stundenlohn-rechner', 'hochrechner', 'kindergeld-rechner',
+    ],
+    quellen: [{ titel: '§ 32a EStG', url: `${GII}/estg/__32a.html` }],
+  },
+  {
+    datum: '2026-04-18',
+    art: 'korrektur',
+    titel: 'Rente, Unterhalt und Pflegebeitrag',
+    text: 'Behoben wurden:',
+    punkte: [
+      { rechner: ['rentenrechner'], text: 'Der Rentenwert war veraltet, die Renten deshalb rund 3,6 Prozent zu niedrig.' },
+      { rechner: ['unterhaltsrechner'], text: 'Er nennt die Beträge der Düsseldorfer Tabelle 2026. Vorher standen dort die von 2025.' },
+      { rechner: ['brutto-netto-rechner'], text: 'Wer zwei oder mehr Kinder unter 25 hat, zahlt weniger zur Pflegeversicherung. Der Abschlag fehlte.' },
+    ],
+  },
+  {
+    datum: '2026-04-17',
+    von: START_DATUM,
+    art: 'neu',
+    titel: 'Start von Rechenfix',
+    text:
+      'Die Seite ging am 3. April 2026 online. In den ersten zwei Wochen kamen 170 Rechner in neun Kategorien zusammen, von ' +
+      'Finanzen über Wohnen bis Kochen und Sport.',
+    alleRechner: true,
+  },
+];
+
+/**
+ * Was als Nächstes kommt: beschlossene Änderungen mit Stichtag und offene Vorhaben des Gesetzgebers.
+ *
+ * Ist der Stichtag da, verschwindet der Punkt von selbst (die Seite vergleicht im Browser mit dem heutigen Tag). Wer den
+ * Wert in den Rechnern umstellt, schreibt dafür oben einen Eintrag und löscht den Punkt hier.
+ */
+export type Ausblick = {
+  /** ISO, erster Tag der Geltung. Fehlt er, ist noch nichts beschlossen. */
+  ab?: string;
+  titel: string;
+  text: string;
+  rechner: string[];
+};
+
+export const AUSBLICK: Ausblick[] = [
+  {
+    ab: '2027-01-01',
+    titel: 'Mindestlohn 14,60 €, Minijob-Grenze 633 €',
+    text: 'Stundenlohn- und Minijob-Rechner stellen am Stichtag von selbst um, auch auf die höhere Pauschale zur Krankenversicherung.',
+    rechner: ['stundenlohn-rechner', 'minijob-rechner'],
+  },
+  {
+    ab: '2027-01-01',
+    titel: 'Neue Beitragsgrenzen in der Sozialversicherung',
+    text:
+      'Beiträge zur Krankenversicherung fallen dann bis 6.375 € im Monat an, zur Rentenversicherung bis 8.850 €. Netto, ' +
+      'Midijob und alles, was darauf aufbaut, stellen wir zum Jahreswechsel um.',
+    rechner: ['brutto-netto-rechner', 'midijob-rechner'],
+  },
+  {
+    ab: '2027-01-01',
+    titel: 'Wohngeld: neue Regeln',
+    text: 'Bundestag und Bundesrat haben zugestimmt. Sobald das Gesetz verkündet ist, stellen wir die Seite um.',
+    rechner: ['wohngeld-rechner'],
+  },
+  {
+    ab: '2027-01-01',
+    titel: 'Sprit: Die gesenkte Energiesteuer läuft aus',
+    text: 'Danach übernehmen wir die neuen Durchschnittspreise des ADAC.',
+    rechner: ['spritkosten-rechner'],
+  },
+  {
+    ab: '2027-02-01',
+    titel: 'Heizungsförderung sinkt',
+    text: 'Förderfähig sind dann 27.250 statt 28.000 €, der Bonus für schnellen Umstieg beträgt 12 statt 16 Prozent.',
+    rechner: ['waermepumpen-rechner'],
+  },
+  {
+    titel: 'Reform der Einkommensteuer',
+    text: 'Der Bundestag hat noch nicht abgestimmt. Bis dahin gelten Tarif und Freibeträge von 2026 weiter.',
+    rechner: ['einkommensteuer-rechner', 'brutto-netto-rechner'],
+  },
+];
+
+/** Alle Slugs eines Eintrags: die eigenen und die seiner Punkte. */
+export function slugsVon(e: Aenderung): string[] {
+  return [...new Set([...(e.rechner ?? []), ...(e.punkte ?? []).flatMap(p => p.rechner)])];
+}
+
+/** Erster Tag je Rechner, der nach dem Start dazukam (aus den Einträgen der Art „neu“). */
+export function neuSeit(): Record<string, string> {
+  const seit: Record<string, string> = {};
+  for (const e of AENDERUNGEN) {
+    if (e.art !== 'neu' || e.alleRechner) continue;
+    for (const s of slugsVon(e)) seit[s] = e.von ?? e.datum;
+  }
+  return seit;
+}
+
+/** Jüngstes Datum im Protokoll (Sitemap, dateModified). */
+export function letzteAenderung(): string {
+  return AENDERUNGEN.reduce((neueste, e) => (e.datum > neueste ? e.datum : neueste), START_DATUM);
+}

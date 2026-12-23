@@ -44,6 +44,10 @@ export default function QualitaetSeite() {
             Quellcode der Site ist in TypeScript geschrieben, alle Berechnungs-Bibliotheken
             liegen im Verzeichnis <code className="font-mono text-xs bg-gray-100 dark:bg-gray-800 px-1 rounded">lib/berechnungen/</code>.
           </p>
+          <p className="mt-4">
+            Was wir wann an welchem Rechner geändert haben, auch eigene Fehler, steht unter{' '}
+            <Link href="/aktualisierungen" className="text-primary-600 dark:text-primary-400 underline underline-offset-2">Aktualisierungen und Korrekturen</Link>.
+          </p>
         </div>
       </section>
 

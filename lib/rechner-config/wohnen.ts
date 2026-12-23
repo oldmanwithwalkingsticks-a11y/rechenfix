@@ -3805,7 +3805,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'beton-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Beton-Rechner',
     beschreibung: 'Betonmenge berechnen: Kubikmeter und benötigte Säcke für Fundament, Bodenplatte und Pfosten.',
     kategorie: 'Wohnen & Energie',

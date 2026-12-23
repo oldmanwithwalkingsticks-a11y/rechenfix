@@ -1904,7 +1904,7 @@ export const alltagRechner: RechnerConfig[] = [
   },
   {
     slug: 'umzugskosten-rechner',
-    letzteAktualisierung: '2026-06-27',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Umzugskosten-Rechner',
     beschreibung: 'Umzugskosten berechnen: Geschätzte Kosten für Umzugsfirma, Transporter, Verpackung und Nebenkosten.',
     kategorie: 'Alltag',

@@ -242,9 +242,10 @@ export default function UeberUnsSeite() {
             </li>
           </ul>
           <p>
-            Die ausführliche Darstellung dieses Workflows mit Quellen-Liste und
-            Update-Historie steht auf der Seite{' '}
+            Die ausführliche Darstellung dieses Workflows mit Quellen-Liste steht auf der Seite{' '}
             <Link href="/qualitaet" className="text-primary-600 dark:text-primary-400 underline underline-offset-2">Qualität &amp; Methodik</Link>.
+            Alle Änderungen an den Rechnern stehen unter{' '}
+            <Link href="/aktualisierungen" className="text-primary-600 dark:text-primary-400 underline underline-offset-2">Aktualisierungen und Korrekturen</Link>.
           </p>
         </div>
       </section>

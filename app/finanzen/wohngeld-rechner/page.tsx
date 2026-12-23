@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import ZurueckButton from '@/components/layout/ZurueckButton';
+import StandHinweis from '@/components/StandHinweis';
 import StructuredData from '@/components/seo/StructuredData';
 import { generateFAQSchema, generateBreadcrumbSchema } from '@/lib/seo';
 import { kategorien, getRechnerByKategorie } from '@/lib/rechner-config';
@@ -12,6 +13,7 @@ import {
 
 const AKTUELLER_SLUG = 'wohngeld-rechner';
 const KATEGORIE_SLUG = 'finanzen';
+const stand = getRechnerByKategorie(KATEGORIE_SLUG).find(r => r.slug === AKTUELLER_SLUG)?.letzteAktualisierung;
 
 const BMWSB_WOHNGELDRECHNER_URL =
   'https://www.bmwsb.bund.de/DE/wohnen/wohngeld/wohngeldrechner/wohngeldrechner-2025_node.html';
@@ -102,6 +104,7 @@ export default function WohngeldErklaerseite() {
           { label: 'Wohngeld-Rechner' },
         ]}
       />
+      {stand && <StandHinweis letzteAktualisierung={stand} slug={AKTUELLER_SLUG} />}
 
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="flex-1 min-w-0">

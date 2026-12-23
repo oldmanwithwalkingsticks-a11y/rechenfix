@@ -1,26 +1,29 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import ZurueckButton from '@/components/layout/ZurueckButton';
 import StructuredData from '@/components/seo/StructuredData';
+import {
+  AenderungsListe,
+  AusblickListe,
+  type AnzeigeEintrag,
+  type RechnerNamen,
+} from '@/components/aenderungen/AenderungsListe';
+import { AENDERUNGEN, AUSBLICK, START_DATUM, letzteAenderung, neuSeit } from '@/lib/aenderungen';
+import { FEEDBACK_LOG, getLatestFeedbackDate, type FeedbackStatus } from '@/lib/feedback-log';
+import { isoLokal } from '@/lib/datum-lokal';
+import { formatGermanDate } from '@/lib/format-date';
+import { rechner } from '@/lib/rechner-config';
 import {
   generateBreadcrumbSchema,
   generateWebPageSchema,
   SITE_URL,
   SITE_NAME,
 } from '@/lib/seo';
-import {
-  FEEDBACK_LOG,
-  getLatestFeedbackDate,
-  type FeedbackStatus,
-  type FeedbackEntry,
-} from '@/lib/feedback-log';
-import { formatGermanDate } from '@/lib/format-date';
 
-const PAGE_TITLE = 'Aktualisierungen & Nutzer-Feedback';
+const PAGE_TITLE = 'Aktualisierungen und Korrekturen';
 const PAGE_DESC =
-  'Wünsche, Verbesserungen und Korrekturen aus unserer Community — ' +
-  'transparent dokumentiert mit Datum der Anfrage und Umsetzung.';
+  'Alle Änderungen an den Rechnern seit April 2026: neue Gesetze und Werte, eigene Korrekturen, ' +
+  'neue Rechner und Nutzerwünsche, mit Datum.';
 const PAGE_URL = `${SITE_URL}/aktualisierungen`;
 
 export const metadata: Metadata = {
@@ -45,53 +48,45 @@ export const metadata: Metadata = {
   },
 };
 
-const STATUS_BADGE: Record<FeedbackStatus, { label: string; classes: string }> = {
-  'umgesetzt':    { label: 'Umgesetzt',    classes: 'bg-green-100 text-green-800' },
-  'in-umsetzung': { label: 'In Umsetzung', classes: 'bg-blue-100 text-blue-800' },
-  'eingegangen':  { label: 'Eingegangen',  classes: 'bg-amber-100 text-amber-800' },
-  'abgelehnt':    { label: 'Abgelehnt',    classes: 'bg-slate-100 text-slate-700' },
+const LINK_KLASSEN = 'text-primary-600 dark:text-primary-400 underline underline-offset-2';
+
+const STAND: Record<FeedbackStatus, string | undefined> = {
+  umgesetzt: undefined,
+  'in-umsetzung': 'in Umsetzung',
+  eingegangen: 'eingegangen',
+  abgelehnt: 'abgelehnt',
 };
 
-const SLUG_PATTERN = /^([a-z0-9-]+)\/([a-z0-9-]+)$/;
+/** Protokoll und Nutzerwünsche in einer Liste, neueste zuerst; an einem Tag erst das Protokoll in seiner Reihenfolge. */
+function alleEintraege(): AnzeigeEintrag[] {
+  const wuensche: AnzeigeEintrag[] = FEEDBACK_LOG.map(w => ({
+    datum: w.datumUmsetzung ?? w.datumAnfrage,
+    art: 'wunsch',
+    titel: w.wunsch,
+    text: w.kommentar,
+    rechner: w.bereich.includes('/') ? [w.bereich.split('/')[1]] : undefined,
+    anfrage: w.datumAnfrage,
+    stand: STAND[w.status],
+  }));
+  return [...AENDERUNGEN, ...wuensche].sort((a, b) => b.datum.localeCompare(a.datum));
+}
 
-// W150: Links waren im Dunkelmodus dunkelblau auf dunklem Grund und ohne Unterstreichung kaum
-// als Link zu erkennen. Heller Farbton im Dunkelmodus und dauerhafte Unterstreichung.
-const LINK_KLASSEN =
-  'font-medium text-primary-700 dark:text-primary-300 underline underline-offset-2 ' +
-  'decoration-primary-300 dark:decoration-primary-400/60 hover:decoration-2';
-
-function renderBereich(bereich: string) {
-  const match = SLUG_PATTERN.exec(bereich);
-  if (!match) {
-    return <span className="text-gray-600 dark:text-gray-300">{bereich}</span>;
-  }
-  return (
-    <Link
-      href={`/${match[1]}/${match[2]}`}
-      className={LINK_KLASSEN}
-    >
-      /{match[1]}/{match[2]}
-    </Link>
+function rechnerNamen(): RechnerNamen {
+  const seit = neuSeit();
+  return Object.fromEntries(
+    rechner.map(r => [r.slug, { titel: r.titel, href: `/${r.kategorieSlug}/${r.slug}`, seit: seit[r.slug] }]),
   );
 }
 
-function sortedEntries(): FeedbackEntry[] {
-  return [...FEEDBACK_LOG].sort((a, b) => {
-    const da = a.datumUmsetzung ?? a.datumAnfrage;
-    const db = b.datumUmsetzung ?? b.datumAnfrage;
-    return db.localeCompare(da);
-  });
-}
-
 export default function AktualisierungenPage() {
-  const eintraege = sortedEntries();
-  const dateModified = getLatestFeedbackDate();
+  const namen = rechnerNamen();
+  const zuletzt = [getLatestFeedbackDate(), letzteAenderung()].sort()[1];
 
   const webPageSchema = generateWebPageSchema({
     url: PAGE_URL,
     name: PAGE_TITLE,
     description: PAGE_DESC,
-    dateModified,
+    dateModified: zuletzt,
   });
 
   const breadcrumbSchema = generateBreadcrumbSchema([
@@ -107,77 +102,42 @@ export default function AktualisierungenPage() {
       <Breadcrumbs items={[{ label: 'Aktualisierungen' }]} />
       <ZurueckButton />
 
-      <div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-gray-100 mb-4">
-          {PAGE_TITLE}
-        </h1>
+      <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-gray-100 mb-4">{PAGE_TITLE}</h1>
 
-        <div className="prose prose-sm sm:prose-base dark:prose-invert max-w-none mb-10 text-gray-700 dark:text-gray-300">
-          <p>
-            Rechenfix lebt vom Feedback seiner Nutzerinnen und Nutzer. Wünsche
-            und Hinweise erreichen uns per E-Mail an{' '}
-            <a href="mailto:info@rechenfix.de" className={LINK_KLASSEN}>
-              info@rechenfix.de
-            </a>{' '}
-            oder über den Feedback-Button am Ende jeder Rechner-Seite. Wir
-            antworten in der Regel innerhalb von 48 Stunden und setzen
-            sinnvolle Anpassungen je nach Aufwand zeitnah um.
-          </p>
-          <p>
-            Auf dieser Seite dokumentieren wir transparent, welche Wünsche
-            eingegangen sind, was umgesetzt wurde und was wir bewusst
-            zurückgestellt oder abgelehnt haben — inklusive Begründung. So
-            ist nachvollziehbar, wie Rechenfix mit Community-Input umgeht und
-            in welche Richtung sich die Rechner weiterentwickeln.
-          </p>
-        </div>
-
-        <ul className="space-y-6">
-          {eintraege.map(eintrag => {
-            const badge = STATUS_BADGE[eintrag.status];
-            return (
-              <li
-                key={eintrag.id}
-                className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 shadow-sm"
-              >
-                <div className="flex flex-wrap items-center gap-3 text-xs mb-2">
-                  <time
-                    dateTime={eintrag.datumAnfrage}
-                    className="text-gray-600 dark:text-gray-400 font-medium"
-                  >
-                    {formatGermanDate(eintrag.datumAnfrage)}
-                  </time>
-                  <span
-                    className={`inline-block px-2.5 py-0.5 rounded-full font-semibold ${badge.classes}`}
-                  >
-                    {badge.label}
-                  </span>
-                  <span className="text-gray-600 dark:text-gray-400">
-                    Bereich: {renderBereich(eintrag.bereich)}
-                  </span>
-                </div>
-
-                <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2">
-                  {eintrag.wunsch}
-                </h2>
-
-                <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-                  {eintrag.kommentar}
-                </p>
-
-                {eintrag.datumUmsetzung && (
-                  <p className="mt-3 text-xs text-gray-600 dark:text-gray-400">
-                    Umgesetzt am:{' '}
-                    <time dateTime={eintrag.datumUmsetzung}>
-                      {formatGermanDate(eintrag.datumUmsetzung)}
-                    </time>
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+      <div className="space-y-4 mb-10 text-gray-700 dark:text-gray-300 leading-relaxed">
+        <p>
+          Gesetze, Preise und Rechenregeln ändern sich. Hier steht, was wir an den Rechnern geändert haben, seit
+          Rechenfix am {formatGermanDate(START_DATUM)} online ging: mit Datum und betroffenem Rechner, bei Gesetzen und
+          Werten meist auch mit der Quelle. Letzte Änderung: {formatGermanDate(zuletzt)}.
+        </p>
+        <p>
+          Eigene Fehler stehen auch hier, wenn ein Ergebnis oder eine Aussage falsch war. Nicht aufgeführt sind
+          Änderungen an Technik und Gestaltung, die man beim Rechnen nicht bemerkt. Das Protokoll haben wir im Dezember
+          2026 angelegt und die Zeit davor aus der Änderungshistorie nachgetragen.
+        </p>
+        <p>
+          Fehler gefunden oder einen Wunsch? Schreiben Sie an{' '}
+          <a href="mailto:info@rechenfix.de" className={LINK_KLASSEN}>
+            info@rechenfix.de
+          </a>{' '}
+          oder nutzen Sie den Feedback-Knopf am Ende jeder Rechnerseite. Wir antworten in der Regel innerhalb von 48
+          Stunden.
+        </p>
+        <p>
+          <a href="#ausblick" className={LINK_KLASSEN}>
+            Was als Nächstes kommt
+          </a>
+        </p>
       </div>
+
+      <AenderungsListe eintraege={alleEintraege()} namen={namen} />
+
+      <section aria-labelledby="ausblick" className="mt-12">
+        <h2 id="ausblick" className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4 scroll-mt-24">
+          Was als Nächstes kommt
+        </h2>
+        <AusblickListe punkte={AUSBLICK} namen={namen} gebautAm={isoLokal(new Date())} />
+      </section>
     </div>
   );
 }

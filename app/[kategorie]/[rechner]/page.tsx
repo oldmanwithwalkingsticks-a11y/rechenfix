@@ -89,7 +89,7 @@ export default async function RechnerSeite({ params }: Props) {
 
       {/* Aktualisiert-Datum (W15A.2 E-E-A-T-Trust-Signal) */}
       {config.letzteAktualisierung && (
-        <StandHinweis letzteAktualisierung={config.letzteAktualisierung} />
+        <StandHinweis letzteAktualisierung={config.letzteAktualisierung} slug={config.slug} />
       )}
 
       {/* Layout: Hauptinhalt + Sidebar */}

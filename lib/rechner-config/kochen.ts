@@ -2153,7 +2153,7 @@ export const kochenRechner: RechnerConfig[] = [
   },
   {
     slug: 'reis-wasser-rechner',
-    letzteAktualisierung: '2026-07-01',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Reis-Wasser-Rechner',
     beschreibung: 'Wie viel Wasser für Reis? Reismenge, Sorte und Kochmethode eingeben — die richtige Wassermenge sofort berechnen.',
     kategorie: 'Kochen & Ernährung',

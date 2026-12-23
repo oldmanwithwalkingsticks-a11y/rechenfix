@@ -313,7 +313,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'kw-ps-umrechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'KW-PS-Umrechner',
     beschreibung: 'KW in PS umrechnen und umgekehrt: Sofort-Ergebnis mit Umrechnungstabelle für gängige Fahrzeuge.',
     kategorie: 'Auto & Verkehr',
@@ -491,7 +491,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'kfz-steuer-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Kfz-Steuer-Rechner',
     beschreibung: 'Kfz-Steuer 2026 berechnen: Für Benziner, Diesel, Elektro und Hybrid. Mit Aufschlüsselung nach Hubraum und CO₂.',
     kategorie: 'Auto & Verkehr',
@@ -1974,7 +1974,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'firmenwagen-rechner',
-    letzteAktualisierung: '2026-05-21',
+    letzteAktualisierung: '2026-06-20',
     titel: 'Firmenwagenrechner',
     beschreibung: 'Firmenwagen-Steuer berechnen: Geldwerter Vorteil nach 1%-Regel für Verbrenner, Hybrid und Elektroauto.',
     kategorie: 'Auto & Verkehr',
@@ -2272,7 +2272,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'reifengroesse-rechner',
-    letzteAktualisierung: '2026-07-02',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Reifengrößen-Rechner',
     beschreibung: 'Reifenbezeichnung entschlüsseln: Außendurchmesser, Abrollumfang und Tacho-Abweichung beim Wechsel auf eine andere Größe berechnen.',
     kategorie: 'Auto & Verkehr',
@@ -2597,7 +2597,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'wertverlust-auto-rechner',
-    letzteAktualisierung: '2026-07-02',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Wertverlust-Rechner (Auto)',
     beschreibung: 'Restwert und Wertverlust eines Autos nach Jahren schätzen — degressiv nach typischen Marktkurven, je nach Fahrzeugtyp.',
     kategorie: 'Auto & Verkehr',

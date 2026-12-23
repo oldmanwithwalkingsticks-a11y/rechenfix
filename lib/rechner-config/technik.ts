@@ -34,7 +34,7 @@ const ekJahrBenzin = (EK_KM_JAHR / 100) * EK_BENZIN_L * SPRITPREISE_REFERENZ.sup
 export const technikRechner: RechnerConfig[] = [
   {
     slug: 'internetgeschwindigkeit-rechner',
-    letzteAktualisierung: '2026-06-19',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Internetgeschwindigkeit-Rechner',
     beschreibung: 'Download-Zeit berechnen und Mbit/s in MB/s umrechnen — für Tarife, Streaming und große Dateien.',
     kategorie: 'Technik',
@@ -203,7 +203,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'download-rechner',
-    letzteAktualisierung: '2026-06-30',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Download-Rechner',
     beschreibung: 'Downloadzeit berechnen: Wie lange dauert ein Download bei Ihrer Internetgeschwindigkeit? Inklusive MB-Mbit-Umrechnung und realistischem Overhead.',
     kategorie: 'Technik',
@@ -352,7 +352,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'akku-ladezeit-rechner',
-    letzteAktualisierung: '2026-06-30',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Akku-Ladezeit-Rechner',
     beschreibung: 'Akku-Ladezeit berechnen: Wie lange lädt ein Handy, Tablet oder eine Powerbank bei gegebener Kapazität und Ladestrom? Inklusive Watt-Umrechnung.',
     kategorie: 'Technik',
@@ -501,7 +501,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'powerbank-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Powerbank-Rechner',
     beschreibung: 'Powerbank-Ladungen berechnen: Wie oft lädt eine Powerbank Ihr Handy oder Tablet? Mit nutzbarer statt aufgedruckter Kapazität.',
     kategorie: 'Technik',
@@ -662,7 +662,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'aufloesung-seitenverhaeltnis-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Seitenverhältnis-Rechner',
     beschreibung: 'Seitenverhältnis aus der Auflösung berechnen (16:9, 21:9, 4:5) oder eine fehlende Seite aus dem Verhältnis bestimmen — mit Rechenweg.',
     kategorie: 'Technik',
@@ -820,7 +820,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'dpi-druck-rechner',
-    letzteAktualisierung: '2026-06-30',
+    letzteAktualisierung: '2026-12-23',
     titel: 'DPI-Rechner & Druckgröße',
     beschreibung: 'Druckgröße aus Pixeln und DPI berechnen oder die nötige Auflösung für ein Druckformat bestimmen — A4, Foto, Poster.',
     kategorie: 'Technik',
@@ -965,7 +965,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'video-dateigroesse-rechner',
-    letzteAktualisierung: '2026-06-30',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Video-Dateigröße-Rechner',
     beschreibung: 'Video-Dateigröße berechnen: Wie groß wird ein Video bei gegebener Bitrate, Länge und Auflösung? Mit Bitrate-Profilen von 720p bis 8K.',
     kategorie: 'Technik',
@@ -1115,7 +1115,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'netzteil-watt-rechner',
-    letzteAktualisierung: '2026-06-30',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Netzteil-Rechner (PC-Watt)',
     beschreibung: 'Netzteil-Wattzahl für den PC berechnen: aus dem Verbrauch von CPU, GPU und Co. plus Reserve die passende Netzteilgröße bestimmen.',
     kategorie: 'Technik',
@@ -1262,7 +1262,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'usv-laufzeit-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-23',
     titel: 'USV-Laufzeit-Rechner',
     beschreibung: 'USV-Laufzeit berechnen: Wie lange überbrückt eine USV einen Stromausfall bei gegebener Last? Mit VA-zu-Watt-Umrechnung und Akku-Kapazität.',
     kategorie: 'Technik',
@@ -1408,7 +1408,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'eauto-ladezeit-rechner',
-    letzteAktualisierung: '2026-06-30',
+    letzteAktualisierung: '2026-12-23',
     titel: 'E-Auto-Ladezeit-Rechner',
     beschreibung: 'E-Auto-Ladezeit berechnen: Wie lange lädt ein Elektroauto an Wallbox oder Schnelllader? Richtwerte für AC und DC inkl. Ladeverlusten.',
     kategorie: 'Technik',
@@ -1551,7 +1551,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'eauto-ladekosten-rechner',
-    letzteAktualisierung: '2026-12-22',
+    letzteAktualisierung: '2026-12-23',
     titel: 'E-Auto-Ladekosten-Rechner',
     beschreibung: 'E-Auto-Ladekosten berechnen: Was kostet das Laden pro 100 km, pro Vollladung und pro Jahr — je Ladeort, plus Verbrenner-Vergleich.',
     kategorie: 'Technik',
@@ -1876,7 +1876,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'megapixel-rechner',
-    letzteAktualisierung: '2026-06-19',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Megapixel-Rechner',
     beschreibung: 'Megapixel aus Pixelmaßen berechnen, Druckgröße bei DPI und Seitenverhältnis bestimmen.',
     kategorie: 'Technik',
@@ -2038,7 +2038,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'stromverbrauch-geraete-rechner',
-    letzteAktualisierung: '2026-12-22',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Stromverbrauch-Rechner für Geräte',
     beschreibung: 'Stromverbrauch und -kosten einzelner Geräte berechnen: Watt × Nutzungszeit, Standby und Gerätevergleich.',
     kategorie: 'Technik',
@@ -2205,7 +2205,7 @@ export const technikRechner: RechnerConfig[] = [
   },
   {
     slug: 'bildschirmgroesse-ppi-rechner',
-    letzteAktualisierung: '2026-06-19',
+    letzteAktualisierung: '2026-12-23',
     titel: 'Bildschirmgröße- & PPI-Rechner',
     beschreibung: 'Bildschirmdiagonale in cm, Pixeldichte (PPI) und physische Maße aus Zoll und Auflösung berechnen.',
     kategorie: 'Technik',

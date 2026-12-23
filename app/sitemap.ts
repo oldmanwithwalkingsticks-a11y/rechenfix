@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next';
 import { execSync } from 'node:child_process';
 import { kategorien, rechner } from '@/lib/rechner-config';
 import { getLatestFeedbackDate } from '@/lib/feedback-log';
+import { letzteAenderung } from '@/lib/aenderungen';
 import { getAlleArtikel } from '@/lib/blog';
 
 const SITE_URL = 'https://www.rechenfix.de';
@@ -53,8 +54,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${SITE_URL}/aktualisierungen`,
-      lastModified: new Date(getLatestFeedbackDate()),
-      changeFrequency: 'monthly',
+      lastModified: new Date([getLatestFeedbackDate(), letzteAenderung()].sort()[1]),
+      changeFrequency: 'weekly',
       priority: 0.6,
     },
     // /ki-rechner: index+follow, sitewide verlinkt — gehoert in die Sitemap
