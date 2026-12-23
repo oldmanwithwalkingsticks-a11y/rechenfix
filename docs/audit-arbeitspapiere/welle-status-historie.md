@@ -6,6 +6,35 @@
 
 ---
 
+## 23.12.2026 — Welle 229: Social-Text zum Photovoltaik-Rechner auf die Sätze ab 2027 — ✅ ABGESCHLOSSEN 23.12.2026
+
+**Anlass:** Nebenfund aus Welle 228. Der Social-Text rechnete noch mit 7,70 ct/kWh (EEG 2023), bei Instagram steht der Rechner auf Platz 142 von 206 und kommt erst 2027 wieder dran. Freigabe von Karsten am 23.12.2026 („Ja, umstellen“).
+
+**Werte** (am 23.12.2026 aus dem Live-Rechner abgelesen; 8 kWp, Süd, 6.800 kWh Verbrauch, 33 ct/kWh, 10.400 €, Inbetriebnahme ab Januar 2027):
+
+| Angabe | alt | neu |
+|---|---|---|
+| Einspeisung (4.760 kWh) | 367 € | 333 € |
+| Ertrag im Jahr, zugleich die Zahl auf der Kachel | 1.040 € | 1.006 € |
+| nach 156 € Wartung | 884 € | 850 € |
+| Amortisation | knapp 12 Jahre (11,8) | gut 12 Jahre (12,2) |
+| Vergütung | 7,70 ct/kWh ab 01.08.2026 | 7,0 ct/kWh von Januar bis Juli 2027 |
+
+**Änderungen** (Commit `0df4a87`, 6 Dateien):
+- `lib/social/captions.json`: Eintrag `photovoltaik-rechner` für Instagram und Facebook samt Zahl der Kachel; neu ist der Satz, dass erst nach der Genehmigung durch die EU-Kommission ausgezahlt wird (§ 104 EEG 2027). TikTok leitet seinen Text daraus ab.
+- `public/social-posts/`, `public/social-videos-src/`, `public/social-videos/` und `lib/social/kacheln-manifest.json`: Kachel, Hochformat und Video des Photovoltaik-Rechners neu erzeugt.
+- `lib/termine.ts`: `eeg-2027-genehmigung`, `eeg-2027-absenkung` und `strompreis-2027` nennen jetzt die betroffenen Social-Texte; Daten unverändert.
+
+**Gates:** Vor der Änderung dreimal „Veraltet: 0“; verify:alle in Europe/Berlin und UTC je „Prüfskripte: 96/96 grün.“; Build Exit 0, „(274/274)“; Kachel und Videobild angesehen.
+
+**Nebenbefund** (nicht geändert): Seit dem neuen Schnappschuss der Rechnerliste meldet `--check` für Kachel und Hochformat „Veraltet: 1“, und `--stale` erzeugt Bilder für `eauto-foerderung-rechner`. Dieser Rechner bekommt bewusst keine Social-Posts; der Generator kennt solche Ausnahmen nicht. Die erzeugten Bilder sind nicht committet.
+
+**Lehre:** Ein Termin zu einem Wert nennt auch die Social-Texte, in denen der Wert steht, sonst geht die alte Zahl Monate später hinaus.
+
+**Commits:** `0df4a87` (Inhalt), dieser Commit (Historie).
+
+---
+
 ## 23.12.2026 — Welle 228: Rechenwege, Stromsteuer 2027 und EEG 2027 — ✅ ABGESCHLOSSEN 23.12.2026
 
 **Anlass:** Karolas Abnahme von Welle 227 (22.12.2026) ergab vier ältere Befunde. Karsten hat dazu die Ablaufdaten der Domains geliefert und den Lauf selbst gestartet. Die Nummer wurde erst beim Ausführen vergeben (`welle-strom-eeg-nummer.mjs`). Stromsteuer und EEG 2027 gelten ab dem 01.01.2027, die Welle sollte vorher live sein.
