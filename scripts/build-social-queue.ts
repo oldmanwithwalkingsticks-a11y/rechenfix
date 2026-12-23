@@ -22,7 +22,7 @@
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'fs';
 import { dirname } from 'path';
 import { rechner } from '../lib/rechner-config';
-import { SOCIAL_CONFIG, EXCLUDED_SLUGS } from '../lib/social/config';
+import { SOCIAL_CONFIG, EXCLUDED_SLUGS, OHNE_SOCIAL_POSTS } from '../lib/social/config';
 
 const OUTPUT_PATH = './lib/social/queue.json';
 
@@ -50,7 +50,8 @@ function shuffleSeeded<T>(arr: readonly T[], seed: number): T[] {
 }
 
 const excluded = new Set<string>(EXCLUDED_SLUGS);
-const allSlugs = rechner.map((r) => r.slug);
+// Rechner ohne Social-Posts (Welle 231) kommen gar nicht erst in die Queue.
+const allSlugs = rechner.map((r) => r.slug).filter((s) => !OHNE_SOCIAL_POSTS.includes(s));
 const allSet = new Set(allSlugs);
 
 // Bestehende Queue lesen (falls vorhanden) — Reihenfolge beibehalten:
@@ -76,7 +77,7 @@ const shuffledNew = shuffleSeeded(newSlugs, SOCIAL_CONFIG.SHUFFLE_SEED + 1);
 
 const queue = [...keptExisting, ...shuffledNew];
 
-console.log(`Total Rechner: ${allSlugs.length}`); // 205
+console.log(`Total Rechner: ${allSlugs.length} (ohne Social-Posts: ${OHNE_SOCIAL_POSTS.length})`);
 console.log(`Bestehend:     ${keptExisting.length}`); // 160
 console.log(`Neu angehängt: ${shuffledNew.length}`); // 45
 console.log(`Queue gesamt:  ${queue.length}`); // 205

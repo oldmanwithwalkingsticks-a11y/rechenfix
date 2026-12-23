@@ -137,6 +137,7 @@ UTC-↔-Berlin: 17 UTC = 19 Berlin im Sommer, 18 Berlin im Winter. DST-Drift bew
 ```bash
 # Eintrag in lib/social/config.ts → EXCLUDED_SLUGS ggf. ergänzen
 # (z. B. weitere manuell schon gepostete Slugs)
+# Rechner, die nirgends gepostet werden: OHNE_SOCIAL_POSTS (Welle 231)
 npx tsx scripts/build-social-queue.ts
 git add lib/social/queue.json && git commit -m "chore(social): queue regen"
 ```

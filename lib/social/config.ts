@@ -56,3 +56,17 @@ export const EXCLUDED_SLUGS = [
  * Trennung.
  */
 export const BIO_HUB_FEATURED = EXCLUDED_SLUGS;
+
+/**
+ * Rechner, die auf keiner Plattform gepostet werden (Welle 231). Anders als bei
+ * EXCLUDED_SLUGS überspringt sie auch TikTok: Sie stehen nicht in queue.json und
+ * haben weder Caption noch Kachel noch Video.
+ *
+ * Konsumiert von scripts/dump-rechner-data.ts (reicht die Liste über den
+ * Schnappschuss an scripts/social-image-builder.py weiter) und
+ * scripts/build-social-queue.ts. Ein neuer Rechner gehört nur auf Karstens
+ * Entscheidung hierher; sonst meldet `--check` ihn zu Recht als „Bild fehlt“.
+ */
+export const OHNE_SOCIAL_POSTS: readonly string[] = [
+  'eauto-foerderung-rechner', // Karstens Prompt zum E-Auto-Förderrechner, Dezember 2026
+];

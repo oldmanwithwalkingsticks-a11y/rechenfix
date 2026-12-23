@@ -1019,7 +1019,7 @@ posten ausschließlich die im Repo liegenden Dateien, die Vercel ausliefert.
 Beide Skripte tragen jede erzeugte Datei dort ein; `--stale` erzeugt nur, was fehlt oder nicht mehr
 passt, `--check` meldet es nur (Exit 1).
 
-Daraus folgen vier Regeln:
+Daraus folgen fünf Regeln:
 
 1. **Ändert eine Welle `lib/social/captions.json` oder Titel, Emoji oder Kategorie eines Rechners,
    laufen in derselben Welle:**
@@ -1044,6 +1044,10 @@ Daraus folgen vier Regeln:
    `python` im PATH gehört zu Inkscape. Emojis, die Segoe UI Emoji nicht kennt (🫁, 🛞, 🪵), zeichnet
    der Builder aus `.fonts/NotoColorEmoji.ttf` (gitignored). Fehlt die Datei, bricht er für diesen
    Rechner ab, statt ein leeres Kästchen zu zeichnen.
+5. **Rechner ohne Social-Posts** stehen in `OHNE_SOCIAL_POSTS` in `lib/social/config.ts` (Welle 231),
+   derzeit nur `eauto-foerderung-rechner`. Der Bild-Generator und `scripts/build-social-queue.ts`
+   überspringen sie. Dorthin kommt ein Rechner nur auf Karstens Entscheidung; ein neuer Rechner, der
+   dort nicht steht und keine Bilder hat, bleibt in `--check` „Bild fehlt“.
 
 Für Wellen allgemein gilt daraus abgeleitet: Am Ende einer Welle darf `git status --short` nichts
 außer `lib/rechner-config/client-data.ts` zeigen. Taucht etwas anderes auf, ist das ein Befund

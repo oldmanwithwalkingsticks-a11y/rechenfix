@@ -36,6 +36,10 @@ und den SHA-256 der Datei. Jeder Renderlauf trägt dort ein, was er
 geschrieben hat. --stale und --check vergleichen Manifest, Datei und die
 aktuellen Eingaben aus captions.json und dem Snapshot.
 
+Rechner ohne Social-Posts (Welle 231) stehen in OHNE_SOCIAL_POSTS in
+lib/social/config.ts. Sie werden in jedem Modus übersprungen und in der
+Ausgabe genannt.
+
 ENV-Overrides für Font-Pfade (Linux/Windows-Unterschiede):
   SOCIAL_FONT_BOLD   = absoluter Pfad zur Bold-TTF
   SOCIAL_FONT_REG    = absoluter Pfad zur Regular-TTF
@@ -766,7 +770,14 @@ def main():
             "Erst ausführen: npx tsx scripts/dump-rechner-data.ts"
         )
     with open(snapshot_path, encoding="utf-8") as f:
-        snapshot = json.load(f)["rechner"]
+        snapshot_datei = json.load(f)
+    snapshot = snapshot_datei["rechner"]
+    if "ohneSocialPosts" not in snapshot_datei:
+        sys.exit(
+            "FEHLER: lib/social/_rechner-snapshot.json ist älter als Welle 231.\n"
+            "Erst ausführen: npx tsx scripts/dump-rechner-data.ts"
+        )
+    ohne_posts = snapshot_datei["ohneSocialPosts"]
 
     # Captions (W17A.2): socialHeadline + socialEyebrow pro Slug.
     # Bei leerem captions.json (Pre-Build-Stand) greifen sanfte Defaults
@@ -789,10 +800,16 @@ def main():
         sys.exit(f"FEHLER: {err}")
 
     # Ziel-Liste bestimmen
-    # Slug-Pool: --from-config → alle Snapshot-Slugs (config, 205);
-    # sonst queue.json (160).
+    # Slug-Pool: --from-config → alle Snapshot-Slugs (config), sonst queue.json;
+    # in beiden Fällen ohne die Rechner, die nicht gepostet werden.
     pool = list(snapshot.keys()) if args.from_config else queue["queue"]
+    pool = [s for s in pool if s not in ohne_posts]
     if args.slug:
+        if args.slug in ohne_posts:
+            sys.exit(
+                f"Slug '{args.slug}' bekommt keine Social-Posts "
+                "(OHNE_SOCIAL_POSTS in lib/social/config.ts)."
+            )
         if args.slug not in pool:
             src = "rechner-config" if args.from_config else "queue.json"
             sys.exit(f"Slug '{args.slug}' nicht in {src}.")
@@ -801,6 +818,8 @@ def main():
         targets = pool
         if args.limit:
             targets = targets[: args.limit]
+        if ohne_posts:
+            print(f"  ℹ Ohne Social-Posts, übersprungen: {', '.join(ohne_posts)}")
 
     # Drift-Check (auf die tatsächliche Target-Liste — im --from-config-Modus
     # sind alle Targets per Definition aus dem Snapshot; die Farb-Prüfung läuft
