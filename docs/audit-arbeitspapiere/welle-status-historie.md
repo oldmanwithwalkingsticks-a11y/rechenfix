@@ -6,6 +6,58 @@
 
 ---
 
+## 23.12.2026 — Welle 230: Änderungsprotokoll auf /aktualisierungen — ✅ ABGESCHLOSSEN 23.12.2026
+
+**Anlass:** Karsten am 23.12.2026: „können wir auf rechenfix eine seite mit den anpassungen seit erstellung anlegen, quasi die changelogs, die stattgefunden haben, wie gesetzliche anpassungen, etc, sodass jeder nutzer nachverfolgen kann, dass hier wirklich auf aktualität geachtet wird.“ Auf die Frage, ob die eigenen Korrekturen darin stehen sollen, hat er „ja“ geantwortet. Karsten hat den Lauf selbst gestartet; die Nummer wurde erst beim Ausführen vergeben (`welle-aenderungen-nummer.mjs`).
+
+| | vorher | nachher |
+|---|---|---|
+| `/aktualisierungen` | sieben Nutzerwünsche | 85 Einträge seit dem 03.04.2026 plus die sieben Wünsche, nach Monaten, mit Datum, betroffenen Rechnern und Quelle |
+| Filter | keiner | nach Art, Suche, und je Rechner über den Anker, z. B. `/aktualisierungen#bmi-rechner` |
+| Rechnerseiten | „Aktualisiert am …“ | dahinter der Link „Was wurde geändert?“, auf allen 207 Seiten |
+| Ausblick | keiner | „Was als Nächstes kommt“; Punkte verschwinden am Stichtag von selbst |
+
+**Entscheidungen:**
+- Die bestehende Seite wurde ausgebaut, keine zweite angelegt.
+- Der Filter je Rechner läuft über den Anker statt über einen Parameter, damit für Google keine 207 weiteren Adressen entstehen. Alle Einträge stehen im ausgelieferten HTML.
+- Aufgenommen wird, was Nutzer merken, nicht Technik und Gestaltung. Eigene Fehler gehören dazu, wenn ein Ergebnis oder eine Aussage falsch war. Im Text stehen keine internen Namen und keine Wellennummern.
+
+**Herkunft der Einträge:** Jede Zahl stammt aus einem Commit oder einem Historienblock seit dem 03.04.2026 und wurde dort nachgelesen (in der Chat-Sitzung); die Quellenadressen standen alle schon im Repo.
+
+**Änderungen** (Commit `a510276`, 18 Dateien, 1568 Einfügungen, 156 Löschungen):
+- `lib/aenderungen.ts` (neu): das Protokoll und `AUSBLICK`; im Dateikopf steht, was hineingehört.
+- `components/aenderungen/AenderungsListe.tsx` (neu): Liste, Filter, Suche und Ausblick. `app/aktualisierungen/page.tsx` ist neu aufgebaut; `lib/feedback-log.ts` bleibt und wird mit angezeigt.
+- `components/StandHinweis.tsx`: Link neben dem Datum; `app/[kategorie]/[rechner]/page.tsx` und `app/finanzen/wohngeld-rechner/page.tsx` übergeben den Slug.
+- `app/sitemap.ts`: Datum der Seite aus beiden Quellen, Änderungshäufigkeit wöchentlich.
+- `app/qualitaet/page.tsx` und `app/ueber-uns/page.tsx` verweisen auf die Seite.
+- `lib/rechner-config/`: nur `letzteAktualisierung`, 33 Rechner auf 2026-12-23 und `firmenwagen-rechner` von 2026-05-21 auf 2026-06-20 (Text zur Preisgrenze bei E-Autos).
+- `lib/termine.ts`: `switch-wirksamkeit-2027` nennt zusätzlich den Umzug des Ausblick-Punkts ins Protokoll.
+- `scripts/verify-aenderungen.ts` (neu, 15 Fälle): rot, wenn an einem Rechner ein Datum ohne Eintrag steht oder ein Eintrag das Datum nicht mitgezogen hat.
+- `CLAUDE.md`: Regel 9 unter „Pflicht bei JEDEM neuen Rechner“.
+
+**Nebenbefunde** (mit dieser Welle behoben):
+- 33 Rechner trugen nach Welle 228 noch das alte Datum, obwohl sich ihr Rechenweg geändert hatte.
+- Der Wohngeld-Rechner zeigte als einziger gar kein Datum.
+- „Über uns“ verwies auf eine Update-Historie auf `/qualitaet`, die es dort nicht gab.
+
+**Gegenproben:**
+- Neues Datum am BMI-Rechner ohne Eintrag: Exit 1, eine rote Zeile mit „bmi-rechner (2027-02-01)“, „Änderungsprotokoll: 14/15 grün“.
+- Eintrag für den BMI-Rechner ohne neues Datum: Exit 1, eine rote Zeile mit „bmi-rechner (2026-05-21, Eintrag 2026-12-23)“, „Änderungsprotokoll: 14/15 grün“.
+- Danach wieder „15 files changed, 144 insertions(+), 156 deletions(-)“.
+
+**Gates (23.12.2026, Windows, Git Bash):**
+- Phase 0: HEAD `2e7a276`, `git status` leer, `lib/aenderungen.ts` nicht vorhanden, `2` Fundstellen, verify:alle „Prüfskripte: 96/96 grün.“.
+- Phase 1: „OK — 53 Ersetzungen in 15 Dateien, 3 neue Dateien.“, 18 Einträge in `git status`, Datum `2026-06-20` einmal und `2026-12-23` 33-mal.
+- Phase 2: „85 Einträge, jüngster vom 2026-12-23.“, „Änderungsprotokoll: 15/15 grün“; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 97/97 grün.“; Build Exit 0, „(274/274)“; im HTML 92 Einträge, `"dateModified":"2026-12-23"`, 207 Seiten mit „Was wurde geändert?“.
+
+**Lehre:** Ein Datum ohne Nachweis fällt niemandem auf. Seit dieser Welle ist es rot, wenn der Eintrag fehlt. Vorlagen setzen den Ausführungstag in `lib/aenderungen.ts` über den Platzhalter in `gen_welle.py`.
+
+**Probelauf in der Chat-Sitzung (23.12.2026, Linux, Stand `77345e3`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe; `verify:alle` 97/97 in Berlin, UTC, New York und Tokio; Build 274 Seiten; im Browser vom Rechner zum Protokoll geklickt, alle Filter und die Suche bedient, alle 207 Anker geöffnet (jeder zeigt mindestens einen Eintrag), Uhr auf den 02.01.2027 gestellt (vier Punkte im Ausblick weg), ohne JavaScript alle 92 Einträge da; bei 1280, 390 und 320 px hell und dunkel ohne Überbreite, axe (WCAG 2.1 A/AA und best-practice) ohne Verstoß; Nummernskript ergab 229, Baum A `da3faa0` (Ausführungstag 23.12.2026) oder `f699c66` (24.12.2026). Im Lauf selbst Nummer 230 und Baum `bbe731f`, weil Welle 229 dazwischen lag.
+
+**Commits:** `a510276` (Inhalt), dieser Commit (Historie).
+
+---
+
 ## 23.12.2026 — Welle 229: Social-Text zum Photovoltaik-Rechner auf die Sätze ab 2027 — ✅ ABGESCHLOSSEN 23.12.2026
 
 **Anlass:** Nebenfund aus Welle 228. Der Social-Text rechnete noch mit 7,70 ct/kWh (EEG 2023), bei Instagram steht der Rechner auf Platz 142 von 206 und kommt erst 2027 wieder dran. Freigabe von Karsten am 23.12.2026 („Ja, umstellen“).
