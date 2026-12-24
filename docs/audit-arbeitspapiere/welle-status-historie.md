@@ -6,6 +6,53 @@
 
 ---
 
+## 24.12.2026 — Welle 234: Belegte ADAC-Werte im Autokosten-Rechner — ✅ ABGESCHLOSSEN 24.12.2026
+
+**Anlass:** Karolas Nachprüfung von Welle 233, Zahlen-Inventar (KR03): ein Befund A und zwei Hinweise C (`karola-berichte/2026-12-24-autokosten-und-wertverlust-nachpruefung-w233.md`). Karstens „ja“ vom 24.12.2026; er hat den Lauf selbst gestartet.
+
+| Rechner | bisher | richtig | Quelle |
+|---|---|---|---|
+| Autokosten, Text und FAQ | „Laut ADAC liegt ein durchschnittlicher Kompaktwagen bei rund 400 bis 600 Euro im Monat“ | VW Golf 1.5 TSI Trend 705 €, günstigstes von 1.203 Modellen 472 €, nur 33 Modelle unter 600 € | ADAC Autokostenübersicht Herbst/Winter 2026 |
+| Autokosten, Ergebnis | jedes Ergebnis gegen feste 500 € („ca. 13% über dem Durchschnitt“) | dieselben ADAC-Werte mit Stand, kein Durchschnitt | dieselbe |
+| Autokosten | „bei den meisten Autos zwischen 0,30 und 0,60 €/km“ | Golf 0,56 €/km, günstigstes Modell 0,38 €/km | dieselbe |
+| Autokosten | Carsharing günstiger bis 10.000 bis 12.000 km im Jahr | 12.500 km | Umweltbundesamt, Stand 10.07.2026 |
+| Autokosten | Versicherungswechsel spart 300 bis 500 €, „Sonderkündigungsrecht meist im November“ | mehrere hundert Euro; 30. November ist der normale Stichtag, Sonderkündigung ein Monat ab Mitteilung der Beitragserhöhung | Verbraucherzentrale |
+| Reisekosten, FAQ | „laut ADAC bei 30–60 Cent pro Kilometer“ | 56 und 38 Cent | ADAC |
+| Taxi, FAQ | Auto kostet 300 bis 600 € im Monat, „selbst wenn es nur steht“ | Fixkosten des Beispielfahrzeugs, 307 € im Monat | Autokosten-Rechner |
+
+An keiner Berechnung ändert sich etwas.
+
+**Entscheidungen:**
+- Einzelne belegte Modelle statt eines Durchschnitts, weil der ADAC keinen nennt.
+- Die Werte stehen in `lib/berechnungen/adac-autokosten.ts`; Termin `adac-autokosten-uebersicht` halbjährlich ab 03.05.2027.
+- Der Gebrauchtwagenwert (346 €) steht nur mit dem Zusatz „ohne Wertverlust“, weil der ADAC ihn dort weglässt.
+- E-Autos sind im Vergleich bewusst nicht genannt: Der E-Auto-oder-Verbrenner-Rechner nennt den ID.3 bei einem anderen Strompreis.
+
+**Ursache:** Spanne und Durchschnitt stehen seit dem Bau im April 2026 ohne Quelle im Rechner, seit Juni 2026 mit dem Zusatz „laut ADAC“. Karolas Abnahme vom 22.12.2026 prüfte nur die Preiswerte.
+
+**Änderungen** (Commit `f82c374`, 9 Dateien, 116 Einfügungen, 37 Löschungen):
+- `lib/berechnungen/adac-autokosten.ts` neu; `autokosten.ts` ohne `vergleichText` und `vergleichProzent`.
+- `AutokostenRechner.tsx`: der Vergleichskasten ist immer grau und nennt Golf und günstigstes Modell.
+- `lib/rechner-config/auto.ts` (Autokosten, Taxi) und `lib/rechner-config/alltag.ts` (Reisekosten): Texte, FAQ und Quellen.
+- `scripts/verify-autokosten.ts`: 72 statt 56 Fälle; ein Eintrag in `lib/aenderungen.ts`; `lib/termine.ts` und `CLAUDE.md` nachgezogen.
+
+**Gegenproben:**
+- Monatswert passt nicht zum Kilometerwert (500 statt 705 €): Exit 1, „1 von 72 Fällen rot“.
+- Alte Spanne steht wieder im Text: Exit 1, „1 von 72 Fällen rot“.
+
+**Gates (24.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `c23a4ca`, „Prüfskripte: 99/99 grün.“
+- Phase 1: „OK — 28 Ersetzungen in 8 Dateien, 1 neue Dateien.“, „8 files changed, 80 insertions(+), 37 deletions(-)“, zwei Datumszeilen; `verify-autokosten` 72/72.
+- Phase 2: Karolas Selbsttest 65 von 65, `register` und `formeln` für alle drei Rechner 0 Befunde; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 99/99 grün.“; Kacheln „Veraltet: 0“; Build Exit 0, „(275/275)“; im HTML viermal „705 €“, keine alte Spanne in den drei Rechnern, 97 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (24.12.2026, Linux, Stand `c23a4ca`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe, mit Ausführungstag 28.12. grün; `verify:alle` 99/99 in Berlin, UTC, New York und Tokio; Build 275 Seiten; die ADAC-Werte aus dem PDF aller Hersteller ausgelesen (1.203 Zeilen, alle gelesen); im Browser bei 1280, 390 und 320 px hell und dunkel 95 Prüfungen ohne Fehler; axe (WCAG 2.1 A/AA und best-practice) und Seitenbreite auf vier Seiten ohne Verstoß; die umgestellte Jahreswechsel-Vorlage passt danach (783 Ersetzungen, 99/99 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `f82c374` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 24.12.2026 — Welle 233: Wertverlust im Autokosten-Rechner berichtigt — ✅ ABGESCHLOSSEN 24.12.2026
 
 **Anlass:** Karolas Abnahme von Welle 232, Querabgleich (KR06): ein Befund A am Autokosten-Rechner, zwei Befunde B am Wertverlust-Rechner (`karola-berichte/2026-12-24-eauto-verbrenner-und-wertverlust-w232.md`). Karstens „ja“ vom 24.12.2026; er hat den Lauf selbst gestartet.
