@@ -6,6 +6,53 @@
 
 ---
 
+## 24.12.2026 — Welle 233: Wertverlust im Autokosten-Rechner berichtigt — ✅ ABGESCHLOSSEN 24.12.2026
+
+**Anlass:** Karolas Abnahme von Welle 232, Querabgleich (KR06): ein Befund A am Autokosten-Rechner, zwei Befunde B am Wertverlust-Rechner (`karola-berichte/2026-12-24-eauto-verbrenner-und-wertverlust-w232.md`). Karstens „ja“ vom 24.12.2026; er hat den Lauf selbst gestartet.
+
+| Stelle | bisher | richtig |
+|---|---|---|
+| Autokosten: E-Auto neu, 34.000 €, 5 Jahre | 16.503 € Wertverlust, gerechnet wie ein Benziner | 20.162 € |
+| Autokosten: Benziner, 1 Jahr alt, 20.000 €, 3 Jahre | 3.388 €, pauschal 6 % im Jahr | 5.749 € |
+| Autokosten: Beispielfahrzeug (Startwerte) | 12.134 € Wertverlust, 559 € im Monat | 12.545 €, 566 € im Monat |
+| Autokosten: Kfz-Steuer beim Wechsel auf „Elektro“ | bleibt auf 150 € | 0 €, eine eigene Eingabe bleibt stehen |
+| Autokosten: Anteil der Fixkosten im Text | 62 % und 54 % auf derselben Seite | 54 % |
+| Wertverlust: Beispiel „Kompaktklasse (DAT-nah)“ | beruft sich ohne Beleg auf die DAT | als Annahme gekennzeichnet |
+| Wertverlust: FAQ zu E-Autos | „Wegfall von Förderungen“ | Aussage der DAT vom Herbst 2026 |
+
+**Entscheidungen:**
+- Eine Kurve für alle drei Rechner in `lib/berechnungen/wertverlust-auto.ts`. Hybride rechnen mit der Kurve der Verbrenner, angebrochene Jahre zählen anteilig.
+- Beträge in den Texten kommen aus der Lib.
+- Die 0,3 Punkte zum E-Auto-oder-Verbrenner-Rechner bleiben, weil er den Restwert als vollen Prozentwert vorschlägt.
+
+**Ursache:** `autokosten.ts` hatte seit dem Bau eigene Raten und kannte den Antrieb nicht. Kein Prüfskript verglich dieselbe Größe über zwei Rechner; `verify-autokosten.ts` tut das jetzt, auch für den Social-Text.
+
+**Änderungen** (Commit `5f973bb`, 14 Dateien, 220 Einfügungen, 77 Löschungen):
+- `lib/berechnungen/wertverlust-auto.ts` bekommt `restwertFaktorAbAlter`, `autokosten.ts` rechnet damit nach Alter und Antrieb.
+- `AutokostenRechner.tsx`: Kfz-Steuer springt beim Antriebswechsel mit, solange sie auf dem Startwert steht; der Satz „Bei einem Neuwagen …“ nennt bei Gebrauchten das Alter.
+- `lib/rechner-config/auto.ts`: Texte beider Rechner, Meta-Beschreibung des Autokosten-Rechners ohne Tippfehler und Häkchen.
+- `lib/social/captions.json`, Kachel, Hochformat, Video und Manifest des Autokosten-Rechners („566 € / Monat“ statt „584 € / Monat“).
+- `scripts/verify-autokosten.ts` neu (56 Fälle); ein Eintrag in `lib/aenderungen.ts`; `lib/termine.ts`, `CLAUDE.md` und `docs/backlog-wartende-positionen.md` nachgezogen.
+
+**Gegenproben:**
+- E-Autos wieder wie Benziner: Exit 1, „9 von 56 Fällen rot“.
+- Alter des Autos ignoriert: Exit 1, „14 von 56 Fällen rot“.
+- Alte Zahl 584 € auf der Kachel: Exit 1, „1 von 56 Fällen rot“.
+
+**Gates (24.12.2026, Windows, Git Bash):**
+- Phase 0: zwei Commits auf `675980c` nachgezogen, `git status` leer, „Prüfskripte: 98/98 grün.“, Kacheln „Veraltet: 0“.
+- Phase 1: „OK — 40 Ersetzungen in 9 Dateien, 1 neue Dateien.“, „9 files changed, 117 insertions(+), 71 deletions(-)“, eine Datumszeile; `verify-autokosten` 56/56, `verify-eauto-verbrenner` 69/69.
+- Phase 2: je eine Kachel, ein Hochformat und ein Video erzeugt und angesehen; alle drei `--check` „Veraltet: 0“, Exit 0.
+- Phase 3: Karolas Selbsttest 65 von 65, `register` und `formeln` für beide Rechner 0 Befunde; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 99/99 grün.“; Build Exit 0, „(275/275)“; im HTML sechsmal „12.455 €“, keine alten Beträge, kein „DAT-nah“, 96 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (24.12.2026, Linux, Stand `675980c`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe, mit Ausführungstag 28.12. grün; `verify:alle` 99/99 in Berlin, UTC, New York und Tokio (vorher 98/98); Build 275 Seiten; Karolas Skripte für drei Rechner ohne Befund; 15 Wertverlust-Fälle unabhängig in Python gerechnet; im Browser bei 1280, 390 und 320 px hell und dunkel Startwerte, Antriebswechsel mit Kfz-Steuer, Gebrauchtwagen, einzelne Jahre und Ränder durchgespielt; axe (WCAG 2.1 A/AA und best-practice) und Seitenbreite auf vier Seiten ohne Verstoß; die Jahreswechsel-Vorlage passt danach unverändert. Kachel und Video wurden dort nicht erzeugt.
+
+**Commits:** `5f973bb` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 24.12.2026 — Welle 232: Neuer Rechner „E-Auto oder Verbrenner“ — ✅ ABGESCHLOSSEN 24.12.2026
 
 **Anlass:** Karsten am 23.12.2026: „dann den nächsten rechner“. Es ist das zweite „Go“ aus der Prüfung der Vergleichsrechner vom 22.12.2026 (`docs/backlog-wartende-positionen.md`, A1).
