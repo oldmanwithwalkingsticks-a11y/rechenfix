@@ -6,6 +6,52 @@
 
 ---
 
+## 24.12.2026 — Welle 235: Taxitarife München und Hamburg, Reisekosten-Texte — ✅ ABGESCHLOSSEN 24.12.2026
+
+**Anlass:** Karolas Nachprüfung von Welle 234, Zahlen-Inventar (KR03) und Rechtswerte (KR07): vier Befunde A, vier Befunde B, ein Hinweis C (`karola-berichte/2026-12-24-nachpruefung-w234.md`). Karsten hat den Lauf selbst gestartet.
+
+| Rechner | bisher | richtig | Quelle |
+|---|---|---|---|
+| Taxi, München | 2,70 €/km auf der ganzen Strecke (10 km: 32,90 €) | seit 01.07.2026 ab 7 km 2,50 €/km (10 km: 32,30 €) | Taxitarifordnung München, Stand 01.07.2026 |
+| Taxi, Hamburg | kein künftiger Tarif | ab 01.02.2027: 4,80 €, 2,80 €/km, ab 9 km 2,10 €/km | hamburg.de, 15.12.2026 |
+| Taxi, Düsseldorf | gültig seit 01.02.2025 | seit 01.05.2025 | Taxentarifordnung § 10 |
+| Taxi, Frankfurt | Amtsblatt 48/2022, „keine Zuschläge“ | Amtsblatt 45/2024, seit 18.12.2024, Großraum 7 € | Taxentarif Frankfurt |
+| Taxi, Texte | Großraum 6 bis 9 €, Wartezeit 0,50 bis 0,72 €, „5 weitere Städte“, Abweichung „meist unter 10 %“ | 6 bis 10 €, 0,60 bis 0,72 €, 4 weitere, Hamburg rechnet für 10 km mit 36,66 statt 32,10 € | Tarife der Städte, hamburg.de |
+| Taxi | „halbjährlich geprüft“ ohne Termin, letzter Abgleich 24.04.2026 | Termin `taxitarife` ab 26.04.2027 halbjährlich | `lib/termine.ts` |
+| Reisekosten, Rechnung zur Autoanreise | „laut ADAC 30 bis 60 Cent“ | 56 und 38 Cent | ADAC, Oktober 2026 |
+| Reisekosten, FAQ | Tageskosten je Reiseziel ohne Quelle (Südeuropa 60–120 €) | 122 € Deutschland, 143 € Spanien, 147 € Griechenland, mit Anreise | Tourismusanalyse 2026 |
+| Autokosten, Spritkosten | 15.000 km im Jahr als „Durchschnitt“ | ein Beispiel; im Schnitt 10.616 km | Kraftfahrt-Bundesamt, 09.09.2026 |
+
+**Entscheidungen:**
+- Beschlossene Tarife stehen vor ihrem Stichtag als eigene Phase in `lib/berechnungen/taxi.ts`.
+- Spannen, Stadt-Vergleich und Quellen des Taxi-Rechners kommen aus dieser Lib.
+- Neue Termine: `taxitarife` halbjährlich ab 26.04.2027, `tourismusanalyse` jährlich ab 15.02.2027.
+
+**Ursache:** Der Abgleich der Taxitarife war für Oktober 2026 nur im Kopfkommentar der Lib vermerkt, ein Termin fehlte. Die zweite Stelle „30 bis 60 Cent“ im Reisekosten-Rechner blieb in Welle 234 stehen, weil Suche und Prüfskript nur die Schreibweise „30–60 Cent“ kannten.
+
+**Änderungen** (Commit `c91c954`, 9 Dateien, 314 Einfügungen, 129 Löschungen):
+- `lib/berechnungen/taxi.ts`: Phasen für München und Hamburg, Großraumzuschlag je Stadt, `getNaechstePhase`, `TAXI_STAEDTE` und `taxiSpannen`; `TARIFE_STAND` auf dem 24.12.2026.
+- `TaxiRechner.tsx`: Zeile „Neuer Tarif ab …“ und „gültig seit …“ mit deutschem Datum.
+- `lib/rechner-config/auto.ts` (Taxi, Autokosten, Spritkosten) und `lib/rechner-config/alltag.ts` (Reisekosten): Texte, FAQ und Quellen.
+- `scripts/verify-taxi-smoke.ts` neu mit 83 Fällen, `scripts/verify-autokosten.ts` 75 statt 72; ein Eintrag in `lib/aenderungen.ts`; `lib/termine.ts` und `CLAUDE.md` nachgezogen.
+
+**Gegenproben:**
+- Münchner Tarif wieder ohne Staffel: Exit 1, „3 von 83 Fällen rot“.
+- „laut ADAC 30 bis 60 Cent“ wieder im Reisekosten-Text: Exit 1, „1 von 75 Fällen rot“.
+
+**Gates (24.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `5141303`, „Prüfskripte: 99/99 grün.“
+- Phase 1: „OK — 50 Ersetzungen in 9 Dateien.“, „9 files changed, 314 insertions(+), 129 deletions(-)“, eine Datumszeile; `verify-taxi-smoke` 83/83, `verify-autokosten` 75/75.
+- Phase 2: Karolas Selbsttest 65 von 65, `register` und `formeln` für alle vier Rechner 0 Befunde; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 99/99 grün.“; Kacheln „Veraltet: 0“; Build Exit 0, „(275/275)“; im HTML zweimal „10 km kosten 32,30 €“, keine alten Angaben, 98 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (24.12.2026, Linux, Stand `5141303`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe, Ausführungstage 24. bis 31.12. gerechnet; `verify:alle` 99/99 in Berlin, UTC, New York und Tokio; Taxi-Prüfskript auch mit der Uhr auf 31.01., 01.02. und 02.03.2027 grün; Build 275 Seiten; Gegenprobe von außen: die 10-km-Preise für Hamburg, München, Köln und Düsseldorf aus der Hamburger Pressemitteilung cent-genau getroffen; im Browser bei 1280, 390 und 320 px hell und dunkel 270 Prüfungen ohne Fehler; axe (WCAG 2.1 A/AA und best-practice) und Seitenbreite auf fünf Seiten ohne Verstoß; Jahreswechsel-Vorlage davor und danach passend (783 Ersetzungen, 99/99 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `c91c954` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 24.12.2026 — Welle 234: Belegte ADAC-Werte im Autokosten-Rechner — ✅ ABGESCHLOSSEN 24.12.2026
 
 **Anlass:** Karolas Nachprüfung von Welle 233, Zahlen-Inventar (KR03): ein Befund A und zwei Hinweise C (`karola-berichte/2026-12-24-autokosten-und-wertverlust-nachpruefung-w233.md`). Karstens „ja“ vom 24.12.2026; er hat den Lauf selbst gestartet.
