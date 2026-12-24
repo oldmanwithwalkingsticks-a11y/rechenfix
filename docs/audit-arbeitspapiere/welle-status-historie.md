@@ -6,6 +6,52 @@
 
 ---
 
+## 24.12.2026 — Welle 232: Neuer Rechner „E-Auto oder Verbrenner“ — ✅ ABGESCHLOSSEN 24.12.2026
+
+**Anlass:** Karsten am 23.12.2026: „dann den nächsten rechner“. Es ist das zweite „Go“ aus der Prüfung der Vergleichsrechner vom 22.12.2026 (`docs/backlog-wartende-positionen.md`, A1).
+
+**Entscheidungen:**
+- Eigener Rechner statt Ausbau des Autokosten-Rechners.
+- Startwerte sind zwei Kompaktwagen (34.000 und 30.000 €), alle Annahmen sind änderbar.
+- Jeder Posten wird auf volle Euro gerundet und die Summe aus den gerundeten Posten gebildet.
+- Der Restwert ist ein Richtwert aus derselben Kurve wie im Wertverlust-Rechner.
+- Keine Zinsen, kein Leasing, keine Plug-in-Hybride. Vorerst keine Social-Posts.
+
+**Quellen:** ADAC-Kostenvergleich (Oktober 2026), DAT-Restwerte (06.11.2026), ADAC Wallbox-Kosten (18.11.2026), ADAC Ladeverluste (August 2026), ADAC Inspektionskosten (03.02.2026), Verivox (Januar 2026), Förderrichtlinie vom 19.05.2026, § 3d und § 9 KraftStG.
+
+**Änderungen** (Commit `a22a2bc`, 15 Dateien, 1309 Einfügungen, 44 Löschungen):
+- `lib/berechnungen/eauto-verbrenner.ts`, `components/rechner/EautoVerbrennerRechner.tsx`, `scripts/verify-eauto-verbrenner.ts` (69 Fälle): neu, dazu Config, `RechnerLoader`, verwandte Rechner, KI-Kontext und der Termin `eauto-verbrenner-annahmen` (14.06.2027).
+- `lib/berechnungen/wertverlust-auto.ts`: neu, die Raten standen bisher in `WertverlustAutoRechner.tsx`.
+- `components/rechner/ContentBlockRenderer.tsx`: Linkklassen für jeden Verweis in Textbausteinen.
+- `lib/aenderungen.ts`: drei Einträge.
+
+**Korrektur im Wertverlust-Rechner:** E-Auto-Raten 32/16/13 statt 30/14/11 % in den ersten drei Jahren. Nach drei Jahren bleiben 49,7 % (DAT 49,5 %), vorher 53,6 %; von 30.000 € also 14.908 statt 16.073 €. Verbrenner und Premium unverändert.
+
+**Nebenbefund behoben:** 266 Verweise in den Textbausteinen waren nicht als Links zu erkennen. axe meldet das nicht (in der Chat-Sitzung an der neuen Seite vor der Änderung gemessen: kein Verstoß). **Nebenbefund offen:** `autokosten.ts` rechnet mit eigenen Wertverlust-Raten.
+
+**Abweichung vom Soll, freigegeben:** Der Diff der Vorlage zeigte 317 Einfügungen und 44 Löschungen statt 316 und 43. Der Lauf war nach Mitternacht: `letzteAktualisierung` des `wertverlust-auto-rechner` stand auf `main` schon auf dem 23.12. und sprang auf den 24.12. In einer Kopie mit dem Datum 23.12. lieferte dieselbe Vorlage genau 316/43. Der Prompt verlangt bei jeder Abweichung null Commits; der Lauf hielt deshalb an, Karsten gab ihn am 24.12.2026 frei („Committen und pushen“). Für künftige Vorlagen, die ein Datum setzen: Zeilenzahlen im Soll für beide Fälle angeben (Datum schon gesetzt oder nicht).
+
+**Gegenproben:**
+- Alte Rate für E-Autos (0,30 im ersten Jahr): Exit 1, „2 von 69 Fällen rot“.
+- Gleichstand „ab“ und „bis“ vertauscht: Exit 1, „4 von 69 Fällen rot“.
+- Korrektur im Protokoll dem Autokosten-Rechner zugeordnet: Exit 1, „Änderungsprotokoll: 14/15 grün“.
+
+**Gates:**
+- Vorher auf `4fc967f`: „Prüfskripte: 97/97 grün.“ Danach in Europe/Berlin und UTC je „Prüfskripte: 98/98 grün.“
+- Rechenwerte: E-Auto 36.611 €, Verbrenner 33.740 €, Abstand −2.871 €, Gleichstand ab 28.339 km im Jahr.
+- Karolas Skripte: Selbsttest 65 von 65; `register` und `formeln` für beide Rechner 0 Befunde; Textbausteine rund 1512 Wörter.
+- Kacheln: beide E-Auto-Rechner übersprungen, „Veraltet: 0“.
+- Build Exit 0, „(275/275)“, vorher 274.
+- Lokal gegen `next start` auf sechs betroffenen Seiten: axe (WCAG 2.1 A/AA und best-practice, hell, dunkel, 390 px) ohne Verstoß, bei 320, 360 und 375 px keine Seite zu breit; Startwerte, Förderung 3.000 €, Diesel, leeres Pflichtfeld und der Wertverlust für E-Autos im Browser wie erwartet.
+
+**Probelauf in der Chat-Sitzung (23.12.2026, Linux, Stand `4fc967f`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe; `verify:alle` 98/98 in Berlin, UTC, New York und Tokio (vorher 97/97); Build 275 Seiten (vorher 274); Karolas Skripte für beide Rechner ohne Befund; Rechenfälle unabhängig in Python nachgerechnet; im Browser bei 1280, 390 und 320 px hell und dunkel Startwerte, alle 15 Förderfälle, Diesel, die Gleichstandsfälle „ab“ und „bis“, jedes der 15 Pflichtfelder einmal leer und die Ränder durchgespielt; axe (WCAG 2.1 A/AA und best-practice) über alle 261 Seiten hell, dunkel und bei 390 px ohne Verstoß, weil sich die Links auf allen Rechnerseiten ändern.
+
+**Commits:** `a22a2bc` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Abnahme durch Karola Rechner steht aus.
+
+---
+
 ## 23.12.2026 — Welle 231: Rechner ohne Social-Posts im Kachel-Generator — ✅ ABGESCHLOSSEN 23.12.2026
 
 **Anlass:** Nebenbefund aus Welle 229. Der E-Auto-Förderrechner bekommt laut Prompt seiner Welle keine Social-Posts, war aber nirgends als Ausnahme eingetragen. `--check` meldete für Kachel und Hochformat „Veraltet: 1“, `--stale` erzeugte Bilder für ihn. Freigabe von Karsten am 23.12.2026 („Ja, einbauen“, danach für alle sechs Dateien „Ja, alle sechs ändern“).
