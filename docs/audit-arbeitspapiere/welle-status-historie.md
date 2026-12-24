@@ -6,6 +6,49 @@
 
 ---
 
+## 24.12.2026 — Welle 236: Affiliate-Boxen für die beiden E-Auto-Rechner — ✅ ABGESCHLOSSEN 24.12.2026
+
+**Anlass:** Karsten, 24.12.2026: bei jedem neuen Rechner prüfen, ob ein Awin-Programm passt. Bei den Wellen 223 und 232 stand nur „kein Affiliate“ im Prompt. Karsten hat den Lauf selbst gestartet.
+
+| Rechner | bisher | neu |
+|---|---|---|
+| E-Auto-Förderrechner (Welle 223) | keine Box | CHECK24 Kfz-Versicherung nach dem Inhalt |
+| E-Auto-oder-Verbrenner-Rechner (Welle 232) | keine Box | smava Autokredit unter dem Ergebnis, CHECK24 Kfz-Versicherung nach dem Inhalt |
+| Reichweiten-Rechner (Text der CHECK24-Box) | „oft günstiger als für Verbrenner“ | „Kfz-Versicherung für Ihr E-Auto vergleichen: Haftpflicht, Teilkasko und Vollkasko.“ |
+| Wertverlust-Rechner (Text der smava-Box) | „oft günstiger als die Händlerfinanzierung“ | „Autokredit über smava vergleichen und SCHUFA-neutral anfragen.“ |
+
+**Entscheidungen:**
+- CHECK24 steht über `config.affiliate`, smava als JSX in der Komponente, weil Kreditwerbung in der Config verboten ist (`scripts/verify-kreditwerbung.ts`).
+- Kein Kredit auf dem Förderrechner: Er klärt einen Zuschuss, ein Kredit passt dort nicht zum Thema.
+- Die zweite Box steht ebenfalls in voller Größe, weil die kompakte Fassung auf dem Handy nur den Partnernamen zeigt.
+- Texte ohne Preisaussage: „oft günstiger als für Verbrenner“ passte nicht zur FAQ des E-Auto-oder-Verbrenner-Rechners (Verivox, Januar 2026: rund 40 % der Vollkaskotarife für E-Autos teurer, 35 % günstiger), für „oft günstiger als die Händlerfinanzierung“ gab es keine Quelle.
+- Kein neues Datum und kein Eintrag auf `/aktualisierungen`: Es ändert sich keine Zahl und kein Rechenweg.
+
+**Regel in `CLAUDE.md`:** Bei jedem neuen Rechner wird geprüft, ob ein Awin-Programm passt; das Ergebnis steht im Prompt und im Bericht, auch wenn keins passt. Neue und geänderte Kontexttexte enthalten keine Preis- oder Ersparnisaussage ohne Quelle.
+
+**Änderungen** (Commit `ba04e67`, 5 Dateien, 11 Einfügungen, 3 Löschungen):
+- `lib/rechner-config/auto.ts`: `affiliate` mit CHECK24 und Kontext `eauto` bei beiden E-Auto-Rechnern.
+- `components/rechner/EautoVerbrennerRechner.tsx`: smava-Box mit Kontext `autokredit` unter dem Ergebnis.
+- `lib/kreditwerbung.ts`: E-Auto-oder-Verbrenner-Rechner in `KREDIT_RECHNER`, damit „Fix erklärt“ die Zusatzregel nach Anhang Nr. 23e UWG bekommt.
+- `components/AffiliateBox.tsx`: zwei Kontexttexte; `CLAUDE.md`: zwei Regeln.
+
+**Gegenproben:**
+- Rechner fehlt in `KREDIT_RECHNER`: Exit 1, „1 Verletzung(en)“, `EautoVerbrennerRechner.tsx` mit „kein rechnerName aus KREDIT_RECHNER“.
+- Kreditwerbung in der Config beider E-Auto-Rechner: Exit 1, „2 Verletzung(en)“, beide zu `lib/rechner-config/auto.ts`.
+
+**Gates (24.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `7785daa`, „Prüfskripte: 99/99 grün.“
+- Phase 1: „OK — 8 Ersetzungen in 5 Dateien.“, „5 files changed, 11 insertions(+), 3 deletions(-)“; „19 Platzierungen smava/check24, davon 4 mit Kreditwerbung“; „15 Programme im Code, 15 in der Datenschutzerklärung, deckungsgleich“; „oft günstiger als“ in `AffiliateBox.tsx` 0-mal.
+- Phase 2: Karolas Selbsttest 65 von 65, `register` und `formeln` für alle vier Rechner 0 Befunde; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 99/99 grün.“; Build Exit 0, „(275/275)“; im HTML (CHECK24, smava, Warnhinweis, alter Text): E-Auto-oder-Verbrenner 1 1 1 0, E-Auto-Förderung 1 0 0 0, Reichweite 1 0 0 0, Wertverlust 0 1 1 0.
+
+**Probelauf in der Chat-Sitzung (24.12.2026, Linux, Stand `7785daa`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe; `verify:alle` 99/99 in Berlin, UTC, New York und Tokio; Build 275 Seiten; im Browser bei 1280, 390 und 320 px hell und dunkel 280 Prüfungen ohne Fehler (Ziel, `rel`, „Anzeige“, Text, Warnhinweis sichtbar, Breite); axe (WCAG 2.1 A/AA und best-practice) und Seitenbreite auf vier Seiten ohne Verstoß; Jahreswechsel-Vorlage davor und danach mit demselben Ergebnis (783 Ersetzungen, 99/99 und Build mit Uhr auf dem 01.01.2027).
+
+**Commits:** `ba04e67` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 24.12.2026 — Welle 235: Taxitarife München und Hamburg, Reisekosten-Texte — ✅ ABGESCHLOSSEN 24.12.2026
 
 **Anlass:** Karolas Nachprüfung von Welle 234, Zahlen-Inventar (KR03) und Rechtswerte (KR07): vier Befunde A, vier Befunde B, ein Hinweis C (`karola-berichte/2026-12-24-nachpruefung-w234.md`). Karsten hat den Lauf selbst gestartet.
