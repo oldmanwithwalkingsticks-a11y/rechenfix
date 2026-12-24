@@ -24,6 +24,18 @@ import {
   type EautoFahrzeugart,
   type EautoFoerderEingabe,
 } from '@/lib/berechnungen/eauto-foerderung';
+import {
+  berechneEautoVerbrenner,
+  evStandardEingabe,
+  gleichstandText,
+  kfzSteuerRichtwert,
+  restwertRichtwert,
+  EV_STANDARD,
+  THG_ANGEBOTE_2027,
+  VERGLEICHSWAGEN,
+  type EautoVerbrennerErgebnis,
+} from '@/lib/berechnungen/eauto-verbrenner';
+import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
 
 // Lokale Helfer für deutsche Zahlformatierung in den W19-Content-Bausteinen
 // (Komma als Dezimaltrenner). Nur in diesem Modul verwendet.
@@ -121,6 +133,46 @@ const EF_GF_UNTEN = efRechne({ bescheidePerson1: [EF_STUFE1_BIS, EF_STUFE1_BIS] 
 // Fristen bei Erstzulassung am 15.03.2026
 const EF_FRIST_ZULASSUNG = '2026-03-15';
 const EF_FRIST = efRechne({ haushalt: 'gemeinsam', bescheidePerson1: EF_B1_BESCHEIDE, kinder: 1, erstzulassung: EF_FRIST_ZULASSUNG });
+
+// E-Auto-oder-Verbrenner-Rechner: jede Zahl der Beispiele aus lib/berechnungen/eauto-verbrenner.ts. Ändern sich Sprit-
+// oder Strompreis, ändern sich die Beträge mit; Sätze, deren Aussage dabei kippen könnte, baut evAbstand().
+const ev = (abweichung: Parameters<typeof evStandardEingabe>[0] = {}) => berechneEautoVerbrenner(evStandardEingabe(abweichung))!;
+const EVS = EV_STANDARD;
+const EV_B = ev(); // Startwerte: zwei Kompaktwagen, ohne Förderung
+const EV_E = evStandardEingabe();
+const EV_KM = EVS.fahrleistungJahr * EVS.haltedauer;
+const evAbstand = (r: EautoVerbrennerErgebnis) =>
+  r.vorteilEauto === 0 ? 'beide gleich' : `${r.vorteilEauto > 0 ? 'E-Auto' : 'Verbrenner'} um ${eurT(Math.abs(r.vorteilEauto))} €`;
+const evSatz = (r: EautoVerbrennerErgebnis, zusatz = '') =>
+  r.vorteilEauto === 0
+    ? 'Beide kosten gleich viel.'
+    : `${r.vorteilEauto > 0 ? 'Das E-Auto' : 'Der Verbrenner'} ist${zusatz} um ${eurT(Math.abs(r.vorteilEauto))} € günstiger.`;
+const evGleich = (r: EautoVerbrennerErgebnis) => {
+  const g = r.gleichstand;
+  if (g.art === 'immer') return 'bei jeder Fahrleistung';
+  if (g.art === 'nie') return 'nie';
+  if (g.art === 'bis') return `nur bis ${eurT(g.km)} km`;
+  return g.km > 100_000 ? 'bei keiner üblichen Fahrleistung' : `ab ${eurT(g.km)} km`;
+};
+// Kleinster und größter Zuschuss für ein reines E-Auto (EF_BEV_MIN, EF_BEV_MAX) als Rechenfälle
+const EV_F_MIN = ev({ eauto: { foerderung: EF_BEV_MIN } });
+const EV_F_MAX = ev({ eauto: { foerderung: EF_BEV_MAX } });
+const EV_UNTERWEGS = ev({ eauto: { anteilZuhause: 0, wallbox: 0 } });
+const EV_SOLAR = ev({ eauto: { preisZuhause: LADEPREISE.pvEigen } });
+const EV_DIESEL = ev({ kraftstoff: 'diesel' });
+const EV_REST_PLUS = ev({ eauto: { restwertProzent: EV_E.eauto.restwertProzent + 5 } });
+const evZeile = (fall: string, r: EautoVerbrennerErgebnis) => [
+  fall, `${eurT(r.eauto.gesamt)} €`, `${eurT(r.verbrenner.gesamt)} €`, evAbstand(r), evGleich(r),
+];
+// Ein Aufschlag von 20 Cent je Liter, gerechnet über Menge × Preis
+const EV_LITER = (EV_KM / 100) * EVS.verbrenner.benzin.verbrauch;
+const EV_KWH = (EV_KM / 100) * EVS.eauto.verbrauch;
+const evCt = (n: number) => (Math.abs(n * 100 - Math.round(n * 100)) < 0.05 ? String(Math.round(n * 100)) : eur(n * 100, 1)); // 37 oder 42,6
+const evLangeHalten = ev({ haltedauer: 8 });
+// Kosten ohne Energie und Energie-Ersparnis je Kilometer Jahresfahrleistung über die Haltedauer (Kilometer-Schwelle)
+const EV_FEST_E = EV_B.eauto.gesamt - EV_B.eauto.energie;
+const EV_FEST_V = EV_B.verbrenner.gesamt - EV_B.verbrenner.energie;
+const EV_SPART_JE_KM = ((EV_B.verbrenner.energieJe100km - EV_B.eauto.energieJe100km) / 100) * EVS.haltedauer;
 
 export const autoRechner: RechnerConfig[] = [
   {
@@ -2597,7 +2649,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'wertverlust-auto-rechner',
-    letzteAktualisierung: '2026-12-23',
+    letzteAktualisierung: '2026-12-24',
     titel: 'Wertverlust-Rechner (Auto)',
     beschreibung: 'Restwert und Wertverlust eines Autos nach Jahren schätzen — degressiv nach typischen Marktkurven, je nach Fahrzeugtyp.',
     kategorie: 'Auto & Verkehr',
@@ -2610,7 +2662,7 @@ export const autoRechner: RechnerConfig[] = [
     faq: [
       {
         frage: 'Wie viel Wert verliert ein Auto im ersten Jahr?',
-        antwort: 'Bei einem typischen Volumen-Verbrenner rund 24 %, bei wertstabilen Premium-/SUV-Modellen etwa 20 % und bei Volumen-Elektroautos aktuell rund 30 %. Der erste Jahresverlust ist mit Abstand der größte — schon das Zulassen macht aus dem Neuwagen einen Gebrauchten, und der „Neu"-Aufpreis entfällt sofort.',
+        antwort: 'Bei einem typischen Volumen-Verbrenner rund 24 %, bei wertstabilen Premium-/SUV-Modellen etwa 20 % und bei Volumen-Elektroautos rund 32 %. Der erste Jahresverlust ist mit Abstand der größte — schon das Zulassen macht aus dem Neuwagen einen Gebrauchten, und der „Neu"-Aufpreis entfällt sofort.',
       },
       {
         frage: 'Wie berechnet man den Restwert?',
@@ -2622,7 +2674,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Verlieren Elektroautos anders an Wert?',
-        antwort: 'Aktuell verlieren Volumen-Elektroautos im ersten Jahr tendenziell steiler als vergleichbare Verbrenner — Gründe sind der schnelle technische Fortschritt bei Batterien und Reichweite sowie der Wegfall von Förderungen. Mit zunehmendem Alter gleicht sich die Kurve aber an, und bei gefragten Modellen mit guter Batterie kann der Restwert stabil sein. Der Markt ist hier noch in Bewegung.',
+        antwort: 'Aktuell verlieren Volumen-Elektroautos im ersten Jahr tendenziell steiler als vergleichbare Verbrenner — Gründe sind der schnelle technische Fortschritt bei Batterien und Reichweite sowie der Wegfall von Förderungen. Nach Zahlen der Deutschen Automobil Treuhand (DAT) erzielten drei Jahre alte E-Autos im Oktober 2026 noch 49,5 % ihres Listenneupreises, Benziner 57,9 % und Diesel 56,7 %. Mit zunehmendem Alter gleicht sich die Kurve an, und bei gefragten Modellen mit guter Batterie kann der Restwert stabil sein. Der Markt ist in Bewegung: Die Restwerte der E-Autos stiegen 2026, die der Verbrenner sanken.',
       },
       {
         frage: 'Wie genau ist die Schätzung?',
@@ -2645,9 +2697,9 @@ export const autoRechner: RechnerConfig[] = [
         spalteA: 'Verbrenner (Volumen)',
         spalteB: 'Elektro (Volumen)',
         zeilen: [
-          { kriterium: 'Verlust 1. Jahr', a: '≈ 24 %', b: '≈ 30 %' },
-          { kriterium: 'Verlust nach 3 Jahren', a: '≈ 40,5 %', b: '≈ 46,4 %' },
-          { kriterium: 'Restwert 3 J (30.000 €)', a: '17.852 €', b: '16.073 €' },
+          { kriterium: 'Verlust 1. Jahr', a: '≈ 24 %', b: '≈ 32 %' },
+          { kriterium: 'Verlust nach 3 Jahren', a: '≈ 40,5 %', b: '≈ 50,3 %' },
+          { kriterium: 'Restwert 3 J (30.000 €)', a: '17.852 €', b: '14.908 €' },
           { kriterium: 'Haupttreiber', a: 'Modellzyklus, Antriebsdebatte', b: 'Batterietechnik, Förderwegfall' },
           { kriterium: 'Tendenz', a: 'etabliert, stabil', b: 'im ersten Jahr steiler, gleicht sich an' },
           { kriterium: 'Gebrauchtnachfrage', a: 'breit etabliert', b: 'wachsend, modellabhängig' },
@@ -2701,9 +2753,9 @@ export const autoRechner: RechnerConfig[] = [
         zeilen: [
           ['Premium / SUV (wertstabil)', '19.438 €', '35,2 %'],
           ['Verbrenner (Volumen)', '17.852 €', '40,5 %'],
-          ['Elektro (Volumen)', '16.073 €', '46,4 %'],
+          ['Elektro (Volumen)', '14.908 €', '50,3 %'],
         ],
-        fussnote: 'Bei identischem Neupreis von 30.000 € nach drei Jahren. Wertstabile Premium- und SUV-Modelle halten ihren Wert am besten, Volumen-Elektroautos verlieren aktuell am meisten. Der Abstand von über 11 Prozentpunkten zwischen bestem und schwächstem Typ entspricht rund 3.400 € — ein Grund, den Fahrzeugtyp und das konkrete Modell bei der Kaufentscheidung mitzudenken. Bei teureren Fahrzeugen fällt dieser Prozentunterschied in absoluten Euro noch deutlich stärker ins Gewicht, weshalb sich gerade im Oberklasse-Segment der Blick auf die Wertstabilität besonders lohnt.',
+        fussnote: 'Bei identischem Neupreis von 30.000 € nach drei Jahren. Wertstabile Premium- und SUV-Modelle halten ihren Wert am besten, Volumen-Elektroautos verlieren aktuell am meisten. Der Abstand von rund 15 Prozentpunkten zwischen bestem und schwächstem Typ entspricht rund 4.500 € — ein Grund, den Fahrzeugtyp und das konkrete Modell bei der Kaufentscheidung mitzudenken. Bei teureren Fahrzeugen fällt dieser Prozentunterschied in absoluten Euro noch deutlich stärker ins Gewicht, weshalb sich gerade im Oberklasse-Segment der Blick auf die Wertstabilität besonders lohnt.',
       },
       {
         typ: 'statistik',
@@ -2751,6 +2803,7 @@ export const autoRechner: RechnerConfig[] = [
       },
     ],
     quellen: [
+      { titel: 'DAT: Der Gebrauchtwagenmarkt im Oktober 2026', url: 'https://www.dat.de/news/der-gebrauchtwagenmarkt-im-oktober-2026/', hinweis: 'Restwerte drei Jahre alter Pkw mit 60.000 km in Prozent des Listenneupreises: E-Autos 49,5, Benziner 57,9, Diesel 56,7; Stand 06.11.2026' },
       { titel: 'Wertverlust-Kurven Pkw (DAT-Report / ADAC / Allianz)', hinweis: 'Neuwagen verlieren im 1. Jahr rund 20–25 %, danach degressiv abnehmend; nach 3 Jahren oft rund 50–65 % Restwert je nach Fahrzeugklasse. Durchschnittswerte.' },
       { titel: 'Restwert-Formel (degressive Abschreibung)', hinweis: 'Restwert = Neupreis × Produkt der jährlichen (1 − Wertverlustrate); Raten degressiv gestaffelt. Reale Werte hängen von Modell, Laufleistung, Zustand und Nachfrage ab.' },
     ],
@@ -2947,6 +3000,201 @@ export const autoRechner: RechnerConfig[] = [
       { titel: 'BAFA: Häufige Fragen zur E-Auto-Förderung', url: 'https://www.bafa.de/DE/Energie/Energieeffizienz/E-Auto_Foerderung_2026/Haeufige_Fragen/Haeufige_Fragen_node.html', hinweis: 'Nachweise und Steuerjahre, BundID, Tageszulassungen und Vorführwagen, Ersatzfahrzeug; abgerufen am 22.12.2026' },
       { titel: 'Förderzentrale Deutschland: Antrag auf E-Auto-Förderung', url: 'https://foerderzentrale.gov.de', hinweis: 'Online-Antrag mit BundID; Bewilligungsbehörde ist das BAFA' },
       { titel: '§ 2 EStG: zu versteuerndes Einkommen', url: 'https://www.gesetze-im-internet.de/estg/__2.html', hinweis: 'Abs. 5 Satz 1, maßgeblich nach Nr. 2 Buchst. k der Richtlinie' },
+    ],
+  },
+  {
+    slug: 'eauto-verbrenner-rechner',
+    letzteAktualisierung: '2026-12-24',
+    titel: 'E-Auto-oder-Verbrenner-Rechner',
+    beschreibung: 'E-Auto oder Verbrenner: Kosten beider Autos über die Haltedauer vergleichen, mit Wertverlust, Strom, Sprit, Wallbox und Förderung.',
+    kategorie: 'Auto & Verkehr',
+    kategorieSlug: 'auto',
+    metaTitle: 'E-Auto oder Verbrenner? Kosten im Vergleich berechnen',
+    metaDescription: 'E-Auto oder Verbrenner: Kosten mit Wertverlust, Strom, Sprit und Förderung vergleichen. Ab wie vielen km lohnt sich das E-Auto? Kostenlos.',
+    keywords: ['e auto oder verbrenner rechner', 'e auto vs verbrenner', 'lohnt sich ein e auto', 'ab wann lohnt sich ein e auto', 'elektroauto kostenvergleich', 'e auto kosten rechner', 'e auto benziner vergleich'],
+    icon: '⚖️',
+    beispiel: `Beispiel: E-Auto für ${eurT(EVS.eauto.kaufpreis)} €, Benziner für ${eurT(EVS.verbrenner.benzin.kaufpreis)} €, ${eurT(EVS.fahrleistungJahr)} km im Jahr, ${EVS.haltedauer} Jahre, ohne Förderung → E-Auto ${eurT(EV_B.eauto.gesamt)} €, Benziner ${eurT(EV_B.verbrenner.gesamt)} € → ${evSatz(EV_B)}`,
+    // Leitformat: Szenarien im Vergleich. Zwei Szenarien-Tabellen, gestapeltes Diagramm, eine Beispielrechnung,
+    // Gegenüberstellung der Posten. Kein Statistik-Baustein. Alle Ergebniszahlen aus lib/berechnungen/eauto-verbrenner.ts.
+    contentBloecke: [
+      {
+        typ: 'text',
+        titel: 'Was im Vergleich zählt',
+        html: `<p>Ob ein E-Auto günstiger ist als ein Benziner oder Diesel, entscheidet nicht der Preis an der Ladesäule allein. Über die ganze Haltedauer zählen vier Blöcke: der <strong>Wertverlust</strong>, also Kaufpreis minus Verkaufserlös, die <strong>Energie</strong>, die <strong>festen Kosten</strong> für Versicherung und Steuer und die <strong>Wartung</strong>. Beim E-Auto kommt oft eine Wallbox dazu, dafür kann die staatliche Förderung einen Teil des Kaufpreises ersetzen.</p><p>Der Rechner stellt beide Autos Posten für Posten nebeneinander und zeigt zwei Schwellen: ab wie vielen Kilometern im Jahr sich das E-Auto lohnt und wie viel es höchstens kosten dürfte, damit beide gleichauf liegen. Vorgegeben sind zwei neue Kompaktwagen, alle Felder lassen sich ändern. Tragen Sie die Zahlen <strong>Ihrer</strong> beiden Kandidaten ein, denn zwischen einzelnen Modellen liegen oft mehrere tausend Euro.</p>`,
+      },
+      {
+        typ: 'beispielrechnung',
+        titel: `Zwei Kompaktwagen, ${EVS.haltedauer} Jahre, ${eurT(EVS.fahrleistungJahr)} km im Jahr`,
+        schritte: [
+          { label: 'E-Auto: Wertverlust', formel: `${eurT(EVS.eauto.kaufpreis)} € × ${100 - EV_E.eauto.restwertProzent} %`, ergebnis: `${eurT(EV_B.eauto.wertverlust)} €` },
+          { label: 'E-Auto: Strom', formel: `${eurT(EV_KWH)} kWh × ${eur(EV_B.strompreisMittel, 3)} €`, ergebnis: `${eurT(EV_B.eauto.energie)} €` },
+          { label: 'E-Auto: Wallbox, Versicherung, Wartung', formel: `${eurT(EV_B.eauto.wallbox)} € + ${eurT(EV_B.eauto.versicherung)} € + ${eurT(EV_B.eauto.wartung)} €`, ergebnis: `${eurT(EV_B.eauto.wallbox + EV_B.eauto.versicherung + EV_B.eauto.wartung)} €` },
+          { label: 'E-Auto zusammen', formel: `${eurT(EV_B.eauto.wertverlust)} € + ${eurT(EV_B.eauto.energie)} € + ${eurT(EV_B.eauto.wallbox + EV_B.eauto.versicherung + EV_B.eauto.wartung)} €`, ergebnis: `${eurT(EV_B.eauto.gesamt)} €` },
+          { label: 'Benziner: Wertverlust', formel: `${eurT(EVS.verbrenner.benzin.kaufpreis)} € × ${100 - EV_E.verbrenner.restwertProzent} %`, ergebnis: `${eurT(EV_B.verbrenner.wertverlust)} €` },
+          { label: 'Benziner: Sprit', formel: `${eurT(EV_LITER)} l × ${eur(EVS.verbrenner.benzin.preisLiter, 3)} €`, ergebnis: `${eurT(EV_B.verbrenner.energie)} €` },
+          { label: 'Benziner: Versicherung, Wartung, Steuer', formel: `${eurT(EV_B.verbrenner.versicherung)} € + ${eurT(EV_B.verbrenner.wartung)} € + ${eurT(EV_B.verbrenner.kfzSteuer)} €`, ergebnis: `${eurT(EV_B.verbrenner.versicherung + EV_B.verbrenner.wartung + EV_B.verbrenner.kfzSteuer)} €` },
+          { label: 'Benziner zusammen', formel: `${eurT(EV_B.verbrenner.wertverlust)} € + ${eurT(EV_B.verbrenner.energie)} € + ${eurT(EV_B.verbrenner.versicherung + EV_B.verbrenner.wartung + EV_B.verbrenner.kfzSteuer)} €`, ergebnis: `${eurT(EV_B.verbrenner.gesamt)} €` },
+        ],
+        fazit: `Das sind die Startwerte des Rechners, ohne Förderung. ${evSatz(EV_B, ` über ${EVS.haltedauer} Jahre`)} Das sind ${eurT(Math.abs(EV_B.vorteilEautoMonat))} € im Monat. Mit dem kleinsten Zuschuss für ein reines E-Auto, ${eurT(EF_BEV_MIN)} €, sieht es anders aus: ${evSatz(EV_F_MIN)}`,
+      },
+      {
+        typ: 'diagramm',
+        titel: `Woraus sich die Kosten zusammensetzen (${EVS.haltedauer} Jahre, ${eurT(EV_KM)} km)`,
+        variante: 'gestapelt',
+        gestapelt: [
+          { label: 'E-Auto', r: EV_B.eauto },
+          { label: 'E-Auto gefördert', r: EV_F_MIN.eauto },
+          { label: 'Benziner', r: EV_B.verbrenner },
+          { label: 'Diesel', r: EV_DIESEL.verbrenner },
+        ].map(({ label, r }) => ({
+          label,
+          segmente: [
+            { name: 'Wertverlust und Wallbox, abzüglich Förderung', wert: r.wertverlust + r.wallbox + r.foerderung },
+            { name: 'Strom oder Sprit', wert: r.energie },
+            { name: 'Versicherung, Wartung, Steuer', wert: r.versicherung + r.wartung + r.kfzSteuer },
+          ],
+        })),
+        einheit: '€',
+        fussnote: `Startwerte des Rechners. „Gefördert“: mit ${eurT(EF_BEV_MIN)} € Zuschuss. Diesel: ${eurT(EVS.verbrenner.diesel.kaufpreis)} € Kaufpreis, ${eur(EVS.verbrenner.diesel.verbrauch, 1)} l/100 km. Spritpreise: ADAC-Bundesschnitt, Stand ${STAND_DE}.`,
+      },
+      {
+        typ: 'text',
+        titel: 'Ab wie vielen Kilometern sich das E-Auto lohnt',
+        html: `<p>Auf 100 Kilometern kostet der Strom im Beispiel <strong>${eur(EV_B.eauto.energieJe100km)} €</strong>, der Sprit <strong>${eur(EV_B.verbrenner.energieJe100km)} €</strong>. Diese Ersparnis muss den höheren Wertverlust und die Wallbox wieder hereinholen. Deshalb gibt es keine allgemeine Antwort auf die Frage, ab wann sich ein E-Auto lohnt: Je mehr Sie fahren, desto eher kippt die Rechnung zu seinen Gunsten.</p><p>${gleichstandText(EV_B.gleichstand)} So ist es mit den Startwerten und ohne Förderung. Mit ${eurT(EF_BEV_MIN)} € Zuschuss gilt: ${gleichstandText(EV_F_MIN.gleichstand)} Auch eine längere Haltedauer hilft dem E-Auto, weil der Wertverlust in den ersten Jahren am größten ist und sich die Wallbox auf mehr Jahre verteilt. Mit 8 statt ${EVS.haltedauer} Jahren und ohne Zuschuss: ${gleichstandText(evLangeHalten.gleichstand)}</p>`,
+      },
+      {
+        typ: 'text',
+        titel: 'So entstehen die beiden Schwellen',
+        html: `<p>Für die <strong>Kilometer-Schwelle</strong> trennt der Rechner alles, was unabhängig von der Strecke anfällt, von der Energie. Ohne Strom kostet das E-Auto im Beispiel ${eurT(EV_FEST_E)} €, der Benziner ohne Sprit ${eurT(EV_FEST_V)} €, ein Unterschied von ${eurT(EV_FEST_E - EV_FEST_V)} €. Jeder Kilometer, den Sie im Jahr fahren, spart über ${EVS.haltedauer} Jahre rund ${evCt(EV_SPART_JE_KM)} Cent Energie. Der Unterschied, geteilt durch diese Ersparnis, ergibt die Schwelle.</p><p>Die zweite Schwelle ist der <strong>Kaufpreis</strong>, bei dem beide Autos gleich viel kosten. Im Beispiel liegt er bei rund ${eurT(EV_B.kaufpreisGleichstand ?? 0)} € für das E-Auto, bei ${eurT(EVS.fahrleistungJahr)} km im Jahr und ohne Förderung. Diese Zahl hilft bei der Verhandlung und beim Blick auf Vorführwagen oder Tageszulassungen. Sie setzt voraus, dass der Restwert in Prozent gleich bleibt. Mit einem hohen Rabatt sinkt der Verlust in Euro meist noch stärker, weil sich der spätere Marktpreis nicht nach Ihrem Rabatt richtet.</p>`,
+      },
+      {
+        typ: 'tabelle',
+        titel: 'Vergleich nach Fahrleistung',
+        kopf: ['km im Jahr', 'E-Auto', 'Benziner', 'Günstiger ohne Förderung', `Günstiger mit ${eurT(EF_BEV_MIN)} € Förderung`],
+        zeilen: [5_000, 10_000, 15_000, 20_000, 30_000].map((k) => {
+          const ohne = ev({ fahrleistungJahr: k });
+          const mit = ev({ fahrleistungJahr: k, eauto: { foerderung: EF_BEV_MIN } });
+          return [eurT(k), `${eurT(ohne.eauto.gesamt)} €`, `${eurT(ohne.verbrenner.gesamt)} €`, evAbstand(ohne), evAbstand(mit)];
+        }),
+        fussnote: `Kosten über ${EVS.haltedauer} Jahre mit den Startwerten des Rechners. Der Restwert ist in jeder Zeile gleich; in Wirklichkeit sinkt er bei beiden Autos mit den Kilometern.`,
+      },
+      {
+        typ: 'text',
+        titel: 'Wo Sie laden, entscheidet mit',
+        html: `<p>Haushaltsstrom kostet im Schnitt rund ${evCt(LADEPREISE.wallbox)} Cent je Kilowattstunde, öffentliches Laden mit Wechselstrom rund ${evCt(LADEPREISE.oeffentlichAC)} und Schnellladen rund ${evCt(LADEPREISE.dcSchnell)} Cent. Wer eine eigene Solaranlage hat, kommt auf etwa ${evCt(LADEPREISE.pvEigen)} Cent. Der Rechner mischt den Preis zu Hause und den Preis unterwegs nach dem Anteil, den Sie angeben. Mit ${EVS.eauto.anteilZuhause} % zu Hause ergibt das ${evCt(EV_B.strompreisMittel)} Cent.</p><p>Rechnen Sie beim Verbrauch die <strong>Ladeverluste</strong> mit ein, denn bezahlt wird der Strom aus dem Netz und nicht der Strom im Akku. Der ADAC maß im August 2026 an fünf Modellen 5,1 bis 7,0 % Verlust an einer Wallbox mit 11 kW und 12,7 bis 24,2 % an der Haushaltssteckdose. Der Bordcomputer zeigt diese Verluste nicht an. Was eine Ladung genau kostet, rechnet der <a href="/technik/eauto-ladekosten-rechner">E-Auto-Ladekosten-Rechner</a> aus.</p>`,
+      },
+      {
+        typ: 'tabelle',
+        titel: `Sechs Fälle bei ${eurT(EVS.fahrleistungJahr)} km im Jahr`,
+        kopf: ['Fall', 'E-Auto', 'Verbrenner', 'Günstiger', 'E-Auto lohnt sich'],
+        zeilen: [
+          evZeile('Startwerte, ohne Förderung', EV_B),
+          evZeile(`mit ${eurT(EF_BEV_MIN)} € Förderung`, EV_F_MIN),
+          evZeile(`mit ${eurT(EF_BEV_MAX)} € Förderung`, EV_F_MAX),
+          evZeile('nur unterwegs geladen, ohne Wallbox', EV_UNTERWEGS),
+          evZeile('zu Hause mit eigenem Solarstrom', EV_SOLAR),
+          evZeile('gegen einen Diesel', EV_DIESEL),
+        ],
+        fussnote: `Jede Zeile ändert nur das Genannte, sonst gelten die Startwerte über ${EVS.haltedauer} Jahre. „Lohnt sich“ meint die Fahrleistung im Jahr. Förderbeträge nach der Richtlinie vom ${datumDe(EAUTO_RICHTLINIE_VOM)}.`,
+      },
+      {
+        typ: 'text',
+        titel: 'Der Restwert ist die größte Unbekannte',
+        html: `<p>Kein Posten wiegt schwerer als der Wertverlust, und keiner ist unsicherer. Die Deutsche Automobil Treuhand (DAT) nannte Anfang November 2026 für drei Jahre alte Autos mit 60.000 Kilometern diese Restwerte: <strong>49,5 %</strong> des früheren Listenpreises bei E-Autos, <strong>57,9 %</strong> bei Benzinern und <strong>56,7 %</strong> bei Dieseln. Die Werte der E-Autos stiegen zuletzt, die der Verbrenner sanken.</p><p>Der Rechner schlägt nach ${EVS.haltedauer} Jahren ${restwertRichtwert(EVS.haltedauer, 'elektro')} % für das E-Auto und ${restwertRichtwert(EVS.haltedauer, 'verbrenner')} % für den Verbrenner vor. Es sind dieselben Kurven wie im <a href="/auto/wertverlust-auto-rechner">Wertverlust-Rechner</a>. Wie empfindlich das Ergebnis reagiert, zeigt ein Versuch: Bringt das E-Auto am Ende fünf Prozentpunkte mehr, also ${EV_E.eauto.restwertProzent + 5} statt ${EV_E.eauto.restwertProzent} %, sinken seine Kosten um ${eurT(EV_B.eauto.gesamt - EV_REST_PLUS.eauto.gesamt)} €. Sehen Sie deshalb nach, was Ihr Wunschmodell gebraucht kostet, und tragen Sie den Restwert selbst ein.</p>`,
+      },
+      {
+        typ: 'vergleich',
+        titel: 'Wo das E-Auto spart und wo es mehr kostet',
+        spalteA: 'E-Auto',
+        spalteB: 'Verbrenner',
+        zeilen: [
+          { kriterium: 'Anschaffung', a: 'meist teurer, Förderung möglich', b: 'meist günstiger' },
+          { kriterium: 'Energie auf 100 km', a: `${eur(EV_B.eauto.energieJe100km)} € im Beispiel`, b: `${eur(EV_B.verbrenner.energieJe100km)} € im Beispiel` },
+          { kriterium: 'Kfz-Steuer', a: `steuerfrei, längstens bis ${efDatum(ELEKTRO_BEFREIUNG.maxBefreiungBis)}`, b: `${eurT(kfzSteuerRichtwert('benzin'))} € im Jahr (${eurT(VERGLEICHSWAGEN.benzin.hubraum)} ccm, ${VERGLEICHSWAGEN.benzin.co2} g/km)` },
+          { kriterium: 'Inspektion', a: 'im Schnitt rund ein Drittel günstiger (ADAC, 2026)', b: 'mit Ölwechsel, Zündkerzen und Abgasanlage' },
+          { kriterium: 'Reifen', a: 'höherer Verschleiß durch Gewicht und Drehmoment', b: 'meist geringerer Verschleiß' },
+          { kriterium: 'Versicherung', a: 'je nach Tarif teurer oder günstiger', b: 'je nach Tarif teurer oder günstiger' },
+          { kriterium: 'Restwert nach drei Jahren', a: '49,5 % (DAT, Oktober 2026)', b: '57,9 % Benziner, 56,7 % Diesel' },
+        ],
+      },
+      {
+        typ: 'text',
+        titel: 'Was die Förderung ändert',
+        html: `<p>Für neue, privat gekaufte oder geleaste E-Autos gibt es seit 2026 einen Zuschuss von <strong>${eurT(EF_BEV_MIN)} bis ${eurT(EF_BEV_MAX)} €</strong>. Die Höhe hängt vom zu versteuernden Haushaltseinkommen und von der Zahl der Kinder unter 18 ab. Ohne Kinder liegt die Einkommensgrenze bei ${eurT(EAUTO_EINKOMMENSGRENZE_BASIS)} €, mit zwei Kindern bei ${eurT(EAUTO_EINKOMMENSGRENZE_HOECHSTENS)} €. Wählen Sie im Rechner Ihre Stufe aus, dann zieht er den Betrag ab.</p><p>Der Zuschuss mindert die Kosten eins zu eins. Er setzt voraus, dass das Auto mindestens ${EAUTO_MINDESTHALTEDAUER_MONATE} Monate auf Sie zugelassen bleibt. Einen Rechtsanspruch gibt es nicht. Welche Bescheide Sie brauchen und bis wann der Antrag gestellt sein muss, steht beim <a href="/auto/eauto-foerderung-rechner">E-Auto-Förderrechner</a>.</p>`,
+      },
+      {
+        typ: 'infobox',
+        variante: 'hinweis',
+        titel: 'Preise für Sprit und Strom ändern sich',
+        text: `Der Rechner setzt für die ganze Haltedauer die Preise an, die Sie eintragen. Vorgegeben sind ${eur(EVS.verbrenner.benzin.preisLiter, 3)} € je Liter Super E10 und ${eur(EVS.verbrenner.diesel.preisLiter, 3)} € je Liter Diesel (ADAC, Stand ${STAND_DE}). Zum Einordnen: Kostet der Liter im Schnitt 20 Cent mehr, wird der Benziner im Beispiel um ${eurT(EV_LITER * 0.2)} € teurer. Kostet die Kilowattstunde 5 Cent mehr, wird das E-Auto um ${eurT(EV_KWH * 0.05)} € teurer. Rechnen Sie deshalb einmal vorsichtig und einmal mit hohen Spritpreisen.`,
+      },
+      {
+        typ: 'text',
+        titel: 'Zum Vergleich: So rechnet der ADAC',
+        html: `<p>Der ADAC vergleicht zweimal im Jahr E-Autos mit ähnlichen Benzinern und Dieseln, ebenfalls über fünf Jahre und 15.000 Kilometer im Jahr und ohne Förderung. In der Ausgabe vom Oktober 2026 kostet ein VW ID.3 Neo mit 50-kWh-Akku bei 45 Cent je Kilowattstunde <strong>60,1 Cent je Kilometer</strong>, ein Golf 1.5 TSI Trend <strong>56,4 Cent</strong>. Bei 30.000 Kilometern im Jahr dreht sich das Bild: 39,2 gegen 39,6 Cent.</p><p>Es gibt auch Paare, bei denen das E-Auto vorn liegt: Der Opel Astra Electric kommt bei 45 Cent auf 57,2 Cent je Kilometer, der Astra mit Benzinmotor auf 60,8. Der ADAC setzt andere Preise an als dieser Rechner, zuletzt 2,23 € je Liter Super, und rechnet ohne Wallbox. Direkt vergleichbar sind die Beträge deshalb nicht. Die Richtung ist dieselbe: Es kommt auf das Modellpaar, den Ladepreis und die Kilometer an.</p>`,
+      },
+      {
+        typ: 'checkliste',
+        titel: 'So rechnen Sie mit Ihren eigenen Zahlen',
+        punkte: [
+          'Zwei Autos vergleichen, die für Sie wirklich in Frage kommen, mit ähnlicher Größe, Leistung und Ausstattung',
+          'Den Preis eintragen, den der Händler nennt, nicht den Listenpreis; Rabatte unterscheiden sich je nach Marke deutlich',
+          'Realistische Verbräuche ansetzen: Die Werksangaben nach WLTP werden im Alltag oft überschritten',
+          'Zwei Versicherungsangebote mit gleichem Schutz einholen, denn die Tarife unterscheiden sich je Modell stark',
+          'Den Wallbox-Preis auf 0 setzen, wenn schon eine vorhanden ist oder Sie nur unterwegs laden',
+          'Die Grundgebühr eines Ladetarifs zu den Wartungskosten des E-Autos rechnen, denn im Preis je Kilowattstunde fehlt sie',
+          'Den Restwert an Gebrauchtwagenangeboten für dasselbe Modell prüfen und einmal fünf Punkte höher und tiefer rechnen',
+        ],
+      },
+      {
+        typ: 'text',
+        titel: 'Was der Rechner nicht berücksichtigt',
+        html: `<p>Zinsen fehlen in der Rechnung. Wer den Kaufpreis finanziert, sollte die Kreditkosten beider Angebote dazurechnen, etwa mit dem <a href="/finanzen/kreditrechner">Kreditrechner</a>. Auch künftige Änderungen bei CO₂-Preis, Energiesteuern und Strompreis sind offen. Nach dem Ende der Steuerbefreiung, spätestens ab ${ELEKTRO_BEFREIUNG.maxBefreiungBis.getFullYear() + 1}, wird für E-Autos Kfz-Steuer nach dem Gewicht fällig; das betrifft nur lange Haltedauern.</p><p>Plug-in-Hybride passen nicht in das Schema, weil ihre Kosten vor allem davon abhängen, wie oft sie geladen werden. Und nicht alles lässt sich in Euro fassen: Reichweite, Ladezeit auf der Langstrecke, Fahrgefühl und der CO₂-Ausstoß gehören zur Entscheidung, stehen hier aber nicht in der Tabelle. Das Ergebnis ist eine Schätzung mit Ihren Annahmen und keine Kaufberatung.</p>`,
+      },
+    ],
+    faq: [
+      {
+        frage: 'Ab wann lohnt sich ein E-Auto?',
+        antwort: `Wenn die Ersparnis beim Laden den höheren Wertverlust und die Wallbox ausgleicht. Mit den Startwerten des Rechners gilt ohne Förderung: ${gleichstandText(EV_B.gleichstand)} Mit ${eurT(EF_BEV_MIN)} € Förderung: ${gleichstandText(EV_F_MIN.gleichstand)} Andere Kaufpreise, Ladepreise oder Restwerte verschieben diese Schwelle deutlich, deshalb lohnt sich die Rechnung mit den eigenen Zahlen.`,
+      },
+      {
+        frage: 'Ist ein E-Auto günstiger als ein Verbrenner?',
+        antwort: `Bei Energie, Wartung und Steuer meistens ja, bei Anschaffung und Wertverlust meistens nein. Im Beispiel mit zwei Kompaktwagen, ${eurT(EVS.fahrleistungJahr)} km im Jahr und ${EVS.haltedauer} Jahren Haltedauer kostet das E-Auto ohne Förderung ${eurT(EV_B.eauto.gesamt)} € und der Benziner ${eurT(EV_B.verbrenner.gesamt)} €. Mit ${eurT(EF_BEV_MIN)} € Förderung sind es beim E-Auto ${eurT(EV_F_MIN.eauto.gesamt)} €.`,
+      },
+      {
+        frage: 'Was kosten 100 km mit Strom und mit Benzin?',
+        antwort: `Bei ${EVS.eauto.verbrauch} kWh und ${evCt(EV_B.strompreisMittel)} Cent je Kilowattstunde ${eur(EV_B.eauto.energieJe100km)} €, bei ${eur(EVS.verbrenner.benzin.verbrauch, 1)} Litern Super E10 zu ${eur(EVS.verbrenner.benzin.preisLiter, 3)} € ${eur(EV_B.verbrenner.energieJe100km)} €. Wer nur zu Hause zum Haushaltstarif von ${evCt(LADEPREISE.wallbox)} Cent lädt, zahlt ${eur(EVS.eauto.verbrauch * LADEPREISE.wallbox)} €, wer nur an Schnellladern für ${evCt(LADEPREISE.dcSchnell)} Cent lädt, ${eur(EVS.eauto.verbrauch * LADEPREISE.dcSchnell)} €.`,
+      },
+      {
+        frage: 'Lohnt sich ein E-Auto ohne eigene Lademöglichkeit?',
+        antwort: `Das ist finanziell der ungünstigste Fall. Wer ausschließlich unterwegs für ${evCt(LADEPREISE.dcSchnell)} Cent je Kilowattstunde lädt, zahlt im Beispiel ${eur(EV_UNTERWEGS.eauto.energieJe100km)} € auf 100 km, der Benziner ${eur(EV_B.verbrenner.energieJe100km)} €. Damit schrumpft der wichtigste Vorteil des E-Autos, dafür entfällt die Wallbox. Unterm Strich gilt im Beispiel: ${evSatz(EV_UNTERWEGS, ` über ${EVS.haltedauer} Jahre`)} Mit einem günstigeren Ladetarif oder Laden beim Arbeitgeber sieht es besser aus.`,
+      },
+      {
+        frage: 'Verliert ein E-Auto schneller an Wert als ein Verbrenner?',
+        antwort: 'Im Durchschnitt ja. Nach Zahlen der DAT vom November 2026 erzielten drei Jahre alte E-Autos noch 49,5 % ihres Listenneupreises, Benziner 57,9 % und Diesel 56,7 %. Der Abstand wurde 2026 kleiner. Einzelne Modelle weichen stark ab, deshalb können Sie den Restwert im Rechner für beide Autos selbst eintragen.',
+      },
+      {
+        frage: 'Sind Versicherung und Wartung beim E-Auto günstiger?',
+        antwort: 'Bei der Wartung meistens ja: Nach einer Stichprobe des ADAC vom Februar 2026 kostet die Inspektion im Schnitt rund ein Drittel weniger, nur bei einer von fünf Marken war sie teurer. Dafür nutzen sich die Reifen oft schneller ab. Bei der Versicherung gibt es keinen klaren Vorteil mehr. Verivox fand im Januar 2026 rund 40 % der Vollkaskotarife für E-Autos teurer als für vergleichbare Verbrenner und 35 % günstiger.',
+      },
+      {
+        frage: 'Muss ich für ein E-Auto Kfz-Steuer zahlen?',
+        antwort: `Bei einer Erstzulassung bis zum ${efDatum(ELEKTRO_BEFREIUNG.erstzulassungBis)} zunächst nicht. Die Befreiung gilt ${ELEKTRO_BEFREIUNG.befreiungsdauerJahre} Jahre ab der Erstzulassung, längstens bis zum ${efDatum(ELEKTRO_BEFREIUNG.maxBefreiungBis)} (§ 3d KraftStG). Für den Benziner aus dem Beispiel mit ${eurT(VERGLEICHSWAGEN.benzin.hubraum)} ccm und ${VERGLEICHSWAGEN.benzin.co2} g/km CO₂ sind ${eurT(kfzSteuerRichtwert('benzin'))} € im Jahr fällig, für den Diesel mit ${eurT(VERGLEICHSWAGEN.diesel.hubraum)} ccm und ${VERGLEICHSWAGEN.diesel.co2} g/km ${eurT(kfzSteuerRichtwert('diesel'))} €.`,
+      },
+      {
+        frage: 'Kann ich damit auch Gebrauchtwagen oder Leasing vergleichen?',
+        antwort: `Gebrauchtwagen ja: Tragen Sie Kaufpreis und Restwert selbst ein, denn die Richtwerte gelten für Neuwagen, und lassen Sie die Förderung weg. Für Leasing ist der Rechner nicht gebaut, weil dort statt des Wertverlusts die Rate zählt. Eine THG-Prämie können Sie beim E-Auto eintragen, ob neu oder gebraucht; für 2027 boten Vermittler im ${THG_ANGEBOTE_2027.stand} rund ${THG_ANGEBOTE_2027.von} bis ${THG_ANGEBOTE_2027.bis} €.`,
+      },
+    ],
+    quellen: [
+      { titel: 'ADAC: Kostenvergleich Elektroauto, Plug-in-Hybrid, Benziner, Diesel', url: 'https://www.adac.de/rund-ums-fahrzeug/auto-kaufen-verkaufen/autokosten/elektroauto-kostenvergleich/', hinweis: 'Stand Oktober 2026; Einzelwerte aus der Tabelle für 45 Cent je Kilowattstunde' },
+      { titel: 'DAT: Der Gebrauchtwagenmarkt im Oktober 2026', url: 'https://www.dat.de/news/der-gebrauchtwagenmarkt-im-oktober-2026/', hinweis: 'Restwerte drei Jahre alter Pkw mit 60.000 km, Stand 06.11.2026' },
+      { titel: 'ADAC: Inspektionskosten von E-Autos und Verbrennern', url: 'https://www.adac.de/rund-ums-fahrzeug/auto-kaufen-verkaufen/autokosten/inspektionskosten-e-auto-verbrenner/', hinweis: 'Stichprobe mit 94 Kostenvoranschlägen von fünf Marken, 03.02.2026' },
+      { titel: 'ADAC: Was eine Wallbox mit Installation kostet', url: 'https://www.adac.de/rund-ums-fahrzeug/elektromobilitaet/laden/wallbox-kosten/', hinweis: 'Rund 1.200 bis 3.500 € im Einfamilienhaus, Stand 18.11.2026' },
+      { titel: 'ADAC: Ladeverluste beim Elektroauto', url: 'https://www.adac.de/rund-ums-fahrzeug/elektromobilitaet/laden/ladeverluste-elektroauto-studie/', hinweis: 'Messung vom August 2026 an fünf Modellen' },
+      { titel: 'Förderrichtlinie E-Auto-Förderung vom 19.05.2026 (BMUKN)', url: 'https://www.bundesumweltministerium.de/fileadmin/Daten_BMU/Download_PDF/Foerderprogramme/foerderrichtlinie_e-auto_foerderung_bf.pdf', hinweis: 'Nr. 5 Mindesthaltedauer, Nr. 6 Förderbeträge' },
+      { titel: '§ 3d KraftStG: Steuerbefreiung für Elektrofahrzeuge', url: 'https://www.gesetze-im-internet.de/kraftstg/__3d.html' },
+      { titel: 'Verivox: Kfz-Versicherung für E-Autos', url: 'https://www.verivox.de/kfz-versicherung/nachrichten/schnaeppchen-ade-haelfte-der-versicherungstarife-ist-fuer-e-autos-teurer-als-fuer-verbrenner-1121443/', hinweis: 'Modellrechnungen, Januar 2026' },
     ],
   },
 ];

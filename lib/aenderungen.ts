@@ -41,6 +41,34 @@ const GII = 'https://www.gesetze-im-internet.de';
 export const AENDERUNGEN: Aenderung[] = [
   // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
   {
+    datum: '2026-12-24',
+    art: 'neu',
+    titel: 'E-Auto oder Verbrenner: neuer Kostenvergleich',
+    text:
+      'Vergleicht zwei Autos über die Haltedauer: Wertverlust, Strom oder Sprit, Versicherung, Wartung, Steuer, Wallbox und ' +
+      'Förderung. Dazu, ab wie vielen Kilometern im Jahr sich das E-Auto lohnt.',
+    rechner: ['eauto-verbrenner-rechner'],
+  },
+  {
+    datum: '2026-12-24',
+    art: 'korrektur',
+    titel: 'Wertverlust-Rechner: E-Autos verlieren mehr als gerechnet',
+    text:
+      'Für E-Autos zeigte der Rechner einen zu hohen Restwert. Nach drei Jahren blieben von 30.000 € noch 16.073 €, richtig ' +
+      'sind nach aktuellen Marktdaten 14.908 €. Benziner und Diesel sind unverändert.',
+    rechner: ['wertverlust-auto-rechner'],
+    quellen: [{ titel: 'DAT: Der Gebrauchtwagenmarkt im Oktober 2026', url: 'https://www.dat.de/news/der-gebrauchtwagenmarkt-im-oktober-2026/' }],
+  },
+  {
+    datum: '2026-12-24',
+    art: 'verbesserung',
+    titel: 'Verweise in den Texten sind als Links zu erkennen',
+    text:
+      'In den Texten unter den Rechnern sahen Verweise auf andere Rechner aus wie gewöhnlicher Text. ' +
+      'Jetzt sind sie blau und unterstrichen.',
+    alleRechner: true,
+  },
+  {
     datum: '2026-12-23',
     art: 'verbesserung',
     titel: 'Änderungen je Rechner nachlesen',

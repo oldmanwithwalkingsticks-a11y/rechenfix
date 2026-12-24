@@ -76,7 +76,7 @@ function ContentBlockItem({ block }: { block: ContentBlock }) {
         <section>
           {block.titel && <BlockTitel>{block.titel}</BlockTitel>}
           <div
-            className="leading-relaxed [&_p]:mb-4 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-gray-800 dark:[&_strong]:text-gray-100"
+            className="leading-relaxed [&_p]:mb-4 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-gray-800 dark:[&_strong]:text-gray-100 [&_a]:text-primary-600 dark:[&_a]:text-primary-400 [&_a]:underline [&_a]:underline-offset-2"
             dangerouslySetInnerHTML={{ __html: block.html }}
           />
         </section>

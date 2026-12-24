@@ -69,4 +69,5 @@ export const BIO_HUB_FEATURED = EXCLUDED_SLUGS;
  */
 export const OHNE_SOCIAL_POSTS: readonly string[] = [
   'eauto-foerderung-rechner', // Karstens Prompt zum E-Auto-Förderrechner, Dezember 2026
+  'eauto-verbrenner-rechner', // wie der E-Auto-Förderrechner; auf Karstens Wunsch herausnehmen und Kachel, Texte und Video erzeugen
 ];

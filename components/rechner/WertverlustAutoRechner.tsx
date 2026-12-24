@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { restwertFaktor, wertverlustRate, type WertverlustTyp } from '@/lib/berechnungen/wertverlust-auto';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -8,24 +9,12 @@ import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import { AffiliateBox } from '@/components/AffiliateBox';
 
-type Typ = 'verbrenner' | 'premium' | 'elektro';
+type Typ = WertverlustTyp;
 
 const TYP_LABEL: Record<Typ, string> = {
   verbrenner: 'Verbrenner (Volumen)',
   premium:    'Premium / SUV (wertstabil)',
   elektro:    'Elektro (Volumen)',
-};
-
-// Jahres-Wertverlustraten (Jahr 1–5), danach Flat-Rate
-const RATEN: Record<Typ, number[]> = {
-  verbrenner: [0.24, 0.13, 0.10, 0.09, 0.08],
-  premium:    [0.20, 0.11, 0.09, 0.08, 0.07],
-  elektro:    [0.30, 0.14, 0.11, 0.10, 0.09],
-};
-const FLAT: Record<Typ, number> = {
-  verbrenner: 0.07,
-  premium:    0.06,
-  elektro:    0.08,
 };
 
 const TYP_REIHENFOLGE: Typ[] = ['verbrenner', 'premium', 'elektro'];
@@ -34,17 +23,8 @@ const TABELLEN_JAHRE = [1, 2, 3, 5, 8, 10];
 const euro = (n: number): string => Math.round(n).toLocaleString('de-DE');
 const p1 = (n: number): string => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-function restfaktor(jahre: number, typ: Typ): number {
-  let f = 1;
-  for (let i = 0; i < jahre; i++) {
-    const rate = i < 5 ? RATEN[typ][i] : FLAT[typ];
-    f *= (1 - rate);
-  }
-  return f;
-}
-
 function restwert(neupreis: number, jahre: number, typ: Typ): number {
-  return neupreis * restfaktor(jahre, typ);
+  return neupreis * restwertFaktor(jahre, typ);
 }
 
 export default function WertverlustAutoRechner() {
@@ -131,7 +111,7 @@ export default function WertverlustAutoRechner() {
               <strong>Rechenweg (degressiv):</strong>{' '}
               {formatEingabe(ergebnis.np)} €
               {Array.from({ length: ergebnis.j }).map((_, i) => {
-                const rate = i < 5 ? RATEN[typ][i] : FLAT[typ];
+                const rate = wertverlustRate(i, typ);
                 return <span key={i}> × {p1((1 - rate) * 100).replace(',0', '')} %</span>;
               })}
               {' '}= {euro(ergebnis.rw)} €

@@ -176,6 +176,8 @@ export const beliebteRechnerSlugs = [
 
 /** Neu hinzugefügte Rechner (neueste zuerst) */
 export const neueRechnerSlugs = [
+  // Kostenvergleich E-Auto oder Verbrenner
+  'eauto-verbrenner-rechner',
   // E-Auto-Förderrechner (Förderrichtlinie vom 19.05.2026)
   'eauto-foerderung-rechner',
   // DM-Euro-Rechner 31.07.2026
@@ -428,7 +430,8 @@ const verwandteMap: Record<string, string[]> = {
   'spritkosten-rechner': ['kfz-steuer-rechner', 'kw-ps-umrechner', 'pendlerpauschale-rechner', 'stromkosten-rechner'],
   'kw-ps-umrechner': ['kfz-steuer-rechner', 'spritkosten-rechner', 'einheiten-umrechner', 'dreisatz-rechner'],
   'kfz-steuer-rechner': ['spritkosten-rechner', 'kw-ps-umrechner', 'brutto-netto-rechner', 'eauto-foerderung-rechner'],
-  'eauto-foerderung-rechner': ['eauto-ladekosten-rechner', 'kfz-steuer-rechner', 'leasing-rechner', 'autokosten-rechner'],
+  'eauto-foerderung-rechner': ['eauto-verbrenner-rechner', 'eauto-ladekosten-rechner', 'kfz-steuer-rechner', 'autokosten-rechner'],
+  'eauto-verbrenner-rechner': ['eauto-foerderung-rechner', 'eauto-ladekosten-rechner', 'autokosten-rechner', 'wertverlust-auto-rechner'],
   'nebenkosten-rechner': ['mietrechner', 'stromkosten-rechner', 'heizkosten-rechner', 'quadratmeter-rechner'],
   'mietrechner': ['nebenkosten-rechner', 'umzugskosten-rechner', 'grunderwerbsteuer-rechner', 'quadratmeter-rechner'],
   'umzugskosten-rechner': ['mietrechner', 'nebenkosten-rechner', 'quadratmeter-rechner', 'stromvergleich-rechner'],
@@ -482,7 +485,7 @@ const verwandteMap: Record<string, string[]> = {
   'geburtstag-rechner': ['tagerechner', 'countdown', 'lebenszeit-rechner', 'hundejahre-rechner'],
   'prozentuale-veraenderung-rechner': ['prozentrechner', 'dreisatz-rechner', 'durchschnitt-rechner', 'rabattrechner'],
   'splitting-rechner': ['brutto-netto-rechner', 'steuererstattung-rechner', 'elterngeld-rechner', 'teilzeit-rechner'],
-  'autokosten-rechner': ['spritkosten-rechner', 'kfz-steuer-rechner', 'kw-ps-umrechner', 'bussgeldrechner'],
+  'autokosten-rechner': ['spritkosten-rechner', 'kfz-steuer-rechner', 'eauto-verbrenner-rechner', 'bussgeldrechner'],
   'wohngeld-rechner': ['buergergeld-rechner', 'mietrechner', 'nebenkosten-rechner', 'brutto-netto-rechner'],
   'bafoeg-rechner': ['wohngeld-rechner', 'buergergeld-rechner', 'aufstiegs-bafoeg-rechner', 'brutto-netto-rechner'],
   'kindergeld-rechner': ['elterngeld-rechner', 'splitting-rechner', 'steuererstattung-rechner', 'brutto-netto-rechner'],
@@ -557,7 +560,7 @@ const verwandteMap: Record<string, string[]> = {
   'datenmengen-umrechner': ['download-rechner', 'internetgeschwindigkeit-rechner', 'video-dateigroesse-rechner', 'megapixel-rechner'],
   'download-rechner': ['internetgeschwindigkeit-rechner', 'datenmengen-umrechner', 'video-dateigroesse-rechner', 'streaming-kosten-rechner'],
   'dpi-druck-rechner': ['megapixel-rechner', 'aufloesung-seitenverhaeltnis-rechner', 'bildschirmgroesse-ppi-rechner', 'flaechenrechner'],
-  'eauto-ladekosten-rechner': ['eauto-ladezeit-rechner', 'stromkosten-rechner', 'spritkosten-rechner', 'eauto-foerderung-rechner'],
+  'eauto-ladekosten-rechner': ['eauto-ladezeit-rechner', 'eauto-verbrenner-rechner', 'spritkosten-rechner', 'eauto-foerderung-rechner'],
   'eauto-ladezeit-rechner': ['eauto-ladekosten-rechner', 'reichweiten-rechner', 'akku-ladezeit-rechner', 'stromkosten-rechner'],
   'internetgeschwindigkeit-rechner': ['download-rechner', 'datenmengen-umrechner', 'video-dateigroesse-rechner', 'streaming-kosten-rechner'],
   'megapixel-rechner': ['dpi-druck-rechner', 'aufloesung-seitenverhaeltnis-rechner', 'bildschirmgroesse-ppi-rechner', 'video-dateigroesse-rechner'],

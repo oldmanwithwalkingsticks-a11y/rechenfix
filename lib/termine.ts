@@ -507,6 +507,16 @@ export const TERMINE: Termin[] = [
     quelle: 'Förderrichtlinie E-Auto-Förderung vom 19.05.2026 (bundesumweltministerium.de), BAFA E-Auto-Förderung; lib/berechnungen/eauto-foerderung.ts',
   },
   {
+    id: 'eauto-verbrenner-annahmen',
+    titel: 'E-Auto oder Verbrenner: Annahmen und Restwerte prüfen',
+    datum: '2027-06-14',
+    vorlaufTage: 7,
+    wiederholungMonate: 6,
+    bereich: 'Inhalt',
+    was: 'Restwerte dreijähriger Pkw bei der DAT nachsehen (dat.de, monatliche Meldung zum Gebrauchtwagenmarkt) und mit dem Kopfkommentar in lib/berechnungen/wertverlust-auto.ts vergleichen. Weichen E-Auto oder Verbrenner um mehr als drei Prozentpunkte ab, die Raten dort, scripts/verify-eauto-verbrenner.ts und die Texte des wertverlust-auto-rechner in lib/rechner-config/auto.ts nachziehen (Beispiele dort mit festen Zahlen). Im selben Zug die Startwerte EV_STANDARD in lib/berechnungen/eauto-verbrenner.ts gegen den ADAC-Kostenvergleich halten (Kaufpreise, Wartung, Wallbox) und THG_ANGEBOTE_2027 auf das nächste Jahr stellen. Die Absätze mit ADAC-, DAT- und Verivox-Zahlen im eauto-verbrenner-rechner nennen ihren Stand und bleiben bis dahin richtig.',
+    quelle: 'dat.de, adac.de (Kostenvergleich Elektroauto, Wallbox-Kosten); lib/berechnungen/wertverlust-auto.ts, lib/berechnungen/eauto-verbrenner.ts',
+  },
+  {
     id: 'stromsteuer-befristung-2027',
     titel: 'Stromsteuer: Senkung auf 0,1 ct endet am 31.12.2027',
     datum: '2027-12-01',
