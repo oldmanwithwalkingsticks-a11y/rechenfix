@@ -38,6 +38,9 @@ import {
   type EautoVerbrennerErgebnis,
 } from '@/lib/berechnungen/eauto-verbrenner';
 import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
+import {
+  berechneTaxi, getAktivePhase, getNaechstePhase, taxiSpannen, TARIFE_STAND, TAXI_STAEDTE, type TaxiTarifPhase,
+} from '@/lib/berechnungen/taxi';
 
 // Lokale Helfer für deutsche Zahlformatierung in den W19-Content-Bausteinen
 // (Komma als Dezimaltrenner). Nur in diesem Modul verwendet.
@@ -89,6 +92,29 @@ const akRate = (jahr: number, typ: WertverlustTyp = 'verbrenner') => Math.round(
 const ADAC_GOLF = ADAC_AUTOKOSTEN.golf;
 const ADAC_MIN = ADAC_AUTOKOSTEN.guenstigstes;
 const ADAC_GOLF_WV = Math.round((ADAC_GOLF.wertverlustMonat / ADAC_GOLF.monat) * 100);
+
+// Taxi-Rechner: Tarife, Spannen und Stadt-Vergleich aus lib/berechnungen/taxi.ts, nichts getippt. Beschlossene Tarife
+// stehen mit Datum daneben, damit der Vergleich auch zwischen Stichtag und nächstem Build stimmt.
+const TX_HEUTE = new Date();
+const TX_STAND = datumDe(TARIFE_STAND);
+const TX_SPANNEN = taxiSpannen(TX_HEUTE);
+const txSpanne = ([von, bis]: [number, number], dezimal = 2) => `${eur(von, dezimal)}–${eur(bis, dezimal)}`;
+const txKurz = (p: TaxiTarifPhase) => `${eur(p.grundTag)} € + ${eur(p.stufen[0].preisTag)} €/km`;
+const txStaffel = (p: TaxiTarifPhase) => p.stufen.length === 1
+  ? 'ein Preis für alle Kilometer'
+  : p.stufen.slice(1).map((s) => `ab ${s.abKm} km ${eur(s.preisTag)} €/km`).join(', ');
+const TX_VERGLEICH = TAXI_STAEDTE
+  .map((stadt) => ({ stadt, phase: getAktivePhase(stadt, TX_HEUTE), naechste: getNaechstePhase(stadt, TX_HEUTE) }))
+  .sort((x, y) => x.phase.grundTag - y.phase.grundTag)
+  .map(({ stadt, phase, naechste }) => ({
+    label: stadt.name,
+    wert: txKurz(phase),
+    hinweis: `${txStaffel(phase)}; 10 km kosten ${eur(berechneTaxi(stadt.id, 10, false, 0, TX_HEUTE)!.fahrpreis)} €`
+      + (naechste ? `. Ab ${datumDe(naechste.gueltigAb)}: ${txKurz(naechste)}` : ''),
+  }));
+// Hamburg nennt für 10 km nach dem Tarif ab 01.02.2027 rund 36,66 € (Pressemitteilung vom 15.12.2026).
+const TX_HAMBURG_10KM = 36.66;
+const TX_HAMBURG_OHNE_WARTEN = berechneTaxi('hamburg', 10, false, 0, new Date('2027-02-01T12:00:00'))!.fahrpreis;
 
 // E-Auto-Förderrechner: Beträge, Grenzen, Zeiträume und alle Beispielergebnisse aus
 // lib/berechnungen/eauto-foerderung.ts (Förderrichtlinie vom 19.05.2026), nichts getippt.
@@ -188,7 +214,7 @@ const EV_SPART_JE_KM = ((EV_B.verbrenner.energieJe100km - EV_B.eauto.energieJe10
 export const autoRechner: RechnerConfig[] = [
   {
     slug: 'spritkosten-rechner',
-    letzteAktualisierung: '2026-12-22',
+    letzteAktualisierung: '2026-12-24',
     zeigtAuthorBio: true,
     titel: 'Spritkostenrechner',
     beschreibung: 'Spritkosten und Fahrtkosten berechnen: Benzinverbrauch, Kosten pro Kilometer und Gesamtkosten für jede Strecke.',
@@ -284,7 +310,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Spritkosten über das Jahr — die größere Rechnung',
-        html: `<p>Eine einzelne Fahrt wirkt überschaubar — über ein ganzes Jahr summieren sich die Spritkosten aber zu einem der größten variablen Posten beim Autofahren. Bei einer durchschnittlichen Fahrleistung von rund 15.000 km im Jahr und 7 Litern Super E10 auf 100 km kommt ein Benziner bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L auf etwa ${eurT(150 * 7 * SPRITPREISE_REFERENZ.superE10)} € pro Jahr. Ein vergleichbarer Diesel mit 6 Litern liegt bei ${eur(SPRITPREISE_REFERENZ.diesel, 3)} €/L bei rund ${eurT(150 * 6 * SPRITPREISE_REFERENZ.diesel)} €.</p><p>Diese Jahresbetrachtung macht klar, warum schon kleine Unterschiede ins Gewicht fallen: Ein Liter Mehrverbrauch auf 100 km bedeutet bei 15.000 km rund 150 zusätzliche Liter im Jahr — beim aktuellen Preis also gut ${eur(150 * SPRITPREISE_REFERENZ.superE10, 0)} € extra. Wer Fahrzeuge vergleicht oder über einen Wechsel nachdenkt, sollte deshalb nicht die einzelne Tankfüllung, sondern die Jahreskosten betrachten.</p><p>Der oft diskutierte Diesel-Vorteil entsteht genau hier: Der niedrigere Verbrauch macht sich vor allem bei hoher Fahrleistung bemerkbar. Auf den Literpreis kann man sich dabei allerdings nicht mehr verlassen — trotz rund 18 Cent niedrigerer Energiesteuer liegt Diesel derzeit über dem Preis für Super E10. Höhere Anschaffung, Kfz-Steuer und Wartung können den Vorteil bei Wenigfahrern allerdings aufzehren — die reine Spritrechnung ist nur ein Teil des Gesamtbildes.</p><p>Für einen vollständigen Kostenüberblick gehört zur Spritrechnung deshalb der Blick auf die weiteren Posten: Wertverlust, Versicherung, Kfz-Steuer, Wartung und Reparaturen machen über das Jahr oft mehr aus als der Sprit selbst. Der Spritkostenrechner deckt den variabelsten und am leichtesten beeinflussbaren Teil ab — die übrigen laufenden Kosten lassen sich mit einem Autokosten-Rechner ergänzen.</p>`,
+        html: `<p>Eine einzelne Fahrt wirkt überschaubar — über ein ganzes Jahr summieren sich die Spritkosten aber zu einem der größten variablen Posten beim Autofahren. Bei 15.000 km im Jahr und 7 Litern Super E10 auf 100 km kommt ein Benziner bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L auf etwa ${eurT(150 * 7 * SPRITPREISE_REFERENZ.superE10)} € pro Jahr. Ein vergleichbarer Diesel mit 6 Litern liegt bei ${eur(SPRITPREISE_REFERENZ.diesel, 3)} €/L bei rund ${eurT(150 * 6 * SPRITPREISE_REFERENZ.diesel)} €.</p><p>Diese Jahresbetrachtung macht klar, warum schon kleine Unterschiede ins Gewicht fallen: Ein Liter Mehrverbrauch auf 100 km bedeutet bei 15.000 km rund 150 zusätzliche Liter im Jahr — beim aktuellen Preis also gut ${eur(150 * SPRITPREISE_REFERENZ.superE10, 0)} € extra. Wer Fahrzeuge vergleicht oder über einen Wechsel nachdenkt, sollte deshalb nicht die einzelne Tankfüllung, sondern die Jahreskosten betrachten.</p><p>Der oft diskutierte Diesel-Vorteil entsteht genau hier: Der niedrigere Verbrauch macht sich vor allem bei hoher Fahrleistung bemerkbar. Auf den Literpreis kann man sich dabei allerdings nicht mehr verlassen — trotz rund 18 Cent niedrigerer Energiesteuer liegt Diesel derzeit über dem Preis für Super E10. Höhere Anschaffung, Kfz-Steuer und Wartung können den Vorteil bei Wenigfahrern allerdings aufzehren — die reine Spritrechnung ist nur ein Teil des Gesamtbildes.</p><p>Für einen vollständigen Kostenüberblick gehört zur Spritrechnung deshalb der Blick auf die weiteren Posten: Wertverlust, Versicherung, Kfz-Steuer, Wartung und Reparaturen machen über das Jahr oft mehr aus als der Sprit selbst. Der Spritkostenrechner deckt den variabelsten und am leichtesten beeinflussbaren Teil ab — die übrigen laufenden Kosten lassen sich mit einem Autokosten-Rechner ergänzen.</p>`,
       },
       {
         typ: 'vergleich',
@@ -1084,7 +1110,7 @@ export const autoRechner: RechnerConfig[] = [
         titel: 'Vielfahrer gegen Wenigfahrer: derselbe Wagen, anderer Kilometersatz',
         schritte: [
           { label: 'Wenigfahrer (5.000 km/Jahr)', formel: `${eurT(akJahr(5000))} € ÷ 5.000 km`, ergebnis: `${eur(akJahr(5000) / 5000)} €/km` },
-          { label: 'Durchschnitt (15.000 km/Jahr)', formel: `${eurT(AK_GESAMT)} € ÷ 15.000 km`, ergebnis: `${eur(AK_GESAMT / 15000)} €/km` },
+          { label: 'Beispielfahrzeug (15.000 km/Jahr)', formel: `${eurT(AK_GESAMT)} € ÷ 15.000 km`, ergebnis: `${eur(AK_GESAMT / 15000)} €/km` },
           { label: 'Vielfahrer (20.000 km/Jahr)', formel: `${eurT(akJahr(20000))} € ÷ 20.000 km`, ergebnis: `${eur(akJahr(20000) / 20000)} €/km` },
         ],
         fazit: `Es ist dasselbe Auto — nur die Fahrleistung ändert sich. Beim Wenigfahrer kostet der Kilometer mit ${eur(akJahr(5000) / 5000)} € fast das Dreifache des Vielfahrers (${eur(akJahr(20000) / 20000)} €), weil sich die hohen Fixkosten auf viel weniger Kilometer verteilen. Die Jahressumme steigt mit den Kilometern nur moderat (von ${eurT(akJahr(5000))} auf ${eurT(akJahr(20000))} €), weil allein der variable Kraftstoffanteil mitwächst. Wer ein Auto kaum nutzt, sollte den Kilometersatz ehrlich kalkulieren. Genau dieser Effekt erklärt auch, warum sich ein teurer Diesel oder ein Elektroauto mit höherer Anschaffung erst ab vielen Kilometern lohnt: Der niedrigere Energiepreis pro Kilometer muss erst die höheren Fixkosten wieder einspielen.`,
@@ -1870,18 +1896,18 @@ export const autoRechner: RechnerConfig[] = [
     kategorie: 'Auto & Verkehr',
     kategorieSlug: 'auto',
     metaTitle: 'Taxi-Rechner 2026 — Taxipreis deutschlandweit',
-    metaDescription: 'Taxikosten kostenlos berechnen — Fahrpreis nach Strecke, Stadt und Tageszeit. Für Berlin, München, Hamburg und 5 weitere Städte.',
+    metaDescription: 'Taxikosten kostenlos berechnen — Fahrpreis nach Strecke, Stadt und Wartezeit. Für Berlin, München, Hamburg und 4 weitere Großstädte.',
     keywords: ['taxi rechner', 'taxikosten berechnen', 'taxi preis', 'taxi tarif', 'taxifahrt kosten', 'taxi berlin', 'taxi münchen'],
     icon: '🚕',
     beispiel: 'Berlin, 10 km: 4,30 € + 3 × 2,80 € + 4 × 2,60 € + 3 × 2,10 € = 4,30 + 8,40 + 10,40 + 6,30 = 29,40 €. Mit 10 % Trinkgeld: 32,34 €.',
     faq: [
       {
         frage: 'Wie genau ist die Kostenberechnung?',
-        antwort: 'Der Rechner nutzt die offiziellen Taxitarife der jeweiligen Stadt. Der tatsächliche Preis kann durch Stau (Wartezeit), Umwege, Zuschläge (Großraumtaxi, Gepäck) oder Kurzstreckentarife abweichen. Als Schätzung für die Planung ist der berechnete Preis aber zuverlässig — die Abweichung liegt meist unter 10 %.',
+        antwort: `Der Rechner nutzt die amtlichen Taxitarife der sieben Städte (Stand ${TX_STAND}). Am stärksten weicht der Preis durch Wartezeit ab, denn an Ampeln und im Stau läuft der Zeittarif weiter. Die Stadt Hamburg rechnet für 10 km nach ihrem Tarif ab Februar 2027 mit rund ${eur(TX_HAMBURG_10KM)} €; ohne Wartezeit kommt der Rechner dort auf ${eur(TX_HAMBURG_OHNE_WARTEN)} €. Tragen Sie für Fahrten in der Stadt deshalb einige Minuten Wartezeit ein. Umwege und Zuschläge, etwa für ein Großraumtaxi, kommen noch dazu.`,
       },
       {
         frage: 'Gibt es einen Nachttarif?',
-        antwort: 'In den sieben verifizierten Großstädten (Berlin, Hamburg, München, Köln, Frankfurt, Stuttgart, Düsseldorf) gilt aktuell ein Einheitstarif rund um die Uhr — keine Stadt erhebt 2026 einen Nacht-Zuschlag auf Grund- oder Kilometerpreis. Der Tag/Nacht-Umschalter im Rechner ändert das Ergebnis für diese Städte also nicht. Nur der Preset "Durchschnitt Deutschland" führt synthetische Nacht-Aufschläge als Orientierung für kleinere Kommunen — dort können örtliche Taxenordnungen einen Nachttarif vorsehen.',
+        antwort: 'In den sieben verifizierten Großstädten (Berlin, Hamburg, München, Köln, Frankfurt, Stuttgart, Düsseldorf) gilt ein Einheitstarif rund um die Uhr — keine der sieben Städte erhebt einen Nacht-Zuschlag auf Grund- oder Kilometerpreis. Der Tag/Nacht-Umschalter im Rechner ändert das Ergebnis für diese Städte also nicht. Nur der Preset "Durchschnitt Deutschland" führt synthetische Nacht-Aufschläge als Orientierung für kleinere Kommunen — dort können örtliche Taxenordnungen einen Nachttarif vorsehen.',
       },
       {
         frage: 'Wie viel Trinkgeld gibt man im Taxi?',
@@ -1904,12 +1930,12 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         typ: 'statistik',
-        titel: 'Tarifbestandteile — Beispielspannen in Deutschland',
+        titel: `Tarifbestandteile — Spannen in den sieben Großstädten (Stand ${TX_STAND})`,
         werte: [
-          { label: 'Grundpreis (Antritt)', wert: '≈ 4,00–5,90 €', hinweis: 'einmal pro Fahrt, streckenunabhängig' },
-          { label: 'Kilometerpreis', wert: '≈ 2,00–3,00 €/km', hinweis: 'oft gestaffelt, sinkt mit der Distanz' },
-          { label: 'Wartezeit / Standzeit', wert: '≈ 0,50–0,72 €/Min', hinweis: 'bei Stau und Ampelhalt' },
-          { label: 'Großraum-/Sonderzuschlag', wert: '≈ 6,00–9,00 €', hinweis: 'je nach Stadt und Fahrzeug' },
+          { label: 'Grundpreis (Antritt)', wert: `${txSpanne(TX_SPANNEN.grund)} €`, hinweis: 'einmal pro Fahrt, streckenunabhängig' },
+          { label: 'Kilometerpreis', wert: `${txSpanne(TX_SPANNEN.km)} €/km`, hinweis: 'oft gestaffelt, sinkt mit der Distanz' },
+          { label: 'Wartezeit / Standzeit', wert: `${txSpanne(TX_SPANNEN.warteMinute)} €/Min`, hinweis: 'bei Stau und Ampelhalt' },
+          { label: 'Zuschlag Großraumtaxi', wert: `${txSpanne(TX_SPANNEN.grossraum, 0)} €`, hinweis: 'meist ab dem fünften Fahrgast' },
           { label: 'Trinkgeld (freiwillig)', wert: '≈ 5–10 %', hinweis: 'üblich beim Aufrunden, aber keine Pflicht' },
         ],
       },
@@ -1926,20 +1952,12 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Warum Taxitarife kommunal verschieden sind (§ 51 PBefG)',
-        html: `<p>Anders als bei Bahn oder Fernbus gibt es in Deutschland keinen bundeseinheitlichen Taxitarif. Die Höhe der Beförderungsentgelte legt nach <strong>§ 51 Personenbeförderungsgesetz (PBefG)</strong> die jeweils zuständige Kommune fest — meist die Stadt oder der Landkreis per Taxitarif- oder Taxenordnung. Deshalb kostet dieselbe Strecke in einer Stadt spürbar mehr oder weniger als in der nächsten.</p><p>Die Tarife werden in regelmäßigen Abständen angepasst, etwa wenn Kraftstoff-, Personal- oder Versicherungskosten steigen. Eine Stadt kann den Grundpreis erhöhen, eine andere den Kilometerpreis oder die Staffelung ändern. Genau deshalb sind alle Zahlen in diesem Rechner ausdrücklich <strong>Beispiel- und Orientierungstarife</strong> mit Quellenstand — maßgeblich ist immer die aktuell gültige Taxenordnung am Ort der Fahrt. Wer es genau wissen will, findet die geltenden Sätze auf den Seiten der Stadt oder erfragt sie direkt beim Taxiunternehmen. Auch innerhalb einer Stadt können Sonderregeln für Kurzstrecken oder Festpreise gelten. Manche Kommunen veröffentlichen ihre Taxenordnung online, andere nur im Amtsblatt; im Zweifel hilft ein kurzer Anruf bei der Stadt oder der örtlichen Taxizentrale weiter.</p>`,
+        html: `<p>Anders als bei Bahn oder Fernbus gibt es in Deutschland keinen bundeseinheitlichen Taxitarif. Die Höhe der Beförderungsentgelte legt nach <strong>§ 51 Personenbeförderungsgesetz (PBefG)</strong> die jeweils zuständige Kommune fest — meist die Stadt oder der Landkreis per Taxitarif- oder Taxenordnung. Deshalb kostet dieselbe Strecke in einer Stadt spürbar mehr oder weniger als in der nächsten.</p><p>Die Tarife werden in regelmäßigen Abständen angepasst, etwa wenn Kraftstoff-, Personal- oder Versicherungskosten steigen. Eine Stadt kann den Grundpreis erhöhen, eine andere den Kilometerpreis oder die Staffelung ändern. Genau deshalb sind alle Zahlen in diesem Rechner ausdrücklich <strong>Beispiel- und Orientierungstarife</strong> mit Quellenstand — maßgeblich ist immer die aktuell gültige Taxenordnung am Ort der Fahrt. Ist eine Änderung schon beschlossen, steht sie im Stadt-Vergleich mit ihrem Datum dabei, und der Rechner stellt an diesem Tag von selbst um. Wer es genau wissen will, findet die geltenden Sätze auf den Seiten der Stadt oder erfragt sie direkt beim Taxiunternehmen. Auch innerhalb einer Stadt können Sonderregeln für Kurzstrecken oder Festpreise gelten. Manche Kommunen veröffentlichen ihre Taxenordnung online, andere nur im Amtsblatt; im Zweifel hilft ein kurzer Anruf bei der Stadt oder der örtlichen Taxizentrale weiter.</p>`,
       },
       {
         typ: 'statistik',
-        titel: 'Stadt-Vergleich — Beispieltarife (Stand 24.04.2026)',
-        werte: [
-          { label: 'Frankfurt am Main', wert: '4,00 € + 2,40 €/km', hinweis: 'Einheitstarif, keine Zuschläge' },
-          { label: 'Stuttgart', wert: '4,20 € + 3,00 €/km', hinweis: 'km-Preis sinkt ab 4 km auf 2,50 €' },
-          { label: 'Berlin', wert: '4,30 € + 2,80 €/km', hinweis: 'Kurzstrecke 6 € bis 2 km (nur Heranwinken)' },
-          { label: 'Hamburg', wert: '4,50 € + 2,70 €/km', hinweis: 'ab 9 km nur noch 2,00 €/km' },
-          { label: 'Köln', wert: '4,90 € + 2,90 €/km', hinweis: 'seit 01.06.2026 (9. Änderungsverordnung)' },
-          { label: 'Düsseldorf', wert: '5,00 € + 2,70 €/km', hinweis: 'Flughafenzuschlag 2 €' },
-          { label: 'München', wert: '5,90 € + 2,70 €/km', hinweis: 'Grundpreis enthält die 1. Schalteinheit' },
-        ],
+        titel: `Stadt-Vergleich — amtliche Tarife (Stand ${TX_STAND})`,
+        werte: TX_VERGLEICH,
       },
       {
         typ: 'beispielrechnung',
@@ -1950,7 +1968,7 @@ export const autoRechner: RechnerConfig[] = [
           { label: 'Wartezeit', formel: '10 Min × 0,60 €', ergebnis: '6,00 €' },
           { label: 'Fahrpreis', formel: '4,00 + 20,00 + 6,00', ergebnis: '30,00 €' },
         ],
-        fazit: 'Steht das Taxi im Stau oder an roten Ampeln, läuft der Taxameter weiter — allerdings nicht über den Kilometer-, sondern über den Wartezeitpreis. Bei einem Beispielsatz von 0,60 Euro je Minute kosten 10 Minuten Wartezeit 6 Euro, die zum Fahrpreis hinzukommen. Aus der 24-Euro-Fahrt werden so 30 Euro. Der Wartezeitpreis greift immer dann, wenn die Geschwindigkeit unter einen bestimmten Wert fällt; das Taxameter schaltet automatisch zwischen Fahr- und Wartetarif um. Deshalb kann dieselbe Strecke zur Hauptverkehrszeit deutlich teurer sein als nachts bei freier Fahrt. Wer Zeitdruck und Stau vermeiden kann, spart also nicht nur Nerven, sondern auch Geld. Die Minutensätze liegen je nach Stadt grob zwischen 0,50 und 0,72 Euro. Bei einer telefonischen Bestellung mit Anfahrt kann zudem bereits vor dem Einsteigen etwas Wartezeit auflaufen.',
+        fazit: `Steht das Taxi im Stau oder an roten Ampeln, läuft der Taxameter weiter — allerdings nicht über den Kilometer-, sondern über den Wartezeitpreis. Bei einem Beispielsatz von 0,60 Euro je Minute kosten 10 Minuten Wartezeit 6 Euro, die zum Fahrpreis hinzukommen. Aus der 24-Euro-Fahrt werden so 30 Euro. Der Wartezeitpreis greift immer dann, wenn die Geschwindigkeit unter einen bestimmten Wert fällt; das Taxameter schaltet automatisch zwischen Fahr- und Wartetarif um. Deshalb kann dieselbe Strecke zur Hauptverkehrszeit deutlich teurer sein als nachts bei freier Fahrt. Wer Zeitdruck und Stau vermeiden kann, spart also nicht nur Nerven, sondern auch Geld. Die Minutensätze liegen in den sieben Großstädten zwischen ${eur(TX_SPANNEN.warteMinute[0])} und ${eur(TX_SPANNEN.warteMinute[1])} Euro. Bei einer telefonischen Bestellung mit Anfahrt kann zudem bereits vor dem Einsteigen etwas Wartezeit auflaufen.`,
       },
       {
         typ: 'tabelle',
@@ -1979,7 +1997,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Zuschläge: Gepäck, Großraum, Feiertag',
-        html: `<p>Neben Grundpreis, Kilometer- und Wartezeitpreis sehen viele Taxenordnungen <strong>Zuschläge</strong> vor — auch diese sind kommunal geregelt und nicht überall gleich. Am verbreitetsten ist der <strong>Großraumtaxi-Zuschlag</strong> für Fahrten mit mehr Fahrgästen oder viel Gepäck; er liegt je nach Stadt etwa zwischen 6 und 9 Euro. Manche Städte verlangen ihn erst ab dem fünften Fahrgast.</p><p>Weitere mögliche Zuschläge betreffen sperriges Gepäck, die Mitnahme von Tieren oder Sonderfahrten zum Flughafen oder zur Messe — einige Städte kennen dafür feste Pauschalen, andere verzichten ganz auf solche Aufschläge. Einen bundesweit einheitlichen Feiertags- oder Nachtzuschlag gibt es nicht; in den meisten großen Städten gilt rund um die Uhr ein Einheitstarif ohne Nachtaufschlag, während kleinere Kommunen abweichen können. Welche Zuschläge konkret anfallen, steht in der örtlichen Taxenordnung. Bei Unsicherheit lohnt es sich, vor Fahrtantritt kurz nachzufragen — gerade bei Gepäck oder größeren Gruppen. Pauschalen für feste Strecken wie Flughafen oder Messe können dabei günstiger sein als der Taxameter-Preis mit allen Einzelzuschlägen.</p>`,
+        html: `<p>Neben Grundpreis, Kilometer- und Wartezeitpreis sehen viele Taxenordnungen <strong>Zuschläge</strong> vor — auch diese sind kommunal geregelt und nicht überall gleich. Am verbreitetsten ist der <strong>Großraumtaxi-Zuschlag</strong> für Fahrten mit mehr Fahrgästen oder viel Gepäck; er liegt in den sieben Großstädten zwischen ${eur(TX_SPANNEN.grossraum[0], 0)} und ${eur(TX_SPANNEN.grossraum[1], 0)} Euro. Fällig wird er meist ab dem fünften Fahrgast.</p><p>Weitere mögliche Zuschläge betreffen sperriges Gepäck, die Mitnahme von Tieren oder Sonderfahrten zum Flughafen oder zur Messe — einige Städte kennen dafür feste Pauschalen, andere verzichten ganz auf solche Aufschläge. Einen bundesweit einheitlichen Feiertags- oder Nachtzuschlag gibt es nicht; in den meisten großen Städten gilt rund um die Uhr ein Einheitstarif ohne Nachtaufschlag, während kleinere Kommunen abweichen können. Welche Zuschläge konkret anfallen, steht in der örtlichen Taxenordnung. Bei Unsicherheit lohnt es sich, vor Fahrtantritt kurz nachzufragen — gerade bei Gepäck oder größeren Gruppen. Pauschalen für feste Strecken wie Flughafen oder Messe können dabei günstiger sein als der Taxameter-Preis mit allen Einzelzuschlägen.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -2024,17 +2042,23 @@ export const autoRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'tipp',
         titel: 'Festpreis bei längeren Strecken erfragen',
-        text: 'Bei planbaren Fahrten — etwa zum Flughafen, zur Messe oder über eine längere Strecke — lohnt sich die Frage nach einem Festpreis. Viele Taxenordnungen erlauben seit einigen Jahren vereinbarte Festpreise innerhalb eines gesetzlichen Tarifkorridors, häufig bis zu plus/minus 20 Prozent um den Taxameter-Preis. Der Vorteil: Man kennt den Endbetrag vor Fahrtantritt und ist gegen unerwartete Aufschläge durch Stau oder Umwege abgesichert. Festpreise gelten in der Regel nur bei Vorbestellung, nicht beim spontanen Heranwinken auf der Straße. Es lohnt sich, beim Bestellen direkt nach der Option zu fragen und den vereinbarten Preis bestätigen zu lassen. Bei freier Fahrt ohne Stau kann der Taxameter-Preis am Ende aber auch günstiger ausfallen als ein Festpreis.',
+        text: 'Bei planbaren Fahrten — etwa zum Flughafen, zur Messe oder über eine längere Strecke — lohnt sich die Frage nach einem Festpreis. Viele Taxenordnungen erlauben Festpreise innerhalb eines Tarifkorridors: In Köln und Düsseldorf dürfen sie bis zu 20 Prozent über oder unter dem Taxameter-Preis liegen, in München bis zu 30 Prozent darüber und 10 Prozent darunter. In Hamburg gilt der Korridor von 20 Prozent ab dem 1. Februar 2027 dauerhaft. Der Vorteil: Man kennt den Endbetrag vor Fahrtantritt und ist gegen unerwartete Aufschläge durch Stau oder Umwege abgesichert. Festpreise gelten in der Regel nur bei Vorbestellung, nicht beim spontanen Heranwinken auf der Straße. Es lohnt sich, beim Bestellen direkt nach der Option zu fragen und den vereinbarten Preis bestätigen zu lassen. Bei freier Fahrt ohne Stau kann der Taxameter-Preis am Ende aber auch günstiger ausfallen als ein Festpreis.',
       },
       {
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Tarife sind kommunal und ändern sich',
-        text: 'Alle in diesem Rechner genannten Tarife sind Beispiel- und Orientierungswerte mit Quellenstand, keine bundesweit gültigen Preise. Die Höhe der Beförderungsentgelte legt nach § 51 PBefG jede Kommune selbst fest, und die Sätze werden regelmäßig angepasst. Maßgeblich für Ihre Fahrt ist immer der zum Fahrtzeitpunkt gültige örtliche Tarif laut Taxenordnung der jeweiligen Stadt oder des Landkreises. Die hinterlegten Stadtwerte werden halbjährlich gegen die kommunalen Primärquellen geprüft, können zwischen den Prüfungen aber bereits überholt sein. Im Zweifel geben die Stadtverwaltung oder das Taxiunternehmen verbindliche Auskunft. Eine kurze Rückfrage vor Fahrtantritt schafft Klarheit über Tarif und mögliche Zuschläge. Dieser Rechner liefert eine Orientierung, keine Preisgarantie.',
+        text: `Alle in diesem Rechner genannten Tarife sind Beispiel- und Orientierungswerte mit Quellenstand, keine bundesweit gültigen Preise. Die Höhe der Beförderungsentgelte legt nach § 51 PBefG jede Kommune selbst fest, und die Sätze werden regelmäßig angepasst. Maßgeblich für Ihre Fahrt ist immer der zum Fahrtzeitpunkt gültige örtliche Tarif laut Taxenordnung der jeweiligen Stadt oder des Landkreises. Die hinterlegten Stadtwerte werden halbjährlich mit den Taxitarifen der Städte abgeglichen, zuletzt am ${TX_STAND}, können dazwischen aber überholt sein. Im Zweifel geben die Stadtverwaltung oder das Taxiunternehmen verbindliche Auskunft. Eine kurze Rückfrage vor Fahrtantritt schafft Klarheit über Tarif und mögliche Zuschläge. Dieser Rechner liefert eine Orientierung, keine Preisgarantie.`,
       },
     ],
     quellen: [
       { titel: '§ 51 PBefG: Beförderungsentgelte und -bedingungen im Taxenverkehr', url: 'https://www.gesetze-im-internet.de/pbefg/__51.html', hinweis: 'kommunale Tarifhoheit — Festsetzung durch Stadt/Landkreis' },
+      ...TAXI_STAEDTE.map((stadt) => ({
+        titel: `Taxitarif ${stadt.name}`,
+        url: stadt.quelleUrl,
+        hinweis: `${stadt.quelle}, gültig seit ${datumDe(getAktivePhase(stadt, TX_HEUTE).gueltigAb)}`,
+      })),
+      { titel: 'Stadt Hamburg: Mobilität fair gestalten und verlässlich finanzieren', url: 'https://www.hamburg.de/politik-und-verwaltung/behoerden/bvm/aktuelles/pressemeldungen/mobilitaet-fair-gestalten-und-verlaesslich-finanzieren-1260776', hinweis: 'neuer Hamburger Tarif ab 01.02.2027 und Preis für 10 km im Städtevergleich, 15.12.2026' },
     ],
   },
   {

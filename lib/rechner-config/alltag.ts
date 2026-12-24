@@ -3774,15 +3774,15 @@ export const alltagRechner: RechnerConfig[] = [
       },
       {
         frage: 'Was kostet ein Urlaub pro Person und Tag?',
-        antwort: 'Das hängt stark vom Reiseziel ab. In Deutschland: 80–150 €/Tag/Person (ohne Anreise). Südeuropa: 60–120 €. Südostasien: 30–60 €. Skandinavien/Schweiz: 120–200 €. Diese Werte umfassen Unterkunft, Essen und Aktivitäten bei mittlerem Standard.',
+        antwort: 'Im Haupturlaub 2025 waren es im Schnitt 130 €, so die Deutsche Tourismusanalyse 2026. In Deutschland waren es 122 €, in Kroatien 97 €, in der Türkei 108 €, in Italien 136 €, in Spanien 143 €, in Griechenland 147 € und bei Fernreisen 141 €. Gemeint sind die gesamten Ausgaben geteilt durch die Reisetage, die Anreise steckt also mit drin.',
       },
       {
         frage: 'Wie kann ich bei der Anreise sparen?',
-        antwort: 'Frühbucher-Sparpreise der Bahn (ab 17,90 €) oder Flug-Vergleichsportale (Skyscanner, Google Flights) nutzen. Beim Auto: Mitfahrer einladen und Kosten teilen. Fernbusse sind oft am günstigsten. Flexible Reisedaten eingeben — ein Tag Unterschied kann den Flugpreis halbieren.',
+        antwort: 'Den Super Sparpreis der Bahn früh buchen (auf kurzen Strecken ab 6,99 €, Stand November 2026) oder Flüge über Vergleichsportale suchen (Skyscanner, Google Flights). Beim Auto: Mitfahrer einladen und Kosten teilen. Fernbusse sind oft am günstigsten. Wer beim Datum flexibel ist, spart: Schon ein Tag Unterschied kann den Flugpreis deutlich senken.',
       },
       {
         frage: 'Wird die Reiseversicherung pro Person berechnet?',
-        antwort: 'Nein — die Versicherung wird als Gesamtbetrag eingegeben. Viele Reiseversicherungen gelten pro Familie oder Gruppe. Eine Auslandskrankenversicherung kostet ab 10 €/Jahr, eine Reiserücktrittsversicherung 3–5 % des Reisepreises. Bei der Kostenaufteilung wird die Versicherung auf alle Personen umgelegt.',
+        antwort: 'Nein — die Versicherung wird als Gesamtbetrag eingegeben. Viele Reiseversicherungen gelten pro Familie oder Gruppe. Eine gute Auslandskrankenversicherung kostet laut Finanztip 10 bis 30 € im Jahr. Für den Reiserücktritt nennt der ADAC bei 1.000 € Reisepreis einen Jahresbeitrag ab 31,70 €, also gut 3 %. Bei der Kostenaufteilung wird die Versicherung auf alle Personen umgelegt.',
       },
     ],
     contentBloecke: [
@@ -3815,7 +3815,7 @@ export const alltagRechner: RechnerConfig[] = [
           { label: 'Maut / Vignette', formel: '', ergebnis: '30,00 €' },
           { label: 'Anreise gesamt', formel: `${eur(RK_SPRIT)} + ${eur(RK_MAUT, 0)}`, ergebnis: `${eur(RK_ANREISE)} €` },
         ],
-        fazit: `Die Autoanreise rechnet der Rechner als Hin- und Rückfahrt: 500 km einfache Strecke werden zu 1.000 km, bei 7 Litern Verbrauch je 100 km sind das 70 Liter, die bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/l rund ${eur(RK_SPRIT)} € kosten. Mit ${eur(RK_MAUT, 0)} € Maut ergeben sich ${eur(RK_ANREISE)} €. Wichtig zu wissen: Hier zählen nur die reinen Spritkosten plus Maut. Verschleiß, Wertverlust und Versicherung sind nicht enthalten — laut ADAC liegen die echten Kilometerkosten bei 30 bis 60 Cent, also deutlich höher. Für einen fairen Vergleich mit Bahn oder Flug sollte man das im Hinterkopf behalten. Zu zweit oder zu viert bleibt das Auto trotzdem oft günstig, weil sich die Anreisekosten auf alle Mitfahrenden verteilen.`,
+        fazit: `Die Autoanreise rechnet der Rechner als Hin- und Rückfahrt: 500 km einfache Strecke werden zu 1.000 km, bei 7 Litern Verbrauch je 100 km sind das 70 Liter, die bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/l rund ${eur(RK_SPRIT)} € kosten. Mit ${eur(RK_MAUT, 0)} € Maut ergeben sich ${eur(RK_ANREISE)} €. Wichtig zu wissen: Hier zählen nur die reinen Spritkosten plus Maut. Verschleiß, Wertverlust und Versicherung sind nicht enthalten. Rechnet man sie mit, nennt der ADAC für einen neuen ${ADAC_AUTOKOSTEN.golf.name} ${Math.round(ADAC_AUTOKOSTEN.golf.centProKm)} Cent je Kilometer und für das günstigste Modell der Übersicht ${Math.round(ADAC_AUTOKOSTEN.guenstigstes.centProKm)} Cent (${ADAC_AUTOKOSTEN.stand}). Für einen fairen Vergleich mit Bahn oder Flug sollte man das im Hinterkopf behalten. Zu zweit oder zu viert bleibt das Auto trotzdem oft günstig, weil sich die Anreisekosten auf alle Mitfahrenden verteilen.`,
       },
       {
         typ: 'tabelle',
@@ -3836,13 +3836,13 @@ export const alltagRechner: RechnerConfig[] = [
         typ: 'statistik',
         titel: 'Der deutsche Reisemarkt in Zahlen',
         werte: [
-          { label: 'Ø Haupturlaub 2025', wert: '1.636 €/Person', hinweis: 'Rekordwert, +100 € gegenüber 2024' },
+          { label: 'Ø Haupturlaub 2025', wert: '1.636 €/Person', hinweis: 'Rekordwert, +92 € gegenüber 2024' },
           { label: 'Tageskosten im Schnitt', wert: '130 €/Person', hinweis: '2015 noch 88 €; Fernreise 141 €' },
-          { label: 'Durchschnittliche Reisedauer', wert: '~13 Tage', hinweis: 'seit Jahren stabil' },
+          { label: 'Durchschnittliche Reisedauer', wert: '12,6 Tage', hinweis: 'Haupturlaub 2025' },
           { label: 'Mindestens eine 5-tägige Reise', wert: '64 %', hinweis: 'der Befragten 2025' },
           { label: 'Mehrfach verreist', wert: '44 %', hinweis: 'mehr als eine längere Reise im Jahr' },
           { label: 'Reiseziel im Inland', wert: '35 %', hinweis: 'beliebtestes Einzelziel der Deutschen' },
-          { label: 'Reisen außerhalb der EU', wert: '17,4 %', hinweis: 'höhere Anreise- und Nebenkosten' },
+          { label: 'Reisen außerhalb Europas', wert: '17 %', hinweis: 'höhere Anreise- und Nebenkosten' },
         ],
       },
       {
@@ -3867,20 +3867,20 @@ export const alltagRechner: RechnerConfig[] = [
       },
       {
         typ: 'tabelle',
-        titel: 'Tagesbudget je nach Reisestil',
+        titel: 'Tagesbudget je nach Reisestil (Richtwerte)',
         kopf: ['Reisestil', 'Pro Person und Tag', 'Typisch dafür'],
         zeilen: [
           ['Sparreise', '~70 €', 'Hostel, Selbstverpflegung, kostenlose Highlights'],
           ['Mittelklasse', '~130 €', 'Budget-Hotel, Mischung aus Kochen und Restaurant'],
           ['Komfort', '200 €+', 'gutes Hotel, Restaurants, viele Aktivitäten'],
         ],
-        fussnote: 'Das Tagesbudget umfasst Unterkunft, Verpflegung und Aktivitäten, aber nicht die einmalige Anreise. Der Mittelklasse-Richtwert von rund 130 € deckt sich mit dem Durchschnitt der Tourismusanalyse. Nach oben ist die Spanne offen — in teuren Städten oder bei gehobenem Anspruch sind auch 250 € und mehr schnell erreicht. Nach unten lässt sich mit Ferienwohnung, Selbstverpflegung und kostenlosen Sehenswürdigkeiten viel bewegen. Der größte Unterschied entsteht meist bei der Verpflegung: Wer überwiegend selbst kocht statt auswärts zu essen, halbiert diesen Posten oft. Auch innerhalb desselben Ziels lässt sich der Reisestil frei wählen — ein Sparreisender und ein Komfortreisender können im selben Land Welten an Tagesbudget auseinanderliegen.',
+        fussnote: 'Das Tagesbudget umfasst Unterkunft, Verpflegung und Aktivitäten, aber nicht die einmalige Anreise. Die drei Stufen sind Richtwerte dieser Seite, keine Erhebung. Zum Vergleich: Die Tourismusanalyse kommt für den Haupturlaub 2025 auf 130 € pro Person und Tag, dort steckt die Anreise aber mit drin. Nach oben ist die Spanne offen — in teuren Städten oder bei gehobenem Anspruch sind auch 250 € und mehr schnell erreicht. Nach unten lässt sich mit Ferienwohnung, Selbstverpflegung und kostenlosen Sehenswürdigkeiten viel bewegen. Der größte Unterschied entsteht meist bei der Verpflegung: Wer überwiegend selbst kocht statt auswärts zu essen, halbiert diesen Posten oft. Auch innerhalb desselben Ziels lässt sich der Reisestil frei wählen — ein Sparreisender und ein Komfortreisender können im selben Land Welten an Tagesbudget auseinanderliegen.',
       },
       {
         typ: 'checkliste',
         titel: 'Reisekosten senken — ohne Verzicht auf Urlaub',
         punkte: [
-          'In der Nebensaison reisen — je nach Ziel sind 20–40 % günstiger als in der Hauptsaison drin.',
+          'In der Nebensaison reisen — Unterkunft und Flug sind dann oft deutlich günstiger als in den Ferien.',
           'Flüge und Hotels früh buchen, idealerweise drei bis sechs Monate vorher, und flexible Reisedaten nutzen.',
           'Ferienwohnung statt Hotel wählen, gerade für Familien und Gruppen — mit Küche sinken die Essenskosten deutlich.',
           'Bei der Autoanreise Mitfahrende einplanen, um die Spritkosten pro Kopf zu senken.',
@@ -3908,8 +3908,11 @@ export const alltagRechner: RechnerConfig[] = [
       },
     ],
     quellen: [
-      { titel: '42. Deutsche Tourismusanalyse 2026 (BAT-Stiftung für Zukunftsfragen)', hinweis: 'Ø Haupturlaub 1.636 €/Person (2025), Inland 1.170 €, Fernreise 2.673 €, Tageskosten Ø 130 €. Repräsentative Befragung >3.000 Personen.' },
+      { titel: '42. Deutsche Tourismusanalyse 2026 (BAT-Stiftung für Zukunftsfragen)', url: 'https://www.stiftungfuerzukunftsfragen.de/42-deutsche-tourismusanalyse-2026/', hinweis: 'Ø Haupturlaub 1.636 €/Person (2025), Inland 1.170 €, Fernreise 2.673 €, Tageskosten Ø 130 €. Repräsentative Befragung >3.000 Personen.' },
       { titel: 'Tourismusanalyse: Reisekosten nach Zielen 2025', hinweis: 'Pro-Person-Kosten u. a. Griechenland 1.872 €, Türkei 1.766 €, Italien 1.672 €, Kroatien 1.303 €, Österreich 1.183 €.' },
+      { titel: 'ADAC: Autokostenübersicht', url: ADAC_AUTOKOSTEN.url, hinweis: `Vollkosten je Kilometer, Stand ${ADAC_AUTOKOSTEN.stand}` },
+      { titel: 'Finanztip: Auslandskrankenversicherung', url: 'https://www.finanztip.de/krankenversicherung/auslandsreisekrankenversicherung/', hinweis: 'gute Tarife für 10 bis 30 € im Jahr' },
+      { titel: 'ADAC: Was ist eine Reiserücktrittsversicherung?', url: 'https://www.adac.de/produkte/versicherungen/ratgeber/was-ist-eine-reiseruecktrittsversicherung/', hinweis: 'Jahresbeitrag ab 31,70 € bei 1.000 € Versicherungssumme, November 2025' },
       { titel: 'Reisekosten-Methodik', hinweis: 'Gesamt = Anreise (Sprit hin+rück + Maut) + Unterkunft × Nächte + (Verpflegung + Aktivitäten) × Personen × Tage + Versicherung. Tage = Nächte + 1. Richtwerte, kein Reiseangebot.' },
     ],
   },

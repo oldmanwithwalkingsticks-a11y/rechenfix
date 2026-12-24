@@ -103,7 +103,9 @@ const text = (slug: string) => JSON.stringify([...autoRechner, ...alltagRechner]
 for (const [slug, alt] of [
   ['autokosten-rechner', '400–600 €'], ['autokosten-rechner', '400 bis 600 Euro'], ['autokosten-rechner', '0,30 und 0,60'],
   ['autokosten-rechner', '300–500 €'], ['autokosten-rechner', '300 bis 500 €'], ['autokosten-rechner', '12.000 km'],
-  ['taxi-rechner', '300–600 €'], ['reisekosten-rechner', '30–60 Cent'],
+  ['taxi-rechner', '300–600 €'], ['reisekosten-rechner', '30–60 Cent'], ['reisekosten-rechner', '30 bis 60 Cent'],
+  // 15.000 km im Jahr sind ein Beispiel, kein Durchschnitt: laut KBA waren es 2025 im Schnitt 10.616 km je Pkw.
+  ['autokosten-rechner', 'Durchschnitt (15.000 km'], ['spritkosten-rechner', 'durchschnittlichen Fahrleistung'],
 ]) pruefe(`${slug}: „${alt}“ steht nicht mehr im Text`, text(slug).includes(alt), false);
 pruefe('reisekosten-rechner nennt den ADAC-Wert', text('reisekosten-rechner').includes(`${Math.round(ADAC_AUTOKOSTEN.golf.centProKm)} Cent pro Kilometer`), true);
 pruefe('Termin für die nächste Ausgabe', TERMINE.some((t) => t.id === 'adac-autokosten-uebersicht' && t.wiederholungMonate === 6), true);

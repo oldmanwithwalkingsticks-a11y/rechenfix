@@ -11,6 +11,7 @@ import CrossLink from '@/components/ui/CrossLink';
 
 const fmt = (n: number) =>
   n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const datumDe = (iso: string) => iso.split('-').reverse().join('.');
 
 export default function TaxiRechner() {
   const [stadt, setStadt] = useState('durchschnitt');
@@ -187,6 +188,16 @@ export default function TaxiRechner() {
             <p className="text-xs text-blue-700 dark:text-blue-400 italic pt-2 border-t border-blue-200/50 dark:border-blue-500/20">
               {ergebnis.stadt.tarifHinweis}
             </p>
+            {ergebnis.stadt.naechste && (
+              <p className="text-xs font-medium text-blue-800 dark:text-blue-300 mt-2">
+                Neuer Tarif ab {datumDe(ergebnis.stadt.naechste.gueltigAb)}:{' '}
+                {fmt(ergebnis.stadt.naechste.grundTag)} € Grundgebühr,{' '}
+                {ergebnis.stadt.naechste.stufen
+                  .map((s, i) => `${fmt(s.preisTag)} €/km${i > 0 ? ` ab ${s.abKm} km` : ''}`)
+                  .join(', ')}
+                . Der Rechner stellt an dem Tag von selbst um.
+              </p>
+            )}
             {ergebnis.stadt.quelleUrl && (
               <p className="text-xs text-blue-600 dark:text-blue-400 mt-2">
                 Quelle:{' '}
@@ -198,14 +209,14 @@ export default function TaxiRechner() {
                 >
                   {ergebnis.stadt.quelle}
                 </a>{' '}
-                (Stand {ergebnis.stadt.stand})
+                (gültig seit {datumDe(ergebnis.stadt.stand)})
               </p>
             )}
           </div>
 
           <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-4">
             <p className="text-sm text-amber-800 dark:text-amber-300">
-              💡 Tarife Stand: {TARIFE_STAND} (verifiziert gegen kommunale Taxenordnungen).
+              💡 Tarife zuletzt am {datumDe(TARIFE_STAND)} mit den Taxitarifen der Städte abgeglichen.
               Taxitarife werden kommunal festgelegt und können sich jederzeit ändern — zusätzlich
               sind Zuschläge möglich (Großraumtaxi, Gepäck, Feiertag). Verbindliche Tarife beim
               Taxiunternehmen oder in der örtlichen Taxenordnung erfragen.

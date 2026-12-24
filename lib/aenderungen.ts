@@ -43,6 +43,28 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-24',
     art: 'korrektur',
+    titel: 'Taxi-Rechner: München rechnete seit Juli mit dem alten Tarif',
+    text:
+      'In München kostet der Kilometer seit dem 1. Juli 2026 ab sieben Kilometern 2,50 statt 2,70 €. Der Rechner nahm ' +
+      'weiter durchgehend 2,70 € und lag bei 10 km mit 32,90 € um 60 Cent zu hoch. Neu hinterlegt ist auch der Hamburger ' +
+      'Tarif ab dem 1. Februar 2027: Grundpreis 4,80 € und 2,80 € je Kilometer, ab neun Kilometern 2,10 €. Der Rechner ' +
+      'stellt an dem Tag von selbst um.',
+    punkte: [
+      { rechner: ['taxi-rechner'], text: 'Der Zuschlag für ein Großraumtaxi war mit 6 bis 9 € angegeben, München verlangt 10 €. Der Stadt-Vergleich nennt jetzt auch beschlossene Tarife, etwa Köln ab dem 1. März 2027.' },
+      { rechner: ['reisekosten-rechner'], text: 'In der Rechnung zur Autoanreise standen noch einmal 30 bis 60 Cent je Kilometer, angeblich laut ADAC. Auch dort stehen jetzt die ADAC-Werte, 56 und 38 Cent.' },
+      { rechner: ['reisekosten-rechner'], text: 'Die Tageskosten je Reiseziel hatten keine Quelle, Südeuropa war mit 60 bis 120 € zu günstig. Laut Tourismusanalyse waren es 2025 mit Anreise 143 € in Spanien und 147 € in Griechenland.' },
+      { rechner: ['autokosten-rechner', 'spritkosten-rechner'], text: '15.000 km im Jahr waren als Durchschnitt bezeichnet. Es ist ein Beispiel: Ein Auto fuhr 2025 laut Kraftfahrt-Bundesamt im Schnitt 10.616 km.' },
+    ],
+    quellen: [
+      { titel: 'Landeshauptstadt München: Taxitarifordnung, Stand 01.07.2026', url: 'https://stadt.muenchen.de/rathaus/stadtrecht/vorschrift/410.pdf' },
+      { titel: 'Stadt Hamburg: neuer Taxitarif ab Februar 2027', url: 'https://www.hamburg.de/politik-und-verwaltung/behoerden/bvm/die-themen-der-behoerde/fuer-taxi-fahrgaeste/taxi-fahrpreise-410302' },
+      { titel: 'Stiftung für Zukunftsfragen: Tourismusanalyse 2026', url: 'https://www.stiftungfuerzukunftsfragen.de/42-deutsche-tourismusanalyse-2026/' },
+      { titel: 'Kraftfahrt-Bundesamt: Inländerfahrleistung 2025', url: 'https://www.kba.de/DE/Statistik/Kraftverkehr/VerkehrKilometer/vk_inlaenderfahrleistung/2025/2025_vk_kurzbericht.html' },
+    ],
+  },
+  {
+    datum: '2026-12-24',
+    art: 'korrektur',
     titel: 'Autokosten-Rechner: Der Vergleich mit dem ADAC war falsch',
     text:
       'Der Rechner schrieb, ein Kompaktwagen koste laut ADAC im Schnitt 400 bis 600 € im Monat, und verglich jedes Ergebnis ' +
