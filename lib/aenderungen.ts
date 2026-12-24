@@ -42,6 +42,21 @@ export const AENDERUNGEN: Aenderung[] = [
   // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
   {
     datum: '2026-12-24',
+    art: 'korrektur',
+    titel: 'Autokosten-Rechner: Wertverlust nach Alter und Antrieb',
+    text:
+      'Der Wertverlust war zu niedrig, vor allem bei E-Autos und jungen Gebrauchtwagen. Ein neues E-Auto für 34.000 € ' +
+      'verliert in fünf Jahren 20.162 statt 16.503 €. Bei einem einjährigen Benziner für 20.000 € sind es in drei Jahren ' +
+      '5.749 statt 3.388 €. Autokosten- und Wertverlust-Rechner rechnen jetzt mit derselben Kurve.',
+    punkte: [
+      { rechner: ['autokosten-rechner'], text: 'Ein E-Auto startet mit 0 statt 150 € Kfz-Steuer.' },
+      { rechner: ['autokosten-rechner'], text: 'Für den Anteil der Fixkosten standen im Text zwei verschiedene Werte (54 und 62 Prozent), richtig sind 54.' },
+      { rechner: ['wertverlust-auto-rechner'], text: 'Ein Beispiel berief sich auf Angaben der DAT, die es so nicht gibt. Es ist jetzt als Annahme gekennzeichnet.' },
+    ],
+    quellen: [{ titel: 'DAT: Der Gebrauchtwagenmarkt im Oktober 2026', url: 'https://www.dat.de/news/der-gebrauchtwagenmarkt-im-oktober-2026/' }],
+  },
+  {
+    datum: '2026-12-24',
     art: 'neu',
     titel: 'E-Auto oder Verbrenner: neuer Kostenvergleich',
     text:

@@ -6,10 +6,12 @@ import {
   STANDARD_PREISE,
   ANTRIEB_EINHEITEN,
   VERBRAUCH_EINHEITEN,
+  wertverlustTyp,
   type Antriebsart,
   type FinanzierungsModus,
 } from '@/lib/berechnungen/autokosten';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
+import { ELEKTRO_BEFREIUNG } from '@/lib/berechnungen/kfz-steuer-parameter';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -24,6 +26,9 @@ const FAHRLEISTUNG_SCHNELLWAHL = [10000, 15000, 20000, 30000];
 // parseDeutscheZahl liest '2.125' als 2125 (Tausenderpunkt-Regel R3).
 const SPRIT_DEFAULT = SPRITPREISE_REFERENZ.superE10.toFixed(3).replace('.', ',');
 
+/** Startwert der Kfz-Steuer für Verbrenner; ein E-Auto startet mit 0 € (§ 3d KraftStG). */
+const STEUER_START = '150';
+
 export default function AutokostenRechner() {
   // Fahrzeug
   const [kaufpreis, setKaufpreis] = useState('25000');
@@ -34,7 +39,7 @@ export default function AutokostenRechner() {
 
   // Versicherung & Steuer
   const [versicherung, setVersicherung] = useState('80');
-  const [kfzSteuer, setKfzSteuer] = useState('150');
+  const [kfzSteuer, setKfzSteuer] = useState(STEUER_START);
 
   // Kraftstoff
   const [fahrleistung, setFahrleistung] = useState('15000');
@@ -63,6 +68,13 @@ export default function AutokostenRechner() {
     }
   }, [antrieb]);
 
+  // Die Kfz-Steuer springt nur mit, wenn sie noch auf dem Startwert des bisherigen Antriebs steht.
+  const wechsleAntrieb = (neu: Antriebsart) => {
+    if (neu === 'elektro' && kfzSteuer === STEUER_START) setKfzSteuer('0');
+    if (antrieb === 'elektro' && neu !== 'elektro' && kfzSteuer === '0') setKfzSteuer(STEUER_START);
+    setAntrieb(neu);
+  };
+
   const ergebnis = useMemo(
     () => berechneAutokosten({
       kaufpreis: parseDeutscheZahl(kaufpreis),
@@ -88,6 +100,12 @@ export default function AutokostenRechner() {
   const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const fmtEuro2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  const alterZahl = Math.max(0, parseDeutscheZahl(fahrzeugAlter) || 0);
+  const halteZahl = parseDeutscheZahl(haltedauer);
+  const autoText = alterZahl === 0 ? 'einem Neuwagen' : `einem ${formatEingabe(alterZahl)} ${alterZahl === 1 ? 'Jahr' : 'Jahre'} alten Auto`;
+  const halteText = halteZahl === 1 ? 'einem Jahr' : `${formatEingabe(halteZahl)} Jahren`;
+  const kurveText = wertverlustTyp(antrieb) === 'elektro' ? 'E-Autos' : 'Benziner und Diesel';
+
   return (
     <div>
       {/* === Bereich 1: Fahrzeug === */}
@@ -107,6 +125,7 @@ export default function AutokostenRechner() {
             <div>
               <label htmlFor="autokosten-fahrzeugalter" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fahrzeugalter</label>
               <NummerEingabe id="autokosten-fahrzeugalter" value={fahrzeugAlter} onChange={setFahrzeugAlter} placeholder="0" einheit="Jahre" />
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">0 = Neuwagen</p>
             </div>
             <div>
               <label htmlFor="autokosten-geplante-haltedauer" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Geplante Haltedauer</label>
@@ -149,7 +168,10 @@ export default function AutokostenRechner() {
           </div>
           <div>
             <label htmlFor="autokosten-kfz-steuer" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kfz-Steuer</label>
-            <NummerEingabe id="autokosten-kfz-steuer" value={kfzSteuer} onChange={setKfzSteuer} placeholder="150" einheit="€/Jahr" />
+            <NummerEingabe id="autokosten-kfz-steuer" value={kfzSteuer} onChange={setKfzSteuer} placeholder={STEUER_START} einheit="€/Jahr" />
+            {antrieb === 'elektro' && (
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Reine E-Autos sind {ELEKTRO_BEFREIUNG.befreiungsdauerJahre} Jahre ab der Erstzulassung befreit, längstens bis Ende {ELEKTRO_BEFREIUNG.maxBefreiungBis.getFullYear()}.</p>
+            )}
           </div>
         </div>
         <CrossLink href="/auto/kfz-steuer-rechner" emoji="📋" text="Kfz-Steuer genau berechnen" />
@@ -187,7 +209,7 @@ export default function AutokostenRechner() {
                 { value: 'hybrid', label: '🔋 Hybrid' },
               ]}
               value={antrieb}
-              onChange={(v) => setAntrieb(v as Antriebsart)}
+              onChange={(v) => wechsleAntrieb(v as Antriebsart)}
             />
           </div>
 
@@ -381,7 +403,7 @@ export default function AutokostenRechner() {
           {!ergebnis.istFinanziert && ergebnis.kostenBloecke[0] && ergebnis.kostenBloecke[0].anteilProzent > 20 && (
             <div className="bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 rounded-xl p-4 mb-6">
               <p className="text-indigo-800 dark:text-indigo-300 text-sm">
-                <strong>💡 Wussten Sie?</strong> Der Wertverlust macht ca. <strong>{Math.round(ergebnis.kostenBloecke[0].anteilProzent)}%</strong> Ihrer Autokosten aus ({fmtEuro(ergebnis.wertverlustMonat)} €/Monat). Bei einem Neuwagen für {fmtEuro(parseDeutscheZahl(kaufpreis))} € verlieren Sie in {parseDeutscheZahl(haltedauer)} Jahren insgesamt <strong>{fmtEuro(ergebnis.gesamtWertverlust)} €</strong> an Wert.
+                <strong>💡 Wussten Sie?</strong> Der Wertverlust macht ca. <strong>{Math.round(ergebnis.kostenBloecke[0].anteilProzent)}%</strong> Ihrer Autokosten aus ({fmtEuro(ergebnis.wertverlustMonat)} €/Monat). Bei {autoText} für {fmtEuro(parseDeutscheZahl(kaufpreis))} € verlieren Sie in {halteText} insgesamt <strong>{fmtEuro(ergebnis.gesamtWertverlust)} €</strong> an Wert. Gerechnet ist mit der Durchschnittskurve für {kurveText}.
               </p>
             </div>
           )}
@@ -430,6 +452,7 @@ export default function AutokostenRechner() {
             rechnerName="Autokosten-Rechner"
             eingaben={{
               kaufpreis: `${fmtEuro(parseDeutscheZahl(kaufpreis))} €`,
+              fahrzeugalter: alterZahl === 0 ? 'Neuwagen' : `${formatEingabe(alterZahl)} Jahre`,
               haltedauer: `${parseDeutscheZahl(haltedauer)} Jahre`,
               fahrleistung: `${fahrleistung} km/Jahr`,
               antrieb: antrieb,
@@ -437,7 +460,7 @@ export default function AutokostenRechner() {
             }}
             ergebnis={{
               gesamtMonat: `${ergebnis.gesamtMonat} €`,
-              kostenProKm: `${ergebnis.kostenProKm} €`,
+              kostenProKm: `${fmtEuro2(ergebnis.kostenProKm)} €`,
               wertverlust: `${ergebnis.wertverlustJahr} €/Jahr`,
             }}
           />

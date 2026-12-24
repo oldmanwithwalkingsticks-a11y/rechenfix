@@ -24,8 +24,7 @@ Vergleichsrechner braucht eigene Logik und Komponente.
 
 - **E-Auto: erledigt, zwei Seiten auf einer Förderlogik.** `eauto-foerderung-rechner` („e auto
   förderung rechner“ 0,66) seit 22.12.2026, `eauto-verbrenner-rechner` („lohnt sich ein e auto“
-  0,30) mit dieser Änderung. Offen: `autokosten.ts` auf die Raten aus `wertverlust-auto.ts`
-  umstellen, damit beide Rechner denselben Restwert zeigen.
+  0,30) mit dieser Änderung.
 - **Leasing oder Kauf: GO als Ausbau des `leasing-rechner`,** keine eigene Seite („auto leasen
   oder kaufen“ 0,60; Rechnerportale ranken). Der Rechner vergleicht schon Leasing mit
   Finanzierung; es fehlen der Barkauf mit entgangenen Zinsen und „Leasing oder Kaufen“ in Titel

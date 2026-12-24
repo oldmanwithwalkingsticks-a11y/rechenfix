@@ -1,5 +1,5 @@
 /**
- * SSOT für den Wertverlust von Pkw nach Alter (Wertverlust-Rechner, Rechner E-Auto oder Verbrenner).
+ * SSOT für den Wertverlust von Pkw nach Alter (Wertverlust-Rechner, Autokosten-Rechner, Rechner E-Auto oder Verbrenner).
  *
  * Jahresraten für das 1. bis 5. Jahr, danach ein fester Satz. Durchschnittliche Marktkurven, keine Bewertung eines
  * einzelnen Autos. Abgleich mit den Restwerten der Deutschen Automobil Treuhand für drei Jahre alte Autos mit
@@ -11,7 +11,8 @@
  *   premium     0,80 × 0,89 × 0,91 = 64,8 %   (wertstabile Modelle)
  *
  * Halbjährlich gegen die DAT halten: Termin `eauto-verbrenner-annahmen` in lib/termine.ts. Ändern sich Raten, die Texte
- * des wertverlust-auto-rechner in lib/rechner-config/auto.ts nachziehen (dort stehen Beispiele mit festen Zahlen).
+ * des wertverlust-auto-rechner in lib/rechner-config/auto.ts nachziehen (dort stehen Beispiele mit festen Zahlen) und den
+ * Social-Text des autokosten-rechner in lib/social/captions.json (scripts/verify-autokosten.ts vergleicht ihn).
  */
 
 export type WertverlustTyp = 'verbrenner' | 'premium' | 'elektro';
@@ -34,9 +35,24 @@ export function wertverlustRate(index: number, typ: WertverlustTyp): number {
   return index < WERTVERLUST_RATEN[typ].length ? WERTVERLUST_RATEN[typ][index] : WERTVERLUST_RATE_AB_JAHR_6[typ];
 }
 
-/** Anteil des Neupreises, der nach `jahre` vollen Jahren übrig ist (1 = Neuwagen). */
-export function restwertFaktor(jahre: number, typ: WertverlustTyp): number {
+/**
+ * Anteil des heutigen Werts, der nach weiteren `jahre` Jahren übrig ist, wenn das Auto heute `alter` Jahre alt ist.
+ * Angebrochene Jahre zählen anteilig (halbes Jahr = Wurzel aus dem Jahresfaktor).
+ */
+export function restwertFaktorAbAlter(alter: number, jahre: number, typ: WertverlustTyp): number {
+  const start = Math.max(0, alter);
+  const ende = start + Math.max(0, jahre);
+  const stufen = WERTVERLUST_RATEN[typ].length;
   let faktor = 1;
-  for (let i = 0; i < jahre; i++) faktor *= 1 - wertverlustRate(i, typ);
-  return faktor;
+  for (let i = 0; i < stufen; i++) {
+    const anteil = Math.min(ende, i + 1) - Math.max(start, i);
+    if (anteil > 0) faktor *= (1 - WERTVERLUST_RATEN[typ][i]) ** anteil;
+  }
+  const spaeter = ende - Math.max(start, stufen);
+  return spaeter > 0 ? faktor * (1 - WERTVERLUST_RATE_AB_JAHR_6[typ]) ** spaeter : faktor;
+}
+
+/** Anteil des Neupreises, der nach `jahre` Jahren übrig ist (1 = Neuwagen). */
+export function restwertFaktor(jahre: number, typ: WertverlustTyp): number {
+  return restwertFaktorAbAlter(0, jahre, typ);
 }

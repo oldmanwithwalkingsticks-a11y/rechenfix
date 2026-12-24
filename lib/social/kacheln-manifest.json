@@ -165,13 +165,13 @@
       "eingaben": {
         "emoji": "🚗",
         "eyebrow": "Mal nachgerechnet",
-        "headline": "584 € / Monat",
+        "headline": "566 € / Monat",
         "layout": "hochformat-2",
         "zeilen": [
           "Autokosten-Rechner"
         ]
       },
-      "sha256": "bbcd98f0001c36b07c3518b2c403d401ac5f284495a3c3b6220c90ace0afdf41"
+      "sha256": "b9ded46d19410fdc3274611b1392e781d9498cd0a96f69311ebe2781cd56cad3"
     },
     "backform-umrechner": {
       "eingaben": {
@@ -2831,7 +2831,7 @@
         ],
         "emoji": "🚗",
         "eyebrow": "Mal nachgerechnet",
-        "headline": "584 € / Monat",
+        "headline": "566 € / Monat",
         "hintergrund": [
           236,
           239,
@@ -2842,7 +2842,7 @@
           "Autokosten-Rechner"
         ]
       },
-      "sha256": "1cf7aab4ecb101aff88c87f1b3f2e1d943b9650f9fdead4c0eabe60c6e504438"
+      "sha256": "fb7978fa315815ed4a799df6e3f42c09f9988e17faafdbaa8fe3138d4259d697"
     },
     "backform-umrechner": {
       "eingaben": {
@@ -7191,8 +7191,8 @@
     },
     "autokosten-rechner": {
       "fassung": "zoom-2",
-      "quelleSha256": "bbcd98f0001c36b07c3518b2c403d401ac5f284495a3c3b6220c90ace0afdf41",
-      "sha256": "78b7a42d6c0a46526d5b5216cd1c0335074fa5a71d6fd6987321e1d90fd73f5c"
+      "quelleSha256": "b9ded46d19410fdc3274611b1392e781d9498cd0a96f69311ebe2781cd56cad3",
+      "sha256": "4bc6187e99c0ddb45858dcf69aecb8d3e34bb98ebf6f9de5b32f379915060fbe"
     },
     "backform-umrechner": {
       "fassung": "zoom-2",

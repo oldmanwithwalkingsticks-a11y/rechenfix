@@ -1,5 +1,6 @@
 import { SPRITPREISE_REFERENZ } from './spritpreise-parameter';
 import { STROMPREIS_2026 } from './strompreis';
+import { restwertFaktorAbAlter, type WertverlustTyp } from './wertverlust-auto';
 
 export type Antriebsart = 'benzin' | 'diesel' | 'elektro' | 'hybrid';
 export type FinanzierungsModus = 'bar' | 'finanziert';
@@ -75,8 +76,10 @@ export interface AutokostenErgebnis {
   vergleichProzent: number;
 }
 
-const WERTVERLUST_NEUWAGEN = [0.24, 0.13, 0.10, 0.08, 0.06];
-const WERTVERLUST_GEBRAUCHT_RATE = 0.06;
+/** Kurve für den Wertverlust: E-Autos eine eigene, Benziner, Diesel und Hybride die der Verbrenner. */
+export function wertverlustTyp(antrieb: Antriebsart): WertverlustTyp {
+  return antrieb === 'elektro' ? 'elektro' : 'verbrenner';
+}
 
 // W182: Benzin, Diesel und Hybrid aus der Spritpreis-SSOT (ADAC-Bundesschnitt). Vorher fest 1,75 / 1,65 €;
 // weil der Rechner diese Werte beim ersten Rendern per useEffect setzt, überschrieben sie den SSOT-Startwert.
@@ -116,38 +119,23 @@ function rund2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-function berechneRestwert(kaufpreis: number, fahrzeugAlter: number, haltedauer: number): number {
-  let wert = kaufpreis;
-
-  const startJahr = fahrzeugAlter;
-  const endJahr = fahrzeugAlter + haltedauer;
-
-  for (let j = startJahr; j < endJahr; j++) {
-    let rate: number;
-    if (fahrzeugAlter === 0 && j < WERTVERLUST_NEUWAGEN.length) {
-      // Neuwagen: Spezifische Raten für die ersten Jahre
-      rate = WERTVERLUST_NEUWAGEN[j];
-    } else {
-      rate = WERTVERLUST_GEBRAUCHT_RATE;
-    }
-    wert *= (1 - rate);
-  }
-
-  return Math.max(0, Math.round(wert));
+/** Restwert in vollen Euro nach der gemeinsamen Kurve in wertverlust-auto.ts, ab dem heutigen Alter des Autos. */
+function berechneRestwert(kaufpreis: number, fahrzeugAlter: number, haltedauer: number, antrieb: Antriebsart): number {
+  return Math.max(0, Math.round(kaufpreis * restwertFaktorAbAlter(fahrzeugAlter, haltedauer, wertverlustTyp(antrieb))));
 }
 
 export function berechneAutokosten(eingabe: AutokostenEingabe): AutokostenErgebnis | null {
   const {
     kaufpreis, fahrzeugAlter, haltedauer, finanzierung, monatlicheRate,
     versicherungMonat, kfzSteuerJahr, fahrleistungJahr, verbrauch,
-    kraftstoffpreis, wartungJahr, reifenJahr, tuevZweiJahre,
+    antrieb, kraftstoffpreis, wartungJahr, reifenJahr, tuevZweiJahre,
     parkkostenMonat, waschanlagePflegeMonat,
   } = eingabe;
 
   if (kaufpreis <= 0 || haltedauer <= 0 || fahrleistungJahr <= 0) return null;
 
   // === WERTVERLUST ===
-  const restwert = berechneRestwert(kaufpreis, fahrzeugAlter, haltedauer);
+  const restwert = berechneRestwert(kaufpreis, fahrzeugAlter, haltedauer, antrieb);
   const gesamtWertverlust = kaufpreis - restwert;
   const wertverlustJahr = rund2(gesamtWertverlust / haltedauer);
   const wertverlustMonat = rund2(wertverlustJahr / 12);

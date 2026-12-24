@@ -1,6 +1,7 @@
 import type { RechnerConfig } from './types';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import { STROMPREIS_2026 } from '@/lib/berechnungen/strompreis';
+import { restwertFaktor, wertverlustRate, type WertverlustTyp } from '@/lib/berechnungen/wertverlust-auto';
 import { berechneAutokosten } from '@/lib/berechnungen/autokosten';
 import { ELEKTRO_BEFREIUNG } from '@/lib/berechnungen/kfz-steuer-parameter';
 import {
@@ -78,6 +79,11 @@ const akBlock = (label: string) => AK.kostenBloecke.find((b) => b.label === labe
 const akAnteil = (n: number) => Math.round((n / AK_GESAMT) * 100);
 // Fixkosten des Beispiels: genau die Posten, die der Text aufzählt (Stellplatz im Beispiel 0 €).
 const AK_FIX = ['Wertverlust', 'Versicherung', 'Kfz-Steuer', 'TÜV / HU+AU'].reduce((s, l) => s + akBlock(l), 0);
+const AK_VARIABEL = AK_GESAMT - AK_FIX;
+// Restwerte des 25.000-€-Beispiels und die Jahresraten aus lib/berechnungen/wertverlust-auto.ts, nichts getippt.
+const akRest = (jahre: number, typ: WertverlustTyp = 'verbrenner') => `${eurT(25_000 * restwertFaktor(jahre, typ))} €`;
+const akRestAnteil = (jahre: number, typ: WertverlustTyp = 'verbrenner') => Math.round(restwertFaktor(jahre, typ) * 100);
+const akRate = (jahr: number, typ: WertverlustTyp = 'verbrenner') => Math.round(wertverlustRate(jahr - 1, typ) * 100);
 
 // E-Auto-Förderrechner: Beträge, Grenzen, Zeiträume und alle Beispielergebnisse aus
 // lib/berechnungen/eauto-foerderung.ts (Förderrichtlinie vom 19.05.2026), nichts getippt.
@@ -950,13 +956,13 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'autokosten-rechner',
-    letzteAktualisierung: '2026-12-22',
+    letzteAktualisierung: '2026-12-24',
     titel: 'Autokosten-Rechner',
     beschreibung: 'Autokosten berechnen: Monatliche und jährliche Gesamtkosten Ihres Autos — von Versicherung über Sprit bis Wertverlust.',
     kategorie: 'Auto & Verkehr',
     kategorieSlug: 'auto',
     metaTitle: 'Autokosten-Rechner — Monatliche Kosten',
-    metaDescription: 'Autokosten berechnen: Wertverlust, Sprit, Versicherung, Steuer, Wartung und mehr ✓ Kosten pro km ✓ Kostenaufschlüssung ✓ KI-Erklärung.',
+    metaDescription: 'Autokosten berechnen: Wertverlust, Sprit oder Strom, Versicherung, Steuer und Wartung pro Monat und pro Kilometer. Kostenlos, mit KI-Erklärung.',
     keywords: ['autokosten rechner', 'autokosten berechnen', 'was kostet ein auto im monat', 'autokosten pro km', 'kosten auto pro monat', 'wertverlust auto', 'unterhaltskosten auto', 'kfz kosten rechner', 'auto gesamtkosten', 'kosten pro kilometer'],
     icon: '🚗',
     beispiel: `Neuwagen 25.000 €, 5 Jahre Haltedauer, 15.000 km/Jahr, 7 l/100 km Benzin (${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/l) → Wertverlust ${eurT(akBlock('Wertverlust') / 12)} €/Mon. | Sprit ${eurT(akBlock('Kraftstoff') / 12)} €/Mon. | Versicherung 80 €/Mon. | Gesamt ca. ${eurT(AK.gesamtMonat)} €/Monat = ${eur(AK.kostenProKm)} €/km.`,
@@ -967,7 +973,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Was sind die größten Kostenfaktoren beim Auto?',
-        antwort: 'Der Wertverlust ist mit 30–50% der größte Kostenblock, gefolgt von Kraftstoff (20–25%), Versicherung (15–20%) und Wartung/Reparaturen (10–15%). Viele unterschätzen den Wertverlust: Ein Neuwagen für 30.000 € verliert im ersten Jahr ca. 7.200 € an Wert — das sind 600 €/Monat.',
+        antwort: `Meist der Wertverlust. Beim Beispielfahrzeug sind es ${akAnteil(akBlock('Wertverlust'))} % der Kosten, danach kommen Kraftstoff (${akAnteil(akBlock('Kraftstoff'))} %), Wartung und Reifen (${akAnteil(akBlock('Wartung & Reifen'))} %) und Versicherung (${akAnteil(akBlock('Versicherung'))} %). Viele unterschätzen den Wertverlust: Ein Neuwagen für 30.000 € verliert im ersten Jahr rund ${eurT(30_000 * wertverlustRate(0, 'verbrenner'))} €, das sind ${eurT(30_000 * wertverlustRate(0, 'verbrenner') / 12)} € im Monat.`,
       },
       {
         frage: 'Wie berechne ich die Kosten pro Kilometer?',
@@ -975,7 +981,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Ist ein Elektroauto günstiger als ein Benziner?',
-        antwort: 'Bei den Betriebskosten ja: Strom kostet ca. 5–7 €/100 km vs. 12–15 € beim Benziner. Keine Kfz-Steuer bis 2030, weniger Wartung. Aber: Höherer Kaufpreis. Über die Gesamtbetriebskosten ist ein E-Auto bei 15.000+ km/Jahr und Laden zu Hause oft günstiger. Bei wenig Fahrleistung oder teuren Ladesäulen kann der Verbrenner günstiger sein.',
+        antwort: `Bei Energie, Wartung und Steuer meistens ja, bei Kaufpreis und Wertverlust meistens nein. Zu Hause geladener Strom kostet mit den Startwerten rund ${eur(18 * STROM)} € auf 100 km, Benzin ${eur(7 * SPRITPREISE_REFERENZ.superE10)} €. E-Autos mit Erstzulassung bis ${efDatum(ELEKTRO_BEFREIUNG.erstzulassungBis)} zahlen zehn Jahre keine Kfz-Steuer, längstens bis ${efDatum(ELEKTRO_BEFREIUNG.maxBefreiungBis)}. Dafür verlieren sie schneller an Wert. Ab welcher Fahrleistung sich das E-Auto insgesamt lohnt, zeigt der E-Auto-oder-Verbrenner-Rechner.`,
       },
       {
         frage: 'Wie kann ich meine Autokosten senken?',
@@ -983,8 +989,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie hoch ist der Wertverlust bei einem Neuwagen?',
-        // W187: vorher „noch 45–50% … ca. 11.000–12.500 €“ — widersprach dem eigenen Modell (12.866 €, 51,5 %); 3. Jahr (10 %) ergänzt
-        antwort: 'Ein Neuwagen verliert im 1. Jahr ca. 24% seines Wertes, im 2. Jahr 13%, im 3. Jahr 10%, danach 6–8% pro Jahr. Nach 5 Jahren ist ein Auto damit noch rund die Hälfte des Neupreises wert (51%). Ein Auto für 25.000 € hat nach 5 Jahren laut Rechner einen Restwert von rund 12.900 €.',
+        antwort: `Der Rechner nutzt eine Durchschnittskurve. Ein neuer Benziner oder Diesel verliert danach im 1. Jahr ${akRate(1)} %, im 2. Jahr ${akRate(2)} %, im 3. Jahr ${akRate(3)} %, im 4. Jahr ${akRate(4)} %, im 5. Jahr ${akRate(5)} % und später ${akRate(6)} % im Jahr. Nach 5 Jahren sind noch ${akRestAnteil(5)} % übrig, bei 25.000 € also ${akRest(5)}. E-Autos verlieren schneller: Nach 5 Jahren bleiben ${akRestAnteil(5, 'elektro')} %, bei 25.000 € also ${akRest(5, 'elektro')}.`,
       },
       {
         frage: 'Lohnt sich ein eigenes Auto oder ist Carsharing günstiger?',
@@ -993,6 +998,7 @@ export const autoRechner: RechnerConfig[] = [
     ],
     quellen: [
       { titel: 'ADAC — Autokosten / Kostenvergleich', url: 'https://www.adac.de', hinweis: 'Vollkostenmethodik (TCO) für Pkw' },
+      { titel: 'DAT: Der Gebrauchtwagenmarkt im Oktober 2026', url: 'https://www.dat.de/news/der-gebrauchtwagenmarkt-im-oktober-2026/', hinweis: 'Restwerte drei Jahre alter Pkw; danach ist die Wertverlustkurve abgeglichen, Stand 06.11.2026' },
       { titel: 'Destatis — Kraftfahrzeughaltungskosten', url: 'https://www.destatis.de', hinweis: 'Durchschnittliche Haltungskosten privater Haushalte' },
     ],
     contentBloecke: [
@@ -1017,17 +1023,16 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Wertverlust — der größte und stillste Posten',
-        html: `<p>Der <strong>Wertverlust</strong> ist bei den meisten Autos der größte einzelne Kostenfaktor — oft 30 bis 50 Prozent der Gesamtkosten. Er tut nicht weh, weil kein Geld vom Konto abgeht; trotzdem ist er real und schlägt beim Verkauf voll durch. Ein Neuwagen verliert im <strong>ersten Jahr rund 24 Prozent</strong> seines Werts, im zweiten weitere 13 Prozent, danach pendelt sich der jährliche Verlust bei 6 bis 8 Prozent ein.</p><p>Daraus folgt eine einfache Spar-Logik: Den steilsten Wertverlust trägt der Erstkäufer. Wer einen zwei bis vier Jahre alten <strong>Gebrauchtwagen</strong> kauft, überspringt genau diese teuerste Phase und bekommt das beste Verhältnis aus geringem Wertverlust und noch hoher Zuverlässigkeit. Auch die Haltedauer wirkt: Je länger man ein Auto fährt, desto stärker verteilt sich der einmalige Wertverlust auf viele Jahre — ein Auto acht statt fünf Jahre zu fahren senkt den jährlichen Wertverlust deutlich. Bei einer Finanzierung tritt an die Stelle des Wertverlusts die monatliche Rate als Belastung — der Rechner setzt dann die Rate an, damit die Anschaffung nicht doppelt gezählt wird.</p>`,
+        html: `<p>Der <strong>Wertverlust</strong> ist bei den meisten Autos der größte einzelne Kostenfaktor — oft 30 bis 50 Prozent der Gesamtkosten. Er tut nicht weh, weil kein Geld vom Konto abgeht; trotzdem ist er real und schlägt beim Verkauf voll durch. Ein neuer Benziner oder Diesel verliert im <strong>ersten Jahr rund ${akRate(1)} Prozent</strong> seines Werts, im zweiten ${akRate(2)}, im dritten ${akRate(3)} und ab dem sechsten Jahr noch rund ${akRate(6)} Prozent im Jahr. E-Autos verlieren schneller, im ersten Jahr rund ${akRate(1, 'elektro')} Prozent. Der Rechner setzt deshalb je nach Antrieb und Alter des Autos eine andere Rate an; die ganze Kurve zeigt der <a href="/auto/wertverlust-auto-rechner">Wertverlust-Rechner</a>.</p><p>Daraus folgt eine einfache Spar-Logik: Den steilsten Wertverlust trägt der Erstkäufer. Wer einen zwei bis vier Jahre alten <strong>Gebrauchtwagen</strong> kauft, überspringt genau diese teuerste Phase und bekommt das beste Verhältnis aus geringem Wertverlust und noch hoher Zuverlässigkeit. Auch die Haltedauer wirkt: Je länger man ein Auto fährt, desto stärker verteilt sich der einmalige Wertverlust auf viele Jahre — ein Auto acht statt fünf Jahre zu fahren senkt den jährlichen Wertverlust deutlich. Bei einer Finanzierung tritt an die Stelle des Wertverlusts die monatliche Rate als Belastung — der Rechner setzt dann die Rate an, damit die Anschaffung nicht doppelt gezählt wird.</p>`,
       },
       {
         typ: 'statistik',
-        titel: 'Restwert eines 25.000-€-Neuwagens nach Haltedauer',
+        titel: 'Restwert eines 25.000-€-Neuwagens nach Haltedauer (Benziner oder Diesel)',
         werte: [
-          { label: 'Nach 1 Jahr', wert: '19.000 €', hinweis: '76 % — allein im ersten Jahr −24 %' },
-          { label: 'Nach 3 Jahren', wert: '14.877 €', hinweis: '60 % — Ende der steilsten Phase, idealer Gebrauchtkauf-Zeitpunkt' },
-          // W187: vorher „gut die Hälfte … ist weg“ — weg sind 48,5 %
-          { label: 'Nach 5 Jahren', wert: '12.866 €', hinweis: '51 % — knapp die Hälfte des Neupreises ist weg' },
-          { label: 'Nach 8 Jahren', wert: '10.686 €', hinweis: '43 % — Verlust verlangsamt sich auf 6 bis 8 % pro Jahr' },
+          { label: 'Nach 1 Jahr', wert: akRest(1), hinweis: `${akRestAnteil(1)} % — allein im ersten Jahr −${akRate(1)} %` },
+          { label: 'Nach 3 Jahren', wert: akRest(3), hinweis: `${akRestAnteil(3)} % — Ende der steilsten Phase, idealer Gebrauchtkauf-Zeitpunkt` },
+          { label: 'Nach 5 Jahren', wert: akRest(5), hinweis: `${akRestAnteil(5)} % — rund die Hälfte des Neupreises ist weg` },
+          { label: 'Nach 8 Jahren', wert: akRest(8), hinweis: `${akRestAnteil(8)} % — ab dem sechsten Jahr noch rund ${akRate(6)} % Verlust im Jahr` },
         ],
       },
       {
@@ -1057,8 +1062,8 @@ export const autoRechner: RechnerConfig[] = [
         typ: 'statistik',
         titel: 'Fixkosten gegen variable Kosten (Beispielfahrzeug)',
         werte: [
-          { label: 'Fixkosten', wert: '4.112 €/Jahr', hinweis: '62 % — fallen an, ob man fährt oder nicht: Wertverlust, Versicherung, Kfz-Steuer, TÜV-Anteil und Stellplatzmiete' },
-          { label: 'Variable Kosten', wert: '2.488 €/Jahr', hinweis: '38 % — steigen mit jedem Kilometer: Kraftstoff, verschleißabhängige Wartung und Reifen' },
+          { label: 'Fixkosten', wert: `${eurT(AK_FIX)} €/Jahr`, hinweis: `${akAnteil(AK_FIX)} % — fallen an, ob man fährt oder nicht: Wertverlust, Versicherung, Kfz-Steuer, TÜV-Anteil (Stellplatz im Beispiel 0 €)` },
+          { label: 'Variable Kosten', wert: `${eurT(AK_VARIABEL)} €/Jahr`, hinweis: `${100 - akAnteil(AK_FIX)} % — hängen an der Nutzung: Kraftstoff, Wartung, Reifen und Pflege` },
         ],
       },
       {
@@ -1078,18 +1083,18 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         typ: 'tabelle',
-        titel: 'Kostenposten-Übersicht: typische Höhe und Stellschrauben',
-        kopf: ['Kostenposten', 'Typisch €/Jahr', 'Beeinflussbar?'],
+        titel: 'Kostenposten-Übersicht: Höhe im Beispiel und Stellschrauben',
+        kopf: ['Kostenposten', 'Beispiel im Jahr', 'Beeinflussbar?'],
         zeilen: [
-          ['Wertverlust', '~2.400 €', 'bedingt — Modellwahl, Haltedauer, Gebrauchtkauf'],
-          ['Kraftstoff / Strom', '~1.800 €', 'ja — Antrieb, Fahrweise, Tankstellenwahl'],
-          ['Versicherung', '~960 €', 'ja — Tarifvergleich, SF-Klasse, Selbstbeteiligung'],
-          ['Wartung & Reifen', '~650 €', 'bedingt — freie statt Vertragswerkstatt'],
-          ['Parken & Pflege', '~540 €', 'ja — Stellplatz, Eigenpflege'],
-          ['Kfz-Steuer', '~120 €', 'nein — gesetzlich nach Hubraum/CO₂'],
-          ['TÜV / HU+AU', '~65 €', 'nein — Pflicht alle zwei Jahre'],
+          ['Wertverlust', `${eurT(akBlock('Wertverlust'))} €`, 'bedingt — Modellwahl, Haltedauer, Gebrauchtkauf'],
+          ['Kraftstoff / Strom', `${eurT(akBlock('Kraftstoff'))} €`, 'ja — Antrieb, Fahrweise, Tankstellenwahl'],
+          ['Versicherung', `${eurT(akBlock('Versicherung'))} €`, 'ja — Tarifvergleich, SF-Klasse, Selbstbeteiligung'],
+          ['Wartung & Reifen', `${eurT(akBlock('Wartung & Reifen'))} €`, 'bedingt — freie statt Vertragswerkstatt'],
+          ['Parken & Pflege', `${eurT(akBlock('Parken & Pflege'))} €`, 'ja — Stellplatz, Eigenpflege'],
+          ['Kfz-Steuer', `${eurT(akBlock('Kfz-Steuer'))} €`, 'nein — gesetzlich nach Hubraum/CO₂'],
+          ['TÜV / HU+AU', `${eurT(akBlock('TÜV / HU+AU'))} €`, 'nein — Pflicht alle zwei Jahre'],
         ],
-        fussnote: 'Richtwerte aus dem Beispielfahrzeug; die tatsächliche Höhe hängt stark von Modell, Region und Fahrprofil ab. Die größten Stellschrauben sind die Modell- bzw. Gebrauchtwahl (Wertverlust) und der jährliche Versicherungsvergleich. Die gesetzlich fixen Posten — Kfz-Steuer und TÜV — sind klein und kaum beeinflussbar; den Hebel hat man bei den großen Blöcken Wertverlust, Kraftstoff und Versicherung.',
+        fussnote: 'Beträge des Beispielfahrzeugs, ohne Stellplatzmiete; die tatsächliche Höhe hängt stark von Modell, Region und Fahrprofil ab. Die größten Stellschrauben sind die Modell- bzw. Gebrauchtwahl (Wertverlust) und der jährliche Versicherungsvergleich. Die gesetzlich fixen Posten — Kfz-Steuer und TÜV — sind klein und kaum beeinflussbar; den Hebel hat man bei den großen Blöcken Wertverlust, Kraftstoff und Versicherung.',
       },
       {
         typ: 'checkliste',
@@ -2674,7 +2679,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Verlieren Elektroautos anders an Wert?',
-        antwort: 'Aktuell verlieren Volumen-Elektroautos im ersten Jahr tendenziell steiler als vergleichbare Verbrenner — Gründe sind der schnelle technische Fortschritt bei Batterien und Reichweite sowie der Wegfall von Förderungen. Nach Zahlen der Deutschen Automobil Treuhand (DAT) erzielten drei Jahre alte E-Autos im Oktober 2026 noch 49,5 % ihres Listenneupreises, Benziner 57,9 % und Diesel 56,7 %. Mit zunehmendem Alter gleicht sich die Kurve an, und bei gefragten Modellen mit guter Batterie kann der Restwert stabil sein. Der Markt ist in Bewegung: Die Restwerte der E-Autos stiegen 2026, die der Verbrenner sanken.',
+        antwort: 'Aktuell verlieren Volumen-Elektroautos im ersten Jahr tendenziell steiler als vergleichbare Verbrenner — ein Grund ist der schnelle technische Fortschritt bei Batterien und Reichweite. Die staatliche Prämie für neue E-Autos zeigte sich bei den Restwerten laut DAT im Herbst 2026 noch nicht. Nach Zahlen der Deutschen Automobil Treuhand (DAT) erzielten drei Jahre alte E-Autos im Oktober 2026 noch 49,5 % ihres Listenneupreises, Benziner 57,9 % und Diesel 56,7 %. Mit zunehmendem Alter gleicht sich die Kurve an, und bei gefragten Modellen mit guter Batterie kann der Restwert stabil sein. Der Markt ist in Bewegung: Die Restwerte der E-Autos stiegen 2026, die der Verbrenner sanken.',
       },
       {
         frage: 'Wie genau ist die Schätzung?',
@@ -2728,23 +2733,23 @@ export const autoRechner: RechnerConfig[] = [
           ['8 Jahre', '12.022 €', '59,9 %'],
           ['10 Jahre', '10.398 €', '65,3 %'],
         ],
-        fussnote: 'Degressive Durchschnittskurve für einen Volumen-Verbrenner. Gut zu erkennen: Der erste Jahresverlust (24 %) ist so groß wie die Verluste der Jahre 2 und 3 zusammen. Nach fünf Jahren ist etwa die Hälfte des Neuwerts weg, nach zehn Jahren rund zwei Drittel. Danach flacht die Kurve weiter ab, weil ein alter Wagen kaum noch prozentual verlieren kann. Reale Werte hängen stark vom Modell ab. In absoluten Euro betrachtet ist der Verlust dagegen im ersten Jahr am größten (hier 7.200 €) und wird Jahr für Jahr kleiner — nach zehn Jahren macht ein weiteres Jahr nur noch wenige hundert Euro aus. Genau diese Verschiebung von großen zu kleinen Jahresverlusten macht ältere Fahrzeuge im Unterhalt so berechenbar.',
+        fussnote: 'Degressive Durchschnittskurve für einen Volumen-Verbrenner. Gut zu erkennen: Der Verlust im ersten Jahr (7.200 €) ist größer als in den Jahren 2 und 3 zusammen (4.948 €). Nach fünf Jahren ist etwa die Hälfte des Neuwerts weg, nach zehn Jahren rund zwei Drittel. Danach flacht die Kurve weiter ab. Reale Werte hängen stark vom Modell ab. Nach zehn Jahren kostet ein weiteres Jahr nur noch gut 700 €. Genau diese Verschiebung von großen zu kleinen Jahresverlusten macht ältere Fahrzeuge im Unterhalt so berechenbar.',
       },
       {
         typ: 'text',
         titel: 'Degressiv statt linear — der entscheidende Unterschied',
-        html: `<p>Viele stellen sich den Wertverlust falsch vor: als gleichmäßige Abnahme, jedes Jahr derselbe Betrag. Tatsächlich verläuft er <strong>degressiv</strong> — im ersten Jahr am stärksten, danach mit abnehmender Rate. Ein Volumen-Verbrenner verliert im ersten Jahr rund 24 %, im zweiten nur noch 13 %, im dritten 10 % und pendelt sich später bei etwa 7 % pro Jahr ein. Die Kurve fällt also anfangs steil und flacht dann ab.</p><p>Dieser Unterschied ist praktisch bedeutsam. Wer <strong>linear</strong> rechnet (etwa „10 % pro Jahr"), überschätzt den Wert junger Autos massiv und unterschätzt den Wert älterer. Ein Auto ist nach einem Jahr eben nicht 10 %, sondern rund ein Viertel weniger wert. Umgekehrt verliert ein zehn Jahre altes Auto kaum noch prozentual — von einem niedrigen Restwert kann nicht mehr viel abbröckeln. Genau deshalb ist der <strong>junge Gebrauchte</strong> so beliebt: Er hat den teuersten Teil der Kurve schon hinter sich, ist technisch aber noch nahezu neuwertig. Der Rechner bildet diese Staffelung ab, statt mit einem falschen Durchschnitt zu rechnen.</p>`,
+        html: `<p>Viele stellen sich den Wertverlust falsch vor: als gleichmäßige Abnahme, jedes Jahr derselbe Betrag. Tatsächlich verläuft er <strong>degressiv</strong> — im ersten Jahr am stärksten, danach mit abnehmender Rate. Ein Volumen-Verbrenner verliert im ersten Jahr rund 24 %, im zweiten nur noch 13 %, im dritten 10 % und pendelt sich später bei etwa 7 % pro Jahr ein. Die Kurve fällt also anfangs steil und flacht dann ab.</p><p>Dieser Unterschied ist praktisch bedeutsam. Wer <strong>linear</strong> rechnet (etwa „10 % pro Jahr"), überschätzt den Wert junger Autos massiv und unterschätzt den Wert älterer. Ein Auto ist nach einem Jahr eben nicht 10 %, sondern rund ein Viertel weniger wert. Umgekehrt verliert ein zehn Jahre altes Auto in Euro nur noch wenig — von einem niedrigen Restwert kann nicht mehr viel abbröckeln. Genau deshalb ist der <strong>junge Gebrauchte</strong> so beliebt: Er hat den teuersten Teil der Kurve schon hinter sich, ist technisch aber noch nahezu neuwertig. Der Rechner bildet diese Staffelung ab, statt mit einem falschen Durchschnitt zu rechnen.</p>`,
       },
       {
         typ: 'beispielrechnung',
-        titel: 'Beispiel: Kompaktklasse (DAT-nah), 35.000 €',
+        titel: 'Beispiel: gefragtes Modell mit milderer Kurve, 35.000 €',
         schritte: [
           { label: 'Jahr 1 (−22 %)', formel: '35.000 × 0,78', ergebnis: '27.300 €' },
           { label: 'Jahr 2 (−11 %)', formel: '27.300 × 0,89', ergebnis: '24.297 €' },
           { label: 'Jahr 3 (−9 %)', formel: '24.297 × 0,91', ergebnis: '≈ 22.110 €' },
           { label: 'Restwert nach 3 Jahren', formel: '35.000 × 0,78 × 0,89 × 0,91', ergebnis: '≈ 22.110 €' },
         ],
-        fazit: 'Eine gefragte Kompaktklasse mit etwas milderer Wertverlustkurve (22 / 11 / 9 %) hält den Wert besser: 35.000 € Neupreis ergeben nach drei Jahren rund 22.110 € Restwert, also etwa 37 % Verlust. Dieses Beispiel deckt sich mit typischen DAT-Restwertangaben für gut nachgefragte Modelle. Der Vergleich zeigt: Schon wenige Prozentpunkte pro Jahr entscheiden über mehrere tausend Euro Restwert. Wertstabile Modelle mit hoher Nachfrage sind deshalb langfristig oft günstiger, auch wenn sie in der Anschaffung mehr kosten. Beim Neuwagenkauf lohnt es sich daher, nicht nur auf den Listenpreis und den Rabatt zu schauen, sondern auch auf die erwartete Wertstabilität — ein günstiger Kaufpreis nützt wenig, wenn das Modell überdurchschnittlich schnell an Wert verliert und beim Wiederverkauf enttäuscht.',
+        fazit: 'Angenommen, ein gefragtes Modell verliert langsamer als der Durchschnitt (22 / 11 / 9 %): 35.000 € Neupreis ergeben dann nach drei Jahren rund 22.110 € Restwert, also etwa 37 % Verlust. Die Raten sind eine Annahme; im Schnitt aller Benziner blieben laut DAT im Oktober 2026 nur 57,9 % des Listenpreises. Der Vergleich zeigt: Schon wenige Prozentpunkte pro Jahr entscheiden über mehrere tausend Euro Restwert. Wertstabile Modelle mit hoher Nachfrage sind deshalb langfristig oft günstiger, auch wenn sie in der Anschaffung mehr kosten. Beim Neuwagenkauf lohnt es sich daher, nicht nur auf den Listenpreis und den Rabatt zu schauen, sondern auch auf die erwartete Wertstabilität — ein günstiger Kaufpreis nützt wenig, wenn das Modell überdurchschnittlich schnell an Wert verliert und beim Wiederverkauf enttäuscht.',
       },
       {
         typ: 'tabelle',
