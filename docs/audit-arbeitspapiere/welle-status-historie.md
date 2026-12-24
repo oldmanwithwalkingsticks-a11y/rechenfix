@@ -6,6 +6,63 @@
 
 ---
 
+## 24.12.2026 — Welle 237: Anzeigentexte geprüft, tote Ziele ersetzt — ✅ ABGESCHLOSSEN 24.12.2026
+
+**Anlass:** Karsten, 24.12.2026. Bei Welle 236 fiel auf, dass mehrere Anzeigentexte Beträge ohne Beleg nennen und die kompakten Boxen auf dem Handy nur den Partnernamen zeigen. Karsten hat den Lauf selbst gestartet.
+
+**Befunde** (Anzeigentext gegen die Seite des Partners, 24.12.2026):
+
+| Anzeige | stand bei uns | steht beim Partner |
+|---|---|---|
+| CosmosDirekt Tagesgeld | „2,2 % … ohne Mindesteinlage“ | Erstanlage 1.000 €, Zins nur bis 31.12.2026 zugesagt |
+| CosmosDirekt Berufsunfähigkeit | „Note 1,1 (Finanztest 6/2024)“ | neuer Test 6/2026 |
+| CosmosDirekt Risikoleben | „mehrfach Testsieger bei Stiftung Warentest“ | „günstiger Anbieter“, keine Note |
+| CosmosDirekt Sparpläne | „fondsgebunden“, „Junior-SparPlan“ | fondsgebundene Rentenversicherung |
+| CHECK24 Kfz-Versicherung | „bis zu 850 € sparen“ | „bis zu 85 %“, kein Eurobetrag |
+| CHECK24 Strom | „bis zu 500 € sparen“ | „bis zu 850 €“ |
+| congstar | „ab 5 €/Monat“ | kein solcher Preis |
+| hotel.de | „über 340.000 Hotels“ | über 300.000 |
+| KS Auxilia bei Scheidung, Zugewinn, Unterhalt | „übernimmt Anwalts- und Gerichtskosten“ | Beratung in Familiensachen bis zu einem Höchstbetrag |
+| KS Auxilia bei Kündigung und Bußgeld | „Kündigung erhalten? … übernimmt die Anwaltskosten“ | laufende Fälle sind nicht versichert, Wartezeit |
+| WISO Steuer | „durchschnittlich 1.063 € Erstattung“ | Destatis: 1.240 € (Steuerjahr 2022) |
+| WISO und smartsteuer bei Erbschaft und Schenkung | „Erbschaft in der Steuererklärung korrekt angeben“ | keine Erbschaftsteuererklärung möglich |
+
+**Tote Ziele (404):** `check24.net/strom/` (Wärmepumpen-, Photovoltaik-, Balkonsolar-, Energiekosten-Rechner) und `kreditvergleich.smava.de` (Wertverlust- und E-Auto-oder-Verbrenner-Rechner).
+
+**Entscheidungen:**
+- Keine Zahlen in Anzeigentexten, auch keine heute richtigen: Sie veralten beim Partner, ohne dass es hier auffällt.
+- KS Auxilia bleibt auf den vier Familienrechts-Rechnern, aber mit der Grenze des Schutzes im Text.
+- smartsteuer ist bei Erbschaftsteuer- und Schenkungssteuer-Rechner entfernt, weil es dort nichts Passendes gibt.
+- CHECK24 steht auf dem E-Auto-oder-Verbrenner-Rechner als zweite Box wieder kompakt, weil die kompakte Fassung ihren Text jetzt auch auf dem Handy zeigt.
+- Anzeigentexte bekommen keinen Eintrag auf `/aktualisierungen`, der Durchschnitt im Steuererstattungs-Rechner und die Ersparnis im Stromkosten-Rechner schon.
+
+**Änderungen** (Commit `bb0bbb6`, 12 Dateien, 410 Einfügungen, 135 Löschungen):
+- `components/AffiliateBox.tsx`: alle `tagline` und `CONTEXT_TEXTS` neu, Ziele `/stromvergleich/`, `smava.de/autokredit/` und die HanseMerkur-Seiten für Zahnzusatz und Reise; kompakte Boxen zeigen den Text unter 640 px in einer eigenen Zeile, „Anzeige“ liegt auf schmalen Handys nicht mehr auf dem Partnernamen.
+- `lib/berechnungen/steuererstattung.ts`: `STEUERERSTATTUNG_DURCHSCHNITT` (1.240 €, Steuerjahr 2022) mit Quelle, genutzt von `SteuererstattungRechner.tsx` und der FAQ in `lib/rechner-config/finanzen.ts`.
+- `StromkostenRechner.tsx`: „bis zu 500 € sparen“ im Verweis gestrichen. Beide Rechner mit Datum 24.12.2026 und einem gemeinsamen Eintrag in `lib/aenderungen.ts`.
+- `CLAUDE.md`: Regel für Anzeigentexte und die gemessenen Ziele.
+
+**Neu:** `scripts/verify-affiliate-texte.ts` (835 Fälle, läuft in `verify:alle`), `scripts/pruefe-affiliate-ziele.ts` (monatlich, Zusatz im Termin `awin-programme`), Termin `steuererstattung-durchschnitt` (14.06.2027, jährlich).
+
+**Zielprüfung (24.12.2026, Seiten der Partner direkt, nicht über Awin):** „38 geprüft, 38 ok, 0 tot, 0 unklar“, Exit 0. Keine Zeile TOT oder unklar. Eine Weiterleitung: `check24.net/kredit/` führt auf `check24.net/kredit-vergleich/`.
+
+**Gegenproben:**
+- Ersparnis im Text („bis zu 500 € sparen“ bei CHECK24 Kredit): Exit 1, „Wortlaut: check24/kredit — Zahl, Betrag oder Prozentsatz, Ersparnis“, „834/835 — 1 rot“.
+- Totes Ziel (`/strom/` statt `/stromvergleich/`, sechs Zeilen): Exit 1, „823/835 — 12 rot“.
+
+**Gates (24.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `d978a93`, „Prüfskripte: 99/99 grün.“
+- Phase 1: „OK — 40 Ersetzungen in 10 Dateien, 2 neue Dateien.“, „10 files changed, 176 insertions(+), 135 deletions(-)“; „Anzeigentexte: 835/835 grün (15 Programme, 106 Texte, 127 Platzierungen)“; „19 Platzierungen smava/check24, davon 4 mit Kreditwerbung“; „15 Programme im Code, 15 in der Datenschutzerklärung, deckungsgleich“; „Änderungsprotokoll: 15/15 grün“.
+- Phase 2: Karolas Selbsttest 65 von 65, `register` und `formeln` für alle fünf Rechner 0 Befunde; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 100/100 grün.“; Build Exit 0, „(275/275)“; im HTML 0 Seiten mit toten Zielen, 7 mit `/stromvergleich/`, 2 mit `smava.de/autokredit/`, 93 mit Anzeigen; alte Beträge nur noch als Korrektur auf `/aktualisierungen`, dort 99 Einträge.
+
+**Probelauf in der Chat-Sitzung (24.12.2026, Linux, Stand `d978a93`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe, Ausführungstage 24. bis 31.12. gerechnet; `verify:alle` 100/100 in Berlin, UTC, New York und Tokio; Build 275 Seiten; alle 93 Seiten mit Anzeigen im Browser bei 1280, 768, 390 und 320 px und dunkel bei 390 px, 3.815 Prüfungen ohne Fehler (Text, Ziel, sichtbar, „Anzeige“ frei, Breite, Kredit-Warnhinweis); axe (WCAG 2.1 A/AA und best-practice) und Seitenbreite auf zwölf Seiten ohne Verstoß; Jahreswechsel-Vorlage davor und danach mit demselben Ergebnis (783 Ersetzungen, 100/100 und Build mit Uhr auf dem 01.01.2027).
+
+**Commits:** `bb0bbb6` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 24.12.2026 — Welle 236: Affiliate-Boxen für die beiden E-Auto-Rechner — ✅ ABGESCHLOSSEN 24.12.2026
 
 **Anlass:** Karsten, 24.12.2026: bei jedem neuen Rechner prüfen, ob ein Awin-Programm passt. Bei den Wellen 223 und 232 stand nur „kein Affiliate“ im Prompt. Karsten hat den Lauf selbst gestartet.
