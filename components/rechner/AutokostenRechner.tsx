@@ -11,6 +11,7 @@ import {
   type FinanzierungsModus,
 } from '@/lib/berechnungen/autokosten';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
+import { ADAC_AUTOKOSTEN } from '@/lib/berechnungen/adac-autokosten';
 import { ELEKTRO_BEFREIUNG } from '@/lib/berechnungen/kfz-steuer-parameter';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import NummerEingabe from '@/components/ui/NummerEingabe';
@@ -408,10 +409,10 @@ export default function AutokostenRechner() {
             </div>
           )}
 
-          {/* Vergleich */}
-          <div className={`rounded-xl p-4 mb-6 border ${ergebnis.vergleichProzent <= -5 ? 'bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/30' : ergebnis.vergleichProzent >= 5 ? 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30' : 'bg-gray-50 dark:bg-gray-700/50 border-gray-200 dark:border-gray-700'}`}>
-            <p className={`text-sm font-medium ${ergebnis.vergleichProzent <= -5 ? 'text-green-800 dark:text-green-300' : ergebnis.vergleichProzent >= 5 ? 'text-red-800 dark:text-red-300' : 'text-gray-700 dark:text-gray-300'}`}>
-              {ergebnis.vergleichText}
+          {/* Vergleich: belegte Einzelwerte statt eines Durchschnitts ohne Quelle */}
+          <div className="rounded-xl p-4 mb-6 border bg-gray-50 dark:bg-gray-700/50 border-gray-200 dark:border-gray-700">
+            <p className="text-sm text-gray-700 dark:text-gray-300">
+              <strong>Zum Vergleich:</strong> Für einen neuen {ADAC_AUTOKOSTEN.golf.name} setzt der ADAC {ADAC_AUTOKOSTEN.golf.monat} € im Monat an, für einen {ADAC_AUTOKOSTEN.guenstigstes.name}, das günstigste von {fmtEuro(ADAC_AUTOKOSTEN.modelle)} Modellen, {ADAC_AUTOKOSTEN.guenstigstes.monat} €. Gerechnet mit {ADAC_AUTOKOSTEN.jahre} Jahren und {fmtEuro(ADAC_AUTOKOSTEN.kmJahr)} km im Jahr, mit Wertverlust, Stand {ADAC_AUTOKOSTEN.stand}.
             </p>
           </div>
 

@@ -3,6 +3,7 @@ import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import { STROMPREIS_2026 } from '@/lib/berechnungen/strompreis';
 import { restwertFaktor, wertverlustRate, type WertverlustTyp } from '@/lib/berechnungen/wertverlust-auto';
 import { berechneAutokosten } from '@/lib/berechnungen/autokosten';
+import { ADAC_AUTOKOSTEN, ADAC_GEBRAUCHT } from '@/lib/berechnungen/adac-autokosten';
 import { ELEKTRO_BEFREIUNG } from '@/lib/berechnungen/kfz-steuer-parameter';
 import {
   berechneEautoFoerderung,
@@ -84,6 +85,10 @@ const AK_VARIABEL = AK_GESAMT - AK_FIX;
 const akRest = (jahre: number, typ: WertverlustTyp = 'verbrenner') => `${eurT(25_000 * restwertFaktor(jahre, typ))} €`;
 const akRestAnteil = (jahre: number, typ: WertverlustTyp = 'verbrenner') => Math.round(restwertFaktor(jahre, typ) * 100);
 const akRate = (jahr: number, typ: WertverlustTyp = 'verbrenner') => Math.round(wertverlustRate(jahr - 1, typ) * 100);
+// Vergleichswerte des ADAC (lib/berechnungen/adac-autokosten.ts): Neuwagen, fünf Jahre, 15.000 km im Jahr, mit Wertverlust.
+const ADAC_GOLF = ADAC_AUTOKOSTEN.golf;
+const ADAC_MIN = ADAC_AUTOKOSTEN.guenstigstes;
+const ADAC_GOLF_WV = Math.round((ADAC_GOLF.wertverlustMonat / ADAC_GOLF.monat) * 100);
 
 // E-Auto-Förderrechner: Beträge, Grenzen, Zeiträume und alle Beispielergebnisse aus
 // lib/berechnungen/eauto-foerderung.ts (Förderrichtlinie vom 19.05.2026), nichts getippt.
@@ -969,7 +974,7 @@ export const autoRechner: RechnerConfig[] = [
     faq: [
       {
         frage: 'Wie viel kostet ein Auto im Monat?',
-        antwort: 'Die durchschnittlichen monatlichen Autokosten in Deutschland liegen bei 400–600 € für einen Kompaktwagen. Darin enthalten sind Wertverlust (größter Posten!), Kraftstoff, Versicherung, Steuer, Wartung, Reifen und weitere Nebenkosten. Die tatsächlichen Kosten hängen stark von Fahrzeugwert, Fahrleistung und Versicherung ab.',
+        antwort: `Das hängt vor allem davon ab, ob das Auto neu oder gebraucht ist. Der ADAC hat im ${ADAC_AUTOKOSTEN.stand} die Kosten von ${eurT(ADAC_AUTOKOSTEN.modelle)} Neuwagen berechnet, über fünf Jahre, 15.000 km im Jahr und mit Wertverlust. Ein ${ADAC_GOLF.name} kommt auf ${ADAC_GOLF.monat} € im Monat, das günstigste Modell, ein ${ADAC_MIN.name}, auf ${ADAC_MIN.monat} €. Weniger als 600 € kosten nur ${ADAC_AUTOKOSTEN.unter600} Modelle. Gebrauchte sind günstiger: Für einen drei Jahre alten ${ADAC_GEBRAUCHT.name} kam der ADAC (${ADAC_GEBRAUCHT.stand}) auf ${ADAC_GEBRAUCHT.monat} € im Monat, dort aber ohne Wertverlust.`,
       },
       {
         frage: 'Was sind die größten Kostenfaktoren beim Auto?',
@@ -977,7 +982,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie berechne ich die Kosten pro Kilometer?',
-        antwort: 'Teilen Sie die jährlichen Gesamtkosten (inkl. Wertverlust, Sprit, Versicherung, Steuer, Wartung) durch die jährliche Fahrleistung. Beispiel: 7.000 € Jahreskosten ÷ 15.000 km = 0,47 €/km. Der Vollkosten-Kilometersatz liegt bei den meisten Autos zwischen 0,30 und 0,60 €/km.',
+        antwort: `Teilen Sie die jährlichen Gesamtkosten (inkl. Wertverlust, Sprit, Versicherung, Steuer, Wartung) durch die jährliche Fahrleistung. Beispiel: 7.000 € Jahreskosten ÷ 15.000 km = 0,47 €/km. Zum Vergleich: Für einen neuen ${ADAC_GOLF.name} nennt der ADAC ${eur(ADAC_GOLF.centProKm / 100)} €/km (${ADAC_AUTOKOSTEN.stand}).`,
       },
       {
         frage: 'Ist ein Elektroauto günstiger als ein Benziner?',
@@ -985,7 +990,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie kann ich meine Autokosten senken?',
-        antwort: 'Größter Hebel: Kfz-Versicherung jährlich vergleichen (300–500 € Ersparnis). Weitere Tipps: Gebrauchtwagen statt Neuwagen kaufen, vorausschauend fahren (-20% Sprit), Reifendruck prüfen, freie Werkstätten nutzen, Preisvergleich-Apps für Sprit, unnötiges Gewicht entladen.',
+        antwort: 'Am meisten bewirkt die Wahl des Autos: Ein Gebrauchter hat den steilsten Wertverlust schon hinter sich. Danach lohnt der Blick auf die Kfz-Versicherung, ein Wechsel kann laut Verbraucherzentrale mehrere hundert Euro sparen. Wer vorausschauend fährt und Ballast ausräumt, verbraucht laut ADAC bis zu 20 Prozent weniger Kraftstoff. Dazu kommen der richtige Reifendruck, eine freie Werkstatt und Apps, die die Spritpreise vergleichen.',
       },
       {
         frage: 'Wie hoch ist der Wertverlust bei einem Neuwagen?',
@@ -993,19 +998,22 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Lohnt sich ein eigenes Auto oder ist Carsharing günstiger?',
-        antwort: 'In der Stadt liegt die Grenze bei ca. 10.000–12.000 km/Jahr. Darunter ist ÖPNV + Carsharing (Deutschlandticket 63 €/Monat seit 2026 + Carsharing bei Bedarf) günstiger. Darüber lohnt sich das eigene Auto. Auf dem Land ohne ÖPNV ist das eigene Auto praktisch alternativlos.',
+        antwort: 'Das Umweltbundesamt nennt 12.500 km im Jahr als Richtwert: Wer weniger fährt, kommt mit Carsharing häufig günstiger weg. In der Stadt lässt es sich mit Bus und Bahn verbinden (Deutschlandticket 63 €/Monat seit 2026). Auf dem Land ohne ÖPNV ist das eigene Auto praktisch alternativlos.',
       },
     ],
     quellen: [
-      { titel: 'ADAC — Autokosten / Kostenvergleich', url: 'https://www.adac.de', hinweis: 'Vollkostenmethodik (TCO) für Pkw' },
+      { titel: 'ADAC: Autokostenübersicht Herbst/Winter 2026', url: ADAC_AUTOKOSTEN.url, hinweis: `Kosten von ${eurT(ADAC_AUTOKOSTEN.modelle)} Neuwagen im Monat und je Kilometer, Stand ${ADAC_AUTOKOSTEN.stand}` },
+      { titel: 'ADAC: Gebraucht und günstig', url: ADAC_GEBRAUCHT.url, hinweis: 'Unterhaltskosten drei Jahre alter Autos, ohne Wertverlust, 19.03.2026' },
+      { titel: 'ADAC: Tipps zum Spritsparen', url: 'https://www.adac.de/verkehr/tanken-kraftstoff-antrieb/tipps-zum-tanken/sprit-sparen-tipps/', hinweis: 'bis zu 20 Prozent weniger Kraftstoff' },
       { titel: 'DAT: Der Gebrauchtwagenmarkt im Oktober 2026', url: 'https://www.dat.de/news/der-gebrauchtwagenmarkt-im-oktober-2026/', hinweis: 'Restwerte drei Jahre alter Pkw; danach ist die Wertverlustkurve abgeglichen, Stand 06.11.2026' },
-      { titel: 'Destatis — Kraftfahrzeughaltungskosten', url: 'https://www.destatis.de', hinweis: 'Durchschnittliche Haltungskosten privater Haushalte' },
+      { titel: 'Umweltbundesamt: Carsharing nutzen', url: 'https://www.umweltbundesamt.de/umwelttipps-fuer-den-alltag/mobilitaet/carsharing-nutzen', hinweis: 'Richtwert 12.500 km im Jahr, Stand 10.07.2026' },
+      { titel: 'Verbraucherzentrale: Kfz-Versicherung', url: 'https://www.verbraucherzentrale.de/haftpflicht-und-kasko', hinweis: 'Ersparnis beim Wechsel, Kündigung bis zum 30. November' },
     ],
     contentBloecke: [
       {
         typ: 'text',
         titel: 'TCO: die wahren Kosten eines Autos',
-        html: `<p>Die meisten Autofahrer kennen ihre Tankrechnung und die Versicherungsprämie — aber nicht die <strong>Gesamtbetriebskosten</strong> (englisch Total Cost of Ownership, TCO). Genau die entscheiden, was ein Auto wirklich kostet. Laut ADAC liegt ein durchschnittlicher Kompaktwagen bei rund <strong>400 bis 600 Euro im Monat</strong>, und der größte Posten ist meist unsichtbar: der Wertverlust.</p><p>Der Rechner addiert alle Kostenblöcke zur Jahres- und Monatssumme und teilt sie auf die Fahrleistung um — das ergibt die aussagekräftigste Kennzahl, die <strong>Kosten pro Kilometer</strong>. Sechs Gruppen fließen ein: Wertverlust (oder Finanzierungsrate), Kraftstoff, Versicherung, Kfz-Steuer, Wartung mit Reifen und TÜV sowie sonstige Kosten wie Parken und Pflege. Erst diese Vollkostenrechnung macht verschiedene Fahrzeuge und auch die Alternative zum eigenen Auto fair vergleichbar. Die folgenden Beispiele rechnen mit einem Neuwagen für 25.000 Euro, 15.000 km im Jahr und 7 l/100 km Benzin zu ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/l. Alle Werte lassen sich im Rechner durch die eigenen ersetzen — das Beispiel dient nur als Orientierung für die Größenordnung der einzelnen Posten.</p>`,
+        html: `<p>Die meisten Autofahrer kennen ihre Tankrechnung und die Versicherungsprämie — aber nicht die <strong>Gesamtbetriebskosten</strong> (englisch Total Cost of Ownership, TCO). Genau die entscheiden, was ein Auto wirklich kostet. Für einen neuen ${ADAC_GOLF.name} setzt der ADAC <strong>${ADAC_GOLF.monat} Euro im Monat</strong> an (${ADAC_AUTOKOSTEN.stand}, fünf Jahre, 15.000 km im Jahr), und der größte Posten ist meist unsichtbar: der Wertverlust.</p><p>Der Rechner addiert alle Kostenblöcke zur Jahres- und Monatssumme und teilt sie auf die Fahrleistung um — das ergibt die aussagekräftigste Kennzahl, die <strong>Kosten pro Kilometer</strong>. Sechs Gruppen fließen ein: Wertverlust (oder Finanzierungsrate), Kraftstoff, Versicherung, Kfz-Steuer, Wartung mit Reifen und TÜV sowie sonstige Kosten wie Parken und Pflege. Erst diese Vollkostenrechnung macht verschiedene Fahrzeuge und auch die Alternative zum eigenen Auto fair vergleichbar. Die folgenden Beispiele rechnen mit einem Neuwagen für 25.000 Euro, 15.000 km im Jahr und 7 l/100 km Benzin zu ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/l. Alle Werte lassen sich im Rechner durch die eigenen ersetzen — das Beispiel dient nur als Orientierung für die Größenordnung der einzelnen Posten.</p>`,
       },
       {
         typ: 'statistik',
@@ -1023,7 +1031,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Wertverlust — der größte und stillste Posten',
-        html: `<p>Der <strong>Wertverlust</strong> ist bei den meisten Autos der größte einzelne Kostenfaktor — oft 30 bis 50 Prozent der Gesamtkosten. Er tut nicht weh, weil kein Geld vom Konto abgeht; trotzdem ist er real und schlägt beim Verkauf voll durch. Ein neuer Benziner oder Diesel verliert im <strong>ersten Jahr rund ${akRate(1)} Prozent</strong> seines Werts, im zweiten ${akRate(2)}, im dritten ${akRate(3)} und ab dem sechsten Jahr noch rund ${akRate(6)} Prozent im Jahr. E-Autos verlieren schneller, im ersten Jahr rund ${akRate(1, 'elektro')} Prozent. Der Rechner setzt deshalb je nach Antrieb und Alter des Autos eine andere Rate an; die ganze Kurve zeigt der <a href="/auto/wertverlust-auto-rechner">Wertverlust-Rechner</a>.</p><p>Daraus folgt eine einfache Spar-Logik: Den steilsten Wertverlust trägt der Erstkäufer. Wer einen zwei bis vier Jahre alten <strong>Gebrauchtwagen</strong> kauft, überspringt genau diese teuerste Phase und bekommt das beste Verhältnis aus geringem Wertverlust und noch hoher Zuverlässigkeit. Auch die Haltedauer wirkt: Je länger man ein Auto fährt, desto stärker verteilt sich der einmalige Wertverlust auf viele Jahre — ein Auto acht statt fünf Jahre zu fahren senkt den jährlichen Wertverlust deutlich. Bei einer Finanzierung tritt an die Stelle des Wertverlusts die monatliche Rate als Belastung — der Rechner setzt dann die Rate an, damit die Anschaffung nicht doppelt gezählt wird.</p>`,
+        html: `<p>Der <strong>Wertverlust</strong> ist bei den meisten Autos der größte einzelne Kostenfaktor. Im Beispiel oben sind es ${akAnteil(akBlock('Wertverlust'))} Prozent der Gesamtkosten, beim ${ADAC_GOLF.name} rechnet der ADAC mit ${ADAC_GOLF_WV} Prozent. Er tut nicht weh, weil kein Geld vom Konto abgeht; trotzdem ist er real und schlägt beim Verkauf voll durch. Ein neuer Benziner oder Diesel verliert im <strong>ersten Jahr rund ${akRate(1)} Prozent</strong> seines Werts, im zweiten ${akRate(2)}, im dritten ${akRate(3)} und ab dem sechsten Jahr noch rund ${akRate(6)} Prozent im Jahr. E-Autos verlieren schneller, im ersten Jahr rund ${akRate(1, 'elektro')} Prozent. Der Rechner setzt deshalb je nach Antrieb und Alter des Autos eine andere Rate an; die ganze Kurve zeigt der <a href="/auto/wertverlust-auto-rechner">Wertverlust-Rechner</a>.</p><p>Daraus folgt eine einfache Spar-Logik: Den steilsten Wertverlust trägt der Erstkäufer. Wer einen zwei bis vier Jahre alten <strong>Gebrauchtwagen</strong> kauft, überspringt genau diese teuerste Phase und bekommt das beste Verhältnis aus geringem Wertverlust und noch hoher Zuverlässigkeit. Auch die Haltedauer wirkt: Je länger man ein Auto fährt, desto stärker verteilt sich der einmalige Wertverlust auf viele Jahre — ein Auto acht statt fünf Jahre zu fahren senkt den jährlichen Wertverlust deutlich. Bei einer Finanzierung tritt an die Stelle des Wertverlusts die monatliche Rate als Belastung — der Rechner setzt dann die Rate an, damit die Anschaffung nicht doppelt gezählt wird.</p>`,
       },
       {
         typ: 'statistik',
@@ -1044,7 +1052,7 @@ export const autoRechner: RechnerConfig[] = [
           { label: 'Auf den Tag umlegen', formel: `${eurT(AK_GESAMT)} € ÷ 365`, ergebnis: `${eur(AK_GESAMT / 365)} €/Tag` },
           { label: 'Auf den Monat umlegen', formel: `${eurT(AK_GESAMT)} € ÷ 12`, ergebnis: `${eur(AK_GESAMT / 12)} €/Monat` },
         ],
-        fazit: `Das Beispielfahrzeug kostet rund ${eur(AK.kostenProKm)} € pro gefahrenem Kilometer, etwa ${eurT(AK_GESAMT / 365)} € pro Tag oder ${eurT(AK.gesamtMonat)} € im Monat. Der Kilometersatz ist das fairste Vergleichsmaß, weil er Anschaffung und laufende Kosten zusammenfasst. Bei den meisten Autos liegt der Vollkosten-Kilometersatz zwischen 0,30 und 0,60 €/km — wer deutlich darüber liegt, fährt entweder wenig oder ein teures Fahrzeug. Zum Vergleich: Die steuerliche Entfernungspauschale von 0,38 € je Entfernungskilometer (seit 2026 ab dem ersten Kilometer) gilt nur für die einfache Strecke, umgerechnet also rund 0,19 € je gefahrenem Kilometer — sie deckt die realen Vollkosten bei Weitem nicht ab. Ein gutes Argument, die eigenen Kosten einmal ehrlich durchzurechnen.`,
+        fazit: `Das Beispielfahrzeug kostet rund ${eur(AK.kostenProKm)} € pro gefahrenem Kilometer, etwa ${eurT(AK_GESAMT / 365)} € pro Tag oder ${eurT(AK.gesamtMonat)} € im Monat. Der Kilometersatz ist das fairste Vergleichsmaß, weil er Anschaffung und laufende Kosten zusammenfasst. Der ADAC kommt für einen neuen ${ADAC_GOLF.name} auf ${eur(ADAC_GOLF.centProKm / 100)} €/km, für das günstigste von ${eurT(ADAC_AUTOKOSTEN.modelle)} Modellen, einen ${ADAC_MIN.name}, auf ${eur(ADAC_MIN.centProKm / 100)} €/km (${ADAC_AUTOKOSTEN.stand}). Wer deutlich darüber liegt, fährt entweder wenig oder ein teures Fahrzeug. Zum Vergleich: Die steuerliche Entfernungspauschale von 0,38 € je Entfernungskilometer (seit 2026 ab dem ersten Kilometer) gilt nur für die einfache Strecke, umgerechnet also rund 0,19 € je gefahrenem Kilometer — sie deckt die realen Vollkosten bei Weitem nicht ab. Ein gutes Argument, die eigenen Kosten einmal ehrlich durchzurechnen.`,
       },
       {
         typ: 'tabelle',
@@ -1069,7 +1077,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Fixkosten: unabhängig von der Fahrleistung',
-        html: `<p>Ein entscheidender Punkt für die Wirtschaftlichkeit: Ein großer Teil der Autokosten ist <strong>fix</strong> — er fällt an, egal ob das Auto bewegt wird oder in der Garage steht. Wertverlust, Versicherung, Kfz-Steuer, der TÜV-Anteil und die Stellplatzmiete laufen weiter. Im Beispiel sind das rund ${akAnteil(AK_FIX)} Prozent der Gesamtkosten. Nur die <strong>variablen Kosten</strong> — Kraftstoff sowie verschleißabhängige Wartung und Reifen — hängen direkt an den gefahrenen Kilometern.</p><p>Diese Aufteilung erklärt ein scheinbares Paradox: <strong>Wenigfahrer zahlen pro Kilometer am meisten</strong>. Wer nur 5.000 km im Jahr fährt, verteilt dieselben Fixkosten auf wenige Kilometer — der Kilometersatz steigt stark. Genau hier liegt die Grenze zum Carsharing: In der Stadt ist unterhalb von etwa 10.000 bis 12.000 km im Jahr die Kombination aus Deutschlandticket und gelegentlichem Carsharing oft günstiger als ein eigenes Auto. Auf dem Land ohne ÖPNV-Anbindung ändert sich diese Rechnung, weil das Auto dort oft alternativlos ist und der Zeitgewinn zusätzlich zählt. Auch der Zweitwagen lohnt sich finanziell selten, wenn er nur wenige tausend Kilometer im Jahr bewegt wird.</p>`,
+        html: `<p>Ein entscheidender Punkt für die Wirtschaftlichkeit: Ein großer Teil der Autokosten ist <strong>fix</strong> — er fällt an, egal ob das Auto bewegt wird oder in der Garage steht. Wertverlust, Versicherung, Kfz-Steuer, der TÜV-Anteil und die Stellplatzmiete laufen weiter. Im Beispiel sind das rund ${akAnteil(AK_FIX)} Prozent der Gesamtkosten. Nur die <strong>variablen Kosten</strong> — Kraftstoff sowie verschleißabhängige Wartung und Reifen — hängen direkt an den gefahrenen Kilometern.</p><p>Diese Aufteilung erklärt ein scheinbares Paradox: <strong>Wenigfahrer zahlen pro Kilometer am meisten</strong>. Wer nur 5.000 km im Jahr fährt, verteilt dieselben Fixkosten auf wenige Kilometer — der Kilometersatz steigt stark. Genau hier wird Carsharing interessant: Das Umweltbundesamt nennt 12.500 km im Jahr als Richtwert, darunter ist es häufig günstiger als ein eigenes Auto, vor allem in der Stadt mit dem Deutschlandticket dazu. Auf dem Land ohne ÖPNV-Anbindung ändert sich diese Rechnung, weil das Auto dort oft alternativlos ist und der Zeitgewinn zusätzlich zählt. Auch der Zweitwagen lohnt sich finanziell selten, wenn er nur wenige tausend Kilometer im Jahr bewegt wird.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -1103,7 +1111,7 @@ export const autoRechner: RechnerConfig[] = [
           'Den Wertverlust immer mitrechnen — er ist meist größer als die Spritkosten, auch wenn er nicht auffällt.',
           'Mit Vollkosten pro Kilometer rechnen, nicht nur mit dem Tankpreis: Versicherung, Steuer, Wartung und Wertverlust gehören dazu.',
           'Die eigene Fahrleistung ehrlich schätzen — sie entscheidet über den Kilometersatz und damit über die Carsharing-Grenze.',
-          'Versicherung jährlich vergleichen; ein Wechsel spart oft 300 bis 500 € pro Jahr (Sonderkündigungsrecht meist im November).',
+          'Versicherung jährlich vergleichen; ein Wechsel kann mehrere hundert Euro sparen. Die meisten Verträge lassen sich bis zum 30. November kündigen, nach einer Beitragserhöhung noch einen Monat ab der Mitteilung (Sonderkündigungsrecht).',
           'Beim Antrieb die Gesamtkosten betrachten, nicht nur den Energiepreis: Diesel und Elektro rechnen sich erst ab höherer Fahrleistung.',
           'Bei Finanzierung oder Leasing die Rate statt des Wertverlusts ansetzen — sonst zählt man die Anschaffung doppelt.',
           'Reifen, TÜV und größere Inspektionen als jährlichen Durchschnitt ansetzen, auch wenn sie nur alle ein bis zwei Jahre anfallen.',
@@ -1856,7 +1864,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'taxi-rechner',
-    letzteAktualisierung: '2026-06-21',
+    letzteAktualisierung: '2026-12-24',
     titel: 'Taxi-Kosten-Rechner',
     beschreibung: 'Taxikosten schätzen: Fahrpreis nach Strecke, Tarif und Stadt.',
     kategorie: 'Auto & Verkehr',
@@ -1885,7 +1893,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wann lohnt sich ein Taxi gegenüber dem eigenen Auto?',
-        antwort: 'Wenn Sie weniger als 5.000 km pro Jahr fahren, ist Taxi + ÖPNV oft günstiger als ein eigenes Auto. Die Vollkosten eines Autos (Versicherung, Steuer, Wertverlust, Wartung, Kraftstoff) betragen 300–600 €/Monat — selbst wenn es nur steht. Rechnen Sie mit dem Autokosten-Rechner nach.',
+        antwort: `Wenn Sie nur selten ein Auto brauchen und sonst mit Bus und Bahn fahren. Ein eigenes Auto kostet auch im Stand Geld: Beim Beispielfahrzeug des Autokosten-Rechners (Neuwagen für 25.000 €) sind es ${eurT(AK_FIX)} € Fixkosten im Jahr für Wertverlust, Versicherung, Steuer und TÜV, also ${eurT(AK_FIX / 12)} € im Monat, ohne einen Kilometer zu fahren. Dafür können Sie einige Male im Monat Taxi fahren. Mit Ihren Zahlen rechnen Sie es im Autokosten-Rechner nach.`,
       },
     ],
     contentBloecke: [

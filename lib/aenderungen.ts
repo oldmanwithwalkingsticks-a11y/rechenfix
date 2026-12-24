@@ -43,6 +43,25 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-24',
     art: 'korrektur',
+    titel: 'Autokosten-Rechner: Der Vergleich mit dem ADAC war falsch',
+    text:
+      'Der Rechner schrieb, ein Kompaktwagen koste laut ADAC im Schnitt 400 bis 600 € im Monat, und verglich jedes Ergebnis ' +
+      'mit 500 €. Das sagt der ADAC nicht: Ein neuer VW Golf 1.5 TSI Trend kommt dort auf 705 € im Monat. Jetzt stehen ' +
+      'einzelne ADAC-Werte mit Stand da. An der Berechnung ändert sich nichts.',
+    punkte: [
+      { rechner: ['autokosten-rechner'], text: 'Ab wann Carsharing günstiger ist, stand ohne Quelle da (10.000 bis 12.000 km im Jahr). Das Umweltbundesamt nennt 12.500 km.' },
+      { rechner: ['autokosten-rechner'], text: 'Kündigungsfrist und Sonderkündigungsrecht der Kfz-Versicherung waren verwechselt: Der 30. November ist der normale Stichtag, nach einer Beitragserhöhung bleibt ein Monat ab der Mitteilung.' },
+      { rechner: ['reisekosten-rechner'], text: 'Für die Vollkosten eines Autos standen 30 bis 60 Cent je Kilometer, angeblich laut ADAC. Dort sind es 56 Cent für einen neuen Golf und 38 Cent für das günstigste Modell.' },
+      { rechner: ['taxi-rechner'], text: 'Für ein stehendes Auto waren 300 bis 600 € im Monat genannt. Jetzt stehen dort die Fixkosten aus dem Autokosten-Rechner, im Beispiel 307 €.' },
+    ],
+    quellen: [
+      { titel: 'ADAC: Autokostenübersicht Herbst/Winter 2026', url: 'https://assets.adac.de/Autodatenbank/Autokosten/autokostenuebersicht.pdf' },
+      { titel: 'Umweltbundesamt: Carsharing nutzen', url: 'https://www.umweltbundesamt.de/umwelttipps-fuer-den-alltag/mobilitaet/carsharing-nutzen' },
+    ],
+  },
+  {
+    datum: '2026-12-24',
+    art: 'korrektur',
     titel: 'Autokosten-Rechner: Wertverlust nach Alter und Antrieb',
     text:
       'Der Wertverlust war zu niedrig, vor allem bei E-Autos und jungen Gebrauchtwagen. Ein neues E-Auto für 34.000 € ' +

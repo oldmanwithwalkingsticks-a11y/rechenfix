@@ -1,6 +1,6 @@
 /**
  * Prüfskript für lib/berechnungen/autokosten.ts: Wertverlust nach der gemeinsamen Kurve in
- * lib/berechnungen/wertverlust-auto.ts, Kostenblöcke, Texte und Social-Text des autokosten-rechner.
+ * lib/berechnungen/wertverlust-auto.ts, Kostenblöcke, Texte, ADAC-Vergleichswerte und Social-Text des autokosten-rechner.
  *
  * Sollwerte am 24.12.2026 mit einer eigenen Rechnung in Python bestimmt (Kaufpreis × Jahresfaktoren ab dem Alter des
  * Autos, angebrochene Jahre anteilig, volle Euro), nicht aus der Lib übernommen.
@@ -10,6 +10,9 @@
  */
 import { berechneAutokosten, wertverlustTyp, type Antriebsart, type AutokostenEingabe } from '../lib/berechnungen/autokosten';
 import { restwertFaktor, restwertFaktorAbAlter } from '../lib/berechnungen/wertverlust-auto';
+import { ADAC_AUTOKOSTEN, ADAC_GEBRAUCHT } from '../lib/berechnungen/adac-autokosten';
+import { alltagRechner } from '../lib/rechner-config/alltag';
+import { TERMINE } from '../lib/termine';
 import { autoRechner } from '../lib/rechner-config/auto';
 import captions from '../lib/social/captions.json';
 
@@ -87,6 +90,23 @@ for (const [name, text] of [['Instagram', post.captionIg], ['Facebook', post.cap
   pruefe(`${name}: je Kilometer`, text.includes(`Pro Kilometer: ${P.kostenProKm.toFixed(2).replace('.', ',')} €`), true);
 }
 pruefe('Kachel', post.socialHeadline, `${z(P.gesamtMonat)} € / Monat`);
+
+// 6. Vergleichswerte des ADAC: in sich stimmig, im Text zu finden, keine Spannen ohne Quelle mehr
+for (const m of [ADAC_AUTOKOSTEN.golf, ADAC_AUTOKOSTEN.guenstigstes]) {
+  const cent = (m.monat * 12 * 100) / ADAC_AUTOKOSTEN.kmJahr;
+  pruefe(`ADAC ${m.name}: Monatswert und Cent je Kilometer passen zusammen`, Math.abs(cent - m.centProKm) <= 0.1, true);
+  pruefe(`ADAC ${m.name}: steht mit Betrag im Text`, texte.includes(m.name) && texte.includes(`${m.monat} €`) && texte.includes(`${(m.centProKm / 100).toFixed(2).replace('.', ',')} €/km`), true);
+}
+pruefe('ADAC Gebrauchtwagen nur mit dem Hinweis „ohne Wertverlust“', new RegExp(`${ADAC_GEBRAUCHT.monat} € im Monat, dort aber ohne Wertverlust`).test(texte), true);
+pruefe('Ergebnis vergleicht nicht mehr mit einem festen Durchschnitt', 'vergleichText' in B, false);
+const text = (slug: string) => JSON.stringify([...autoRechner, ...alltagRechner].find((r) => r.slug === slug)!);
+for (const [slug, alt] of [
+  ['autokosten-rechner', '400–600 €'], ['autokosten-rechner', '400 bis 600 Euro'], ['autokosten-rechner', '0,30 und 0,60'],
+  ['autokosten-rechner', '300–500 €'], ['autokosten-rechner', '300 bis 500 €'], ['autokosten-rechner', '12.000 km'],
+  ['taxi-rechner', '300–600 €'], ['reisekosten-rechner', '30–60 Cent'],
+]) pruefe(`${slug}: „${alt}“ steht nicht mehr im Text`, text(slug).includes(alt), false);
+pruefe('reisekosten-rechner nennt den ADAC-Wert', text('reisekosten-rechner').includes(`${Math.round(ADAC_AUTOKOSTEN.golf.centProKm)} Cent pro Kilometer`), true);
+pruefe('Termin für die nächste Ausgabe', TERMINE.some((t) => t.id === 'adac-autokosten-uebersicht' && t.wiederholungMonate === 6), true);
 
 const gesamt = gruen + rot.length;
 if (rot.length > 0) {

@@ -1,5 +1,6 @@
 import type { RechnerConfig } from './types';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
+import { ADAC_AUTOKOSTEN } from '@/lib/berechnungen/adac-autokosten';
 import { streamingDienste } from '@/lib/berechnungen/streaming-kosten';
 
 // Streaming-Beispiel (W182): Preise aus der Rechner-Lib, damit Beispiel und Rechner übereinstimmen.
@@ -3752,7 +3753,7 @@ export const alltagRechner: RechnerConfig[] = [
   },
   {
     slug: 'reisekosten-rechner',
-    letzteAktualisierung: '2026-12-22',
+    letzteAktualisierung: '2026-12-24',
     titel: 'Reisekosten-Rechner',
     beschreibung: 'Reisekosten berechnen: Gesamtbudget für Anreise, Unterkunft, Essen und Aktivitäten planen.',
     kategorie: 'Alltag & Leben',
@@ -3769,7 +3770,7 @@ export const alltagRechner: RechnerConfig[] = [
       },
       {
         frage: 'Werden Autokosten nur als Sprit berechnet?',
-        antwort: 'Ja — der Rechner kalkuliert Spritkosten plus Maut/Vignette. Die tatsächlichen Kosten (Verschleiß, Versicherung, Wertverlust) liegen laut ADAC bei 30–60 Cent pro Kilometer, also deutlich höher. Für einen fairen Vergleich mit Bahn oder Flug sollten Sie die Vollkosten berücksichtigen.',
+        antwort: `Ja — der Rechner kalkuliert Spritkosten plus Maut/Vignette. Mit Verschleiß, Versicherung und Wertverlust kostet ein Auto deutlich mehr: Für einen neuen ${ADAC_AUTOKOSTEN.golf.name} nennt der ADAC ${Math.round(ADAC_AUTOKOSTEN.golf.centProKm)} Cent pro Kilometer, für das günstigste Modell der Übersicht ${Math.round(ADAC_AUTOKOSTEN.guenstigstes.centProKm)} Cent (${ADAC_AUTOKOSTEN.stand}). Für einen fairen Vergleich mit Bahn oder Flug sollten Sie die Vollkosten berücksichtigen.`,
       },
       {
         frage: 'Was kostet ein Urlaub pro Person und Tag?',

@@ -70,10 +70,6 @@ export interface AutokostenErgebnis {
   // Finanzierung
   istFinanziert: boolean;
   finanzierungJahr: number;
-
-  // Vergleich
-  vergleichText: string;
-  vergleichProzent: number;
 }
 
 /** Kurve für den Wertverlust: E-Autos eine eigene, Benziner, Diesel und Hybride die der Verbrenner. */
@@ -219,24 +215,11 @@ export function berechneAutokosten(eingabe: AutokostenEingabe): AutokostenErgebn
     },
   ];
 
-  // === VERGLEICH ===
-  const durchschnitt = 500; // ca. 500 €/Monat Durchschnitt in Deutschland
-  const vergleichProzent = rund2(((gesamtMonat - durchschnitt) / durchschnitt) * 100);
-  let vergleichText: string;
-  if (Math.abs(vergleichProzent) < 5) {
-    vergleichText = 'Ihre Kosten liegen im deutschen Durchschnitt (ca. 400–600 €/Monat).';
-  } else if (vergleichProzent > 0) {
-    vergleichText = `Ihre Kosten liegen ca. ${Math.abs(Math.round(vergleichProzent))}% über dem Durchschnitt (ca. 400–600 €/Monat).`;
-  } else {
-    vergleichText = `Ihre Kosten liegen ca. ${Math.abs(Math.round(vergleichProzent))}% unter dem Durchschnitt (ca. 400–600 €/Monat).`;
-  }
-
   return {
     gesamtMonat, gesamtJahr, kostenProKm, kostenProTag,
     restwert, gesamtWertverlust, wertverlustJahr, wertverlustMonat,
     kraftstoffJahr, kraftstoffVerbrauchJahr, kraftstoffProKm, versicherungJahr, steuerJahr, wartungGesamtJahr, sonstigeJahr,
     kostenBloecke, streckenKosten,
     istFinanziert, finanzierungJahr,
-    vergleichText, vergleichProzent,
   };
 }

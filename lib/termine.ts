@@ -517,6 +517,16 @@ export const TERMINE: Termin[] = [
     quelle: 'dat.de, adac.de (Kostenvergleich Elektroauto, Wallbox-Kosten); lib/berechnungen/wertverlust-auto.ts, lib/berechnungen/eauto-verbrenner.ts',
   },
   {
+    id: 'adac-autokosten-uebersicht',
+    titel: 'ADAC Autokostenübersicht: neue Ausgabe übernehmen',
+    datum: '2027-05-03',
+    vorlaufTage: 7,
+    wiederholungMonate: 6,
+    bereich: 'Inhalt',
+    was: 'Der ADAC gibt die Übersicht im Frühjahr (April) und im Herbst (Oktober) neu heraus. In lib/berechnungen/adac-autokosten.ts Stand, günstigstes Modell, VW Golf (gleiche Ausstattung oder ihr Nachfolger), Zahl der Modelle und Zahl der Modelle unter 600 € im Monat übernehmen, dazu die Meldung zu Gebrauchtwagen, falls es eine neue gibt. Texte im autokosten-rechner und im reisekosten-rechner ziehen von selbst nach; im Titel der Quelle steht die Ausgabe fest (lib/rechner-config/auto.ts). scripts/verify-autokosten.ts prüft, dass Monatswert und Cent je Kilometer zusammenpassen.',
+    quelle: 'https://assets.adac.de/Autodatenbank/Autokosten/autokostenuebersicht.pdf',
+  },
+  {
     id: 'stromsteuer-befristung-2027',
     titel: 'Stromsteuer: Senkung auf 0,1 ct endet am 31.12.2027',
     datum: '2027-12-01',
