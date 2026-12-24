@@ -1,3 +1,11 @@
+/**
+ * Durchschnittliche Erstattung von Arbeitnehmern: Steuerpflichtige mit Einkünften nur aus nichtselbstständiger Arbeit und
+ * eventuell Kapitalerträgen, die eine Erstattung bekamen (13,2 von 15,2 Mio. Veranlagten; 1,8 Mio. zahlten nach).
+ * Stand: 10.06.2026. Quelle: https://www.destatis.de/DE/Themen/Staat/Steuern/Lohnsteuer-Einkommensteuer/im-fokus-steuererklaerung.html
+ * Destatis veröffentlicht jedes Jahr im Juni ein neues Steuerjahr (Termin steuererstattung-durchschnitt).
+ */
+export const STEUERERSTATTUNG_DURCHSCHNITT = { erstattung: 1240, steuerjahr: 2022 } as const;
+
 export interface SteuererstattungEingabe {
   jahresbrutto: number;
   steuerklasse: number;

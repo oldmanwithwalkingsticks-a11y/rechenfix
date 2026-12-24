@@ -3235,6 +3235,6 @@ export const autoRechner: RechnerConfig[] = [
       { titel: 'Verivox: Kfz-Versicherung für E-Autos', url: 'https://www.verivox.de/kfz-versicherung/nachrichten/schnaeppchen-ade-haelfte-der-versicherungstarife-ist-fuer-e-autos-teurer-als-fuer-verbrenner-1121443/', hinweis: 'Modellrechnungen, Januar 2026' },
     ],
     // Die Autokredit-Anzeige steht in der Komponente (Kreditwerbung nie in der Config, verify-kreditwerbung).
-    affiliate: { programId: 'check24', context: 'eauto' },
+    affiliate: { programId: 'check24', context: 'eauto', variant: 'compact' },
   },
 ];

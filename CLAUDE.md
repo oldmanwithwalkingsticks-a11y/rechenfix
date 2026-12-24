@@ -20,7 +20,7 @@
 
 ## CHECK24-Affiliate: WICHTIG
 - Deeplinks gehen auf **check24.net** (NICHT check24.de!)
-- Nur 4 Deeplinks verfügbar: /strom/, /gas/, /kfz-versicherung/, /kredit/
+- Nur 4 Deeplinks verfügbar: /stromvergleich/, /gasvergleich/, /kfz-versicherung/, /kredit/ (`/strom/` und `/gas/` liefern 404, gemessen 24.12.2026)
 - NICHT verfügbar: /baufinanzierung/, /umzug/, /depot/, /altersvorsorge/
 
 ## Affiliate-Programme (Awin)
@@ -36,8 +36,8 @@
 | hotel.de | 16018 | hotel.de |
 | burda-vergleicht (Zahnzusatz) | 121064 | zahn.burda-vergleicht.de |
 | Nature's Way | 47173 | naturesway.de |
-| **CosmosDirekt** (neu, Prompt 145, 25.04.2026) | **11893** | cosmosdirekt.de — 15 Produkt-Deeplinks (Tagesgeld, Altersvorsorge, Sparplan, Junior, Risikoleben, BU, Unfall, Sterbegeld, Privat-Haftpflicht, Hausrat, Wohngebäude, Bauherrenhaftpflicht, Tierhalter, Reiserücktritt) |
-| smava | 9351 | smava.de / kreditvergleich.smava.de |
+| **CosmosDirekt** (neu, Prompt 145, 25.04.2026) | **11893** | cosmosdirekt.de — 13 Produkt-Deeplinks (Tagesgeld, Altersvorsorge, Sparplan, Einmalanlage, Junior, Risikoleben, BU, Sterbegeld, Hausrat, Wohngebäude, Bauherrenhaftpflicht, Tierhalter, Reiserücktritt) |
+| smava | 9351 | smava.de (`kreditvergleich.smava.de` liefert 404, gemessen 24.12.2026) |
 | HanseMerkur | 11705 | hansemerkur.de |
 | GymBeam DE (Welle 141) | 127679 | gymbeam.de — 5 Kategorie-Deeplinks, keine Produktseiten |
 | ROCKBROS (Welle 160) | 122456 | rockbrosbike.de — 4 Kollektions-Deeplinks, keine Produktseiten |
@@ -58,7 +58,7 @@ Affiliate ist erlaubt, wenn **thematischer Match** zum Rechner besteht. Entschei
 - ❌ Mathe/Schule bleibt komplett ohne Affiliate (kein Kaufintent bei Schul-/Studium-Traffic)
 - **Bei jedem neuen Rechner prüfen, ob ein Awin-Programm passt** (Karsten, 24.12.2026). Das Ergebnis steht im Wellen-Prompt und im Bericht, auch wenn keins passt.
 - Max. 2–4 AffiliateBoxen pro Rechner, erste `full`, weitere `compact`
-- Neue und geänderte Texte in `CONTEXT_TEXTS` enthalten keine Preis- oder Ersparnisaussage ohne Quelle (Anlass: „oft günstiger als für Verbrenner“, während Verivox im Januar 2026 rund 40 % der Vollkaskotarife für E-Autos teurer und 35 % günstiger fand).
+- **Anzeigentexte sagen, was der Partner anbietet, und sonst nichts:** keine Zahlen, Preise, Zinsen, Ersparnisse, Testurteile oder Versprechen. Bei Versicherungen gehört dazu, was nicht versichert ist (laufende Streitfälle, Scheidungsverfahren). Jede Platzierung braucht einen eigenen Text in `CONTEXT_TEXTS`. `scripts/verify-affiliate-texte.ts` prüft das; die Zielseiten prüft `npx tsx scripts/pruefe-affiliate-ziele.ts` (monatlich, Termin `awin-programme`).
 - Pflege zentral in `components/AffiliateBox.tsx` (Programme + `CONTEXT_TEXTS` + `CONTEXT_DEEPLINKS`), Platzierung pro Rechner-Komponente als JSX nach `AiExplain`/`ErgebnisAktionen`
 - **Kreditwerbung** (smava, CHECK24 mit Ziel `/kredit`) trägt ab Welle 157 den Warnhinweis nach Anhang Nr. 23e UWG. Die Komponente setzt ihn über `istKreditwerbung` in `lib/kreditwerbung.ts`; `scripts/verify-kreditwerbung.ts` prüft es im Prebuild.
 - **Text und Ziel** einer Platzierung müssen übereinstimmen. Kein Baufinanzierungs- oder Umschuldungstext auf ein Ratenkredit-Ziel; keine Kreditwerbung auf Spar- und Anlagerechnern.

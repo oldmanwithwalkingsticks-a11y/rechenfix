@@ -1,4 +1,5 @@
 import type { RechnerConfig } from './types';
+import { STEUERERSTATTUNG_DURCHSCHNITT } from '../berechnungen/steuererstattung';
 
 export const finanzenRechner: RechnerConfig[] = [
   {
@@ -1874,7 +1875,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'steuererstattung-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-24',
     titel: 'Steuererstattungs-Rechner',
     beschreibung: 'Steuererstattung schätzen: Mögliche Rückzahlung vom Finanzamt anhand Ihrer Ausgaben berechnen.',
     kategorie: 'Finanzen',
@@ -1888,7 +1889,7 @@ export const finanzenRechner: RechnerConfig[] = [
     faq: [
       {
         frage: 'Wie hoch ist die durchschnittliche Steuererstattung?',
-        antwort: 'Die durchschnittliche Steuererstattung in Deutschland liegt bei ca. 1.063 € pro Jahr. Die Höhe hängt stark vom Einkommen, den Werbungskosten und der persönlichen Situation ab. Pendler mit langen Arbeitswegen erhalten oft 1.500–3.000 € zurück, während Arbeitnehmer ohne besondere Ausgaben teilweise nur den Pauschbetrag geltend machen können.',
+        antwort: `Laut Statistischem Bundesamt bekamen Arbeitnehmer für ${STEUERERSTATTUNG_DURCHSCHNITT.steuerjahr} im Schnitt ${STEUERERSTATTUNG_DURCHSCHNITT.erstattung.toLocaleString('de-DE')} € zurück, wenn es eine Erstattung gab. Neuere Zahlen gibt es noch nicht. Von 15,2 Millionen Steuererklärungen führten 13,2 Millionen zu einer Erstattung und 1,8 Millionen zu einer Nachzahlung. Wie viel es bei Ihnen ist, hängt vor allem von den Werbungskosten ab: Wer weit pendelt oder viel im Homeoffice arbeitet, liegt eher über dem Schnitt als jemand, der nur den Pauschbetrag ansetzt.`,
       },
       {
         frage: 'Welche Kosten kann ich von der Steuer absetzen?',
@@ -2039,6 +2040,7 @@ export const finanzenRechner: RechnerConfig[] = [
       { titel: '§ 4 Abs. 5 Satz 1 Nr. 6c EStG — Tagespauschale (Homeoffice)', url: 'https://www.gesetze-im-internet.de/estg/__4.html', hinweis: '6 € je Homeoffice-Tag ohne Aufsuchen der ersten Tätigkeitsstätte, höchstens 1.260 €; Satz 2: Sonderfall ohne anderen Arbeitsplatz.' },
       { titel: '§ 46 EStG — Veranlagung bei Lohneinkünften', url: 'https://www.gesetze-im-internet.de/estg/__46.html', hinweis: 'Pflicht- und Antragsveranlagung von Arbeitnehmern; Fristen und 410-€-Grenze.' },
       { titel: 'BMF — amtlicher Steuerrechner / ELSTER', url: 'https://www.bmf-steuerrechner.de', hinweis: 'Offizielle Berechnung; Abgabe der Steuererklärung über ELSTER (elster.de).' },
+      { titel: 'Statistisches Bundesamt: durchschnittliche Steuererstattung', url: 'https://www.destatis.de/DE/Themen/Staat/Steuern/Lohnsteuer-Einkommensteuer/im-fokus-steuererklaerung.html', hinweis: 'Arbeitnehmer mit Steuererklärung für 2022, Stand 10. Juni 2026.' },
     ],
   },
   {
@@ -3587,7 +3589,6 @@ export const finanzenRechner: RechnerConfig[] = [
     ],
     affiliate: [
       { programId: 'wiso', context: 'erbschaft' },
-      { programId: 'smartsteuer', context: 'erbschaft' },
       { programId: 'cosmosdirekt', context: 'sterbegeld' },
     ],
     contentBloecke: [
@@ -6795,7 +6796,6 @@ export const finanzenRechner: RechnerConfig[] = [
     ],
     affiliate: [
       { programId: 'wiso', context: 'schenkungssteuer' },
-      { programId: 'smartsteuer', context: 'schenkungssteuer' },
       { programId: 'cosmosdirekt', context: 'tagesgeld' },
     ],
     contentBloecke: [

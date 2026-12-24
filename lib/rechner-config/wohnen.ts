@@ -29,7 +29,7 @@ const auf10 = (n: number) => SV_FMT(Math.round(n / 10) * 10, 0);
 export const wohnenRechner: RechnerConfig[] = [
   {
     slug: 'stromkosten-rechner',
-    letzteAktualisierung: '2026-12-23',
+    letzteAktualisierung: '2026-12-24',
     quellen: [
       { titel: `BDEW-Strompreisanalyse ${BDEW_STAND} (Bundesverband der Energie- und Wasserwirtschaft)`, url: 'https://www.bdew.de/service/daten-und-grafiken/bdew-strompreisanalyse/', hinweis: `Durchschnittlicher Haushaltsstrompreis ${BDEW_GENAU} ct/kWh, Preiszusammensetzung, Referenzverbrauch 3.500 kWh/Jahr.` },
       { titel: 'Verivox: Strompreisentwicklung', url: 'https://www.verivox.de/strom/strompreisentwicklung/', hinweis: 'Preise für Neukunden seit 2025, 4.000 kWh/Jahr inkl. Grundpreis (abgerufen 22.12.2026)' },

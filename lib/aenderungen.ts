@@ -43,6 +43,20 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-24',
     art: 'korrektur',
+    titel: 'Steuererstattungs-Rechner: Der Durchschnitt war veraltet',
+    text:
+      'Als durchschnittliche Erstattung standen 1.063 € da, der Wert für 2020. Für 2022, das jüngste ausgewertete Jahr, ' +
+      'nennt das Statistische Bundesamt 1.240 €. Der Rechner verglich Ihr Ergebnis mit dem alten Wert. An der Berechnung ' +
+      'ändert sich nichts.',
+    punkte: [
+      { rechner: ['steuererstattung-rechner'], text: 'Für Pendler waren ohne Quelle 1.500 bis 3.000 € genannt. Der Satz ist gestrichen.' },
+      { rechner: ['stromkosten-rechner'], text: 'Neben dem Verweis auf den Stromvergleich standen „bis zu 500 €“ Ersparnis, ebenfalls ohne Quelle. Die Zahl ist gestrichen.' },
+    ],
+    quellen: [{ titel: 'Statistisches Bundesamt: durchschnittliche Steuererstattung', url: 'https://www.destatis.de/DE/Themen/Staat/Steuern/Lohnsteuer-Einkommensteuer/im-fokus-steuererklaerung.html' }],
+  },
+  {
+    datum: '2026-12-24',
+    art: 'korrektur',
     titel: 'Taxi-Rechner: München rechnete seit Juli mit dem alten Tarif',
     text:
       'In München kostet der Kilometer seit dem 1. Juli 2026 ab sieben Kilometern 2,50 statt 2,70 €. Der Rechner nahm ' +

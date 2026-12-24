@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { berechneSteuererstattung } from '@/lib/berechnungen/steuererstattung';
+import { berechneSteuererstattung, STEUERERSTATTUNG_DURCHSCHNITT } from '@/lib/berechnungen/steuererstattung';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -218,9 +218,9 @@ export default function SteuererstattungRechner() {
           {ergebnis.geschaetzteErstattung > 0 && (
             <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-xl p-4 mb-4">
               <p className="text-sm text-green-700 dark:text-green-400">
-                <strong>Gut zu wissen:</strong> Im Durchschnitt erhalten Arbeitnehmer 1.063 € vom Finanzamt zurück. Ihre geschätzte Erstattung liegt bei <strong>{fmt(ergebnis.geschaetzteErstattung)} €</strong>.
-                {ergebnis.geschaetzteErstattung > 1063
-                  ? ' Das ist überdurchschnittlich — eine Steuererklärung lohnt sich auf jeden Fall!'
+                <strong>Gut zu wissen:</strong> Wer für {STEUERERSTATTUNG_DURCHSCHNITT.steuerjahr} eine Erstattung bekam, erhielt im Schnitt {STEUERERSTATTUNG_DURCHSCHNITT.erstattung.toLocaleString('de-DE')} € vom Finanzamt zurück. Ihre geschätzte Erstattung liegt bei <strong>{fmt(ergebnis.geschaetzteErstattung)} €</strong>.
+                {ergebnis.geschaetzteErstattung > STEUERERSTATTUNG_DURCHSCHNITT.erstattung
+                  ? ' Das ist mehr als der Durchschnitt.'
                   : ' Eine Steuererklärung lohnt sich in den meisten Fällen.'}
               </p>
             </div>
