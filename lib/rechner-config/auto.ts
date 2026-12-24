@@ -3038,6 +3038,7 @@ export const autoRechner: RechnerConfig[] = [
       { titel: 'Förderzentrale Deutschland: Antrag auf E-Auto-Förderung', url: 'https://foerderzentrale.gov.de', hinweis: 'Online-Antrag mit BundID; Bewilligungsbehörde ist das BAFA' },
       { titel: '§ 2 EStG: zu versteuerndes Einkommen', url: 'https://www.gesetze-im-internet.de/estg/__2.html', hinweis: 'Abs. 5 Satz 1, maßgeblich nach Nr. 2 Buchst. k der Richtlinie' },
     ],
+    affiliate: { programId: 'check24', context: 'eauto' },
   },
   {
     slug: 'eauto-verbrenner-rechner',
@@ -3233,5 +3234,7 @@ export const autoRechner: RechnerConfig[] = [
       { titel: '§ 3d KraftStG: Steuerbefreiung für Elektrofahrzeuge', url: 'https://www.gesetze-im-internet.de/kraftstg/__3d.html' },
       { titel: 'Verivox: Kfz-Versicherung für E-Autos', url: 'https://www.verivox.de/kfz-versicherung/nachrichten/schnaeppchen-ade-haelfte-der-versicherungstarife-ist-fuer-e-autos-teurer-als-fuer-verbrenner-1121443/', hinweis: 'Modellrechnungen, Januar 2026' },
     ],
+    // Die Autokredit-Anzeige steht in der Komponente (Kreditwerbung nie in der Config, verify-kreditwerbung).
+    affiliate: { programId: 'check24', context: 'eauto' },
   },
 ];

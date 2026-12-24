@@ -202,7 +202,7 @@ export const CONTEXT_TEXTS: Partial<Record<ProgramId, Record<string, string>>> =
     'leasing': 'Autofinanzierung als Alternative zum Leasing? Kredite vergleichen auf CHECK24.',
     'photovoltaik': 'Günstigen Reststrom-Tarif finden — Stromanbieter vergleichen auf CHECK24.',
     'balkonsolar': 'Günstigen Reststrom-Tarif finden — Stromanbieter vergleichen auf CHECK24.',
-    'eauto': 'Kfz-Versicherung für Ihr E-Auto vergleichen — oft günstiger als für Verbrenner.',
+    'eauto': 'Kfz-Versicherung für Ihr E-Auto vergleichen: Haftpflicht, Teilkasko und Vollkasko.',
     'energiekosten': 'Stromtarif vergleichen und Energiekosten senken — kostenlos auf CHECK24.',
   },
   congstar: {
@@ -262,7 +262,7 @@ export const CONTEXT_TEXTS: Partial<Record<ProgramId, Record<string, string>>> =
   },
   smava: {
     'kredit': 'Ratenkredit-Vergleich über smava: über 20 Partnerbanken, SCHUFA-neutrale Anfrage und schnelle Auszahlung.',
-    'autokredit': 'Autokredit über smava vergleichen — oft günstiger als die Händlerfinanzierung, SCHUFA-neutral anfragen.',
+    'autokredit': 'Autokredit über smava vergleichen und SCHUFA-neutral anfragen.',
   },
   hansemerkur: {
     'reisekranken': 'Reisekrankenversicherung der HanseMerkur — vielfach ausgezeichneter Schutz im Ausland, schon ab wenigen Euro pro Jahr.',

@@ -56,7 +56,9 @@ Affiliate ist erlaubt, wenn **thematischer Match** zum Rechner besteht. Entschei
 - ✅ Zahnzusatz auf Gesundheits-Rechnern mit thematischer Brücke (Raucher → Parodontitis, Schlaf → Bruxismus) — erlaubt
 - ❌ Finanzwerbung (Kredit, Steuer-Software, Versicherung) auf Gesundheits-Rechnern — verboten
 - ❌ Mathe/Schule bleibt komplett ohne Affiliate (kein Kaufintent bei Schul-/Studium-Traffic)
+- **Bei jedem neuen Rechner prüfen, ob ein Awin-Programm passt** (Karsten, 24.12.2026). Das Ergebnis steht im Wellen-Prompt und im Bericht, auch wenn keins passt.
 - Max. 2–4 AffiliateBoxen pro Rechner, erste `full`, weitere `compact`
+- Neue und geänderte Texte in `CONTEXT_TEXTS` enthalten keine Preis- oder Ersparnisaussage ohne Quelle (Anlass: „oft günstiger als für Verbrenner“, während Verivox im Januar 2026 rund 40 % der Vollkaskotarife für E-Autos teurer und 35 % günstiger fand).
 - Pflege zentral in `components/AffiliateBox.tsx` (Programme + `CONTEXT_TEXTS` + `CONTEXT_DEEPLINKS`), Platzierung pro Rechner-Komponente als JSX nach `AiExplain`/`ErgebnisAktionen`
 - **Kreditwerbung** (smava, CHECK24 mit Ziel `/kredit`) trägt ab Welle 157 den Warnhinweis nach Anhang Nr. 23e UWG. Die Komponente setzt ihn über `istKreditwerbung` in `lib/kreditwerbung.ts`; `scripts/verify-kreditwerbung.ts` prüft es im Prebuild.
 - **Text und Ziel** einer Platzierung müssen übereinstimmen. Kein Baufinanzierungs- oder Umschuldungstext auf ein Ratenkredit-Ziel; keine Kreditwerbung auf Spar- und Anlagerechnern.

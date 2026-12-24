@@ -28,6 +28,7 @@ import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import CrossLink from '@/components/ui/CrossLink';
 import AiExplain from '@/components/rechner/AiExplain';
+import { AffiliateBox } from '@/components/AffiliateBox';
 
 const JAHRE_MAX = 15;
 const KM_MAX = 200_000;
@@ -538,6 +539,8 @@ export default function EautoVerbrennerRechner() {
               ]}
             />
           </div>
+
+          <AffiliateBox programId="smava" context="autokredit" />
         </>
       )}
     </div>

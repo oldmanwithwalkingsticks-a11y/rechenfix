@@ -10,7 +10,7 @@
 export const KREDIT_WARNHINWEIS = 'Achtung! Kreditaufnahme kostet Geld.';
 
 /** Rechner, deren „Fix erklärt" die Zusatzregel bekommt. Muss jede Kreditplatzierung abdecken (verify-kreditwerbung). */
-export const KREDIT_RECHNER = ['Kreditrechner', 'Leasing-Rechner', 'Wertverlust-Rechner (Auto)'] as const;
+export const KREDIT_RECHNER = ['Kreditrechner', 'Leasing-Rechner', 'Wertverlust-Rechner (Auto)', 'E-Auto-oder-Verbrenner-Rechner'] as const;
 
 /** Zusatzregel für „Fix erklärt" auf den Rechnern aus KREDIT_RECHNER, gegen Aussagen im Sinne von Nr. 23e Buchst. b bis d. */
 export const KREDIT_KI_REGEL =
