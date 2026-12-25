@@ -307,6 +307,7 @@ export const KI_TOOLS: KiTool[] = [
       { label: 'Pauschale gesamt', wert: formatEuro(x.pauschaleGesamt), highlight: true },
       // W187: Ersparnis jetzt über dem Arbeitnehmer-Pauschbetrag; Obergrenze als Zusatzzeile
       { label: 'Steuerersparnis (über Pauschbetrag)', wert: formatEuro(x.steuerersparnis) },
+      ...(x.steuerersparnisOhneAuto !== null ? [{ label: 'Ohne eigenes Auto (höchstens 4.500 € absetzbar)', wert: formatEuro(x.steuerersparnisOhneAuto) }] : []),
       { label: 'Ersparnis, wenn Pauschbetrag schon ausgeschöpft', wert: formatEuro(x.steuerersparnisObergrenze) },
       { label: 'Ersparnis/Monat', wert: formatEuro(x.monatlicheErsparnis) },
       { label: 'Homeoffice-Pauschale', wert: formatEuro(x.homeofficePauschale) },

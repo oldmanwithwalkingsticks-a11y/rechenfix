@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import {
   berechnePendlerpauschale,
   berechneArbeitstage,
+  PENDLERPAUSCHALE_MAX_OHNE_AUTO,
 } from '@/lib/berechnungen/pendlerpauschale';
 import { parseDeutscheZahl, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
@@ -249,6 +250,14 @@ export default function PendlerpauschaleRechner() {
             </p>
           </div>
 
+          {ergebnis.steuerersparnisOhneAuto !== null && (
+            <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
+              <p className="text-sm text-amber-800 dark:text-amber-300">
+                <strong>Ohne eigenes Auto weniger:</strong> Mit Bahn, Bus, Fahrrad oder als Mitfahrer sind höchstens {PENDLERPAUSCHALE_MAX_OHNE_AUTO.toLocaleString('de-DE')} € im Jahr absetzbar. Ihre Ersparnis wären dann {fmtEuro(ergebnis.steuerersparnisOhneAuto)} statt {fmtEuro(ergebnis.steuerersparnis)}. Haben Ihre Fahrkarten mehr gekostet, zählt der Fahrkartenpreis.
+              </p>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 text-center">
               <p className="text-xs text-gray-600 dark:text-gray-400 mb-1">Pendlerpauschale</p>
@@ -325,7 +334,7 @@ export default function PendlerpauschaleRechner() {
           <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4">
             <p className="text-sm text-blue-800 dark:text-blue-300 flex gap-2">
               <span className="shrink-0">💡</span>
-              <span>Die Pendlerpauschale gilt unabhängig vom Verkehrsmittel — auch für Fahrradfahrer, Fußgänger und Mitfahrer in Fahrgemeinschaften.</span>
+              <span>Die 0,38 € je Kilometer gelten für jedes Verkehrsmittel, auch für Fahrradfahrer, Fußgänger und Mitfahrer in Fahrgemeinschaften. Nur der Höchstbetrag hängt vom Auto ab.</span>
             </p>
           </div>
 
@@ -338,7 +347,7 @@ export default function PendlerpauschaleRechner() {
           <AiExplain
             rechnerName="Pendlerpauschale-Rechner"
             eingaben={{ entfernungKm: parseDeutscheZahl(entfernung) || 0, arbeitstageProJahr: effektiveArbeitstage, grenzsteuersatzProzent: parseDeutscheZahl(grenzsteuersatz) || 0, weitereWerbungskostenEuro: parseDeutscheZahl(weitereWK) || 0 }}
-            ergebnis={{ pauschaleGesamtEuro: ergebnis.pauschaleGesamt, wirksamUeberPauschbetragEuro: ergebnis.wirksamerBetrag, steuerersparnisEuro: ergebnis.steuerersparnis, steuerersparnisObergrenzeEuro: ergebnis.steuerersparnisObergrenze, monatlicheErsparnisEuro: ergebnis.monatlicheErsparnis }}
+            ergebnis={{ pauschaleGesamtEuro: ergebnis.pauschaleGesamt, wirksamUeberPauschbetragEuro: ergebnis.wirksamerBetrag, steuerersparnisEuro: ergebnis.steuerersparnis, steuerersparnisObergrenzeEuro: ergebnis.steuerersparnisObergrenze, monatlicheErsparnisEuro: ergebnis.monatlicheErsparnis, ...(ergebnis.steuerersparnisOhneAuto !== null && { steuerersparnisOhneEigenesAutoEuro: ergebnis.steuerersparnisOhneAuto }) }}
           />
         </div>
       )}

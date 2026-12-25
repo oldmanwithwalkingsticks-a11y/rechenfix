@@ -1,7 +1,12 @@
 import type { RechnerConfig } from './types';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import { ADAC_AUTOKOSTEN } from '@/lib/berechnungen/adac-autokosten';
+import { STEUERERMAESSIGUNG_35A } from '@/lib/berechnungen/steuererstattung';
 import { streamingDienste } from '@/lib/berechnungen/streaming-kosten';
+
+// § 35a EStG beim privaten Umzug: Umzugsfirma = haushaltsnahe Dienstleistung, Renovierung = Handwerkerleistung.
+const UMZUG_35A = `${STEUERERMAESSIGUNG_35A.dienstleistungMax.toLocaleString('de-DE')} €`;
+const HANDWERKER_35A = `${STEUERERMAESSIGUNG_35A.handwerkerMax.toLocaleString('de-DE')} €`;
 
 // Streaming-Beispiel (W182): Preise aus der Rechner-Lib, damit Beispiel und Rechner übereinstimmen.
 const stPreis = (id: string, label: string) => streamingDienste.find((d) => d.id === id)!.varianten.find((v) => v.label === label)!.preis;
@@ -1905,13 +1910,13 @@ export const alltagRechner: RechnerConfig[] = [
   },
   {
     slug: 'umzugskosten-rechner',
-    letzteAktualisierung: '2026-12-23',
+    letzteAktualisierung: '2026-12-25',
     titel: 'Umzugskosten-Rechner',
     beschreibung: 'Umzugskosten berechnen: Geschätzte Kosten für Umzugsfirma, Transporter, Verpackung und Nebenkosten.',
     kategorie: 'Alltag',
     kategorieSlug: 'alltag',
     metaTitle: 'Umzugskosten-Rechner — Was kostet mein Umzug?',
-    metaDescription: 'Umzugskosten berechnen: Umzugsfirma, Transporter, Verpackung und Nebenkosten ✓ Entfernung ✓ Wohnungsgröße ✓ KI-Erklärung.',
+    metaDescription: 'Umzugskosten berechnen: Umzugsfirma oder Transporter, Verpackung und Nebenkosten nach Wohnungsgröße, Entfernung und Etage schätzen.',
     keywords: ['umzugskosten rechner', 'umzugskosten berechnen', 'was kostet ein umzug', 'umzugsfirma kosten', 'umzug kosten schätzen', 'umzugskosten deutschland', 'umzug selbst organisiert kosten', 'transporter umzug kosten', 'umzugskosten steuer absetzen', 'umzug checkliste'],
     icon: '📦',
     beispiel: '60 m², 50 km, 2. OG → 2. OG, Umzugsfirma: 1.500 € Basis + 300 € Etage = 1.800 € | Selbst: ca. 325 € (Differenz 1.475 €).',
@@ -1922,7 +1927,7 @@ export const alltagRechner: RechnerConfig[] = [
       },
       {
         frage: 'Kann ich Umzugskosten von der Steuer absetzen?',
-        antwort: 'Bei berufsbedingtem Umzug ja — als Werbungskosten. Der Umzug gilt als berufsbedingt, wenn sich Ihr Arbeitsweg um mindestens 30 Minuten verkürzt. Absetzbar sind Transportkosten, doppelte Miete (max. 6 Monate), Makler und eine Pauschale (964 € plus 643 € pro weitere Person). Bei privatem Umzug können Handwerkerkosten als haushaltsnahe Dienstleistungen geltend gemacht werden.',
+        antwort: `Bei berufsbedingtem Umzug ja — als Werbungskosten. Der Umzug gilt als berufsbedingt, wenn sich Ihr Arbeitsweg um mindestens 30 Minuten verkürzt. Absetzbar sind Transportkosten, doppelte Miete (max. 6 Monate), Makler und eine Pauschale (964 € plus 643 € pro weitere Person). Bei einem privaten Umzug zieht das Finanzamt 20 % der Arbeits- und Fahrtkosten der Umzugsfirma direkt von der Steuer ab, höchstens ${UMZUG_35A} im Jahr. Handwerker, etwa für die Renovierung, haben einen eigenen Höchstbetrag von ${HANDWERKER_35A} (§ 35a EStG).`,
       },
       {
         frage: 'Wie groß muss der Transporter sein?',
@@ -2010,7 +2015,7 @@ export const alltagRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Privater Umzug: § 35a EStG nutzen',
-        text: 'Auch ein privater Umzug bringt einen Steuervorteil — allerdings über einen anderen Weg. Nach § 35a EStG lassen sich 20 % der Arbeitskosten haushaltsnaher Dienstleistungen und Handwerkerleistungen direkt von der Steuerschuld abziehen, höchstens 4.000 € pro Jahr. Begünstigt sind die reinen Lohn- und Fahrtkosten der Umzugsfirma, nicht jedoch Materialkosten wie Kartons oder Verpackung. Zwei Bedingungen sind zwingend: Es muss eine ordnungsgemäße Rechnung vorliegen, und die Zahlung muss unbar per Überweisung erfolgen — Barzahlung erkennt das Finanzamt nicht an. Wer also ohnehin privat umzieht, sollte die Rechnung der Umzugsfirma aufheben und keinesfalls bar zahlen, um diesen Abzug nicht zu verlieren. Der Höchstbetrag von 4.000 € gilt pro Haushalt und Jahr und umfasst alle haushaltsnahen Dienstleistungen zusammen — wer im selben Jahr noch andere Handwerker beauftragt, sollte die Grenze im Blick behalten.',
+        text: `Auch ein privater Umzug bringt einen Steuervorteil — allerdings über einen anderen Weg. Die Umzugsfirma ist eine haushaltsnahe Dienstleistung: Nach § 35a EStG lassen sich 20 % ihrer Arbeitskosten direkt von der Steuerschuld abziehen, höchstens ${UMZUG_35A} pro Jahr. Begünstigt sind die reinen Lohn- und Fahrtkosten der Umzugsfirma, nicht jedoch Materialkosten wie Kartons oder Verpackung. Zwei Bedingungen sind zwingend: Es muss eine ordnungsgemäße Rechnung vorliegen, und die Zahlung muss unbar per Überweisung erfolgen — Barzahlung erkennt das Finanzamt nicht an. Wer also ohnehin privat umzieht, sollte die Rechnung der Umzugsfirma aufheben und keinesfalls bar zahlen, um diesen Abzug nicht zu verlieren. Der Höchstbetrag gilt pro Haushalt und Jahr und umfasst alle haushaltsnahen Dienstleistungen zusammen, also auch Reinigungsfirma und Gartenpflege. Handwerker zählen nicht dazu: Wer die Wohnung streichen oder den Boden abschleifen lässt, bekommt dafür zusätzlich 20 % der Arbeitskosten zurück, höchstens ${HANDWERKER_35A} im Jahr.`,
       },
       {
         typ: 'checkliste',
@@ -2035,8 +2040,8 @@ export const alltagRechner: RechnerConfig[] = [
           { label: 'Volumen-Faustregel', wert: '3–4 m³', hinweis: 'Transportvolumen je 10 m² Wohnfläche' },
           { label: 'Renovierung alte Wohnung', wert: '~5 €/m²', hinweis: 'grober Richtwert für Schönheitsreparaturen' },
           { label: 'Transporter bis 30 m²', wert: 'Sprinter', hinweis: 'rund 12 m³ Laderaum' },
-          { label: 'Transporter 30–60 m²', wert: '3,5-t-LKW', hinweis: 'rund 20 m³; ab 3,5 t Führerschein C1' },
-          { label: 'Transporter 60–90 m²', wert: '7,5-t-LKW', hinweis: 'rund 35 m³ Laderaum' },
+          { label: 'Transporter 30–60 m²', wert: '3,5-t-LKW', hinweis: 'rund 20 m³; bis 3,5 t reicht der Führerschein Klasse B' },
+          { label: 'Transporter 60–90 m²', wert: '7,5-t-LKW', hinweis: 'rund 35 m³; über 3,5 t Führerschein Klasse C1' },
           { label: 'Kostenpuffer einplanen', wert: '15–20 %', hinweis: 'auf die geschätzte Gesamtsumme' },
         ],
       },
@@ -2071,7 +2076,7 @@ export const alltagRechner: RechnerConfig[] = [
       { titel: 'BMF-Schreiben vom 28.12.2023 (IV C 5 – S 2353/20/10004 :003)', hinweis: 'Pauschbeträge für sonstige Umzugsauslagen ab 01.03.2024: 964 € berechtigte Person, 643 € je weitere Person, 193 € ohne eigene Wohnung. Unverändert für 2025/2026.' },
       { titel: '§ 10 Bundesumzugskostengesetz (BUKG)', hinweis: 'Rechtsgrundlage der Umzugskostenpauschale für sonstige Umzugsauslagen bei beruflich veranlasstem Umzug.' },
       { titel: '§ 9 EStG / R 9.9 LStR', hinweis: 'Beruflich veranlasster Umzug als Werbungskosten; berufliche Veranlassung u. a. bei Arbeitsweg-Verkürzung von mind. 1 Std./Tag.' },
-      { titel: '§ 35a EStG', hinweis: 'Privater Umzug: 20 % der Arbeitskosten haushaltsnaher Dienstleistungen, max. 4.000 € pro Jahr; unbare Zahlung erforderlich.' },
+      { titel: '§ 35a EStG', url: 'https://www.gesetze-im-internet.de/estg/__35a.html', hinweis: `Privater Umzug: 20 % der Arbeitskosten der Umzugsfirma, höchstens ${UMZUG_35A} im Jahr (Abs. 2); Handwerker höchstens ${HANDWERKER_35A} (Abs. 3); Rechnung und Überweisung nötig.` },
       { titel: 'Umzugskosten-Methodik', hinweis: 'Firma: Wohnfläche × €/m² (entfernungsabhängig) + Etagenzuschlag. Selbst: Transporter + km + Verpackung + Verpflegung. Richtwerte, kein verbindliches Angebot.' },
     ],
   },

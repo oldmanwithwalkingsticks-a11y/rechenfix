@@ -17,11 +17,24 @@
  *   - § 39b Abs. 2 Satz 5 Nr. 3 EStG (Vorsorgepauschale 2026): RV 9,3 %; KV ermäßigter Satz 14,0 % / 2 = 7,0 %
  *     + halber Ø-Zusatzbeitrag 2,9 % / 2 = 1,45 %; PV 1,8 % + 0,6 % Kinderlosenzuschlag = 2,4 %.
  *     → zvE(40.000 €, Klasse I) = 40.000 − 1.230 − 36 − 3.720 − 40.000 × 10,85 % = 30.674 €.
+ *   - § 9a Satz 3 EStG (seit 2026): Beiträge zu Gewerkschaften „neben den Pauschbeträgen“.
+ *     https://www.gesetze-im-internet.de/estg/__9a.html
+ *   - § 35a EStG: 20 % der Arbeitskosten, höchstens 4.000 € für haushaltsnahe Dienstleistungen (Abs. 2) und 1.200 € für
+ *     Handwerkerleistungen (Abs. 3), Minijob im Haushalt 510 € (Abs. 1). https://www.gesetze-im-internet.de/estg/__35a.html
+ *   - § 10b Abs. 1 Satz 1 Nr. 1 EStG: Spenden bis 20 % des Gesamtbetrags der Einkünfte.
+ *     https://www.gesetze-im-internet.de/estg/__10b.html
+ *
+ * Anlass 25.12.2026: Handwerker und haushaltsnahe Dienstleistungen teilten sich ein Feld bis 4.000 €, der
+ * Gewerkschaftsbeitrag ging im Pauschbetrag auf, Spenden zählten ohne Grenze.
  *
  * Ausführen: npx tsx scripts/verify-steuererstattung.ts
  */
 
-import { berechneSteuererstattung, type SteuererstattungEingabe } from '../lib/berechnungen/steuererstattung';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { berechneSteuererstattung, STEUERERMAESSIGUNG_35A, type SteuererstattungEingabe } from '../lib/berechnungen/steuererstattung';
+import { finanzenRechner } from '../lib/rechner-config/finanzen';
+import { alltagRechner } from '../lib/rechner-config/alltag';
 
 // Unabhängiger Tarif § 32a EStG 2026 (nicht aus der Lib importiert)
 function est2026(zvERoh: number): number {
@@ -42,7 +55,7 @@ const faelle: Fall[] = [];
 
 const basis: SteuererstattungEingabe = {
   jahresbrutto: 40000, steuerklasse: 1, entfernungKm: 15, arbeitstage: 220, homeofficeTage: 50,
-  beruflicheAusgaben: 0, kirchensteuer: false, haushaltsnaheDL: 0, spenden: 0,
+  beruflicheAusgaben: 0, gewerkschaftsbeitrag: 0, kirchensteuer: false, haushaltsnaheDL: 0, handwerker: 0, spenden: 0,
 };
 const R = (o: Partial<SteuererstattungEingabe>) => berechneSteuererstattung({ ...basis, ...o });
 
@@ -105,11 +118,81 @@ faelle.push(
   { name: 'E-04 unter Pauschbetrag → 0 € Erstattung',       ist: R({ entfernungKm: 5 }).geschaetzteErstattung, soll: 0 },
 );
 
+// F: § 35a EStG — zwei Gruppen, zwei Höchstbeträge, zusammen nie mehr als die Steuer
+const nur35a = (o: Partial<SteuererstattungEingabe>) => {
+  const r = R({ jahresbrutto: 60000, entfernungKm: 0, homeofficeTage: 0, ...o });
+  return r.steuerersparnisHaushaltsnaheDL + r.steuerersparnisHandwerker;
+};
+const z20 = zvEKlasse1(20000); // 14.704 €, unter 25.000 € Brutto gilt dieselbe Vorsorgepauschale
+faelle.push(
+  { name: 'F-01 Handwerker 1.000 € → 200 €',                ist: nur35a({ handwerker: 1000 }), soll: 200 },
+  { name: 'F-02 Handwerker 6.000 € → 1.200 €',              ist: nur35a({ handwerker: 6000 }), soll: 1200 },
+  { name: 'F-03 Handwerker 10.000 € → 1.200 €, nicht 2.000', ist: nur35a({ handwerker: 10000 }), soll: 1200 },
+  { name: 'F-04 Dienstleistungen 10.000 € → 2.000 €',       ist: nur35a({ haushaltsnaheDL: 10000 }), soll: 2000 },
+  { name: 'F-05 Dienstleistungen 30.000 € → 4.000 €',       ist: nur35a({ haushaltsnaheDL: 30000 }), soll: 4000 },
+  { name: 'F-06 beide voll → 4.000 + 1.200 €',              ist: nur35a({ haushaltsnaheDL: 30000, handwerker: 10000 }), soll: 5200 },
+  { name: 'F-07 beide zusammen höchstens die Steuer',       ist: nur35a({ jahresbrutto: 20000, haushaltsnaheDL: 30000, handwerker: 10000 }), soll: est2026(z20) },
+  { name: 'F-08 negative Eingabe zählt nicht',              ist: nur35a({ haushaltsnaheDL: -500, handwerker: -500 }), soll: 0 },
+  { name: 'F-09 Minijob im Haushalt 510 €',                 ist: STEUERERMAESSIGUNG_35A.minijobMax, soll: 510 },
+);
+
+// G: Gewerkschaftsbeitrag neben dem Pauschbetrag
+const g1 = R({ entfernungKm: 5, gewerkschaftsbeitrag: 400 }); // 323 + 300 = 623 € Werbungskosten, unter 1.230 €
+const g2 = R({ entfernungKm: 25, gewerkschaftsbeitrag: 400 }); // 685 € über dem Pauschbetrag
+faelle.push(
+  { name: 'G-01 Werbungskosten unter 1.230 €, 400 € Beitrag → 113 €', ist: g1.geschaetzteErstattung, soll: 113 },
+  { name: 'G-02 dieselbe Zahl aus dem Tarif',               ist: g1.geschaetzteErstattung, soll: est2026(z40) - est2026(z40 - 400) },
+  { name: 'G-03 über dem Pauschbetrag: 685 + 400 €',        ist: g2.geschaetzteErstattung, soll: est2026(z40) - est2026(z40 - 1085) },
+  { name: 'G-04 Beitrag zählt nicht als Werbungskosten über Pauschbetrag', ist: g2.werbungskostenUeberPauschbetrag, soll: 685 },
+  { name: 'G-05 Posten-Summe = Erstattung',                 ist: g2.posten.reduce((s, p) => s + p.betrag, 0), soll: g2.geschaetzteErstattung },
+);
+
+// H: Spenden bis 20 % des Gesamtbetrags der Einkünfte (Brutto − Werbungskosten, mindestens 1.230 €)
+const h1 = R({ entfernungKm: 25, kirchensteuer: true, spenden: 20000 });
+const h1Max = 0.2 * (40000 - 1915); // 7.617 €
+faelle.push(
+  { name: 'H-01 Höchstbetrag 20 % von 38.085 €',            ist: h1.spendenHoechstbetrag, soll: 7617 },
+  { name: 'H-02 20.000 € Spenden wirken mit 7.617 €',       ist: h1.steuerersparnisSonderausgaben, soll: est2026(z40 - 685) - est2026(z40 - 685 - h1Max) },
+  { name: 'H-03 Klasse V: Einkünfte des Paares',            ist: R({ steuerklasse: 5, entfernungKm: 0, homeofficeTage: 0 }).spendenHoechstbetrag, soll: 0.2 * (40000 - 1230) / 0.4 },
+  { name: 'H-04 Klasse VI: mit Hauptjob',                   ist: R({ steuerklasse: 6, entfernungKm: 0, homeofficeTage: 0 }).spendenHoechstbetrag, soll: 0.2 * (40000 - 1230 + 12348) },
+  { name: 'H-05 Beitrag mindert die Einkünfte',             ist: R({ entfernungKm: 0, homeofficeTage: 0, gewerkschaftsbeitrag: 400 }).spendenHoechstbetrag, soll: 0.2 * (40000 - 1230 - 400) },
+);
+
+// I: ohne Steuer keine Erstattung
+const i1 = R({ jahresbrutto: 12000, entfernungKm: 40, gewerkschaftsbeitrag: 400, haushaltsnaheDL: 1000, handwerker: 1000, spenden: 500 });
+faelle.push(
+  { name: 'I-01 12.000 € Brutto: keine Einkommensteuer',    ist: i1.einkommensteuerVorher, soll: 0 },
+  { name: 'I-02 12.000 € Brutto: keine Erstattung',         ist: i1.geschaetzteErstattung, soll: 0 },
+);
+
+// T: Texte — getrennte Höchstbeträge auf beiden Seiten, keine alte Regel mehr
+const seite = (liste: { slug: string }[], slug: string) => JSON.stringify(liste.find((r) => r.slug === slug));
+const erstattung = seite(finanzenRechner, 'steuererstattung-rechner');
+const umzug = seite(alltagRechner, 'umzugskosten-rechner');
+const komponente = readFileSync(join(__dirname, '..', 'components/rechner/SteuererstattungRechner.tsx'), 'utf8');
+const TEXTE: [string, string, string | RegExp, boolean][] = [
+  ['Steuererstattung: Zeile Handwerker', erstattung, '["Handwerkerleistungen","20 % der Arbeitskosten, max. 1.200 €","direkt von der Steuerschuld"]', true],
+  ['Steuererstattung: Zeile Dienstleistungen', erstattung, '["Haushaltsnahe Dienstleistungen","20 % der Arbeitskosten, max. 4.000 €","direkt von der Steuerschuld"]', true],
+  ['Steuererstattung: 1.200 € erreicht bei 6.000 €', erstattung, 'erreicht bei 6.000 € Arbeitskosten', true],
+  ['Steuererstattung: 4.000 € erreicht bei 20.000 €', erstattung, 'erreicht bei 20.000 €', true],
+  ['Steuererstattung: Pendler ohne Auto', erstattung, 'ohne eigenes Auto höchstens 4.500 € im Jahr', true],
+  ['Steuererstattung: Quellen §§ 9a, 10b, 35a', erstattung, /__9a\.html.*__35a\.html.*__10b\.html/, true],
+  ['Steuererstattung: gemeinsame Grenze', erstattung, /DL \/ Handwerker|Spenden u\. a\./, false],
+  ['Umzug: Firma 4.000 €, Handwerker 1.200 €', umzug, 'höchstens 4.000 € im Jahr. Handwerker, etwa für die Renovierung, haben einen eigenen Höchstbetrag von 1.200 €', true],
+  ['Umzug: Kasten nennt den eigenen Höchstbetrag', umzug, 'zusätzlich 20 % der Arbeitskosten zurück, höchstens 1.200 € im Jahr', true],
+  ['Umzug: gemeinsame Grenze', umzug, /andere Handwerker beauftragt|Handwerkerkosten als haushaltsnahe|Dienstleistungen und Handwerkerleistungen direkt/, false],
+  ['Komponente: Handwerker im Feld der Dienstleistungen', komponente, 'Putzhilfe, Handwerker', false],
+];
+for (const [name, text, muster, drin] of TEXTE) {
+  const steht = typeof muster === 'string' ? text.includes(muster) : muster.test(text);
+  faelle.push({ name: `T ${name} ${drin ? 'steht da' : 'steht nicht mehr da'}`, ist: Number(steht), soll: Number(drin) });
+}
+
 let rot = 0;
 for (const f of faelle) {
   const ok = Math.abs(f.ist - f.soll) <= (f.tol ?? 0.005);
   if (!ok) rot++;
-  console.log(`  ${ok ? '✓' : '✗'} ${f.name.padEnd(54)} ist ${f.ist.toFixed(4).padStart(12)}  soll ${f.soll.toFixed(4).padStart(12)}`);
+  console.log(`  ${ok ? '✓' : '✗'} ${f.name.padEnd(74)} ist ${f.ist.toFixed(4).padStart(12)}  soll ${f.soll.toFixed(4).padStart(12)}`);
 }
 console.log('');
 console.log(`Ergebnis: ${faelle.length - rot}/${faelle.length} grün, ${rot} rot.`);

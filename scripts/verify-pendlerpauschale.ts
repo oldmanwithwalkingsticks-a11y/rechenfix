@@ -219,6 +219,20 @@ cases.push(
   { name: 'F-07 Seitenbeispiel 20 km @ 30 % → 132,60 €',      actual: f7!.steuerersparnis, expected: 132.60 },
 );
 
+// === G: Höchstbetrag 4.500 € ohne eigenes Auto (§ 9 Abs. 1 Satz 3 Nr. 4 Satz 2 EStG) ===
+//   60 km, 220 T, 35 %: 5.016 € Pauschale; mit Auto (5.016 − 1.230) × 0,35 = 1.325,10 €, ohne (4.500 − 1.230) × 0,35 = 1.144,50 €
+//   mit 2.000 € weiteren Werbungskosten wirkt die Pauschale ganz: 4.500 × 0,35 = 1.575 €
+//   53 km: 4.430,80 €, darunter kein Hinweis
+const g1 = calc(60, 220, 35);
+const g2 = calc(60, 220, 35, 0, 5, 2000);
+const g3 = calc(53, 220, 35);
+cases.push(
+  { name: 'G-01 60 km mit Auto → 1.325,10 €',                 actual: g1!.steuerersparnis, expected: 1325.10 },
+  { name: 'G-02 60 km ohne Auto → 1.144,50 €',                actual: g1!.steuerersparnisOhneAuto ?? -1, expected: 1144.50 },
+  { name: 'G-03 60 km ohne Auto, weitere WK 2.000 → 1.575 €', actual: g2!.steuerersparnisOhneAuto ?? -1, expected: 1575 },
+  { name: 'G-04 53 km: unter 4.500 €, kein Hinweis',          actual: g3!.steuerersparnisOhneAuto === null ? 0 : 1, expected: 0 },
+);
+
 // === Ausgabe ===
 let passed = 0;
 let failed = 0;

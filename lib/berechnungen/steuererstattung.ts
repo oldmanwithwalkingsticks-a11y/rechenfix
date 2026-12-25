@@ -6,6 +6,20 @@
  */
 export const STEUERERSTATTUNG_DURCHSCHNITT = { erstattung: 1240, steuerjahr: 2022 } as const;
 
+/**
+ * Steuerermäßigung nach § 35a EStG: 20 % der Arbeitskosten, direkt von der Einkommensteuer. Jede Gruppe hat im Jahr ihren
+ * eigenen Höchstbetrag: Minijob im Haushalt 510 € (Abs. 1), haushaltsnahe Dienstleistungen 4.000 € (Abs. 2),
+ * Handwerkerleistungen 1.200 € (Abs. 3). Nur mit Rechnung und Zahlung auf das Konto (Abs. 5 Satz 3).
+ * Stand: 25.12.2026. Quelle: https://www.gesetze-im-internet.de/estg/__35a.html
+ * Laut Entwurf des Einkommensteuerreformgesetzes 2027 für Handwerker nur noch 15 %, höchstens 900 € (Termin handwerkerbonus-2027).
+ */
+export const STEUERERMAESSIGUNG_35A = {
+  satz: 0.2,
+  minijobMax: 510,
+  dienstleistungMax: 4000,
+  handwerkerMax: 1200,
+} as const;
+
 export interface SteuererstattungEingabe {
   jahresbrutto: number;
   steuerklasse: number;
@@ -13,8 +27,13 @@ export interface SteuererstattungEingabe {
   arbeitstage: number;
   homeofficeTage: number;
   beruflicheAusgaben: number;
+  /** Beiträge zu Gewerkschaften, zählen seit 2026 zusätzlich zum Pauschbetrag (§ 9a Satz 3 EStG). */
+  gewerkschaftsbeitrag: number;
   kirchensteuer: boolean;
+  /** Arbeitskosten für haushaltsnahe Dienstleistungen (§ 35a Abs. 2 EStG), ohne Handwerker. */
   haushaltsnaheDL: number;
+  /** Arbeitskosten für Handwerkerleistungen (§ 35a Abs. 3 EStG). */
+  handwerker: number;
   spenden: number;
 }
 
@@ -35,14 +54,21 @@ export interface SteuererstattungErgebnis {
   /** W187: geschätztes zu versteuerndes Einkommen vor den eingegebenen Posten (PAP 2026, Steuerklassen-Annahme). */
   zvEGeschaetzt: number;
   grenzsteuersatz: number;
+  /** Geschätzte Einkommensteuer vor den eingetragenen Posten; mehr als sie kann nicht zurückkommen. */
+  einkommensteuerVorher: number;
   steuerersparnisWerbungskosten: number;
+  steuerersparnisGewerkschaft: number;
   steuerersparnisHaushaltsnaheDL: number;
+  steuerersparnisHandwerker: number;
   steuerersparnisSonderausgaben: number;
+  /** Höchstens abziehbare Spenden: 20 % des geschätzten Gesamtbetrags der Einkünfte. */
+  spendenHoechstbetrag: number;
   posten: ErstattungsPosten[];
 }
 
 import { WK_PAUSCHALE_AN_2026, SA_PAUSCHALE_2026, GRUNDFREIBETRAG_2026, berechneEStMitSplitting } from './einkommensteuer';
 import { PENDLERPAUSCHALE_SATZ_2026 } from './pendlerpauschale';
+import { SPENDEN_HOECHSTSATZ } from './spenden';
 import { berechneLohnsteuerMitZuschlaegenJahr, type Steuerklasse } from './lohnsteuer';
 import { berechneGrenzsteuersatz as grenzsatzNachTarif } from './steuerprogression';
 import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from './sv-parameter';
@@ -50,7 +76,6 @@ import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from './sv-parameter'
 const PAUSCHBETRAG = WK_PAUSCHALE_AN_2026;
 const HOMEOFFICE_MAX = 1260;
 const HOMEOFFICE_PRO_TAG = 6;
-const HAUSHALTSNAHE_MAX = 4000;
 
 /**
  * W187: Steuerklassen-Annahmen für die Veranlagung. Vorher wurde der Grenzsteuersatz direkt aus dem
@@ -91,6 +116,16 @@ function tarifAnnahme(brutto: number, steuerklasse: number): TarifAnnahme {
   }
 }
 
+/**
+ * Gesamtbetrag der Einkünfte für die Spendengrenze, mit denselben Annahmen wie tarifAnnahme: in Klasse V das gemeinsame
+ * Einkommen des Paares, in Klasse VI mit dem Hauptjob.
+ */
+function gesamtbetragDerEinkuenfte(eigeneEinkuenfte: number, steuerklasse: number): number {
+  if (steuerklasse === 5) return eigeneEinkuenfte / ANTEIL_V_AM_PAAR;
+  if (steuerklasse === 6) return eigeneEinkuenfte + GRUNDFREIBETRAG_2026;
+  return eigeneEinkuenfte;
+}
+
 const estNachTarif = (zvE: number, splitting: boolean) =>
   berechneEStMitSplitting(Math.max(0, zvE), splitting, 2026);
 
@@ -126,8 +161,12 @@ export function berechneSteuererstattung(e: SteuererstattungEingabe): Steuererst
   // Steuerersparnis aus Werbungskosten über Pauschbetrag
   const steuerersparnisWerbungskosten = Math.max(0, estOhne - estNachWK);
 
-  // Haushaltsnahe DL: 20% direkt von Steuerschuld, max 4.000 €
-  const anrechenbareDL = Math.min(e.haushaltsnaheDL, HAUSHALTSNAHE_MAX / 0.2);
+  // Gewerkschaftsbeitrag: „neben den Pauschbeträgen“ (§ 9a Satz 3 EStG), also ab dem ersten Euro, auch wenn die übrigen
+  // Werbungskosten unter 1.230 € bleiben. Vorher lief er über die berufsbedingten Ausgaben und ging im Pauschbetrag auf.
+  const gewerkschaftsbeitrag = Math.max(0, e.gewerkschaftsbeitrag);
+  const zvENachBeitrag = zvENachWK - gewerkschaftsbeitrag;
+  const estNachBeitrag = estNachTarif(zvENachBeitrag, tarif.splitting);
+  const steuerersparnisGewerkschaft = Math.max(0, estNachWK - estNachBeitrag);
 
   // Sonderausgaben (Spenden). W187: vorher Spenden × Grenzsatz; der Sonderausgaben-Pauschbetrag von 36 €
   // steckt aber schon im geschätzten zvE (§ 10c Satz 1 EStG: nur „wenn nicht höhere Aufwendungen"
@@ -135,16 +174,28 @@ export function berechneSteuererstattung(e: SteuererstattungEingabe): Steuererst
   // zahlt (§ 10 Abs. 1 Nr. 4 EStG), hat den Pauschbetrag in aller Regel schon damit überschritten.
   // Bei Zusammenveranlagung verdoppelt sich der Pauschbetrag (§ 10c Satz 2 EStG).
   const saPauschbetrag = SA_PAUSCHALE_2026 * (tarif.splitting ? 2 : 1);
-  const spendenAbzug = e.kirchensteuer ? Math.max(0, e.spenden) : Math.max(0, e.spenden - saPauschbetrag);
-  const steuerersparnisSonderausgaben = Math.max(0, estNachWK - estNachTarif(zvENachWK - spendenAbzug, tarif.splitting));
+  const spendenHoechstbetrag = SPENDEN_HOECHSTSATZ * gesamtbetragDerEinkuenfte(
+    Math.max(0, e.jahresbrutto - Math.max(PAUSCHBETRAG, werbungskostenGesamt) - gewerkschaftsbeitrag),
+    e.steuerklasse,
+  );
+  const spenden = Math.min(Math.max(0, e.spenden), spendenHoechstbetrag);
+  const spendenAbzug = e.kirchensteuer ? spenden : Math.max(0, spenden - saPauschbetrag);
+  const steuerersparnisSonderausgaben = Math.max(0, estNachBeitrag - estNachTarif(zvENachBeitrag - spendenAbzug, tarif.splitting));
   // W187: Die Steuerermäßigung nach § 35a EStG mindert die tarifliche Einkommensteuer und kann nicht höher sein als
   // diese (vorher ungedeckelt, z. B. bei kleinem Einkommen mehr „Erstattung“ als Steuer).
-  const estVor35a = Math.max(0, estNachWK - steuerersparnisSonderausgaben);
-  const steuerersparnisHaushaltsnaheDL = Math.min(anrechenbareDL * 0.2, estVor35a);
+  // Dienstleistungen und Handwerker haben getrennte Höchstbeträge; vorher liefen beide bis 4.000 € zusammen.
+  const estVor35a = Math.max(0, estNachBeitrag - steuerersparnisSonderausgaben);
+  const ermaessigung = (kosten: number, max: number) => Math.min(Math.max(0, kosten) * STEUERERMAESSIGUNG_35A.satz, max);
+  const steuerersparnisHaushaltsnaheDL = Math.min(ermaessigung(e.haushaltsnaheDL, STEUERERMAESSIGUNG_35A.dienstleistungMax), estVor35a);
+  const steuerersparnisHandwerker = Math.min(
+    ermaessigung(e.handwerker, STEUERERMAESSIGUNG_35A.handwerkerMax),
+    estVor35a - steuerersparnisHaushaltsnaheDL,
+  );
 
   // Kirchensteuer und Soli auf die Erstattung sind nicht eingerechnet (Bundesland bzw. Freigrenze offen).
 
-  const geschaetzteErstattung = steuerersparnisWerbungskosten + steuerersparnisHaushaltsnaheDL + steuerersparnisSonderausgaben;
+  const geschaetzteErstattung = steuerersparnisWerbungskosten + steuerersparnisGewerkschaft
+    + steuerersparnisHaushaltsnaheDL + steuerersparnisHandwerker + steuerersparnisSonderausgaben;
 
   // Posten-Aufschlüsselung
   const posten: ErstattungsPosten[] = [];
@@ -177,11 +228,28 @@ export function berechneSteuererstattung(e: SteuererstattungEingabe): Steuererst
     });
   }
 
+  if (steuerersparnisGewerkschaft > 0) {
+    posten.push({
+      label: 'Gewerkschaftsbeitrag',
+      betrag: steuerersparnisGewerkschaft,
+      info: 'zählt zusätzlich zum Pauschbetrag',
+    });
+  }
+
+  const info35a = (max: number) => `20 % der Arbeitskosten, höchstens ${max.toLocaleString('de-DE')} € im Jahr`;
   if (steuerersparnisHaushaltsnaheDL > 0) {
     posten.push({
       label: 'Haushaltsnahe Dienstleistungen',
       betrag: steuerersparnisHaushaltsnaheDL,
-      info: '20% direkt von der Steuerschuld',
+      info: info35a(STEUERERMAESSIGUNG_35A.dienstleistungMax),
+    });
+  }
+
+  if (steuerersparnisHandwerker > 0) {
+    posten.push({
+      label: 'Handwerkerleistungen',
+      betrag: steuerersparnisHandwerker,
+      info: info35a(STEUERERMAESSIGUNG_35A.handwerkerMax),
     });
   }
 
@@ -203,9 +271,13 @@ export function berechneSteuererstattung(e: SteuererstattungEingabe): Steuererst
     pendeltage,
     zvEGeschaetzt: tarif.zvEEigen,
     grenzsteuersatz,
+    einkommensteuerVorher: estOhne,
     steuerersparnisWerbungskosten,
+    steuerersparnisGewerkschaft,
     steuerersparnisHaushaltsnaheDL,
+    steuerersparnisHandwerker,
     steuerersparnisSonderausgaben,
+    spendenHoechstbetrag,
     posten,
   };
 }

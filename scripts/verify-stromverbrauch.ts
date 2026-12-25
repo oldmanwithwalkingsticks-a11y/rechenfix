@@ -5,7 +5,7 @@
  * KI-Anweisung 4.000 kWh. Der Steuererstattungs-Rechner nannte zwei Durchschnitte nebeneinander (1.240 € und „rund 1.000 €“).
  *
  * Sollwerte von Hand aus den Quellen übertragen: BDEW-Studie vom 20.05.2026 (Folien 9 und 24), Stromspiegel (co2online),
- * SMARD-Artikel der Bundesnetzagentur vom 27.10.2026. Eine neue Ausgabe ändert Lib und Sollwerte zusammen.
+ * SMARD-Artikel der Bundesnetzagentur vom 27.10.2026, Monitoringbericht Energie 2026 (S. 31). Eine neue Ausgabe ändert Lib und Sollwerte zusammen.
  *
  * Aufruf: npx tsx scripts/verify-stromverbrauch.ts (läuft in npm run verify:alle)
  */
@@ -17,7 +17,7 @@ import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.share
 import {
   HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE, STROMSPIEGEL, verbrauchFuerKi,
 } from '../lib/berechnungen/stromverbrauch';
-import { STROMWECHSEL_BNETZA as W } from '../lib/berechnungen/strompreis';
+import { STROMWECHSEL_BNETZA as W, OEKOSTROM_BNETZA } from '../lib/berechnungen/strompreis';
 import { typischeJahreskosten } from '../lib/berechnungen/stromvergleich';
 import { wohnenRechner } from '../lib/rechner-config/wohnen';
 import { finanzenRechner } from '../lib/rechner-config/finanzen';
@@ -51,6 +51,7 @@ pruefe('Grundversorgung zu anderem Lieferanten', euro(W.grundversorgung - W.ande
 pruefe('Grundversorgung zu Vertrag beim selben Versorger', euro(W.grundversorgung - W.sondervertragGrundversorger), 126);
 pruefe('Alle Wechsler', euro(W.vorteilWechsler), 90);
 pruefe('Alle Wechsler, Summe wie SMARD (± 1 %)', Math.abs((W.vorteilWechsler * 35 * 3.7) / 331 - 1) < 0.01, true);
+pruefe('Ökostrom und alle Verträge am 1. April 2026', [OEKOSTROM_BNETZA.oekostrom, OEKOSTROM_BNETZA.alleVertraege, OEKOSTROM_BNETZA.anteilHaushalte], [37.31, 37.96, 63]);
 
 // 3. Komponenten zeigen die Werte der Lib
 const text = (html: string) => html.replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '|').replace(/&nbsp;/g, ' ').replace(/\|+/g, '|');
@@ -63,6 +64,8 @@ for (const h of HAUSHALTSVERBRAUCH) {
     vergleich.includes(`|${h.label} (${de(h.durchschnitt)} kWh)|ca. ${de(typischeJahreskosten(h.durchschnitt), 2)} €/Jahr|`), true);
 }
 pruefe('Stromkosten-Rechner zeigt alle Haushalte', kosten.includes('|Alle Haushalte|2.434 kWh|'), true);
+pruefe('Stromvergleich ohne Ökostrom-Schalter und „günstigsten“ Tarif', /Ökostrom|Günstigster/.test(vergleich), false);
+pruefe('Stromvergleich zeigt den Neukundentarif', vergleich.includes('|Typischer Neukundentarif|29,57 ct/kWh + 10,00 €/Monat|'), true);
 pruefe('Beide nennen die Quelle', [kosten, vergleich].map((t) => t.includes('BDEW, Haushalte 2025')), [true, true]);
 
 // 4. Texte
@@ -76,8 +79,9 @@ const SEITEN: Record<string, { drin: string[]; weg: RegExp[] }> = {
     weg: [/4\.250/, /8–15/, /135–270/, /24–32/, /55–75/, /150–250/, /10–25 %/, /mehrere hundert Euro/, /20-30%/, /1\.480 €/, /voller? Endkundenpreis/],
   },
   'stromvergleich-rechner': {
-    drin: ['1.556', '2.551', '3.508', '4.175', '2.434', 'rund 90 €/Jahr', 'rund 153 €/Jahr', 'rund 126 €/Jahr', 'rund 41 % des Strompreises', 'höchstens ein Monat'],
-    weg: [/100–300/, /[Ss]echs Wochen/, /6 Wochen/, /ein Drittel/, /5\.500 kWh/, /4\.500 kWh \(/, /20–30%/, /dreistellige/, /30–34 ct/],
+    drin: ['1.556', '2.551', '3.508', '4.175', '2.434', 'rund 90 €/Jahr', 'rund 153 €/Jahr', 'rund 126 €/Jahr', 'rund 41 % des Strompreises', 'höchstens ein Monat',
+      'im Durchschnitt 37,31 ct/kWh, alle Verträge zusammen 37,96 ct', 'Rund 63 % der Haushalte beziehen Ökostrom'],
+    weg: [/100–300/, /[Ss]echs Wochen/, /6 Wochen/, /ein Drittel/, /5\.500 kWh/, /4\.500 kWh \(/, /20–30%/, /dreistellige/, /30–34 ct/, /günstigsten Stromerzeugungsarten/, /Viele Ökostromtarife/],
   },
   'steuererstattung-rechner': {
     drin: ['"wert":"1.240 €"', 'im Schnitt 1.240 € zurück (Statistisches Bundesamt)'],
@@ -115,7 +119,7 @@ const funde = ['components', 'lib/rechner-config', 'app'].flatMap((d) => dateien
 pruefe('Eigene Verbrauchslisten außerhalb der Lib', funde, []);
 
 // 7. Termine für neue Ausgaben
-for (const id of ['stromverbrauch-haushalte', 'smard-einzelhandel-strom']) pruefe(`Termin ${id}`, TERMINE.some((t) => t.id === id), true);
+for (const id of ['stromverbrauch-haushalte', 'smard-einzelhandel-strom', 'monitoringbericht-strom']) pruefe(`Termin ${id}`, TERMINE.some((t) => t.id === id), true);
 
 if (rot.length) {
   for (const r of rot) console.error(`✗ ${r}`);

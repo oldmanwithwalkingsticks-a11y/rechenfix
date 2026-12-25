@@ -25,6 +25,8 @@ export interface PendlerErgebnis {
   wirksamerBetrag: number;
   /** W187: Ersparnis ohne Pauschbetrag-Effekt (Obergrenze, wenn der Pauschbetrag schon ausgeschöpft ist). */
   steuerersparnisObergrenze: number;
+  /** Ersparnis mit dem Höchstbetrag für Wege ohne eigenes Auto; null, wenn die Pauschale nicht darüber liegt. */
+  steuerersparnisOhneAuto: number | null;
   monatlicheErsparnis: number;
   homeofficePauschale: number;
   homeofficeTageJahr: number;
@@ -35,6 +37,11 @@ export interface PendlerErgebnis {
 // § 9 Abs. 1 Nr. 4 EStG i.d.F. StÄndG 2025:
 // Einheitlich 0,38 €/km ab dem ersten Kilometer (seit 01.01.2026).
 export const PENDLERPAUSCHALE_SATZ_2026 = 0.38;
+/**
+ * Höchstbetrag im Jahr für Wege ohne eigenes oder überlassenes Auto (§ 9 Abs. 1 Satz 3 Nr. 4 Satz 2 EStG).
+ * Stand: 25.12.2026. Quelle: https://www.gesetze-im-internet.de/estg/__9.html
+ */
+export const PENDLERPAUSCHALE_MAX_OHNE_AUTO = 4500;
 // Homeoffice-Pauschale § 4 Abs. 5 Nr. 6c EStG — 6 €/Tag, max. 210 Tage.
 export const HOMEOFFICE_PAUSCHALE_PRO_TAG = 6;
 export const HOMEOFFICE_PAUSCHALE_MAX_TAGE = 210;
@@ -56,9 +63,13 @@ export function berechnePendlerpauschale(eingabe: PendlerEingabe): PendlerErgebn
   // W187: vorher steuerersparnis = pauschaleGesamt × Satz. Der Arbeitnehmer-Pauschbetrag (1.230 €) wird
   // ohnehin gewährt, „wenn nicht höhere Werbungskosten nachgewiesen werden“ (§ 9a EStG); die Pauschale
   // senkt die Steuer nur mit dem Teil, um den die Werbungskosten insgesamt über 1.230 € steigen.
-  const wirksamerBetrag = Math.max(ARBEITNEHMER_PAUSCHBETRAG, pauschaleGesamt + weitereWK)
+  const wirksam = (pauschale: number) => Math.max(ARBEITNEHMER_PAUSCHBETRAG, pauschale + weitereWK)
     - Math.max(ARBEITNEHMER_PAUSCHBETRAG, weitereWK);
+  const wirksamerBetrag = wirksam(pauschaleGesamt);
   const steuerersparnis = wirksamerBetrag * grenzsteuersatz / 100;
+  const steuerersparnisOhneAuto = pauschaleGesamt > PENDLERPAUSCHALE_MAX_OHNE_AUTO
+    ? wirksam(PENDLERPAUSCHALE_MAX_OHNE_AUTO) * grenzsteuersatz / 100
+    : null;
   const steuerersparnisObergrenze = pauschaleGesamt * grenzsteuersatz / 100;
   const monatlicheErsparnis = steuerersparnis / 12;
 
@@ -92,6 +103,7 @@ export function berechnePendlerpauschale(eingabe: PendlerEingabe): PendlerErgebn
     steuerersparnis,
     wirksamerBetrag,
     steuerersparnisObergrenze,
+    steuerersparnisOhneAuto,
     monatlicheErsparnis,
     homeofficePauschale,
     homeofficeTageJahr,

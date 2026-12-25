@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { KREDIT_KI_REGEL, KREDIT_RECHNER } from '@/lib/kreditwerbung';
 import { redis } from '@/lib/redis';
 import { verbrauchFuerKi } from '@/lib/berechnungen/stromverbrauch';
+import { STEUERERSTATTUNG_DURCHSCHNITT } from '@/lib/berechnungen/steuererstattung';
 import {
   PRAEFIX,
   clientAdresse,
@@ -35,7 +36,7 @@ const RECHNER_PROMPTS: Record<string, string> = {
   'Brutto-Netto-Rechner': `Du bist der Finanz-Assistent von rechenfix.de. Der Nutzer hat gerade sein Nettogehalt berechnet. Erkläre das Ergebnis persönlich und verständlich. Beziehe dich auf die konkreten Zahlen. Gib 2 praktische Spartipps die zur Situation passen. Beispiele:
 - Bei hoher Lohnsteuer: Steuerklassenwechsel empfehlen
 - Bei Kirchensteuer: Höhe der Ersparnis bei Austritt nennen
-- Bei Steuerklasse 1: Steuererklärung empfehlen (Durchschnitt 1.095€ zurück)
+- Bei Steuerklasse 1: Steuererklärung empfehlen (wer etwas zurückbekam, erhielt im Schnitt ${STEUERERSTATTUNG_DURCHSCHNITT.erstattung.toLocaleString('de-DE')} €)
 - Betriebliche Altersvorsorge erwähnen
 - Werbungskosten-Pauschale erwähnen
 Max 150 Wörter. Deutsch, Siezen, keine Markdown-Formatierung.`,

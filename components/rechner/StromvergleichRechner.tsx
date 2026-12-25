@@ -17,7 +17,6 @@ export default function StromvergleichRechner() {
   const [verbrauch, setVerbrauch] = useState('2500');
   const [arbeitspreis, setArbeitspreis] = useState(ARBEITSPREIS_DEFAULT);
   const [grundpreis, setGrundpreis] = useState('10');
-  const [oekostrom, setOekostrom] = useState(false);
   const [ausgewaehlteGroesse, setAusgewaehlteGroesse] = useState(1);
 
   const handleGroesseClick = (index: number, v: number) => {
@@ -32,9 +31,8 @@ export default function StromvergleichRechner() {
       verbrauchKwh: v,
       arbeitspreisCtKwh: parseDeutscheZahl(arbeitspreis),
       grundpreisMonat: parseDeutscheZahl(grundpreis),
-      oekostrom,
     });
-  }, [verbrauch, arbeitspreis, grundpreis, oekostrom]);
+  }, [verbrauch, arbeitspreis, grundpreis]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -67,35 +65,12 @@ export default function StromvergleichRechner() {
           </p>
         </div>
 
-        {/* Verbrauch + Ökostrom */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="stromvergleich-jahresverbrauch" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Jahresverbrauch
-            </label>
-            <NummerEingabe id="stromvergleich-jahresverbrauch" value={verbrauch} onChange={(v) => { setVerbrauch(v); setAusgewaehlteGroesse(-1); }} einheit="kWh" placeholder="z.B. 2.500" />
-          </div>
-          <div className="flex items-end pb-2">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={oekostrom}
-                aria-label="Ökostrom bevorzugt"
-                onClick={() => setOekostrom(!oekostrom)}
-                className={`relative w-12 h-7 rounded-full transition-colors duration-200 ${
-                  oekostrom ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'
-                }`}
-              >
-                <span className={`absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full shadow transition-transform duration-200 ${
-                  oekostrom ? 'translate-x-5' : 'translate-x-0'
-                }`} />
-              </button>
-              <span className="text-sm text-gray-700 dark:text-gray-300">
-                Ökostrom bevorzugt
-              </span>
-            </div>
-          </div>
+        {/* Verbrauch */}
+        <div>
+          <label htmlFor="stromvergleich-jahresverbrauch" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Jahresverbrauch
+          </label>
+          <NummerEingabe id="stromvergleich-jahresverbrauch" value={verbrauch} onChange={(v) => { setVerbrauch(v); setAusgewaehlteGroesse(-1); }} einheit="kWh" placeholder="z.B. 2.500" />
         </div>
 
         {/* Arbeitspreis + Grundpreis */}
@@ -144,7 +119,7 @@ export default function StromvergleichRechner() {
           {ergebnis.sparpotenzialJahr > 20 ? (
             <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-xl p-4 mb-4">
               <p className="text-sm text-green-700 dark:text-green-400">
-                <strong>Sparpotenzial erkannt!</strong> Sie könnten durch einen Anbieterwechsel bis zu <strong>{fmt(ergebnis.sparpotenzialJahr)} € pro Jahr</strong> sparen ({fmt(ergebnis.sparpotenzialMonat)} € pro Monat). Ein Vergleich lohnt sich!
+                <strong>Sparpotenzial erkannt!</strong> Mit einem typischen Neukundentarif würden Sie <strong>{fmt(ergebnis.sparpotenzialJahr)} € pro Jahr</strong> sparen ({fmt(ergebnis.sparpotenzialMonat)} € pro Monat). Ein Vergleich lohnt sich!
               </p>
             </div>
           ) : (
@@ -161,7 +136,7 @@ export default function StromvergleichRechner() {
               <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Tarifvergleich</p>
             </div>
             <div className="divide-y divide-gray-100 dark:divide-gray-700">
-              {[ergebnis.aktuell, ergebnis.durchschnitt, ergebnis.guenstigster].map((tarif) => (
+              {[ergebnis.aktuell, ergebnis.durchschnitt, ergebnis.neukunden].map((tarif) => (
                 <div key={tarif.label} className="flex justify-between items-center px-4 py-3">
                   <div>
                     <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{tarif.label}</span>
@@ -181,10 +156,10 @@ export default function StromvergleichRechner() {
           {/* Balkenvergleich */}
           <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-4 mb-4">
             <p className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Kostenvergleich (Jahreskosten)</p>
-            {[ergebnis.aktuell, ergebnis.durchschnitt, ergebnis.guenstigster].map((tarif) => {
-              const maxKosten = Math.max(ergebnis.aktuell.jahreskosten, ergebnis.durchschnitt.jahreskosten, ergebnis.guenstigster.jahreskosten);
+            {[ergebnis.aktuell, ergebnis.durchschnitt, ergebnis.neukunden].map((tarif) => {
+              const maxKosten = Math.max(ergebnis.aktuell.jahreskosten, ergebnis.durchschnitt.jahreskosten, ergebnis.neukunden.jahreskosten);
               const breite = maxKosten > 0 ? (tarif.jahreskosten / maxKosten) * 100 : 0;
-              const farbe = tarif === ergebnis.guenstigster
+              const farbe = tarif === ergebnis.neukunden
                 ? 'bg-green-500'
                 : tarif === ergebnis.aktuell
                   ? 'bg-primary-500'
@@ -250,7 +225,6 @@ export default function StromvergleichRechner() {
               verbrauchKwh: parseDeutscheZahl(verbrauch),
               arbeitspreisCtKwh: parseDeutscheZahl(arbeitspreis),
               grundpreisEuroMonat: parseDeutscheZahl(grundpreis),
-              oekostrom,
             }}
             ergebnis={{
               jahreskostenEuro: ergebnis.aktuell.jahreskosten,

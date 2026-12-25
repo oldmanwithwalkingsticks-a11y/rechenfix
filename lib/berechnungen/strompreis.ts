@@ -82,6 +82,21 @@ export const STROMWECHSEL_BNETZA = {
   },
 } as const;
 
+/**
+ * Ökostrom gegen alle Verträge, Durchschnitt der Haushaltskunden am 1. April 2026, ct/kWh. Monitoringbericht 2026 von
+ * Bundesnetzagentur und Bundeskartellamt (25.11.2026), S. 31. Stand: 25.12.2026. Neue Ausgabe: Termin monitoringbericht-strom.
+ */
+export const OEKOSTROM_BNETZA = {
+  oekostrom: 37.31,
+  alleVertraege: 37.96,
+  /** Anteil der Haushaltskunden mit Ökostrom 2025, Prozent. */
+  anteilHaushalte: 63,
+  quelle: {
+    titel: 'Bundesnetzagentur und Bundeskartellamt: Monitoringbericht Energie 2026',
+    url: 'https://data.bundesnetzagentur.de/Bundesnetzagentur/SharedDocs/Mediathek/Monitoringberichte/MonitoringberichtEnergie2026.pdf',
+  },
+} as const;
+
 export type StromTarifProfil = keyof typeof STROMPREIS_2026;
 
 export function getStrompreis(profil: StromTarifProfil = 'durchschnitt_bdew'): number {

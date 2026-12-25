@@ -1,6 +1,6 @@
 import type { RechnerConfig } from './types';
 import { ARBEITSPREIS_DURCHSCHNITT, ARBEITSPREIS_NEUKUNDEN, typischeJahreskosten, arbeitspreisAusMischpreis } from '@/lib/berechnungen/stromvergleich';
-import { getStrompreis, STROMPREIS_META, STROMSTEUER, STROMWECHSEL_BNETZA } from '@/lib/berechnungen/strompreis';
+import { getStrompreis, STROMPREIS_META, STROMSTEUER, STROMWECHSEL_BNETZA, OEKOSTROM_BNETZA } from '@/lib/berechnungen/strompreis';
 import { HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE, STROMSPIEGEL, BDEW_VERBRAUCH_QUELLE, STROMSPIEGEL_QUELLE } from '@/lib/berechnungen/stromverbrauch';
 import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
 import { EEG_2027 } from '@/lib/berechnungen/eeg-einspeiseverguetung';
@@ -1477,8 +1477,8 @@ export const wohnenRechner: RechnerConfig[] = [
     kategorie: 'Wohnen & Energie',
     kategorieSlug: 'wohnen',
     metaTitle: 'Stromvergleich — Tarife vergleichen & sparen',
-    metaDescription: 'Stromvergleich-Rechner: Aktuelle Stromkosten berechnen und mit günstigen Tarifen vergleichen ✓ Sparpotenzial ermitteln ✓ Ökostrom ✓ KI-Erklärung.',
-    keywords: ['stromvergleich rechner', 'stromanbieter vergleichen', 'stromkosten vergleich', 'strom sparen', 'günstiger strom', 'stromtarif vergleichen', 'ökostrom vergleich', 'strompreis vergleich', 'stromanbieter wechseln', 'stromvergleich 2026'],
+    metaDescription: 'Stromvergleich-Rechner: Ihre Stromkosten im Jahr berechnen, mit dem Durchschnitt und einem typischen Neukundentarif vergleichen und die Ersparnis sehen.',
+    keywords: ['stromvergleich rechner', 'stromanbieter vergleichen', 'stromkosten vergleich', 'strom sparen', 'günstiger strom', 'stromtarif vergleichen', 'strompreis vergleich', 'stromanbieter wechseln', 'stromvergleich 2026'],
     icon: '🔌',
     beispiel: `Beispiel 2.500 kWh: Das BDEW-Mittel von 37 ct/kWh enthält den Grundpreis schon anteilig; mit 10 €/Monat Grundpreis entspricht es ${SV_FMT(ARBEITSPREIS_DURCHSCHNITT)} ct/kWh Arbeitspreis → ${SV_FMT(SV_DS)} €/Jahr. Festpreis-Neukundentarif (33 ct inkl. Grundpreis = ${SV_FMT(ARBEITSPREIS_NEUKUNDEN)} ct + 10 €/Monat): ${SV_FMT(SV_NK)} €/Jahr → Sparpotenzial: ${SV_FMT(SV_DS - SV_NK, 0)} €.`,
     faq: [
@@ -1492,7 +1492,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Ist Ökostrom teurer als normaler Strom?',
-        antwort: 'Nicht unbedingt. Viele Ökostromtarife sind preislich vergleichbar mit konventionellem Strom — manche sogar günstiger als der Grundversorger. Erneuerbare Energien sind inzwischen die günstigsten Stromerzeugungsarten. Achten Sie auf Gütesiegel wie OK-Power oder Grüner-Strom-Label für echten Ökostrom.',
+        antwort: `Im Schnitt nicht. Ökostrom kostete Haushalte am ${WB.stichtag} im Durchschnitt ${SV_FMT(OEKOSTROM_BNETZA.oekostrom)} ct/kWh, alle Verträge zusammen ${SV_FMT(OEKOSTROM_BNETZA.alleVertraege)} ct (Monitoringbericht der Bundesnetzagentur und des Bundeskartellamts). Deutlich teurer war die Grundversorgung mit ${SV_FMT(WB.grundversorgung)} ct, etwas günstiger ein Vertrag bei einem anderen Lieferanten mit ${SV_FMT(WB.andererLieferant)} ct. Rund ${OEKOSTROM_BNETZA.anteilHaushalte} % der Haushalte beziehen Ökostrom. Wer Wert auf den Ausbau neuer Anlagen legt, achtet auf ein Siegel wie ok-power oder das Grüner Strom-Label.`,
       },
       {
         frage: 'Wie viel Strom verbraucht ein durchschnittlicher Haushalt?',
@@ -1634,6 +1634,7 @@ export const wohnenRechner: RechnerConfig[] = [
       { titel: `BDEW-Strompreisanalyse ${BDEW_STAND}`, url: 'https://www.bdew.de/service/daten-und-grafiken/bdew-strompreisanalyse/', hinweis: `Durchschnittspreis ${BDEW_GENAU} ct/kWh und seine Bestandteile.` },
       { titel: 'Verivox: Strompreisentwicklung', url: 'https://www.verivox.de/strom/strompreisentwicklung/', hinweis: `Neukundentarif und Grundversorgung, ${VERIVOX_STAND}, mit Grundpreis.` },
       { ...STROMWECHSEL_BNETZA.quelle, hinweis: `Preise nach Vertragsart am ${WB.stichtag} und Ersparnis der Wechsler.` },
+      { ...OEKOSTROM_BNETZA.quelle, hinweis: `Ökostrom im Vergleich zu allen Verträgen am ${WB.stichtag}, S. 31.` },
       { ...BDEW_VERBRAUCH_QUELLE, hinweis: 'Durchschnittlicher Verbrauch nach Haushaltsgröße.' },
       { ...STROMSPIEGEL_QUELLE, hinweis: 'Vergleichswerte für Wohnung und Haus.' },
       { titel: 'Bundesnetzagentur: Laufzeit, Verlängerung und Kündigungsfrist von Energieverträgen', url: 'https://www.bundesnetzagentur.de/DE/Vportal/Energie/Vertragsarten/vertragsabschluss_table.html', hinweis: 'Unterschied zwischen Verträgen vor und ab dem 1. März 2022 (§ 309 Nr. 9 BGB).' },

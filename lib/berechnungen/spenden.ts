@@ -6,6 +6,13 @@ import {
 } from './einkommensteuer';
 import { berechneGrenzsteuersatz } from './steuerprogression';
 
+/**
+ * Spenden sind höchstens bis 20 % des Gesamtbetrags der Einkünfte abziehbar, der Rest wird in die folgenden Jahre
+ * übertragen (§ 10b Abs. 1 Satz 1 Nr. 1, Satz 9 EStG). Stand: 25.12.2026.
+ * Quelle: https://www.gesetze-im-internet.de/estg/__10b.html
+ */
+export const SPENDEN_HOECHSTSATZ = 0.2;
+
 export interface SpendenErgebnis {
   spendenbetrag: number;
   zvE: number;
@@ -28,7 +35,7 @@ export function berechneSpendenErsparnis(
 ): SpendenErgebnis | null {
   if (spendenbetrag <= 0 || zvE <= 0) return null;
 
-  const maxAbsetzbar = Math.round(zvE * 0.2);
+  const maxAbsetzbar = Math.round(zvE * SPENDEN_HOECHSTSATZ);
   const tatsaechlichAbsetzbar = Math.min(spendenbetrag, maxAbsetzbar);
 
   // Grenzsteuersatz analytisch aus dem § 32a-Tarif (Grundtarif), wie im Steuerprogressions-Rechner.

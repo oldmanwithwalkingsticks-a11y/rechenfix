@@ -1,5 +1,11 @@
 import type { RechnerConfig } from './types';
-import { STEUERERSTATTUNG_DURCHSCHNITT } from '../berechnungen/steuererstattung';
+import { STEUERERMAESSIGUNG_35A, STEUERERSTATTUNG_DURCHSCHNITT } from '../berechnungen/steuererstattung';
+import { PENDLERPAUSCHALE_MAX_OHNE_AUTO } from '../berechnungen/pendlerpauschale';
+
+// § 35a EStG: Höchstbeträge und die Arbeitskosten, bei denen sie erreicht sind, für die Texte des Steuererstattungs-Rechners.
+const EUR0 = (n: number) => `${n.toLocaleString('de-DE')} €`;
+const S35A = STEUERERMAESSIGUNG_35A;
+const voll35a = (max: number) => EUR0(Math.round(max / S35A.satz));
 
 export const finanzenRechner: RechnerConfig[] = [
   {
@@ -1881,7 +1887,7 @@ export const finanzenRechner: RechnerConfig[] = [
     kategorie: 'Finanzen',
     kategorieSlug: 'finanzen',
     metaTitle: 'Steuererstattung — Wie viel kommt zurück?',
-    metaDescription: 'Steuererstattung schätzen: Berechnen Sie Ihre mögliche Erstattung anhand Pendlerpauschale, Homeoffice, Werbungskosten ✓ KI-Erklärung.',
+    metaDescription: 'Steuererstattung schätzen: Pendlerpauschale, Homeoffice, Gewerkschaftsbeitrag, Handwerker und Spenden eintragen und sehen, was zurückkommt.',
     keywords: ['steuererstattung rechner', 'steuererstattung berechnen', 'steuererklärung erstattung', 'steuer zurück bekommen', 'werbungskosten absetzen', 'pendlerpauschale steuer', 'homeoffice pauschale', 'steuerersparnis berechnen', 'steuerrückzahlung', 'lohnsteuer erstattung'],
     icon: '💸',
     // W187: vorher „Werbungskosten 2.390 €, über dem Pauschbetrag 1.160 €. Bei rund 32 % Grenzsteuersatz ≈ 371 €“ (Homeoffice-Tage doppelt, Grenzsatz aus dem Brutto)
@@ -1893,7 +1899,11 @@ export const finanzenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Welche Kosten kann ich von der Steuer absetzen?',
-        antwort: 'Die wichtigsten absetzbaren Kosten sind: Pendlerpauschale (seit 2026 einheitlich 38 ct/km ab dem ersten Kilometer), Homeoffice-Pauschale (6 €/Tag, max. 1.260 €/Jahr), Arbeitsmittel (Computer, Schreibtisch), Fortbildungskosten, Fachliteratur, Berufskleidung, Gewerkschaftsbeiträge, Kontoführungsgebühren (16 € pauschal), haushaltsnahe Dienstleistungen und Spenden.',
+        antwort: `Die wichtigsten Werbungskosten sind die Pendlerpauschale (seit 2026 einheitlich 38 ct/km ab dem ersten Kilometer, ohne eigenes Auto höchstens ${EUR0(PENDLERPAUSCHALE_MAX_OHNE_AUTO)} im Jahr), die Homeoffice-Pauschale (6 €/Tag, max. 1.260 €/Jahr), Arbeitsmittel wie Computer und Schreibtisch, Fortbildung, Fachliteratur, Berufskleidung und Kontoführung (16 € pauschal). Sie wirken nur, soweit sie zusammen über dem Pauschbetrag von 1.230 € liegen. Der Gewerkschaftsbeitrag zählt seit 2026 zusätzlich, also ab dem ersten Euro. Dazu kommen Spenden (bis 20 % des Gesamtbetrags der Einkünfte) und 20 % der Arbeitskosten für haushaltsnahe Dienstleistungen und Handwerker.`,
+      },
+      {
+        frage: 'Wie viel bringen Handwerker und haushaltsnahe Dienstleistungen?',
+        antwort: `Beides senkt die Steuer direkt um 20 % der Arbeitskosten, aber mit getrennten Höchstbeträgen (§ 35a EStG). Für Handwerker, etwa Maler, Heizungswartung oder Schornsteinfeger, sind es höchstens ${EUR0(S35A.handwerkerMax)} im Jahr, erreicht bei ${voll35a(S35A.handwerkerMax)} Arbeitskosten. Für haushaltsnahe Dienstleistungen wie Reinigungsfirma, Gartenpflege oder Umzug sind es höchstens ${EUR0(S35A.dienstleistungMax)}, erreicht bei ${voll35a(S35A.dienstleistungMax)}. Material zählt nicht mit. Sie brauchen eine Rechnung und müssen überweisen, bar bezahlte Beträge erkennt das Finanzamt nicht an. Für einen Minijob im eigenen Haushalt gibt es höchstens ${EUR0(S35A.minijobMax)}. Mehr als die Steuer, die Sie zahlen, kommt nicht zurück.`,
       },
       {
         frage: 'Bis wann muss die Steuererklärung abgegeben werden?',
@@ -1944,7 +1954,7 @@ export const finanzenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Der Hebel: Grenzsteuersatz, nicht 100 Prozent',
-        html: `<p>Der häufigste Irrtum bei Absetzungen: „Was ich absetze, bekomme ich komplett zurück." Das stimmt nicht. Absetzbare Ausgaben senken das <strong>zu versteuernde Einkommen</strong> — die Erstattung beträgt deshalb nur den <strong>Grenzsteuersatz</strong> des abgesetzten Betrags, nicht 100 Prozent.</p><p>Ein Beispiel: Wer 1.000 € Werbungskosten über dem Pauschbetrag absetzt und einen Grenzsteuersatz von 34 % hat, bekommt rund 340 € zurück — nicht 1.000 €. Der Grenzsteuersatz steigt mit dem Einkommen (von 14 % knapp über dem Grundfreibetrag bis 42 %), weshalb dieselbe Ausgabe bei höherem Einkommen mehr Erstattung bringt. Eine Ausnahme bilden <strong>haushaltsnahe Dienstleistungen und Handwerkerleistungen</strong>: Sie werden mit 20 % direkt von der Steuerschuld abgezogen, unabhängig vom Grenzsteuersatz. Wie sich der Tarifverlauf insgesamt entwickelt, zeigt der Steuerprogressions-Rechner. Aus dem gleichen Grund lohnt es sich, absetzbare Ausgaben möglichst in einem Jahr zu bündeln: Wer ohnehin nahe am Pauschbetrag liegt, hebt mit zusätzlichen Posten einen größeren Anteil über die 1.230-Euro-Schwelle — und nur dieser überschießende Teil bringt überhaupt eine Erstattung.</p>`,
+        html: `<p>Der häufigste Irrtum bei Absetzungen: „Was ich absetze, bekomme ich komplett zurück." Das stimmt nicht. Absetzbare Ausgaben senken das <strong>zu versteuernde Einkommen</strong> — die Erstattung beträgt deshalb nur den <strong>Grenzsteuersatz</strong> des abgesetzten Betrags, nicht 100 Prozent.</p><p>Ein Beispiel: Wer 1.000 € Werbungskosten über dem Pauschbetrag absetzt und einen Grenzsteuersatz von 34 % hat, bekommt rund 340 € zurück — nicht 1.000 €. Der Grenzsteuersatz steigt mit dem Einkommen (von 14 % knapp über dem Grundfreibetrag bis 42 %), weshalb dieselbe Ausgabe bei höherem Einkommen mehr Erstattung bringt. Eine Ausnahme bilden <strong>haushaltsnahe Dienstleistungen und Handwerkerleistungen</strong>: Sie werden mit 20 % der Arbeitskosten direkt von der Steuerschuld abgezogen, unabhängig vom Grenzsteuersatz und jeweils bis zu einem eigenen Höchstbetrag. Wie sich der Tarifverlauf insgesamt entwickelt, zeigt der Steuerprogressions-Rechner. Aus dem gleichen Grund lohnt es sich, absetzbare Ausgaben möglichst in einem Jahr zu bündeln: Wer ohnehin nahe am Pauschbetrag liegt, hebt mit zusätzlichen Posten einen größeren Anteil über die 1.230-Euro-Schwelle — und nur dieser überschießende Teil bringt überhaupt eine Erstattung. Allein der Gewerkschaftsbeitrag ist davon ausgenommen: Er zählt seit 2026 neben dem Pauschbetrag und wirkt deshalb immer in voller Höhe.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -1964,14 +1974,17 @@ export const finanzenRechner: RechnerConfig[] = [
         kopf: ['Posten', 'Höhe / Regel', 'Wirkung'],
         zeilen: [
           ['Arbeitnehmer-Pauschbetrag', '1.230 €/Jahr', 'automatisch, ohne Nachweis'],
-          ['Pendlerpauschale', '0,38 €/km ab km 1', 'Werbungskosten × Grenzsteuersatz'],
+          ['Pendlerpauschale', `0,38 €/km ab km 1, ohne eigenes Auto max. ${EUR0(PENDLERPAUSCHALE_MAX_OHNE_AUTO)}`, 'Werbungskosten × Grenzsteuersatz'],
           ['Homeoffice-Pauschale', '6 €/Tag, max. 1.260 €', 'Werbungskosten × Grenzsteuersatz'],
           ['Arbeitsmittel, Fortbildung', 'in tatsächlicher Höhe', 'Werbungskosten × Grenzsteuersatz'],
-          ['Sonderausgaben (Spenden u. a.)', 'in tatsächlicher Höhe', '× Grenzsteuersatz'],
-          ['Haushaltsnahe DL / Handwerker', '20 % der Kosten, max. 4.000 €', 'direkt von der Steuerschuld'],
+          ['Gewerkschaftsbeitrag', 'in tatsächlicher Höhe, seit 2026', 'zusätzlich zum Pauschbetrag × Grenzsteuersatz'],
+          ['Spenden', 'bis 20 % des Gesamtbetrags der Einkünfte', 'Sonderausgaben × Grenzsteuersatz'],
+          ['Haushaltsnahe Dienstleistungen', `20 % der Arbeitskosten, max. ${EUR0(S35A.dienstleistungMax)}`, 'direkt von der Steuerschuld'],
+          ['Handwerkerleistungen', `20 % der Arbeitskosten, max. ${EUR0(S35A.handwerkerMax)}`, 'direkt von der Steuerschuld'],
+          ['Minijob im Haushalt', `20 % der Kosten, max. ${EUR0(S35A.minijobMax)}`, 'direkt von der Steuerschuld'],
         ],
         // W187: Sonderfall § 4 Abs. 5 Satz 1 Nr. 6c Satz 2 EStG ergänzt
-        fussnote: 'Stand 2026. Werbungskosten und Sonderausgaben senken das zu versteuernde Einkommen — die Erstattung entspricht dem Grenzsteuersatz des Betrags. Zusätzlich wirkt nur, was über dem Arbeitnehmer-Pauschbetrag von 1.230 € liegt. Haushaltsnahe Dienstleistungen und Handwerkerleistungen sind die Ausnahme: Sie werden mit 20 % direkt von der Steuerschuld abgezogen. An Homeoffice-Tagen entfällt die Pendlerpauschale für denselben Tag — beide lassen sich nicht doppelt für einen Kalendertag ansetzen (Ausnahme: dauerhaft kein anderer Arbeitsplatz, § 4 Abs. 5 Satz 1 Nr. 6c Satz 2 EStG).',
+        fussnote: 'Stand 2026. Werbungskosten und Sonderausgaben senken das zu versteuernde Einkommen — die Erstattung entspricht dem Grenzsteuersatz des Betrags. Werbungskosten wirken nur, soweit sie über dem Arbeitnehmer-Pauschbetrag von 1.230 € liegen; der Gewerkschaftsbeitrag zählt daneben (§ 9a Satz 3 EStG). Haushaltsnahe Dienstleistungen und Handwerkerleistungen werden direkt von der Steuerschuld abgezogen, jede Gruppe bis zu ihrem eigenen Höchstbetrag, nur mit Rechnung und Überweisung. An Homeoffice-Tagen entfällt die Pendlerpauschale für denselben Tag — beide lassen sich nicht doppelt für einen Kalendertag ansetzen (Ausnahme: dauerhaft kein anderer Arbeitsplatz, § 4 Abs. 5 Satz 1 Nr. 6c Satz 2 EStG).',
       },
       {
         typ: 'statistik',
@@ -2015,8 +2028,10 @@ export const finanzenRechner: RechnerConfig[] = [
           'Pendlerpauschale: volle Entfernungskilometer × Tage mit Fahrt zur Arbeit × 0,38 € (ab dem ersten Kilometer, Stand 2026); Homeoffice-Tage zählen nicht mit.',
           'Homeoffice-Pauschale: 6 € je Tag, bis zu 1.260 € im Jahr.',
           'Arbeitsmittel, Fortbildung, Fachliteratur und Bewerbungskosten in tatsächlicher Höhe.',
+          'Gewerkschaftsbeitrag: zählt seit 2026 zusätzlich zum Pauschbetrag, auch wenn die übrigen Werbungskosten darunter bleiben.',
           'Sonderausgaben wie Spenden — wirken mit dem persönlichen Grenzsteuersatz.',
-          'Haushaltsnahe Dienstleistungen und Handwerker: 20 % direkt von der Steuerschuld.',
+          `Haushaltsnahe Dienstleistungen: 20 % der Arbeitskosten, höchstens ${EUR0(S35A.dienstleistungMax)} im Jahr. Rechnung und Kontoauszug aufheben.`,
+          `Handwerkerleistungen: 20 % der Arbeitskosten, höchstens ${EUR0(S35A.handwerkerMax)} im Jahr. Arbeitskosten auf der Rechnung getrennt vom Material ausweisen lassen.`,
           'Außergewöhnliche Belastungen (z. B. Krankheitskosten) oberhalb der zumutbaren Eigenbelastung.',
           'Belege das ganze Jahr über sammeln — auch kleine Beträge summieren sich.',
         ],
@@ -2038,6 +2053,9 @@ export const finanzenRechner: RechnerConfig[] = [
     quellen: [
       { titel: '§ 9 EStG — Werbungskosten / Entfernungspauschale', url: 'https://www.gesetze-im-internet.de/estg/__9.html', hinweis: 'Werbungskosten, Arbeitnehmer-Pauschbetrag und Entfernungspauschale (0,38 €/km, Stand 2026).' },
       { titel: '§ 4 Abs. 5 Satz 1 Nr. 6c EStG — Tagespauschale (Homeoffice)', url: 'https://www.gesetze-im-internet.de/estg/__4.html', hinweis: '6 € je Homeoffice-Tag ohne Aufsuchen der ersten Tätigkeitsstätte, höchstens 1.260 €; Satz 2: Sonderfall ohne anderen Arbeitsplatz.' },
+      { titel: '§ 9a EStG — Pauschbeträge für Werbungskosten', url: 'https://www.gesetze-im-internet.de/estg/__9a.html', hinweis: 'Arbeitnehmer-Pauschbetrag 1.230 €; Satz 3: Gewerkschaftsbeiträge zählen neben dem Pauschbetrag (seit 2026).' },
+      { titel: '§ 35a EStG — haushaltsnahe Dienstleistungen und Handwerkerleistungen', url: 'https://www.gesetze-im-internet.de/estg/__35a.html', hinweis: `20 % der Arbeitskosten, höchstens ${EUR0(S35A.dienstleistungMax)} (Abs. 2) und ${EUR0(S35A.handwerkerMax)} (Abs. 3) im Jahr; Rechnung und Überweisung nach Abs. 5.` },
+      { titel: '§ 10b EStG — Spenden', url: 'https://www.gesetze-im-internet.de/estg/__10b.html', hinweis: 'Abzug bis 20 % des Gesamtbetrags der Einkünfte, Übertrag des Rests.' },
       { titel: '§ 46 EStG — Veranlagung bei Lohneinkünften', url: 'https://www.gesetze-im-internet.de/estg/__46.html', hinweis: 'Pflicht- und Antragsveranlagung von Arbeitnehmern; Fristen und 410-€-Grenze.' },
       { titel: 'BMF — amtlicher Steuerrechner / ELSTER', url: 'https://www.bmf-steuerrechner.de', hinweis: 'Offizielle Berechnung; Abgabe der Steuererklärung über ELSTER (elster.de).' },
       { titel: 'Statistisches Bundesamt: durchschnittliche Steuererstattung', url: 'https://www.destatis.de/DE/Themen/Staat/Steuern/Lohnsteuer-Einkommensteuer/im-fokus-steuererklaerung.html', hinweis: 'Arbeitnehmer mit Steuererklärung für 2022, Stand 10. Juni 2026.' },

@@ -43,6 +43,28 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-25',
     art: 'korrektur',
+    titel: 'Steuererstattung: Handwerker und Gewerkschaftsbeitrag falsch gerechnet',
+    text:
+      'Handwerkerkosten liefen zusammen mit Putzhilfe und Gartenpflege bis 4.000 € Abzug. Das Gesetz erlaubt für Handwerker ' +
+      'höchstens 1.200 € im Jahr: Bei 10.000 € Arbeitskosten standen 2.000 € da. Der Gewerkschaftsbeitrag zählt seit 2026 ' +
+      'zusätzlich zum Pauschbetrag von 1.230 €, der Rechner hatte ihn damit verrechnet. Bei 40.000 € Brutto und 400 € Beitrag ' +
+      'fehlten dadurch bis zu 113 €. Beides hat jetzt ein eigenes Feld.',
+    punkte: [
+      { rechner: ['steuererstattung-rechner'], text: 'Spenden zählen höchstens bis 20 % des Gesamtbetrags der Einkünfte. Vorher rechnete der Rechner ohne Grenze.' },
+      { rechner: ['pendlerpauschale-rechner', 'steuererstattung-rechner'], text: 'Ohne eigenes Auto sind höchstens 4.500 € Pendlerpauschale im Jahr absetzbar. Das stand nur im Text, jetzt warnen beide Rechner ab diesem Betrag.' },
+      { rechner: ['umzugskosten-rechner'], text: 'Handwerker und Umzugsfirma teilen sich keinen Höchstbetrag: Für die Umzugsfirma gelten 4.000 €, für Handwerker eigene 1.200 €.' },
+      { rechner: ['stromvergleich-rechner'], text: 'Der Schalter „Ökostrom bevorzugt“ ist weg. Er schlug ohne Beleg 2 ct/kWh auf. Laut Bundesnetzagentur kostete Ökostrom im April 2026 im Schnitt 37,31 ct/kWh, alle Verträge zusammen 37,96 ct.' },
+    ],
+    quellen: [
+      { titel: '§ 35a EStG: Handwerker und haushaltsnahe Dienstleistungen', url: `${GII}/estg/__35a.html` },
+      { titel: '§ 9a EStG: Gewerkschaftsbeiträge neben dem Pauschbetrag', url: `${GII}/estg/__9a.html` },
+      { titel: '§ 10b EStG: Spenden', url: `${GII}/estg/__10b.html` },
+      { titel: 'Bundesnetzagentur: Monitoringbericht Energie 2026', url: 'https://data.bundesnetzagentur.de/Bundesnetzagentur/SharedDocs/Mediathek/Monitoringberichte/MonitoringberichtEnergie2026.pdf' },
+    ],
+  },
+  {
+    datum: '2026-12-25',
+    art: 'korrektur',
     titel: 'Stromrechner: Durchschnittsverbrauch jetzt einheitlich und mit Quelle',
     text:
       'Für einen Haushalt mit vier Personen standen im Stromkosten-Rechner 4.250 und 4.500 kWh auf derselben Seite, beide ' +

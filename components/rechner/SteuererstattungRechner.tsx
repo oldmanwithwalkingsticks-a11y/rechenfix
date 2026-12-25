@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { berechneSteuererstattung, STEUERERSTATTUNG_DURCHSCHNITT } from '@/lib/berechnungen/steuererstattung';
+import { berechneSteuererstattung, STEUERERMAESSIGUNG_35A, STEUERERSTATTUNG_DURCHSCHNITT } from '@/lib/berechnungen/steuererstattung';
+import { PENDLERPAUSCHALE_MAX_OHNE_AUTO } from '@/lib/berechnungen/pendlerpauschale';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -17,6 +18,8 @@ const STEUERKLASSEN = [
   { value: 6, label: 'Steuerklasse VI' },
 ];
 
+const euro = (n: number) => `${Math.round(n).toLocaleString('de-DE')} €`;
+
 export default function SteuererstattungRechner() {
   const [brutto, setBrutto] = useState('40000');
   const [steuerklasse, setSteuerklasse] = useState(1);
@@ -24,8 +27,10 @@ export default function SteuererstattungRechner() {
   const [arbeitstage, setArbeitstage] = useState('220');
   const [homeofficeTage, setHomeofficeTage] = useState('50');
   const [beruflicheAusgaben, setBeruflicheAusgaben] = useState('0');
+  const [gewerkschaftsbeitrag, setGewerkschaftsbeitrag] = useState('0');
   const [kirchensteuer, setKirchensteuer] = useState(false);
   const [haushaltsnaheDL, setHaushaltsnaheDL] = useState('0');
+  const [handwerker, setHandwerker] = useState('0');
   const [spenden, setSpenden] = useState('0');
 
   const ergebnis = useMemo(() => {
@@ -38,11 +43,13 @@ export default function SteuererstattungRechner() {
       arbeitstage: parseDeutscheZahl(arbeitstage),
       homeofficeTage: parseDeutscheZahl(homeofficeTage),
       beruflicheAusgaben: parseDeutscheZahl(beruflicheAusgaben),
+      gewerkschaftsbeitrag: parseDeutscheZahl(gewerkschaftsbeitrag),
       kirchensteuer,
       haushaltsnaheDL: parseDeutscheZahl(haushaltsnaheDL),
+      handwerker: parseDeutscheZahl(handwerker),
       spenden: parseDeutscheZahl(spenden),
     });
-  }, [brutto, steuerklasse, entfernung, arbeitstage, homeofficeTage, beruflicheAusgaben, kirchensteuer, haushaltsnaheDL, spenden]);
+  }, [brutto, steuerklasse, entfernung, arbeitstage, homeofficeTage, beruflicheAusgaben, gewerkschaftsbeitrag, kirchensteuer, haushaltsnaheDL, handwerker, spenden]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -113,6 +120,24 @@ export default function SteuererstattungRechner() {
           </div>
         </div>
 
+        {/* Gewerkschaft + Spenden */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="steuererstattung-gewerkschaftsbeitrag" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Gewerkschaftsbeitrag
+            </label>
+            <NummerEingabe id="steuererstattung-gewerkschaftsbeitrag" value={gewerkschaftsbeitrag} onChange={setGewerkschaftsbeitrag} einheit="€" placeholder="0" />
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Jahresbeitrag. Zählt seit 2026 zusätzlich zum Pauschbetrag.</p>
+          </div>
+          <div>
+            <label htmlFor="steuererstattung-spenden" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              Spenden
+            </label>
+            <NummerEingabe id="steuererstattung-spenden" value={spenden} onChange={setSpenden} einheit="€" placeholder="0" />
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Es zählen höchstens 20 % des Gesamtbetrags der Einkünfte.</p>
+          </div>
+        </div>
+
         {/* Kirchensteuer Toggle */}
         <div className="flex items-center gap-3">
           <button
@@ -134,21 +159,27 @@ export default function SteuererstattungRechner() {
           </span>
         </div>
 
-        {/* Haushaltsnahe DL + Spenden */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="steuererstattung-haushaltsnahe-dienstleistungen" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Haushaltsnahe Dienstleistungen
-            </label>
-            <NummerEingabe id="steuererstattung-haushaltsnahe-dienstleistungen" value={haushaltsnaheDL} onChange={setHaushaltsnaheDL} einheit="€" placeholder="0" />
-            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">z.B. Putzhilfe, Handwerker</p>
+        {/* Haushaltsnahe Dienstleistungen + Handwerker (§ 35a EStG): getrennte Höchstbeträge */}
+        <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="steuererstattung-haushaltsnahe-dienstleistungen" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Haushaltsnahe Dienstleistungen
+              </label>
+              <NummerEingabe id="steuererstattung-haushaltsnahe-dienstleistungen" value={haushaltsnaheDL} onChange={setHaushaltsnaheDL} einheit="€" placeholder="0" />
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">z. B. Reinigungsfirma, Gartenpflege, Umzug. Bringt höchstens {euro(STEUERERMAESSIGUNG_35A.dienstleistungMax)} im Jahr.</p>
+            </div>
+            <div>
+              <label htmlFor="steuererstattung-handwerker" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Handwerkerleistungen
+              </label>
+              <NummerEingabe id="steuererstattung-handwerker" value={handwerker} onChange={setHandwerker} einheit="€" placeholder="0" />
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">z. B. Maler, Heizungswartung, Schornsteinfeger. Bringt höchstens {euro(STEUERERMAESSIGUNG_35A.handwerkerMax)} im Jahr.</p>
+            </div>
           </div>
-          <div>
-            <label htmlFor="steuererstattung-spenden" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Spenden
-            </label>
-            <NummerEingabe id="steuererstattung-spenden" value={spenden} onChange={setSpenden} einheit="€" placeholder="0" />
-          </div>
+          <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+            Tragen Sie nur Arbeits-, Fahrt- und Maschinenkosten ein, kein Material. Sie brauchen eine Rechnung und müssen überweisen, bar bezahlt zählt nicht. Für einen Minijob im eigenen Haushalt gibt es höchstens {euro(STEUERERMAESSIGUNG_35A.minijobMax)}.
+          </p>
         </div>
       </div>
 
@@ -185,6 +216,22 @@ export default function SteuererstattungRechner() {
             <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-4">
               <p className="text-sm text-amber-700 dark:text-amber-400">
                 Die Homeoffice-Tage sind mehr als die Arbeitstage insgesamt. Der Rechner setzt dann keine Pendeltage an.
+              </p>
+            </div>
+          )}
+
+          {ergebnis.pendlerpauschale > PENDLERPAUSCHALE_MAX_OHNE_AUTO && (
+            <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-4">
+              <p className="text-sm text-amber-700 dark:text-amber-400">
+                <strong>Ohne eigenes Auto weniger:</strong> Mehr als {euro(PENDLERPAUSCHALE_MAX_OHNE_AUTO)} Pendlerpauschale im Jahr gibt es nur für Fahrten mit dem eigenen oder einem überlassenen Auto. Der Rechner setzt hier den vollen Betrag an.
+              </p>
+            </div>
+          )}
+
+          {parseDeutscheZahl(spenden) > ergebnis.spendenHoechstbetrag && (
+            <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-4">
+              <p className="text-sm text-amber-700 dark:text-amber-400">
+                <strong>Spendengrenze erreicht:</strong> In einem Jahr zählen Spenden bis 20 % des Gesamtbetrags der Einkünfte, hier geschätzt {euro(ergebnis.spendenHoechstbetrag)}. Der Rest geht nicht verloren, das Finanzamt überträgt ihn in die folgenden Jahre.
               </p>
             </div>
           )}
@@ -229,7 +276,11 @@ export default function SteuererstattungRechner() {
           {ergebnis.geschaetzteErstattung === 0 && (
             <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-4">
               <p className="text-sm text-amber-700 dark:text-amber-400">
-                <strong>Tipp:</strong> Mit Ihren aktuellen Angaben liegen Ihre Werbungskosten unter dem Pauschbetrag von 1.230 €. Prüfen Sie, ob Sie weitere absetzbare Ausgaben haben (z.B. Arbeitsmittel, Fortbildungen, Umzugskosten).
+                {ergebnis.einkommensteuerVorher <= 0 ? (
+                  <><strong>Keine Einkommensteuer:</strong> Bei diesem Einkommen fällt laut Schätzung keine Einkommensteuer an, weitere Ausgaben bringen deshalb nichts. Hat Ihr Arbeitgeber trotzdem Lohnsteuer einbehalten, etwa weil Sie nur einen Teil des Jahres gearbeitet haben, bekommen Sie sie mit der Steuererklärung zurück.</>
+                ) : (
+                  <><strong>Tipp:</strong> Mit Ihren aktuellen Angaben liegen Ihre Werbungskosten nicht über dem Pauschbetrag von 1.230 €. Prüfen Sie, ob Sie weitere absetzbare Ausgaben haben (z.B. Arbeitsmittel, Fortbildungen, Umzugskosten).</>
+                )}
               </p>
             </div>
           )}
@@ -294,6 +345,12 @@ export default function SteuererstattungRechner() {
                 <span className="text-gray-800 dark:text-gray-100">Absetzbar über Pauschbetrag</span>
                 <span className="text-primary-600 dark:text-primary-400">{fmt(ergebnis.werbungskostenUeberPauschbetrag)} €</span>
               </div>
+              {parseDeutscheZahl(gewerkschaftsbeitrag) > 0 && (
+                <div className="flex justify-between px-4 py-3 text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Gewerkschaftsbeitrag, zusätzlich absetzbar</span>
+                  <span className="font-medium text-gray-800 dark:text-gray-200">{fmt(parseDeutscheZahl(gewerkschaftsbeitrag))} €</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -319,6 +376,7 @@ export default function SteuererstattungRechner() {
                   { label: 'über Pauschbetrag hinaus', wert: `${fmt(ergebnis.werbungskostenUeberPauschbetrag)} €` },
                   { label: 'Pendlerpauschale', wert: `${fmt(ergebnis.pendlerpauschale)} €` },
                   { label: 'Homeoffice-Pauschale', wert: `${fmt(ergebnis.homeofficePauschale)} €` },
+                  ...ergebnis.posten.map(p => ({ label: `Ersparnis: ${p.label}`, wert: `${fmt(p.betrag)} €` })),
                   { label: 'Grenzsteuersatz', wert: `${(ergebnis.grenzsteuersatz * 100).toFixed(0)} %` },
                 ],
               },
@@ -334,8 +392,10 @@ export default function SteuererstattungRechner() {
               arbeitstage: parseDeutscheZahl(arbeitstage),
               homeofficeTage: parseDeutscheZahl(homeofficeTage),
               beruflicheAusgabenEuro: parseDeutscheZahl(beruflicheAusgaben),
+              gewerkschaftsbeitragEuro: parseDeutscheZahl(gewerkschaftsbeitrag),
               kirchensteuer,
               haushaltsnaheDLEuro: parseDeutscheZahl(haushaltsnaheDL),
+              handwerkerleistungenEuro: parseDeutscheZahl(handwerker),
               spendenEuro: parseDeutscheZahl(spenden),
             }}
             ergebnis={{
@@ -345,6 +405,8 @@ export default function SteuererstattungRechner() {
               // W187: zvE-Schätzung und Pendeltage für die KI-Erklärung
               zvEGeschaetztEuro: Math.round(ergebnis.zvEGeschaetzt),
               pendeltage: ergebnis.pendeltage,
+              // Ersparnis je Posten mit der Regel dahinter, damit die Erklärung keine eigenen Höchstbeträge nennt
+              ersparnisJePosten: ergebnis.posten.map(p => `${p.label}: ${fmt(p.betrag)} € (${p.info})`),
             }}
           />
         </>

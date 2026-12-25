@@ -27,15 +27,10 @@ export const ARBEITSPREIS_NEUKUNDEN = arbeitspreisAusMischpreis(getStrompreis('n
 export function typischeJahreskosten(verbrauchKwh: number): number {
   return Math.round((verbrauchKwh * ARBEITSPREIS_DURCHSCHNITT + GRUNDPREIS_VERGLEICH_MONAT * 12 * 100)) / 100;
 }
-/** Annahme für Ökostrom-Tarife: Arbeitspreis +2 ct/kWh, Grundpreis +1 €/Monat. */
-export const OEKOSTROM_AUFSCHLAG_CT = 2;
-export const OEKOSTROM_AUFSCHLAG_GRUNDPREIS = 1;
-
 export interface StromvergleichEingabe {
   verbrauchKwh: number;
   arbeitspreisCtKwh: number;
   grundpreisMonat: number;
-  oekostrom: boolean;
 }
 
 export interface TarifVergleich {
@@ -49,7 +44,7 @@ export interface TarifVergleich {
 export interface StromvergleichErgebnis {
   aktuell: TarifVergleich;
   durchschnitt: TarifVergleich;
-  guenstigster: TarifVergleich;
+  neukunden: TarifVergleich;
   sparpotenzialJahr: number;
   sparpotenzialMonat: number;
   istGuenstig: boolean;
@@ -63,18 +58,10 @@ function jahreskosten(verbrauch: number, arbeitspreisCtKwh: number, grundpreisMo
 export function berechneStromvergleich(e: StromvergleichEingabe): StromvergleichErgebnis {
   const aktuellJahr = jahreskosten(e.verbrauchKwh, e.arbeitspreisCtKwh, e.grundpreisMonat);
 
-  const aufAp = e.oekostrom ? OEKOSTROM_AUFSCHLAG_CT : 0;
-  const aufGp = e.oekostrom ? OEKOSTROM_AUFSCHLAG_GRUNDPREIS : 0;
+  const durchschnittJahr = jahreskosten(e.verbrauchKwh, ARBEITSPREIS_DURCHSCHNITT, GRUNDPREIS_VERGLEICH_MONAT);
+  const neukundenJahr = jahreskosten(e.verbrauchKwh, ARBEITSPREIS_NEUKUNDEN, GRUNDPREIS_VERGLEICH_MONAT);
 
-  const dsAp = ARBEITSPREIS_DURCHSCHNITT + aufAp;
-  const dsGp = GRUNDPREIS_VERGLEICH_MONAT + aufGp;
-  const durchschnittJahr = jahreskosten(e.verbrauchKwh, dsAp, dsGp);
-
-  const gAp = ARBEITSPREIS_NEUKUNDEN + aufAp;
-  const gGp = GRUNDPREIS_VERGLEICH_MONAT + aufGp;
-  const guenstigsterJahr = jahreskosten(e.verbrauchKwh, gAp, gGp);
-
-  const sparpotenzialJahr = Math.max(aktuellJahr - guenstigsterJahr, 0);
+  const sparpotenzialJahr = Math.max(aktuellJahr - neukundenJahr, 0);
 
   return {
     aktuell: {
@@ -85,18 +72,18 @@ export function berechneStromvergleich(e: StromvergleichEingabe): Stromvergleich
       monatskosten: aktuellJahr / 12,
     },
     durchschnitt: {
-      label: e.oekostrom ? 'Durchschnitt Ökostrom' : 'Durchschnitt Normaltarif',
-      arbeitspreisCtKwh: dsAp,
-      grundpreisMonat: dsGp,
+      label: 'Durchschnitt aller Tarife',
+      arbeitspreisCtKwh: ARBEITSPREIS_DURCHSCHNITT,
+      grundpreisMonat: GRUNDPREIS_VERGLEICH_MONAT,
       jahreskosten: durchschnittJahr,
       monatskosten: durchschnittJahr / 12,
     },
-    guenstigster: {
-      label: e.oekostrom ? 'Günstigster Ökostrom (geschätzt)' : 'Günstigster Normaltarif (geschätzt)',
-      arbeitspreisCtKwh: gAp,
-      grundpreisMonat: gGp,
-      jahreskosten: guenstigsterJahr,
-      monatskosten: guenstigsterJahr / 12,
+    neukunden: {
+      label: 'Typischer Neukundentarif',
+      arbeitspreisCtKwh: ARBEITSPREIS_NEUKUNDEN,
+      grundpreisMonat: GRUNDPREIS_VERGLEICH_MONAT,
+      jahreskosten: neukundenJahr,
+      monatskosten: neukundenJahr / 12,
     },
     sparpotenzialJahr,
     sparpotenzialMonat: sparpotenzialJahr / 12,

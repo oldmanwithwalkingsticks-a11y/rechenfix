@@ -568,7 +568,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'pendlerpauschale-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-25',
     titel: 'Pendlerpauschale-Rechner',
     beschreibung: 'Pendlerpauschale 2026 berechnen: Entfernungspauschale, Steuerersparnis und Vergleich mit der Homeoffice-Pauschale.',
     kategorie: 'Arbeit & Recht',
