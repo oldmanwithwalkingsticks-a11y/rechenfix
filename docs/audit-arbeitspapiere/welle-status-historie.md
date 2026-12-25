@@ -6,6 +6,59 @@
 
 ---
 
+## 25.12.2026 — Welle 241: Umzugskosten-Rechner mit belegten Preisen, Logo auf schmalen Handys — ✅ ABGESCHLOSSEN 25.12.2026
+
+**Anlass:** Karolas Bestandsprüfung vom 25.12.2026 auf Karstens Wunsch, Urteil „gesperrt“ (6 A, 6 B, 7 C). Karstens OK zur Korrekturwelle am 25.12.2026, 21:15; er hat den Lauf selbst gestartet. Die Kopfzeile fiel bei der Prüfung auf dem Handy auf.
+
+**Befunde:**
+
+| Stelle | stand bei uns | richtig | Quelle |
+|---|---|---|---|
+| Umzugsfirma | 25 bis 45 € je m², 60 m² in der Stadt 1.500 € | 700–1.200 € | Sparkasse.de |
+| Umzugsfirma, Sprung | 100 m²: 500 km 4.025 €, 501 km 5.175 € | stetig | eigene Rechnung |
+| Selbstumzug über 90 m² | zwei Fuhren, Kilometer nur für eine | Kilometer mal Fuhren | eigene Rechnung |
+| Führerschein und Maut | im Ergebnis nicht genannt | C1 oder alte Klasse 3, 15,1 Cent Maut je km | § 6 FeV, Anlage 1 BFStrMG |
+| Nachsendeauftrag | 30 € | 31,90 € online, 34,90 € Filiale | deutschepost.de |
+| Pauschale 193 € | nur wer vorher und nachher keine Wohnung hatte | vorher oder nachher | § 10 Abs. 2 BUKG |
+| 643 € | je weitere Person im Haushalt | Ehepartner und ledige Kinder | BMF 28.12.2023 |
+| FAQ, Tabelle, Statistik | drei verschiedene Preise und Saisonzuschläge | ein Wert, aus der Lib | die Seite selbst |
+
+**Entscheidungen:**
+- Preise bleiben in der Lib statt als Eingabe, weil niemand den Quadratmeterpreis seiner Umzugsfirma kennt; dafür Quelle, Vergleichstabelle und jährlicher Termin.
+- Spanne statt einer Zahl, weil die Quellen für dieselbe Wohnung um das Doppelte auseinanderliegen. Bei der Sparkasse liegt die Mitte des Rechners immer in der Spanne, bei den Firmen aus Köln und Berlin überschneiden sich die Spannen.
+- CHECK24 nur zum Abgleich, nicht als Quelle auf der Seite, weil die Tabelle dort nur im Suchauszug zu lesen war.
+- Wagenmiete, Verbrauch, freie Kilometer und 500 km je Miettag sind Annahmen innerhalb der veröffentlichten Spannen und so gekennzeichnet.
+- Kopfzeile: unter 360 px nur das Zeichen, statt den KI-Rechner-Knopf auszublenden, weil der KI-Rechner sonst nirgends verlinkt ist.
+
+**Neu** (Commit `c5af9ca`, 14 Dateien, davon 10 Code-Dateien mit der Prüfsumme `a6a7ab45`; 810 Einfügungen, 433 Löschungen):
+- `lib/berechnungen/umzugskosten.ts` neu geschrieben: Umzugsfirma als Spanne (200 € + 13 €/m² + 1,25 €/km + 75 € je Etage ohne Aufzug, ±25 %), abgeglichen mit 16 veröffentlichten Preisen. Selbstumzug mit Fahrzeug nach Fläche und Führerschein, Fuhren, Miettagen, Mehrkilometern, Diesel aus `spritpreise-parameter.ts` und Lkw-Maut.
+- Komponente: Auswahl Führerschein, Grenzen 10–400 m² und 0–1.500 km, Hinweis bei leerem Feld, Zusatzleistungen als `fieldset`. Texte: alle Preise aus der Lib, Vergleichstabelle, neue FAQ zum Führerschein.
+- `scripts/verify-umzugskosten.ts` (97 Fälle, läuft in `verify:alle`).
+- Termine `umzugspreise` (15.11.2027, jährlich) und `umzugspauschale` (15.03.2027, jährlich).
+- Kontext `umzug` in `AffiliateBox.tsx`: CHECK24 Strom als zweite, kompakte Box.
+- Kopfzeile: unter 412 px kleinerer Schriftzug, unter 390 px ohne „Fix gerechnet!“, unter 360 px nur das Zeichen.
+- Social-Text, Kachel, Hochformat und Video des Rechners, ein Eintrag auf `/aktualisierungen` (jetzt 102), eine Zeile in `CLAUDE.md`.
+
+**Gegenproben:**
+- Alter Quadratmeterpreis (25 statt 13 €): Exit 1, „verify-umzugskosten: 27 von 97 Fällen rot“, neun Zeilen mit „Vergleich“.
+- Kilometer nur für eine Fuhre: Exit 1, „6 von 97 Fällen rot“.
+- Alte Zahl auf der Kachel: Exit 1, „1 von 97 Fällen rot“ (Kachel: ist „1.800 € vs. 325 €“, soll „ab 950 € vs. 320 €“); danach wieder 97/97.
+
+**Gates (25.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `b001af0`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 101/101 grün.“, Kacheln „Veraltet: 0“.
+- Phase 1: „OK — 42 Ersetzungen in 9 Dateien, 1 neue Dateien.“, „9 files changed, 639 insertions(+), 427 deletions(-)“, kein Platzhalter übrig; „97/97 Fälle grün“, Steuererstattung „57/57 grün, 0 rot.“, „Anzeigentexte: 843/843 grün“, „Änderungsprotokoll: 15/15 grün“, Termine „12/12 grün“.
+- Phase 2: je eine Kachel, ein Hochformat und ein Video erzeugt, alle drei `--check` „Veraltet: 0“; beide Bilder angesehen, „ab 950 € vs. 320 €“ vollständig.
+- Phase 3: Karolas Selbsttest „65 von 65“, Register und Rechenketten ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 102/102 grün.“; Build Exit 0, „(275/275)“; im HTML 0 alte Texte, „950–1.590 €“ viermal, „bekommt nur 193 €“ zweimal, „31,90 €“ siebenmal, eine CHECK24-Anzeige und die neue Kopfzeile je einmal, 93 Seiten mit Anzeigen, 102 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (25.12.2026, Linux, Stand `b001af0`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe, Ausführungstage 25. bis 31.12. gerechnet; `verify:alle` 102/102 in Berlin, UTC, New York und Tokio; Build 275 Seiten; 27 Fälle unabhängig in Python gerechnet; 623 Browserprüfungen bei 1280, 390, 375, 360 und 320 px, hell und dunkel, ohne Fehler; axe (WCAG 2.1 A/AA und best-practice) in allen Zuständen des Rechners und auf vier weiteren Seiten ohne Verstoß, keine Seite zu breit; Jahreswechsel-Vorlage danach (783 Ersetzungen, 102/102 mit Uhr auf dem 01.01.2027). Kachel und Video wurden dort nicht erzeugt.
+
+**Commits:** `c5af9ca` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 25.12.2026 — Welle 240: Steuergrenzen für Handwerker, Gewerkschaftsbeitrag, Spenden und Pendlerpauschale — ✅ ABGESCHLOSSEN 25.12.2026
 
 **Anlass:** Karolas Nachprüfung von Welle 239 (25.12.2026) sperrte Steuererstattungs- und Stromvergleich-Rechner und fand einen Fehler im Umzugskosten-Rechner. Karstens OK zur Korrekturwelle am 25.12.2026, 03:18; er hat den Lauf selbst gestartet.
