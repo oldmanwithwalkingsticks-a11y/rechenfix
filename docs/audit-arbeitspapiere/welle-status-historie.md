@@ -6,6 +6,56 @@
 
 ---
 
+## 25.12.2026 — Welle 240: Steuergrenzen für Handwerker, Gewerkschaftsbeitrag, Spenden und Pendlerpauschale — ✅ ABGESCHLOSSEN 25.12.2026
+
+**Anlass:** Karolas Nachprüfung von Welle 239 (25.12.2026) sperrte Steuererstattungs- und Stromvergleich-Rechner und fand einen Fehler im Umzugskosten-Rechner. Karstens OK zur Korrekturwelle am 25.12.2026, 03:18; er hat den Lauf selbst gestartet.
+
+**Befunde:**
+
+| Seite | stand bei uns | richtig | Quelle |
+|---|---|---|---|
+| Steuererstattung, Handwerker | ein Feld mit Putzhilfe und Gartenpflege, zusammen bis 4.000 € | eigener Höchstbetrag 1.200 € im Jahr | § 35a Abs. 2 und 3 EStG |
+| Steuererstattung, Gewerkschaftsbeitrag | im Pauschbetrag von 1.230 € verrechnet | zählt seit 2026 zusätzlich | § 9a Satz 3 EStG |
+| Steuererstattung, Spenden | ohne Grenze | bis 20 % des Gesamtbetrags der Einkünfte | § 10b Abs. 1 EStG |
+| Steuererstattung und Pendlerpauschale | über 4.500 € ohne Hinweis | mehr als 4.500 € nur mit eigenem oder überlassenem Auto | § 9 Abs. 1 Satz 3 Nr. 4 EStG |
+| Umzugskosten, zwei Texte | Handwerker und Umzugsfirma teilen sich 4.000 € | Umzugsfirma 4.000 €, Handwerker eigene 1.200 € | § 35a EStG |
+| Stromvergleich, Schalter „Ökostrom bevorzugt“ | Aufschlag von 2 ct/kWh und 1 € im Monat ohne Quelle | Ökostrom im Schnitt 37,31 ct/kWh, alle Verträge 37,96 ct | Monitoringbericht Energie 2026, S. 31 |
+| KI-Anweisung Brutto-Netto | „Durchschnitt 1.095€ zurück“ | 1.240 € | Destatis, Steuerjahr 2022 |
+
+Spendengrenze, Pendlergrenze und die Führerscheinklasse im Umzugskosten-Rechner (bis und über 3,5 t) kamen beim Abgleich mit dem Gesetz dazu.
+
+**Entscheidungen:**
+- Handwerker und Gewerkschaft bekommen eigene Felder, weil nur so der getrennte Höchstbetrag und der Abzug neben dem Pauschbetrag gerechnet werden können. Wer keines der neuen Felder benutzt, bekommt dasselbe Ergebnis wie vorher.
+- Der Gesamtbetrag der Einkünfte für die Spendengrenze ist geschätzt: Brutto abzüglich Werbungskosten, in Klasse V für das Paar, in Klasse VI mit Hauptjob.
+- Pendlerpauschale über 4.500 €: Hinweis statt Schalter, weil Fernpendler meist mit dem Auto fahren. Das Hauptergebnis bleibt.
+- Ökostrom-Schalter entfernt statt neu bewertet, weil Ökostrom im Schnitt nicht teurer ist.
+
+**Neu** (Commit `eab018f`, 20 Dateien, 433 Einfügungen, 124 Löschungen):
+- `STEUERERMAESSIGUNG_35A` in `lib/berechnungen/steuererstattung.ts`, `SPENDEN_HOECHSTSATZ` in `spenden.ts`, `PENDLERPAUSCHALE_MAX_OHNE_AUTO` in `pendlerpauschale.ts`, `OEKOSTROM_BNETZA` in `strompreis.ts`.
+- Steuererstattungs-Rechner: Felder „Gewerkschaftsbeitrag“ und „Handwerkerleistungen“, Hinweise bei Spendengrenze und ab 4.500 € Pendlerpauschale, eigener Text ohne Einkommensteuer, eine neue FAQ, Quellen §§ 9a, 10b und 35a EStG. Pendlerpauschale- und KI-Rechner nennen zusätzlich die Ersparnis ohne eigenes Auto. Stromvergleich: „Typischer Neukundentarif“ statt „Günstigster Normaltarif (geschätzt)“.
+- Prüfskripte: `verify-steuererstattung.ts` 57 Fälle (vorher 25), `verify-pendlerpauschale.ts` 47 (43), `verify-stromverbrauch.ts` 94 (86).
+- Termine `handwerkerbonus-2027` (11.01.2027, falls die Steuerreform kommt: 15 % und 900 €) und `monitoringbericht-strom` (01.12.2027, jährlich).
+- Ein Eintrag auf `/aktualisierungen` (jetzt 101), eine Zeile in `CLAUDE.md`; alle vier Rechner tragen das Datum 25.12.2026.
+
+**Gegenproben:**
+- Alter Höchstbetrag für Handwerker (4.000 statt 1.200 €): Exit 1, sechs Zeilen mit ✗, darunter „F-03 Handwerker 10.000 € → 1.200 €, nicht 2.000“ mit ist 2000, soll 1200; „51/57 grün, 6 rot.“
+- Gewerkschaftsbeitrag wirkungslos: Exit 1, drei Zeilen mit ✗ (G-01, G-02, G-03); „54/57 grün, 3 rot.“; danach wieder „57/57 grün, 0 rot.“
+
+**Gates (25.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `4c5a158`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 101/101 grün.“
+- Phase 1: „OK — 85 Ersetzungen in 20 Dateien.“, „20 files changed, 433 insertions(+), 124 deletions(-)“, kein Platzhalter übrig; „57/57 grün, 0 rot.“, „47/47 grün, 0 rot.“, „Stromverbrauch: 94/94 grün“, „Änderungsprotokoll: 15/15 grün“, Termine „12/12 grün“.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten für alle vier Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 101/101 grün.“; Kacheln „Veraltet: 0“; Build Exit 0, „(275/275)“; im HTML 0 alte Texte, „1.200 €“ elfmal und „Gewerkschaftsbeitrag“ 19-mal beim Steuererstattungs-Rechner, „1.200 €“ achtmal beim Umzugskosten-Rechner, „37,31 ct“ viermal und „Typischer Neukundentarif“ zweimal beim Stromvergleich-Rechner, 93 Seiten mit Anzeigen, 101 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (25.12.2026, Linux, Stand `4c5a158`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe, Ausführungstage 25. bis 31.12. gerechnet; `verify:alle` 101/101 in Berlin, UTC, New York und Tokio; Build 275 Seiten; 465 Browserprüfungen bei 1280, 390 und 320 px, hell und dunkel, ohne Fehler; axe (WCAG 2.1 A/AA und best-practice) und Seitenbreite auf fünf Seiten ohne Verstoß; Jahreswechsel-Vorlage danach (783 Ersetzungen, 101/101 mit Uhr auf dem 01.01.2027, 110 Einträge).
+
+**Commits:** `eab018f` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Die Preise im Umzugskosten-Rechner haben keine Quelle, widersprechen sich im Text und liegen über den Angeboten, die CHECK24 auswertet. Eigene Welle, nur mit Karstens OK.
+- Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 25.12.2026 — Welle 239: Stromverbrauch aus einer Quelle, Wechselersparnis nach Bundesnetzagentur — ✅ ABGESCHLOSSEN 25.12.2026
 
 **Anlass:** Karolas Nachprüfung der Wellen 237 und 238 (25.12.2026) sperrte Steuererstattungs- und Stromkosten-Rechner. Karstens OK zur Korrekturwelle am 25.12.2026; er hat den Lauf selbst gestartet.
