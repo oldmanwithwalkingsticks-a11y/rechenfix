@@ -6,6 +6,62 @@
 
 ---
 
+## 25.12.2026 — Welle 243: Heizkosten- und Wärmepumpen-Rechner mit belegten Preisen und gleicher Wärme — ✅ ABGESCHLOSSEN 25.12.2026
+
+**Anlass:** Bei der Strompreis-Prüfung fiel der Wärmepumpentarif ohne Quelle auf, danach alle Heizpreise beider Rechner. Karstens OK am 25.12.2026, 22:48; er hat den Lauf selbst gestartet.
+
+**Befunde:**
+
+| Stelle | stand bei uns | richtig | Quelle |
+|---|---|---|---|
+| Heizöl | 11 ct/kWh im Wärmepumpen-, 13 im Heizkosten-Rechner | 13,3 ct (Mittel 2026), zuletzt 15,8 | EU-Kommission, Weekly Oil Bulletin |
+| Fernwärme | 15 und 14 ct/kWh | 15,6 ct | AGFW, 01.04.2026 |
+| Wärmepumpenstrom | 28 ct/kWh | 26 ct mit eigenem Zähler, 31,2 ohne | Bundesnetzagentur, 01.04.2026 |
+| alte Heizung | jede eingekaufte kWh galt als Wärme | Gas 89 %, Öl 93 %, Fernwärme 95 % | dena-Technikkatalog 08/2026 |
+| Jahresrechnung bei Öl, Strom, Fernwärme | für die Wärmepumpe übergangen, Schätzung nach Fläche | zählt | eigene Rechnung |
+| Vergleichstabelle im Heizkosten-Rechner | feste Verbräuche, egal was eingegeben war | aus der Eingabe, gleiche Wärme | eigene Rechnung |
+| Förderung | „Antrag vor Vertrag“ | Vertrag mit Bedingung vor dem Antrag | KfW-Merkblatt 458 |
+| Mindest-Jahresarbeitszahl | 3,8 bei Erdwärme | 3,0 für alle | BEG-Richtlinie 17.08.2026, Nr. 3.4.6 |
+| Klimageschwindigkeitsbonus | 20 % bis Ende 2028 | 16 %, ab 01.02.2027 jedes halbe Jahr weniger | BEG-Richtlinie |
+| Strommix | 380 g CO₂/kWh | 344 g (2025) | Umweltbundesamt |
+
+**Entscheidungen:**
+- Eine Lib für alle Heizwerte, damit beide Rechner, „Fix erklärt“ und KI-Rechner dieselben Zahlen zeigen.
+- Rechenwerte sind Durchschnitte des Jahres 2026, der letzte Preis steht als Hinweis am Feld.
+- Startwert der Jahresarbeitszahl ist der gemessene Schnitt (3,4) statt einer Tabelle nach Dämmstandard ohne Quelle.
+- Schätzung nach Baujahr aus Energieausweisen statt Heizlast mal 1.800 Stunden.
+- Startpreis 35.000 €, der Median aus 160 Angeboten.
+- Heizspiegel und Stromspiegel von co2online werden nicht verwendet, weil sie gewerblich nur mit Genehmigung nutzbar sind.
+
+**Folge für Nutzer:** 2.000 € Gas im Jahr: 764 statt 544 € Ersparnis im Jahr, mit 30 % Förderung rund 35 Jahre, mit 80 % rund 16.
+
+**Neu** (Commit `663db47`, 26 Dateien, davon 19 Code-Dateien mit der Prüfsumme `ea490e38`; 1.344 Einfügungen, 574 Löschungen):
+- `lib/berechnungen/heizpreise.ts`: Preise, Nutzungsgrade, gemessene Jahresarbeitszahlen, Wartung, Verbrauch nach Baujahr und Anschaffung, jeder Wert mit Quelle und Stand. `STROMMIX_CO2` in `strompreis.ts`, auch für den Photovoltaik- und den Balkonkraftwerk-Rechner.
+- Heizkosten-Rechner: gleiche Wärme beim Wechsel der Heizung, eigene Preise bleiben je Heizung stehen, Schätzwert nach Baujahr. Wärmepumpen-Rechner: Preis der alten Heizung, Jahresarbeitszahl und Wartung als Eingabe, Förderquote auf 0 bis 100 % begrenzt. Beide zeigen „Noch kein Ergebnis“ bei leeren Feldern.
+- `scripts/verify-heizpreise.ts` (84 Fälle, läuft in `verify:alle`).
+- Termine `heizpreise-oel-pellets` (05.07.2027, halbjährlich), `heizpreise-monitoringbericht` (01.12.2027), `heizdaten-kww` (15.09.2027), `co2-preis-2028` (01.12.2027).
+- Ein Eintrag auf `/aktualisierungen` (jetzt 103), Social-Texte, Kacheln, Hochformate und Videos beider Rechner.
+
+**Gegenproben:**
+- Kessel wieder ohne Verluste: Exit 1, „verify-heizpreise: 14 von 84 Fällen rot“.
+- Alter Heizölpreis (110 statt 133,41 € je 100 l): Exit 1, „14 von 84 Fällen rot“.
+- Alte Zahl auf der Kachel (12–18 statt 16–35 Jahre): Exit 1, „1 von 84 Fällen rot“; danach wieder 84/84.
+
+**Gates (25.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `2f47aec`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 102/102 grün.“, Kacheln „Veraltet: 0“.
+- Phase 1: „OK — 88 Ersetzungen in 17 Dateien, 2 neue Dateien.“, „17 files changed, 859 insertions(+), 562 deletions(-)“, kein Platzhalter übrig; „84/84 Fälle grün“, Wohnen „79/79“ und „45/45 Testfälle grün.“, „Änderungsprotokoll: 15/15 grün“, Termine „12/12 grün“, „Barrierefreiheit: 11/11 grün“.
+- Phase 2: je zwei Kacheln, Hochformate und Videos erzeugt, alle drei `--check` „Veraltet: 0“; alle vier Bilder angesehen, „1.366 € / Jahr“ und „16–35 Jahre“ vollständig.
+- Phase 3: Karolas Selbsttest „65 von 65“, Register und Rechenketten für alle vier Rechner ohne Befund; Wortzahl beider Rechner `[OK]` (rund 1.537 und 1.649 Wörter); verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 103/103 grün.“; Build Exit 0, „(275/275)“; im HTML 0 alte Texte, „1.366,40“ zweimal beim Heizkosten-Rechner, „schon geschlossener Vertrag“ zweimal beim Wärmepumpen-Rechner, „0,344 kg“ zweimal beim Photovoltaik- und „≈ 235 kg“ zweimal beim Balkonkraftwerk-Rechner, 93 Seiten mit Anzeigen, 103 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (25.12.2026, Linux, Stand `2f47aec`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe, Ausführungstage 25. bis 31.12. gerechnet; `verify:alle` 103/103 in Berlin, UTC, New York und Tokio; Build 275 Seiten; Sollwerte unabhängig in Python aus den Quellen gerechnet; 1.079 Browserprüfungen bei 1280, 390 und 320 px, hell und dunkel, bestanden (bei 320 px lässt sich die Tabelle „Kostenvergleich“ 50 px weit scrollen); axe (WCAG 2.1 A/AA und best-practice) in 48 Läufen ohne Verstoß; Jahreswechsel-Vorlage danach (783 Ersetzungen, 103/103 mit Uhr auf dem 01.01.2027). Kacheln und Videos wurden dort nicht erzeugt.
+
+**Commits:** `663db47` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 25.12.2026 — Welle 242: Umzugskosten-Rechner, Vergleichssatz bei teurem Selbstumzug — ✅ ABGESCHLOSSEN 25.12.2026
 
 **Anlass:** Karolas Nachprüfung von Welle 241 am 25.12.2026, Urteil „nachbessern“ (0 A, 1 B). Karsten hat den Lauf selbst gestartet.
