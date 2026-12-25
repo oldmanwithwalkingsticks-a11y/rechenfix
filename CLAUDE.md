@@ -20,7 +20,7 @@
 
 ## CHECK24-Affiliate: WICHTIG
 - Deeplinks gehen auf **check24.net** (NICHT check24.de!)
-- Nur 4 Deeplinks verfügbar: /stromvergleich/, /gasvergleich/, /kfz-versicherung/, /kredit/ (`/strom/` und `/gas/` liefern 404, gemessen 24.12.2026)
+- Nur 4 Deeplinks in Benutzung: /stromanbieter-wechseln/, /gasvergleich/, /kfz-versicherung/, /kredit/ (`/strom/` und `/gas/` liefern 404, gemessen 24.12.2026)
 - NICHT verfügbar: /baufinanzierung/, /umzug/, /depot/, /altersvorsorge/
 
 ## Affiliate-Programme (Awin)
@@ -37,7 +37,7 @@
 | burda-vergleicht (Zahnzusatz) | 121064 | zahn.burda-vergleicht.de |
 | Nature's Way | 47173 | naturesway.de |
 | **CosmosDirekt** (neu, Prompt 145, 25.04.2026) | **11893** | cosmosdirekt.de — 13 Produkt-Deeplinks (Tagesgeld, Altersvorsorge, Sparplan, Einmalanlage, Junior, Risikoleben, BU, Sterbegeld, Hausrat, Wohngebäude, Bauherrenhaftpflicht, Tierhalter, Reiserücktritt) |
-| smava | 9351 | smava.de (`kreditvergleich.smava.de` liefert 404, gemessen 24.12.2026) |
+| smava | 9351 | einfacher Awin-Link ohne Ziel, führt auf das Vergleichsformular (Karsten, 24.12.2026; mit `kreditvergleich.smava.de/` als Ziel 404) |
 | HanseMerkur | 11705 | hansemerkur.de |
 | GymBeam DE (Welle 141) | 127679 | gymbeam.de — 5 Kategorie-Deeplinks, keine Produktseiten |
 | ROCKBROS (Welle 160) | 122456 | rockbrosbike.de — 4 Kollektions-Deeplinks, keine Produktseiten |

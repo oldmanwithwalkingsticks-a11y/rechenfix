@@ -301,18 +301,18 @@ export const CONTEXT_DEEPLINKS: Partial<Record<ProgramId, Record<string, string>
   check24: {
     'kfz-steuer': 'https://www.check24.net/kfz-versicherung/',
     'spritkosten': 'https://www.check24.net/kfz-versicherung/',
-    'strom': 'https://www.check24.net/stromvergleich/',
-    'stromvergleich': 'https://www.check24.net/stromvergleich/',
+    'strom': 'https://www.check24.net/stromanbieter-wechseln/',
+    'stromvergleich': 'https://www.check24.net/stromanbieter-wechseln/',
     'nebenkosten': 'https://www.check24.net/gasvergleich/',
     'heizkosten': 'https://www.check24.net/gasvergleich/',
     'kredit': 'https://www.check24.net/kredit/',
     'autokosten': 'https://www.check24.net/kfz-versicherung/',
-    'waermepumpe': 'https://www.check24.net/stromvergleich/',
+    'waermepumpe': 'https://www.check24.net/stromanbieter-wechseln/',
     'leasing': 'https://www.check24.net/kredit/',
-    'photovoltaik': 'https://www.check24.net/stromvergleich/',
-    'balkonsolar': 'https://www.check24.net/stromvergleich/',
+    'photovoltaik': 'https://www.check24.net/stromanbieter-wechseln/',
+    'balkonsolar': 'https://www.check24.net/stromanbieter-wechseln/',
     'eauto': 'https://www.check24.net/kfz-versicherung/',
-    'energiekosten': 'https://www.check24.net/stromvergleich/',
+    'energiekosten': 'https://www.check24.net/stromanbieter-wechseln/',
     'default': 'https://www.check24.net/',
   },
   verivox: {
@@ -335,10 +335,7 @@ export const CONTEXT_DEEPLINKS: Partial<Record<ProgramId, Record<string, string>
     'reiseruecktritt': 'https://www.cosmosdirekt.de/reiseruecktrittsversicherung/',
     'default': 'https://www.cosmosdirekt.de/',
   },
-  smava: {
-    'autokredit': 'https://www.smava.de/autokredit/',
-    'default': 'https://www.smava.de/kredit/',
-  },
+  // smava ohne eigenes Ziel: Der einfache Awin-Link führt auf das Vergleichsformular (Karsten, 24.12.2026).
   hansemerkur: {
     'reisekranken': 'https://www.hansemerkur.de/reisekrankenversicherung',
     'urlaub': 'https://www.hansemerkur.de/reiseversicherungen',

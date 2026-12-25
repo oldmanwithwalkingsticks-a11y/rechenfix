@@ -13,7 +13,8 @@
  *   2. Pflichtteile: Rechtsschutz-Texte nennen die Grenze des Schutzes (PFLICHTTEILE).
  *   3. Platzierungen: Jede <AffiliateBox> und jeder affiliate-Eintrag hat einen eigenen Text in CONTEXT_TEXTS. Kein Text
  *      und kein Deeplink ohne Platzierung, sonst veralten sie ungesehen.
- *   4. Ziele: CHECK24 nur auf den vier vorhandenen Seiten, keine Adresse aus TOTE_ZIELE.
+ *   4. Ziele: CHECK24 nur auf den vier vereinbarten Seiten, keine Adresse aus TOTE_ZIELE, die Programme aus OHNE_ZIEL
+ *      ohne Deeplink.
  *   5. Darstellung: Der Text steht in beiden Varianten genau einmal da und trägt keine Klasse, die ihn auf dem Handy
  *      ausblendet oder abschneidet.
  *
@@ -64,9 +65,11 @@ const PFLICHTTEILE: [ProgramId, string[], RegExp][] = [
   ['cosmosdirekt', ['altersvorsorge', 'sparplan', 'einmalanlage', 'juniorSparplan'], /Rentenversicherung.*schwanken/],
 ];
 
-const CHECK24_SEITEN = new Set(['/', '/stromvergleich/', '/gasvergleich/', '/kfz-versicherung/', '/kredit/']);
+const CHECK24_SEITEN = new Set(['/', '/stromanbieter-wechseln/', '/gasvergleich/', '/kfz-versicherung/', '/kredit/']);
 /** Am 24.12.2026 mit 404 gemessen. */
 const TOTE_ZIELE = ['https://www.check24.net/strom/', 'https://www.check24.net/gas/', 'https://kreditvergleich.smava.de/'];
+/** Einfacher Awin-Link: Awin leitet auf die Einstiegsseite, die der Partner dafür vorgesehen hat. */
+const OHNE_ZIEL: ProgramId[] = ['smava', 'ks-auxilia'];
 
 const fehler: string[] = [];
 let faelle = 0;
@@ -149,9 +152,13 @@ for (const p of programme) {
     pruefe(!TOTE_ZIELE.includes(z), `Ziel: ${p} — ${z} liefert 404`);
     if (p === 'check24') {
       const u = new URL(z);
-      pruefe(u.host === 'www.check24.net' && CHECK24_SEITEN.has(u.pathname), `Ziel: check24 — ${z} ist keine der vorhandenen Seiten`);
+      pruefe(u.host === 'www.check24.net' && CHECK24_SEITEN.has(u.pathname), `Ziel: check24 — ${z} ist keine der vereinbarten Seiten`);
     }
   }
+}
+
+for (const p of OHNE_ZIEL) {
+  pruefe(!AFFILIATE_PROGRAMS[p].deeplink && !CONTEXT_DEEPLINKS[p], `Ziel: ${p} — steht in OHNE_ZIEL, hat aber einen Deeplink`);
 }
 
 // 5. Darstellung

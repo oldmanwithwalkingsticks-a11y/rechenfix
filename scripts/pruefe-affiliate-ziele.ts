@@ -17,7 +17,11 @@ import { AFFILIATE_PROGRAMS, CONTEXT_DEEPLINKS, CONTEXT_TEXTS, type ProgramId } 
 const FEHLERSEITE = /nicht gefunden|not found|\b404\b|existiert nicht/i;
 
 const ziele = new Map<string, string[]>();
-const merke = (url: string, wo: string) => { if (url) ziele.set(url, [...(ziele.get(url) ?? []), wo]); };
+const ohneZiel = new Set<string>();
+const merke = (url: string, wo: string) => {
+  if (url) ziele.set(url, [...(ziele.get(url) ?? []), wo]);
+  else ohneZiel.add(wo.split('/')[0]);
+};
 for (const p of Object.keys(AFFILIATE_PROGRAMS) as ProgramId[]) {
   const dl = CONTEXT_DEEPLINKS[p];
   const ks = Object.keys(CONTEXT_TEXTS[p] ?? {});
@@ -50,6 +54,7 @@ async function lage(url: string): Promise<{ art: 'ok' | 'TOT' | 'unklar'; grund:
     console.log(`${art.padEnd(6)} ${url}  [${wo.join(', ')}]  ${grund}`);
   }
   console.log(`\nAnzeigenziele: ${ziele.size} geprüft, ${zahl.ok} ok, ${zahl.TOT} tot, ${zahl.unklar} unklar`);
+  if (ohneZiel.size) console.log(`Ohne eigenes Ziel, Awin leitet auf die Seite des Partners: ${[...ohneZiel].join(', ')}`);
   if (zahl.unklar) console.log('Unklare Ziele bitte im Browser öffnen, nicht über die Anzeige auf der Seite.');
   process.exit(zahl.TOT ? 1 : 0);
 })();
