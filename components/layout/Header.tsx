@@ -46,16 +46,18 @@ export default function Header() {
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
           {/* Logo */}
           {/* W70 — min-w-0 statt shrink-0: Wird es eng, weicht der Schriftzug,
-              nicht die Bedienelemente rechts. */}
+              nicht die Bedienelemente rechts.
+              Unter 412 px ist er deshalb kleiner, unter 390 px fehlt die Zusatzzeile, unter 360 px bleibt nur das
+              Zeichen. Vorher lag „fix“ dort unter dem Blog-Knopf. */}
           <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0" onClick={() => setMenuOpen(false)}>
             <Image src="/logo.svg" alt="Rechenfix Logo" width={40} height={40} className="shrink-0 w-10 h-10" priority />
-            <div className="flex flex-col">
+            <div className="hidden min-[360px]:flex flex-col">
               <div className="flex items-center gap-0.5">
-                <span className="text-2xl sm:text-3xl font-extrabold text-primary-600 dark:text-primary-400">Rechen</span>
-                <span className="text-2xl sm:text-3xl font-extrabold text-accent-700 dark:text-accent-400">fix</span>
+                <span className="text-base min-[375px]:text-lg min-[390px]:text-xl min-[412px]:text-2xl sm:text-3xl font-extrabold text-primary-600 dark:text-primary-400">Rechen</span>
+                <span className="text-base min-[375px]:text-lg min-[390px]:text-xl min-[412px]:text-2xl sm:text-3xl font-extrabold text-accent-700 dark:text-accent-400">fix</span>
                 <span className="text-sm text-gray-600 dark:text-gray-400 hidden sm:inline">.de</span>
               </div>
-              <span className="text-[11px] tracking-widest uppercase text-gray-600 dark:text-gray-400 font-medium -mt-1">
+              <span className="hidden min-[390px]:block text-[11px] tracking-widest uppercase text-gray-600 dark:text-gray-400 font-medium -mt-1">
                 Fix gerechnet!
               </span>
             </div>

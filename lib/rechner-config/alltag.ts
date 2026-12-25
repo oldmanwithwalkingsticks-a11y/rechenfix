@@ -3,6 +3,11 @@ import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import { ADAC_AUTOKOSTEN } from '@/lib/berechnungen/adac-autokosten';
 import { STEUERERMAESSIGUNG_35A } from '@/lib/berechnungen/steuererstattung';
 import { streamingDienste } from '@/lib/berechnungen/streaming-kosten';
+import {
+  berechneUmzugskosten, FIRMA_PREISE, HAFTUNG_JE_M3, KFZ_UMMELDUNG, MAUT_JE_KM, NACHSENDEAUFTRAG, SAISONZUSCHLAG, STREICHEN_JE_QM,
+  UMZUG_FAHRZEUGE, UMZUG_QUELLEN, UMZUG_VERGLEICH, UMZUGSPAUSCHALE, ZUSATZ_PREISE,
+  type UmzugskostenEingabe, type UmzugskostenErgebnis,
+} from '@/lib/berechnungen/umzugskosten';
 
 // § 35a EStG beim privaten Umzug: Umzugsfirma = haushaltsnahe Dienstleistung, Renovierung = Handwerkerleistung.
 const UMZUG_35A = `${STEUERERMAESSIGUNG_35A.dienstleistungMax.toLocaleString('de-DE')} €`;
@@ -30,6 +35,23 @@ const RK_UNTERKUNFT = 560;
 const RK_VERPFLEGUNG = 800;
 const RK_AKTIVITAETEN = 320;
 const RK_GESAMT = RK_ANREISE + RK_UNTERKUNFT + RK_VERPFLEGUNG + RK_AKTIVITAETEN;
+
+// Umzugskosten: Beispiel und Tabellen aus der Rechner-Lib. Ohne Angabe Erdgeschoss, ohne Zusatzleistungen, Klasse B.
+const ganz = (n: number) => n.toLocaleString('de-DE');
+const umzug = (wohnflaeche: number, entfernung: number, e: Partial<UmzugskostenEingabe> = {}) => berechneUmzugskosten({
+  wohnflaeche, entfernung, etageAlt: 'eg', etageNeu: 'eg', einpackservice: false, moebelmontage: false, halteverbotszone: false,
+  klaviertransport: false, fuehrerschein: 'b', ...e,
+})!;
+const umSpanne = (r: UmzugskostenErgebnis) => `${ganz(r.firma.von)}–${ganz(r.firma.bis)} €`;
+const umZeile = (name: string, wohnflaeche: number, entfernung: number) => {
+  const r = umzug(wohnflaeche, entfernung);
+  return [name, umSpanne(r), `rund ${ganz(Math.round(r.selbst.gesamt / 10) * 10)} €`];
+};
+// Startwerte des Rechners
+const UM_BSP = umzug(60, 50, { etageAlt: '2og', etageNeu: '1og' });
+const UM_WAGEN = UMZUG_FAHRZEUGE[UM_BSP.selbst.fahrzeug];
+const UM_EXTRA = ZUSATZ_PREISE.veroeffentlicht;
+const UM_POST = eur(NACHSENDEAUFTRAG.online);
 
 export const alltagRechner: RechnerConfig[] = [
   {
@@ -1919,41 +1941,48 @@ export const alltagRechner: RechnerConfig[] = [
     metaDescription: 'Umzugskosten berechnen: Umzugsfirma oder Transporter, Verpackung und Nebenkosten nach Wohnungsgröße, Entfernung und Etage schätzen.',
     keywords: ['umzugskosten rechner', 'umzugskosten berechnen', 'was kostet ein umzug', 'umzugsfirma kosten', 'umzug kosten schätzen', 'umzugskosten deutschland', 'umzug selbst organisiert kosten', 'transporter umzug kosten', 'umzugskosten steuer absetzen', 'umzug checkliste'],
     icon: '📦',
-    beispiel: '60 m², 50 km, 2. OG → 2. OG, Umzugsfirma: 1.500 € Basis + 300 € Etage = 1.800 € | Selbst: ca. 325 € (Differenz 1.475 €).',
+    beispiel: `60 m², 50 km, 2. OG → 1. OG: Umzugsfirma ${umSpanne(UM_BSP)} | selbst mit ${UM_WAGEN.name}: rund ${ganz(UM_BSP.selbst.gesamt)} €.`,
     faq: [
       {
         frage: 'Was kostet ein Umzug mit Umzugsfirma?',
-        antwort: 'Die Kosten hängen von Wohnungsgröße, Entfernung und Leistungsumfang ab. Richtwerte: 1-Zimmer-Wohnung lokal ca. 400-800 €, 3-Zimmer-Wohnung lokal ca. 800-1.500 €, Fernumzug (500+ km) ca. 2.000-4.000 €. In der Hauptsaison (Mai-September) liegen die Preise 20-30% höher. Zusatzleistungen wie Einpackservice oder Möbelmontage kosten extra.',
+        antwort: `Das hängt vor allem von Wohnfläche, Strecke und Treppen ab. Innerhalb der Stadt, ohne Treppen und Zusatzleistungen, schätzt der Rechner für 30 m² ${umSpanne(umzug(30, 10))}, für 60 m² ${umSpanne(umzug(60, 10))} und für 80 m² ${umSpanne(umzug(80, 10))}. Über 500 km kosten 60 m² ungefähr ${umSpanne(umzug(60, 500))}. Jede Etage ohne Aufzug kommt mit rund ${FIRMA_PREISE.jeEtage} € dazu. Am Wochenende und im Sommer verlangen viele Firmen ${SAISONZUSCHLAG.von} bis ${SAISONZUSCHLAG.bis} % mehr.`,
       },
       {
         frage: 'Kann ich Umzugskosten von der Steuer absetzen?',
-        antwort: `Bei berufsbedingtem Umzug ja — als Werbungskosten. Der Umzug gilt als berufsbedingt, wenn sich Ihr Arbeitsweg um mindestens 30 Minuten verkürzt. Absetzbar sind Transportkosten, doppelte Miete (max. 6 Monate), Makler und eine Pauschale (964 € plus 643 € pro weitere Person). Bei einem privaten Umzug zieht das Finanzamt 20 % der Arbeits- und Fahrtkosten der Umzugsfirma direkt von der Steuer ab, höchstens ${UMZUG_35A} im Jahr. Handwerker, etwa für die Renovierung, haben einen eigenen Höchstbetrag von ${HANDWERKER_35A} (§ 35a EStG).`,
+        antwort: `Bei einem beruflichen Umzug ja, als Werbungskosten. Beruflich ist er zum Beispiel beim ersten Job, bei einem Jobwechsel, bei einer Versetzung oder wenn Sie für Hin- und Rückweg zusammen mindestens eine Stunde am Tag sparen. Absetzbar sind Transport, Reisekosten, doppelte Miete und die Maklergebühr für eine Mietwohnung, dazu eine Pauschale von ${UMZUGSPAUSCHALE.berechtigte} € plus ${UMZUGSPAUSCHALE.weitere} € für den Ehepartner und jedes ledige Kind, das mit umzieht. Bei einem privaten Umzug zieht das Finanzamt 20 % der Arbeits- und Fahrtkosten der Umzugsfirma direkt von der Steuer ab, höchstens ${UMZUG_35A} im Jahr. Handwerker, etwa für die Renovierung, haben einen eigenen Höchstbetrag von ${HANDWERKER_35A} (§ 35a EStG).`,
       },
       {
         frage: 'Wie groß muss der Transporter sein?',
-        antwort: 'Faustregel: Bis 30 m² reicht ein Sprinter (ca. 12 m³). Für 30-60 m² brauchen Sie einen 3,5t-LKW (ca. 20 m³). Ab 60-90 m² einen 7,5t-LKW (ca. 35 m³). Über 90 m² sind meist zwei Fahrten oder ein noch größerer LKW nötig. Beachten Sie: Für LKW über 3,5t brauchen Sie den Führerschein Klasse C1.',
+        antwort: `Rechnen Sie mit 3 bis 4 m³ Laderaum je 10 m² Wohnfläche. Bis ${UMZUG_FAHRZEUGE.transporter.flaeche} m² reicht ein Transporter mit rund ${UMZUG_FAHRZEUGE.transporter.laderaum} m³, bis ${UMZUG_FAHRZEUGE.koffer.flaeche} m² ein 3,5-Tonner mit Koffer und rund ${UMZUG_FAHRZEUGE.koffer.laderaum} m³, bis ${UMZUG_FAHRZEUGE.lkw75.flaeche} m² ein 7,5-Tonner mit rund ${UMZUG_FAHRZEUGE.lkw75.laderaum} m³. Bei 60 m² mit vollem Keller wird es im 3,5-Tonner knapp: Dann vorher ausmisten oder zweimal fahren.`,
+      },
+      {
+        frage: 'Welchen Führerschein brauche ich für den Umzugswagen?',
+        antwort: `Mit Klasse B fahren Sie Fahrzeuge bis 3,5 t zulässiger Gesamtmasse, also Transporter und 3,5-Tonner mit Koffer. Für einen 7,5-Tonner brauchen Sie die Klasse C1 oder die alte Klasse 3. Über 3,5 t fällt außerdem auf Autobahnen und Bundesstraßen Lkw-Maut an, auch bei einem privaten Umzug: rund ${eur(MAUT_JE_KM * 100, 1)} Cent je Kilometer für ein Fahrzeug mit Euro VI. Fragen Sie den Vermieter, wie er die Maut abrechnet.`,
       },
       {
         frage: 'Wie finde ich eine günstige Umzugsfirma?',
-        antwort: 'Holen Sie mindestens 3 Angebote ein und vergleichen Sie genau, welche Leistungen enthalten sind. Achten Sie auf: Festpreis vs. Stundenbasis, Transportversicherung, versteckte Kosten (An-/Abfahrt, Verpackungsmaterial). Empfehlung: Firmen vor Ort besichtigen lassen für ein genaues Angebot. Vermeiden Sie extrem günstige Anbieter ohne Bewertungen.',
+        antwort: 'Holen Sie mindestens drei Angebote ein und lassen Sie die Wohnung vorher besichtigen, vor Ort oder per Video. Vergleichen Sie dann, was im Preis steckt: Anfahrt, Treppen, Möbelmontage, Kartons und Halteverbot. Ein Festpreis schützt davor, dass eine Verzögerung am Umzugstag teuer wird. Vorsicht bei Firmen ohne Anschrift und Bewertungen oder mit hoher Anzahlung.',
       },
       {
         frage: 'Welche Nebenkosten kommen beim Umzug dazu?',
-        antwort: 'Neben den reinen Umzugskosten sollten Sie einplanen: Kaution für die neue Wohnung (3 Nettokaltmieten), Renovierung der alten Wohnung (ca. 3-8 €/m²), Nachsendeauftrag (30 €), doppelte Miete im Übergangsmonat, neue Möbel/Einrichtung und ggf. Ummeldung des Kfz (ca. 30 €). Planen Sie einen Puffer von 15-20% ein.',
+        antwort: `Am meisten bindet die Kaution für die neue Wohnung, bis zu drei Nettokaltmieten. Dazu kommen Farbe und Material für die alte Wohnung (rund ${STREICHEN_JE_QM} € je m² Wohnfläche, wenn Sie selbst streichen), der Nachsendeauftrag (${UM_POST} € online für ${NACHSENDEAUFTRAG.monate} Monate), oft eine doppelte Miete im Übergangsmonat und das Ummelden des Autos: ungefähr ${KFZ_UMMELDUNG.altesKennzeichen} € mit altem und ${KFZ_UMMELDUNG.neuesKennzeichen} € mit neuem Kennzeichen, Schilder extra.`,
       },
     ],
-    affiliate: { programId: 'cosmosdirekt', context: 'hausrat' },
+    affiliate: [
+      { programId: 'cosmosdirekt', context: 'hausrat' },
+      { programId: 'check24', context: 'umzug', variant: 'compact' },
+    ],
     contentBloecke: [
       {
         typ: 'text',
         titel: 'Wovon die Umzugskosten abhängen',
-        html: `<p>Was ein Umzug kostet, lässt sich nicht pauschal sagen — der Preis ergibt sich aus mehreren Faktoren: der <strong>Wohnungsgröße</strong> (mehr Quadratmeter bedeuten mehr Volumen und Arbeitszeit), der <strong>Entfernung</strong> zwischen alter und neuer Adresse, der <strong>Etage</strong> samt Aufzug oder Treppe, der <strong>Jahreszeit</strong> und vor allem der Frage, ob eine Umzugsfirma beauftragt oder selbst organisiert wird.</p><p>Dieser Rechner schätzt beide Wege: Für die <strong>Umzugsfirma</strong> rechnet er Wohnfläche mal einen entfernungsabhängigen Quadratmeterpreis plus Etagenzuschlag und gewählte Zusatzleistungen. Für den <strong>Selbstumzug</strong> summiert er Transportermiete, Kilometerkosten, Verpackungsmaterial und Verpflegung der Helfer. So wird die Spanne zwischen bequem und günstig sichtbar. Die Ergebnisse sind Richtwerte zur Orientierung, kein verbindliches Angebot — für eine belastbare Zahl holt man am Ende immer mehrere Angebote ein. Wer die neue Mietbelastung gleich mitdenken will, ordnet die Umzugskosten am besten ins gesamte Haushaltsbudget ein, etwa mit dem <a href="/alltag/budget-rechner">Budget-Rechner</a>; was vor dem Umzug zurückgelegt wird, lässt sich mit dem <a href="/finanzen/sparrechner">Sparrechner</a> planen. So bleibt der Umzug auch in den Monaten danach bezahlbar, wenn Kaution und neue Einrichtung zusammenkommen.</p>`,
+        html: `<p>Was ein Umzug kostet, entscheiden vor allem vier Dinge: die <strong>Wohnfläche</strong> (mehr Hausrat, mehr Arbeitszeit), die <strong>Entfernung</strong>, die <strong>Treppen</strong> in beiden Häusern und die Frage, ob eine Umzugsfirma kommt oder Sie selbst fahren. Dazu kommt der Termin: Am Wochenende und im Sommer ist es teurer.</p><p>Für die <strong>Umzugsfirma</strong> rechnet der Rechner mit einem Grundpreis von ${FIRMA_PREISE.grundpreis} €, ${FIRMA_PREISE.jeQm} € je m² Wohnfläche, ${eur(FIRMA_PREISE.jeKm)} € je Kilometer und ${FIRMA_PREISE.jeEtage} € je Etage ohne Aufzug, dazu die gewählten Zusatzleistungen. Weil Firmen sehr verschieden kalkulieren, zeigt er eine Spanne von ${FIRMA_PREISE.spanne * 100} % nach unten und oben. Die Beträge liegen zwischen veröffentlichten Preisen; der Vergleich steht weiter unten.</p><p>Für den <strong>Selbstumzug</strong> zählt er Wagenmiete, Diesel, Kartons und die Verpflegung der Helfer zusammen, bei Bedarf auch eine zweite Fuhre, Mehrkilometer und die Lkw-Maut. Beides sind Richtwerte, kein Angebot. Was Sie bis zum Umzug zurücklegen müssen, planen Sie mit dem <a href="/finanzen/sparrechner">Sparrechner</a>, die Monate danach mit dem <a href="/alltag/budget-rechner">Budget-Rechner</a>.</p>`,
       },
       {
         typ: 'checkliste',
         titel: 'Umzugs-Zeitplan — was wann zu tun ist',
         punkte: [
-          '3 Monate vorher: Umzugsfirma beauftragen (in der Hauptsaison früh buchen), alte Wohnung fristgerecht kündigen, Sonderurlaub beantragen.',
+          '3 Monate vorher: Umzugsfirma beauftragen (für einen Termin im Sommer noch früher), alte Wohnung fristgerecht kündigen, Sonderurlaub beantragen.',
           '4–6 Wochen vorher: Kartons und Verpackungsmaterial besorgen, Halteverbotszone beantragen, Helfer organisieren, Sperrmülltermin vereinbaren.',
           '4–6 Wochen vorher: Nicht benötigte Gegenstände aussortieren, verkaufen oder spenden — das senkt Volumen und damit die Kosten.',
           '2 Wochen vorher: Nachsendeauftrag bei der Post einrichten, Strom, Gas und Internet für die neue Wohnung ummelden.',
@@ -1961,34 +1990,44 @@ export const alltagRechner: RechnerConfig[] = [
           'Umzugstag: Zählerstände in beiden Wohnungen ablesen und ein Übergabeprotokoll erstellen.',
           'Umzugstag: Wertsachen, Dokumente und Medikamente selbst transportieren statt mit ins Umzugsgut zu geben.',
           'Nach dem Umzug: Binnen zwei Wochen beim Einwohnermeldeamt ummelden, danach Bank, Versicherung und Arbeitgeber informieren.',
-          'Nach dem Umzug: Kartons zeitnah auspacken und etwaige Transportschäden umgehend bei der Firma melden.',
+          'Nach dem Umzug: Sichtbare Transportschäden spätestens am nächsten Tag bei der Firma melden, versteckte innerhalb von 14 Tagen. Danach verfällt der Anspruch (§ 451f HGB).',
         ],
       },
       {
         typ: 'beispielrechnung',
         titel: 'Firma gegen Selbstumzug — 60 m², 50 km',
         schritte: [
-          { label: 'Basiskosten Firma', formel: '60 m² × 25 €/m²', ergebnis: '1.500 €' },
-          { label: 'Etagenzuschlag', formel: '1.500 × 4 Etagen × 5 %', ergebnis: '300 €' },
-          { label: 'Umzugsfirma gesamt', formel: '1.500 + 300', ergebnis: '1.800 €' },
-          { label: 'Selbst: Transporter + km', formel: '120 + 35', ergebnis: '155 €' },
-          { label: 'Selbst: Verpackung + Verpflegung', formel: '120 + 50', ergebnis: '170 €' },
-          { label: 'Selbstumzug gesamt', formel: '155 + 170', ergebnis: '325 €' },
-          { label: 'Differenz', formel: '1.800 − 325', ergebnis: '1.475 €' },
+          { label: 'Firma: Grundpreis + Fläche', formel: `${FIRMA_PREISE.grundpreis} + 60 × ${FIRMA_PREISE.jeQm}`, ergebnis: `${ganz(UM_BSP.firma.grundpreis + UM_BSP.firma.flaeche)} €` },
+          { label: 'Firma: Strecke', formel: `50 km × ${eur(FIRMA_PREISE.jeKm)} €`, ergebnis: `rund ${ganz(UM_BSP.firma.strecke)} €` },
+          { label: 'Firma: Treppen', formel: `${UM_BSP.firma.etagen} Etagen × ${FIRMA_PREISE.jeEtage} €`, ergebnis: `${ganz(UM_BSP.firma.treppen)} €` },
+          { label: 'Umzugsfirma, Mittelwert', formel: `${ganz(UM_BSP.firma.grundpreis + UM_BSP.firma.flaeche)} + ${ganz(UM_BSP.firma.strecke)} + ${ganz(UM_BSP.firma.treppen)}`, ergebnis: `${ganz(UM_BSP.firma.mitte)} €` },
+          { label: 'Umzugsfirma, Spanne', formel: `Mittelwert ± ${FIRMA_PREISE.spanne * 100} %`, ergebnis: umSpanne(UM_BSP) },
+          { label: 'Selbst: Wagen + Diesel', formel: `${ganz(UM_BSP.selbst.miete)} + ${ganz(UM_BSP.selbst.kraftstoff)}`, ergebnis: `${ganz(UM_BSP.selbst.miete + UM_BSP.selbst.kraftstoff)} €` },
+          { label: 'Selbst: Material + Verpflegung', formel: `${ganz(UM_BSP.selbst.verpackung)} + ${ganz(UM_BSP.selbst.verpflegung)}`, ergebnis: `${ganz(UM_BSP.selbst.verpackung + UM_BSP.selbst.verpflegung)} €` },
+          { label: 'Selbstumzug gesamt', formel: `${ganz(UM_BSP.selbst.miete + UM_BSP.selbst.kraftstoff)} + ${ganz(UM_BSP.selbst.verpackung + UM_BSP.selbst.verpflegung)}`, ergebnis: `${ganz(UM_BSP.selbst.gesamt)} €` },
         ],
-        fazit: 'Für eine 60-m²-Wohnung über 50 km mit jeweils zweitem Obergeschoss veranschlagt der Rechner rund 1.800 € für die Umzugsfirma — 1.500 € Basis (60 m² × 25 €/m²) plus 300 € Etagenzuschlag. Der Selbstumzug kommt dagegen auf etwa 325 €: ein 3,5-Tonner für 120 €, 35 € Kilometerkosten, 120 € Verpackung und 50 € Verpflegung. Die Differenz von 1.475 € ist der Preis für Bequemlichkeit, Haftung und gesparte Zeit. Hinzu kommen unabhängig vom Weg rund 300 € Renovierung und 30 € für den Nachsendeauftrag. Welche Variante passt, hängt von Budget, Möbeln und verfügbaren Helfern ab.',
+        fazit: `Eine 60-m²-Wohnung zieht 50 km weit, vom zweiten in ein erstes Obergeschoss, beide ohne Aufzug. Die Umzugsfirma kostet dafür ungefähr ${umSpanne(UM_BSP)}. In Eigenregie sind es rund ${ganz(UM_BSP.selbst.gesamt)} € für einen ${UM_WAGEN.name} (einen Tag für ${UM_WAGEN.miete} €), 100 km Diesel, Kartons und Verpflegung. Der Unterschied von mindestens ${ganz(UM_BSP.firma.von - UM_BSP.selbst.gesamt)} € ist der Preis dafür, dass andere tragen, fahren und bei Schäden haften. In beiden Fällen kommen der Nachsendeauftrag und das Streichen der alten Wohnung dazu.`,
       },
       {
         typ: 'tabelle',
-        titel: 'Richtpreise nach Wohnungsgröße und Entfernung',
+        titel: 'Richtpreise nach Wohnfläche und Entfernung',
         kopf: ['Umzug', 'Mit Firma', 'In Eigenregie'],
         zeilen: [
-          ['1-Zimmer, lokal', '400–800 €', '150–300 €'],
-          ['2-Zimmer (60 m²), lokal', '800–1.500 €', '250–400 €'],
-          ['3-Zimmer, lokal', '1.200–2.000 €', '300–500 €'],
-          ['Fernumzug ab 500 km', '2.000–4.000 €', '500–900 €'],
+          umZeile('1 Zimmer (30 m²), 10 km', 30, 10),
+          umZeile('2 Zimmer (60 m²), 10 km', 60, 10),
+          umZeile('3 Zimmer (80 m²), 10 km', 80, 10),
+          umZeile('4 Zimmer (100 m²), 10 km', 100, 10),
+          umZeile('2 Zimmer (60 m²), 500 km', 60, 500),
+          umZeile('4 Zimmer (100 m²), 500 km', 100, 500),
         ],
-        fussnote: 'Die Werte sind Richtgrößen aus dem deutschen Markt und schwanken regional sowie nach Saison erheblich. In der Hauptsaison von Mai bis September liegen die Firmenpreise oft 20–30 % höher als im Winterhalbjahr. Zusatzleistungen wie Einpackservice, Möbelmontage oder ein Klaviertransport kommen extra hinzu. Der Selbstumzug ist fast immer günstiger, kostet aber Zeit und Kraft — und bei Schäden haftet man selbst. Bei Fernumzügen relativiert sich der Preisvorteil zudem, weil Sprit, längere Mietzeiten des Transporters und oft eine Übernachtung dazukommen. Für eine belastbare Zahl gilt unverändert: mindestens drei Angebote einholen und genau prüfen, welche Leistungen enthalten sind — Festpreis oder Stundenbasis, Versicherung und mögliche Aufschläge für An- und Abfahrt.',
+        fussnote: `Alle Werte kommen aus dem Rechner: ohne Treppen und Zusatzleistungen, in Eigenregie auf 10 € gerundet und mit Klasse B, über 60 m² also mit zwei Fuhren im 3,5-Tonner. Bei weiten Strecken schrumpft der Vorteil der Eigenregie: Der Wagen muss hin und zurück, kostet mehrere Miettage und Mehrkilometer. Eine Übernachtung ist nicht eingerechnet.`,
+      },
+      {
+        typ: 'tabelle',
+        titel: 'Der Rechner im Vergleich mit veröffentlichten Preisen',
+        kopf: ['Quelle', 'Umzug', 'Preis dort', 'Rechner'],
+        zeilen: UMZUG_VERGLEICH.map((v) => [UMZUG_QUELLEN[v.quelle].name, v.umzug, `${ganz(v.von)}–${ganz(v.bis)} €`, umSpanne(umzug(v.flaeche, v.km))]),
+        fussnote: 'Abgerufen am 25.12.2026, jeweils ohne Zusatzleistungen. Die Sparkasse nennt Durchschnittswerte für ganz Deutschland, die beiden Umzugsfirmen ihre eigenen Preise; die in Berlin liegen am höchsten. „Vor Ort“ und Umzüge in einer Stadt rechnet der Rechner mit 10 km, „über 600 km“ mit 700 km, eine Größenspanne mit ihrer Mitte.',
       },
       {
         typ: 'vergleich',
@@ -1996,20 +2035,20 @@ export const alltagRechner: RechnerConfig[] = [
         spalteA: 'Umzugsfirma',
         spalteB: 'Selbst organisiert',
         zeilen: [
-          { kriterium: 'Kosten', a: 'höher, dafür planbar', b: 'deutlich günstiger' },
-          { kriterium: 'Zeit & Kraft', a: 'gering, Profis packen und tragen', b: 'hoch, eigene Arbeit und Helfer nötig' },
-          { kriterium: 'Haftung bei Schäden', a: 'über die Firma versichert', b: 'man haftet selbst' },
-          { kriterium: 'Schwere Möbel / Klavier', a: 'fachgerecht erledigt', b: 'Risiko und Aufwand beim Tragen' },
-          { kriterium: 'Planbarkeit', a: 'fester Termin und Festpreis möglich', b: 'abhängig von Helfern und Transporter-Verfügbarkeit' },
-          { kriterium: 'Geeignet bei', a: 'großer Wohnung, Fernumzug, wertvollen Möbeln', b: 'kleiner Wohnung, kurzer Strecke, knappem Budget' },
-          { kriterium: 'Kompromiss', a: 'Teilleistung: nur Transport buchen', b: 'selbst packen, Profis fahren' },
+          { kriterium: 'Kosten', a: 'höher, mit Festpreis planbar', b: 'auf kurzen Strecken deutlich günstiger' },
+          { kriterium: 'Zeit & Kraft', a: 'gering, Profis tragen und fahren', b: 'hoch, eigene Arbeit und Helfer nötig' },
+          { kriterium: 'Haftung bei Schäden', a: `Firma haftet bis ${HAFTUNG_JE_M3} € je m³ Laderaum (§ 451e HGB)`, b: 'Sie tragen Schäden selbst, am Mietwagen bis zur Selbstbeteiligung' },
+          { kriterium: 'Schwere Möbel / Klavier', a: `gegen Aufpreis, Klavier etwa ${UM_EXTRA.klavier[0]}–${UM_EXTRA.klavier[1]} €`, b: 'Risiko und Aufwand beim Tragen' },
+          { kriterium: 'Planbarkeit', a: 'fester Termin und Festpreis möglich', b: 'abhängig von Helfern und Mietwagen' },
+          { kriterium: 'Geeignet bei', a: 'großer Wohnung, weiter Strecke, wertvollen Möbeln', b: 'kleiner Wohnung, kurzer Strecke, knappem Budget' },
+          { kriterium: 'Kompromiss', a: 'nur Transport buchen', b: 'selbst packen, Profis fahren' },
         ],
       },
       {
         typ: 'infobox',
         variante: 'tipp',
         titel: 'Beruflicher Umzug: Werbungskosten und Pauschale',
-        text: 'Ist ein Umzug beruflich veranlasst, lassen sich die Kosten als Werbungskosten absetzen (§ 9 EStG, R 9.9 LStR). Als beruflich veranlasst gilt er unter anderem, wenn sich der Arbeitsweg um mindestens eine Stunde pro Tag (rund 30 Minuten je Richtung) verkürzt, bei einem Jobwechsel oder bei einer Versetzung. Für sonstige Umzugsauslagen gibt es eine Pauschale ohne Einzelnachweis: ab dem 01.03.2024 — und unverändert für 2025 und 2026 — 964 € für die umziehende Person plus 643 € je weitere Person im Haushalt; wer vorher und nachher keine eigene Wohnung hatte, erhält 193 €. Eine Familie mit zwei weiteren Personen kommt so auf 964 + 2 × 643 = 2.250 € allein an Pauschale, zusätzlich zu Transport, doppelter Miete (max. 6 Monate) und Maklerkosten für die neue Wohnung. Die Pauschale deckt Kleinkram wie Trinkgelder, Schönheitsreparaturen oder das Ummelden ab — wer höhere sonstige Auslagen einzeln nachweist, kann statt der Pauschale auch die tatsächlichen Kosten ansetzen.',
+        text: `Ist ein Umzug beruflich veranlasst, sind die Kosten Werbungskosten (§ 9 EStG, R 9.9 LStR). Das gilt beim ersten Job, bei einem Jobwechsel, bei einer Versetzung und wenn sich die Fahrzeit für Hin- und Rückweg zusammen um mindestens eine Stunde am Tag verkürzt. Absetzbar sind Transport, Reisekosten, die Maklergebühr für eine Mietwohnung und doppelte Miete: für die alte Wohnung längstens sechs Monate, für die neue längstens drei. Für alles Übrige, etwa Trinkgelder, Schönheitsreparaturen oder das Ummelden, gibt es ohne Belege eine Pauschale. Für die umziehende Person sind es ${UMZUGSPAUSCHALE.berechtigte} €, für den Ehe- oder Lebenspartner und jedes ledige Kind, das mit umzieht, je ${UMZUGSPAUSCHALE.weitere} €. Die Beträge gelten seit dem 01.03.2024 und auch 2026. Ein Paar mit einem Kind kommt so auf ${UMZUGSPAUSCHALE.berechtigte} + 2 × ${UMZUGSPAUSCHALE.weitere} = ${ganz(UMZUGSPAUSCHALE.berechtigte + 2 * UMZUGSPAUSCHALE.weitere)} €. Unverheiratete Partner zählen nicht mit. Wer vorher oder nachher keine eigene Wohnung hat, bekommt nur ${UMZUGSPAUSCHALE.ohneWohnung} €: zum Beispiel, wer für die erste Stelle bei den Eltern auszieht. Statt der Pauschale können Sie auch die höheren tatsächlichen Auslagen nachweisen.`,
       },
       {
         typ: 'infobox',
@@ -2021,47 +2060,47 @@ export const alltagRechner: RechnerConfig[] = [
         typ: 'checkliste',
         titel: 'Spar-Checkliste für den Umzug',
         punkte: [
-          'In der Nebensaison von Oktober bis März und mitten in der Woche umziehen — das ist spürbar günstiger als Monatsende und Wochenende.',
-          'Mindestens drei Angebote einholen und genau auf enthaltene Leistungen, Versicherung und Anfahrt vergleichen.',
+          `An einem Werktag im Winterhalbjahr umziehen: Am Wochenende und im Sommer verlangen viele Firmen ${SAISONZUSCHLAG.von} bis ${SAISONZUSCHLAG.bis} % mehr.`,
+          'Mindestens drei Angebote einholen und genau auf enthaltene Leistungen, Haftung und Anfahrt vergleichen.',
+          'Bei weiten Strecken nach einer Beiladung fragen: Ihr Hausrat fährt mit dem eines anderen Kunden, dafür ist der Termin weniger genau.',
           'Kartons gebraucht beschaffen oder kostenlos im Supermarkt erfragen statt neu zu kaufen.',
           'Vor dem Umzug konsequent ausmisten und Verkäufliches zu Geld machen — weniger Volumen senkt die Kosten direkt.',
           'Eine Teilleistung buchen: selbst packen und nur den Transport schwerer Möbel den Profis überlassen.',
           'Freunde und Familie als Helfer einplanen und mit Verpflegung statt Bezahlung danken.',
-          'Den Transporter über mehrere Anbieter vergleichen und nach Möglichkeit einen Wochentag wählen.',
-          'Bei berufsbedingtem Umzug alle Belege sammeln — die Steuerersparnis senkt die Netto-Kosten zusätzlich.',
+          'Beim Mietwagen auf freie Kilometer und Selbstbeteiligung achten, nicht nur auf den Tagespreis.',
           'Möbel vor dem Umzug ausmessen und prüfen, ob sie in die neue Wohnung passen, um Fehlkäufe zu vermeiden.',
         ],
       },
       {
         typ: 'statistik',
-        titel: 'Faustregeln rund um den Umzug',
+        titel: 'Faustregeln und Aufpreise',
         werte: [
-          { label: 'Saisonzuschlag Hauptsaison', wert: '+10–20 %', hinweis: 'April bis September, teils bis +30 %' },
-          { label: 'Volumen-Faustregel', wert: '3–4 m³', hinweis: 'Transportvolumen je 10 m² Wohnfläche' },
-          { label: 'Renovierung alte Wohnung', wert: '~5 €/m²', hinweis: 'grober Richtwert für Schönheitsreparaturen' },
-          { label: 'Transporter bis 30 m²', wert: 'Sprinter', hinweis: 'rund 12 m³ Laderaum' },
-          { label: 'Transporter 30–60 m²', wert: '3,5-t-LKW', hinweis: 'rund 20 m³; bis 3,5 t reicht der Führerschein Klasse B' },
-          { label: 'Transporter 60–90 m²', wert: '7,5-t-LKW', hinweis: 'rund 35 m³; über 3,5 t Führerschein Klasse C1' },
-          { label: 'Kostenpuffer einplanen', wert: '15–20 %', hinweis: 'auf die geschätzte Gesamtsumme' },
+          { label: 'Laderaum', wert: '3–4 m³', hinweis: 'je 10 m² Wohnfläche' },
+          { label: 'Etage ohne Aufzug', wert: `${UM_EXTRA.etage[0]}–${UM_EXTRA.etage[1]} €`, hinweis: `der Rechner nimmt ${FIRMA_PREISE.jeEtage} €` },
+          { label: 'Einpackservice', wert: `${UM_EXTRA.einpacken[0]}–${UM_EXTRA.einpacken[1]} €`, hinweis: `der Rechner nimmt ${ZUSATZ_PREISE.einpackenJeQm} € je m², mindestens ${ZUSATZ_PREISE.einpackenMindestens} €` },
+          { label: 'Möbel ab- und aufbauen', wert: `${UM_EXTRA.montage[0]}–${UM_EXTRA.montage[1]} €`, hinweis: `der Rechner nimmt ${ZUSATZ_PREISE.montage} €` },
+          { label: 'Halteverbot je Adresse', wert: `${UM_EXTRA.halteverbot[0]}–${UM_EXTRA.halteverbot[1]} €`, hinweis: `der Rechner nimmt ${ZUSATZ_PREISE.halteverbotJeAdresse} €` },
+          { label: 'Klaviertransport', wert: `${UM_EXTRA.klavier[0]}–${UM_EXTRA.klavier[1]} €`, hinweis: `der Rechner nimmt ${ZUSATZ_PREISE.klavier} €` },
+          { label: 'Wochenende und Sommer', wert: `+${SAISONZUSCHLAG.von}–${SAISONZUSCHLAG.bis} %`, hinweis: 'nicht eingerechnet' },
         ],
       },
       {
         typ: 'text',
         titel: 'Nebenkosten, die leicht vergessen werden',
-        html: `<p>Die reinen Transportkosten sind nur ein Teil der Rechnung. Hinzu kommt häufig die <strong>Kaution</strong> für die neue Wohnung in Höhe von bis zu drei Nettokaltmieten, die zunächst gebunden ist. Dazu kommen die <strong>Renovierung</strong> der alten Wohnung (grob 5 €/m² für Schönheitsreparaturen), eine mögliche <strong>Doppelmiete</strong> im Übergangsmonat, der Nachsendeauftrag der Post sowie die Ummeldung des Autos mit rund 30 €.</p><p>Wer all diese Posten von Anfang an einplant, erlebt keine böse Überraschung — und legt sinnvollerweise einen Puffer von 15–20 % auf die geschätzte Summe. Ob die neue Wohnung dauerhaft ins Budget passt, lässt sich vorab mit dem <a href="/wohnen/mietrechner">Mietrechner</a> prüfen, und die laufenden Betriebskosten schätzt der <a href="/wohnen/nebenkosten-rechner">Nebenkosten-Rechner</a> ein. So wird aus dem einmaligen Umzug eine durchdachte Entscheidung, bei der auch die Folgekosten von Anfang an im Blick sind. Besonders die Kaution bindet schnell mehrere Tausend Euro, die erst nach dem Auszug aus der alten Wohnung zurückfließen — wer beide Mieten und die Kaution kurzzeitig parallel stemmen muss, plant das am besten als kurzfristige Rücklage ein.</p>`,
+        html: `<p>Der Transport ist nur ein Teil der Rechnung. Am meisten Geld bindet die <strong>Kaution</strong> für die neue Wohnung: bis zu drei Nettokaltmieten, während die alte Kaution oft erst Monate nach dem Auszug zurückkommt. Dazu kommt häufig eine <strong>doppelte Miete</strong> für den Übergangsmonat. Wer die alte Wohnung selbst streicht, zahlt für Farbe und Material rund ${STREICHEN_JE_QM} € je m² Wohnfläche; genauer rechnet der <a href="/wohnen/malerkosten-rechner">Malerkosten-Rechner</a>.</p><p>Kleiner, aber sicher fällig sind der <strong>Nachsendeauftrag</strong> der Post (${UM_POST} € online, ${eur(NACHSENDEAUFTRAG.filiale)} € in der Filiale, für ${NACHSENDEAUFTRAG.monate} Monate) und das <strong>Ummelden des Autos</strong>: laut ADAC ungefähr ${KFZ_UMMELDUNG.altesKennzeichen} €, wenn Sie das Kennzeichen behalten, und ${KFZ_UMMELDUNG.neuesKennzeichen} € mit neuem Kennzeichen, dazu rund ${KFZ_UMMELDUNG.schilder} € für Schilder. Das Ummelden beim Einwohnermeldeamt kostet nichts. Ob die neue Wohnung auf Dauer ins Budget passt, prüfen Sie mit dem <a href="/wohnen/mietrechner">Mietrechner</a>, die laufenden Betriebskosten schätzt der <a href="/wohnen/nebenkosten-rechner">Nebenkosten-Rechner</a>.</p>`,
       },
       {
         typ: 'checkliste',
         titel: 'Steuer-Checkliste: Belege richtig sammeln',
         punkte: [
-          'Den beruflichen Anlass dokumentieren: Arbeitsvertrag, Versetzungsschreiben oder Nachweis der Arbeitsweg-Verkürzung aufbewahren.',
+          'Den beruflichen Anlass dokumentieren: Arbeitsvertrag, Versetzungsschreiben oder Nachweis der kürzeren Fahrzeit aufbewahren.',
           'Alle Rechnungen der Umzugsfirma sammeln und ausschließlich unbar per Überweisung bezahlen.',
           'Beim beruflichen Umzug die Kosten in der Anlage N der Steuererklärung als Werbungskosten eintragen.',
           'Beim privaten Umzug den § 35a EStG nutzen und die Arbeitskosten gesondert ausweisen lassen.',
-          'Die Umzugskostenpauschale (964 € plus 643 € je weitere Person) ohne Einzelnachweis ansetzen.',
-          'Höhere sonstige Auslagen prüfen: Statt der Pauschale lassen sich auch die tatsächlichen Kosten mit Belegen ansetzen.',
-          'Doppelte Miete und Maklerkosten der neuen Wohnung beim beruflichen Umzug gesondert auflisten.',
-          'Bei Kindern auch nachweisbare Nachhilfekosten wegen Schulwechsels prüfen — sie sind im Rahmen des BUKG begünstigt.',
+          `Die Pauschale ohne Einzelnachweis ansetzen: ${UMZUGSPAUSCHALE.berechtigte} € plus ${UMZUGSPAUSCHALE.weitere} € für den Ehepartner und jedes ledige Kind, das mit umzieht.`,
+          'Zweiter beruflicher Umzug innerhalb von fünf Jahren: Die Pauschale steigt um 50 %, wenn Sie bei beiden Umzügen vorher und nachher eine eigene Wohnung hatten.',
+          'Doppelte Miete und Maklergebühr der neuen Mietwohnung beim beruflichen Umzug gesondert auflisten.',
+          `Bei Kindern an Nachhilfe wegen des Schulwechsels denken: bis ${ganz(UMZUGSPAUSCHALE.unterrichtJeKind)} € je Kind, mit Belegen.`,
           'Belege mindestens so lange aufbewahren, bis der Steuerbescheid bestandskräftig ist.',
         ],
       },
@@ -2069,15 +2108,20 @@ export const alltagRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Richtwerte und Stand der Angaben',
-        text: 'Die genannten Preise sind Marktdurchschnitte und Richtwerte; die tatsächlichen Kosten hängen von Region, Anbieter, Saison und individuellem Aufwand ab und können deutlich abweichen. Der Rechner liefert eine erste Schätzung, kein verbindliches Angebot — verlassen Sie sich für die endgültige Planung auf eingeholte Firmenangebote. Die steuerlichen Angaben (Umzugskostenpauschale 964 €/643 €/193 €, § 9 EStG, § 35a EStG) entsprechen dem Stand 2026 nach dem BMF-Schreiben vom 28.12.2023 und können sich durch neue Verwaltungsanweisungen ändern. Sie ersetzen keine individuelle Steuerberatung: Ob ein Umzug im Einzelfall als beruflich veranlasst gilt und welche Posten absetzbar sind, klärt im Zweifel das Finanzamt oder eine Steuerberatung. Auch die berechnete Umzugskostenschätzung dient nur der Orientierung — sie ist weder ein Kostenvoranschlag noch eine Zusage und kann die individuelle Besichtigung durch eine Umzugsfirma nicht ersetzen. Maßgeblich sind am Ende immer das schriftliche Angebot der gewählten Firma und die geltenden Steuervorschriften zum Zeitpunkt Ihres Umzugs.',
+        text: 'Die Preise sind Richtwerte, abgeglichen am 25.12.2026 mit den Quellen unten. Was Ihr Umzug kostet, hängt auch von Region, Termin und Hausrat ab; maßgeblich ist das schriftliche Angebot. Die Wagenmiete, der Verbrauch und die Zahl der Miettage sind Annahmen innerhalb der veröffentlichten Spannen. Die Steuerangaben entsprechen dem Stand 2026 (BMF-Schreiben vom 28.12.2023) und ersetzen keine Steuerberatung: Ob ein Umzug beruflich veranlasst ist, entscheidet im Zweifel das Finanzamt.',
       },
     ],
     quellen: [
-      { titel: 'BMF-Schreiben vom 28.12.2023 (IV C 5 – S 2353/20/10004 :003)', hinweis: 'Pauschbeträge für sonstige Umzugsauslagen ab 01.03.2024: 964 € berechtigte Person, 643 € je weitere Person, 193 € ohne eigene Wohnung. Unverändert für 2025/2026.' },
-      { titel: '§ 10 Bundesumzugskostengesetz (BUKG)', hinweis: 'Rechtsgrundlage der Umzugskostenpauschale für sonstige Umzugsauslagen bei beruflich veranlasstem Umzug.' },
-      { titel: '§ 9 EStG / R 9.9 LStR', hinweis: 'Beruflich veranlasster Umzug als Werbungskosten; berufliche Veranlassung u. a. bei Arbeitsweg-Verkürzung von mind. 1 Std./Tag.' },
+      { titel: 'Sparkasse: Umzugskosten', url: UMZUG_QUELLEN.sparkasse.url, hinweis: 'Durchschnittliche Transportkosten nach Wohnfläche, vor Ort und über 600 km. Abgerufen am 25.12.2026.' },
+      { titel: 'ULG, Köln: Preisliste', url: UMZUG_QUELLEN.ulg.url, hinweis: 'Umzüge in Köln nach Wohnfläche, Einpackservice, Halteverbot. Stand November 2026.' },
+      { titel: 'Müller & Woschke, Berlin: Preistabelle', url: UMZUG_QUELLEN.mueller.url, hinweis: 'Umzüge in Berlin nach Wohnfläche, Aufpreise für Treppen, Montage, Klavier, Wochenende und Sommer. Stand 28.05.2026.' },
+      { titel: 'lkwvermietung.de: Preise für Mietwagen', url: 'https://www.lkwvermietung.de/lkw-mieten-preise.html', hinweis: 'Tagespreise, freie Kilometer, Mehrkilometer und Verbrauch. Abgerufen am 25.12.2026.' },
+      { titel: 'Anlage 1 BFStrMG: Mautsätze', url: 'https://www.gesetze-im-internet.de/bfstrmg/anlage_1.html', hinweis: `Über 3,5 bis unter 7,5 t, Euro VI, CO₂-Klasse 1: ${eur(MAUT_JE_KM * 100, 1)} Cent je Kilometer.` },
+      { titel: 'Deutsche Post: Nachsendeservice', url: 'https://www.deutschepost.de/de/n/nachsendeservice.html', hinweis: 'Preise für Privatkunden. Abgerufen am 25.12.2026.' },
+      { titel: 'BMF-Schreiben vom 28.12.2023: Umzugskosten', url: 'https://esth.bundesfinanzministerium.de/lsth/2026/B-Anhaenge/Anhang-29/IV/inhalt.html', hinweis: `Pauschbeträge seit 01.03.2024: ${UMZUGSPAUSCHALE.berechtigte} €, ${UMZUGSPAUSCHALE.weitere} € und ${UMZUGSPAUSCHALE.ohneWohnung} €, Unterricht bis ${ganz(UMZUGSPAUSCHALE.unterrichtJeKind)} €. Lohnsteuer-Handbuch 2026, Anhang 29 IV.` },
+      { titel: '§§ 8 bis 10 BUKG', url: 'https://www.gesetze-im-internet.de/bukg_1990/__10.html', hinweis: 'Doppelte Miete (§ 8), Unterricht (§ 9 Abs. 2), Pauschale und wer sie bekommt (§ 10).' },
       { titel: '§ 35a EStG', url: 'https://www.gesetze-im-internet.de/estg/__35a.html', hinweis: `Privater Umzug: 20 % der Arbeitskosten der Umzugsfirma, höchstens ${UMZUG_35A} im Jahr (Abs. 2); Handwerker höchstens ${HANDWERKER_35A} (Abs. 3); Rechnung und Überweisung nötig.` },
-      { titel: 'Umzugskosten-Methodik', hinweis: 'Firma: Wohnfläche × €/m² (entfernungsabhängig) + Etagenzuschlag. Selbst: Transporter + km + Verpackung + Verpflegung. Richtwerte, kein verbindliches Angebot.' },
+      { titel: '§§ 451e und 451f HGB', url: 'https://www.gesetze-im-internet.de/hgb/__451e.html', hinweis: `Haftung der Umzugsfirma bis ${HAFTUNG_JE_M3} € je m³ Laderaum; Fristen für die Schadensanzeige.` },
     ],
   },
   {

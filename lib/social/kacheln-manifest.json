@@ -2239,13 +2239,13 @@
       "eingaben": {
         "emoji": "📦",
         "eyebrow": "Kostenvergleich",
-        "headline": "1.800 € vs. 325 €",
+        "headline": "ab 950 € vs. 320 €",
         "layout": "hochformat-2",
         "zeilen": [
           "Umzugskosten-Rechner"
         ]
       },
-      "sha256": "c9d3fe52ab3951d3a1448f909e495dfdcd36e9f4635dccb463d4851629d7be94"
+      "sha256": "eb27f66e2fc2b9b912166fc8b04aebd7e3b1d15523224b18918c4be3eceb7fef"
     },
     "unterhaltsrechner": {
       "eingaben": {
@@ -6595,7 +6595,7 @@
         ],
         "emoji": "📦",
         "eyebrow": "Kostenvergleich",
-        "headline": "1.800 € vs. 325 €",
+        "headline": "ab 950 € vs. 320 €",
         "hintergrund": [
           255,
           248,
@@ -6606,7 +6606,7 @@
           "Umzugskosten-Rechner"
         ]
       },
-      "sha256": "cb978322ea217c559af774a3d2e9e5dfec9c2aa079058319f591c5a6e26cc282"
+      "sha256": "d0aa6059ffd4be6f0b46fc02419706e3a09dbfeab7d64ba91d9b11aac434b26a"
     },
     "unterhaltsrechner": {
       "eingaben": {
@@ -8036,8 +8036,8 @@
     },
     "umzugskosten-rechner": {
       "fassung": "zoom-2",
-      "quelleSha256": "c9d3fe52ab3951d3a1448f909e495dfdcd36e9f4635dccb463d4851629d7be94",
-      "sha256": "9c27b13ff0da254f0f9f0a40f05328dbd97d6c37072ca17710b4c4560582775b"
+      "quelleSha256": "eb27f66e2fc2b9b912166fc8b04aebd7e3b1d15523224b18918c4be3eceb7fef",
+      "sha256": "46f9ea7884736639042deaaf509a745d71a06be08847cc32db17e04889533019"
     },
     "unterhaltsrechner": {
       "fassung": "zoom-2",

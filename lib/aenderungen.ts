@@ -43,6 +43,27 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-25',
     art: 'korrektur',
+    titel: 'Umzugskosten: Umzugsfirma war zu teuer geschätzt',
+    text:
+      'Der Rechner nahm für die Umzugsfirma 25 bis 45 € je m² an, ohne Quelle. Ab 60 m² lag das über den Durchschnittswerten ' +
+      'der Sparkasse, bei 120 m² in der Stadt um die Hälfte. Dazu sprang der Preis: Vom 2. in ein 1. OG kosteten 100 m² über ' +
+      '500 km 4.025 €, über 501 km 5.175 €. Jetzt rechnet er mit Grundpreis, Wohnfläche, Kilometern und Treppen und zeigt eine ' +
+      'Spanne. Für 60 m² über 50 km sind das 950 bis 1.590 €, vorher standen 1.725 € da. Der Vergleich mit veröffentlichten ' +
+      'Preisen steht auf der Seite.',
+    punkte: [
+      { rechner: ['umzugskosten-rechner'], text: 'Selbstumzug: Bei zwei Fuhren zählte der Rechner die Kilometer nur für eine. Jetzt stimmen Fuhren, Miettage, Mehrkilometer, Diesel und Lkw-Maut, und Sie wählen Ihren Führerschein.' },
+      { rechner: ['umzugskosten-rechner'], text: 'Die Pauschale von 964 € für einen beruflichen Umzug gilt nur, wenn Sie vorher und nachher eine eigene Wohnung haben, sonst sind es 193 €. Die 643 € gibt es für Ehepartner und ledige Kinder, nicht für jede Person im Haushalt.' },
+      { rechner: ['umzugskosten-rechner'], text: 'Der Nachsendeauftrag kostet 31,90 €, nicht 30 €.' },
+    ],
+    quellen: [
+      { titel: 'Sparkasse: Umzugskosten', url: 'https://www.sparkasse.de/pk/ratgeber/wohnen/zu-hause/umzugskosten.html' },
+      { titel: '§ 10 BUKG: Pauschale für sonstige Umzugsauslagen', url: `${GII}/bukg_1990/__10.html` },
+      { titel: 'Deutsche Post: Nachsendeservice', url: 'https://www.deutschepost.de/de/n/nachsendeservice.html' },
+    ],
+  },
+  {
+    datum: '2026-12-25',
+    art: 'korrektur',
     titel: 'Steuererstattung: Handwerker und Gewerkschaftsbeitrag falsch gerechnet',
     text:
       'Handwerkerkosten liefen zusammen mit Putzhilfe und Gartenpflege bis 4.000 € Abzug. Das Gesetz erlaubt für Handwerker ' +

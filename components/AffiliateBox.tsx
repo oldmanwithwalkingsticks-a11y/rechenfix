@@ -202,6 +202,7 @@ export const CONTEXT_TEXTS: Partial<Record<ProgramId, Record<string, string>>> =
     'strom': 'Stromtarife für Ihren Verbrauch und Ihre Postleitzahl vergleichen.',
     'stromvergleich': 'Stromtarife für Ihren Verbrauch und Ihre Postleitzahl vergleichen.',
     'energiekosten': 'Stromtarife für Ihren Verbrauch und Ihre Postleitzahl vergleichen.',
+    'umzug': 'Strom für die neue Wohnung: Tarife für Ihre neue Postleitzahl vergleichen.',
     'waermepumpe': 'Stromtarife für Ihren Verbrauch mit Wärmepumpe vergleichen.',
     'photovoltaik': 'Stromtarife vergleichen: für den Strom, den Sie weiter aus dem Netz beziehen.',
     'balkonsolar': 'Stromtarife vergleichen: für den Strom, den Sie weiter aus dem Netz beziehen.',
@@ -313,6 +314,7 @@ export const CONTEXT_DEEPLINKS: Partial<Record<ProgramId, Record<string, string>
     'balkonsolar': 'https://www.check24.net/stromanbieter-wechseln/',
     'eauto': 'https://www.check24.net/kfz-versicherung/',
     'energiekosten': 'https://www.check24.net/stromanbieter-wechseln/',
+    'umzug': 'https://www.check24.net/stromanbieter-wechseln/',
     'default': 'https://www.check24.net/',
   },
   verivox: {
