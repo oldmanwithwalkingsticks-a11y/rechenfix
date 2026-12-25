@@ -6,6 +6,55 @@
 
 ---
 
+## 25.12.2026 — Welle 239: Stromverbrauch aus einer Quelle, Wechselersparnis nach Bundesnetzagentur — ✅ ABGESCHLOSSEN 25.12.2026
+
+**Anlass:** Karolas Nachprüfung der Wellen 237 und 238 (25.12.2026) sperrte Steuererstattungs- und Stromkosten-Rechner. Karstens OK zur Korrekturwelle am 25.12.2026; er hat den Lauf selbst gestartet.
+
+**Befunde:**
+
+| Seite | stand bei uns | richtig | Quelle |
+|---|---|---|---|
+| Stromkosten, 4 Personen | 4.250 und 4.500 kWh auf derselben Seite, 4.000 in der KI-Anweisung | 4.175 kWh | BDEW, Haushalte 2025 |
+| Stromkosten, 2 Personen in der Wohnung | 2.500 kWh, mit elektrischem Warmwasser 3.500 | 1.900 und 2.500 kWh | Stromspiegel (co2online) |
+| Stromkosten, größte Verbraucher | Anteile ohne Quelle | 29,2 / 12,6 / 12,3 / 10,1 / 8,6 / 7,7 % | BDEW |
+| Stromkosten, Wallbox-Tarif | 135–270 € Ersparnis, falsch gerechnet | Satz ersetzt | — |
+| Stromkosten, Photovoltaik | Eigenverbrauch spart 37 ct; 1.480 € ohne Anlage | der Arbeitspreis von 32,89 ct; 1.460 € | eigene Lib |
+| Stromvergleich, Ersparnis | im Schnitt 100–300 € | rund 90 €, aus der Grundversorgung rund 153 € | Bundesnetzagentur (SMARD) |
+| Stromvergleich, Kündigungsfrist | sechs Wochen | höchstens ein Monat bei Verträgen seit 01.03.2022 | Bundesnetzagentur |
+| Stromvergleich, Beschaffung und Vertrieb | „ein Drittel“ | 41 % | BDEW-Strompreisanalyse 10/2026 |
+| Steuererstattung | zweimal „rund 1.000 €“ | 1.240 € | Destatis, Steuerjahr 2022 |
+
+**Entscheidungen:**
+- Grundlage ist der BDEW-Durchschnitt, weil er alle Haushalte einer Größe abdeckt; er bestätigt die bisherigen Richtwerte für eine bis drei Personen. Der Stromspiegel steht als zweite Tabelle daneben, weil er Wohnung und Haus trennt.
+- Die Schnellwahl behält runde Richtwerte, höchstens 4 % neben dem Durchschnitt. Sie endet in beiden Stromrechnern bei „4+ Personen“ mit 4.200 kWh (bisher 4 Personen 4.500 kWh, im Stromvergleich dazu 5+ Personen 5.500 kWh), weil der BDEW vier und mehr Personen zusammenfasst. Sonst rechnet kein Rechner anders als vorher.
+- Preise für Steuersoftware und Steuerberater im Steuererstattungs-Rechner gestrichen, weil ohne Quelle.
+
+**Neu** (Commit `a24b432`, 12 Dateien, 359 Einfügungen, 84 Löschungen):
+- `lib/berechnungen/stromverbrauch.ts`: Durchschnitt je Haushaltsgröße, Richtwerte der Schnellwahl, Anteile der Geräte, Stromspiegel. Stromkosten- und Stromvergleich-Rechner und zwei KI-Anweisungen in `app/api/explain/route.ts` lesen von dort.
+- `STROMWECHSEL_BNETZA` in `lib/berechnungen/strompreis.ts` für die Ersparnis durch einen Wechsel.
+- `scripts/verify-stromverbrauch.ts` (86 Fälle, läuft in `verify:alle`).
+- Termine `stromverbrauch-haushalte` (24.05.2027) und `smard-einzelhandel-strom` (01.11.2027), beide jährlich; Zusatz im Termin `strompreis-2027`.
+- Ein Eintrag auf `/aktualisierungen` (jetzt 100), zwei Zeilen in `CLAUDE.md`; alle drei Rechner tragen das Datum 25.12.2026.
+
+**Gegenproben:**
+- Alter Wert in der Lib (4.250 statt 4.175): Exit 1, „BDEW je Haushaltsgröße: ist [1556,2551,3508,4250], soll [1556,2551,3508,4175]“, „82/86 — 4 rot“.
+- Eigene Verbrauchsliste in einer Komponente: Exit 1, „Eigene Verbrauchslisten außerhalb der Lib: ist ["components/rechner/StromvergleichRechner.tsx:267"], soll []“, „85/86 — 1 rot“; danach wieder 86/86.
+
+**Gates (25.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `cda7a27`, „Prüfskripte: 100/100 grün.“
+- Phase 1: „OK — 43 Ersetzungen in 10 Dateien, 2 neue Dateien.“, „10 files changed, 171 insertions(+), 84 deletions(-)“; „Stromverbrauch: 86/86 grün“; „Änderungsprotokoll: 15/15 grün“; Termine „12/12 grün“.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten für alle drei Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 101/101 grün.“; Kacheln „Veraltet: 0“; Build Exit 0, „(275/275)“; im HTML 0 alte Werte, „4.175“ dreimal beim Stromkosten- und neunmal beim Stromvergleich-Rechner, „Wohnung mit WW“ zweimal, „rund 1.000 €“ nicht mehr, 93 Seiten mit Anzeigen, 100 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (25.12.2026, Linux, Stand `cda7a27`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe, Ausführungstage 25. bis 31.12. gerechnet; `verify:alle` 101/101 in Berlin, UTC, New York und Tokio; Build 275 Seiten; 190 Browserprüfungen bei 1280, 390 und 320 px, hell und dunkel, ohne Fehler; axe (WCAG 2.1 A/AA und best-practice) und Seitenbreite auf vier Seiten ohne Verstoß; Jahreswechsel-Vorlage davor und danach (783 Ersetzungen, 101/101 mit Uhr auf dem 01.01.2027, 109 Einträge).
+
+**Commits:** `a24b432` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- SMARD nennt für Neukunden im September 38,62 ct/kWh, unsere Lib nach Verivox 33 ct. Prüfen mit dem Termin `strompreis-2027`.
+- Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 25.12.2026 — Welle 238: Anzeigenlinks für smava und CHECK24 Strom — ✅ ABGESCHLOSSEN 25.12.2026
 
 **Anlass:** Karsten, 24.12.2026. Er hat die Links für smava und CHECK24 Strom vorgegeben und alle Anzeigenlinks prüfen lassen. Welle 237 lief zur selben Zeit noch mit den bisherigen Zielen. Karsten hat den Lauf selbst gestartet.
