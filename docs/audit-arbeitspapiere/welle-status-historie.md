@@ -6,6 +6,42 @@
 
 ---
 
+## 25.12.2026 — Welle 238: Anzeigenlinks für smava und CHECK24 Strom — ✅ ABGESCHLOSSEN 25.12.2026
+
+**Anlass:** Karsten, 24.12.2026. Er hat die Links für smava und CHECK24 Strom vorgegeben und alle Anzeigenlinks prüfen lassen. Welle 237 lief zur selben Zeit noch mit den bisherigen Zielen. Karsten hat den Lauf selbst gestartet.
+
+| Anzeige | bisher (Welle 237) | neu, von Karsten vorgegeben | Rechner |
+|---|---|---|---|
+| smava | Ziel `smava.de/autokredit/` | einfacher Awin-Link ohne `ued`; er führt auf das Vergleichsformular von smava | Wertverlust, E-Auto oder Verbrenner |
+| CHECK24 Strom | Ziel `check24.net/stromvergleich/` | Ziel `check24.net/stromanbieter-wechseln/` | Stromkosten, Stromvergleich, Energiekosten, Wärmepumpe, Photovoltaik, Balkonsolar, Bürgergeld |
+
+**Awin-Links geprüft (24.12.2026, Chat-Sitzung):** alle 39 verschiedenen Links in der Fassung von Welle 237 und die beiden neuen je einmal im Browser aufgerufen, mit `clickref=linkpruefung`, nichts gekauft oder abgeschickt. Jeder kommt mit Awin-Kennung beim richtigen Partner an. Abweichende Zielseiten: Lexware leitet immer auf seine eigene Awin-Angebotsseite, `check24.net/kredit/` auf `/kredit-vergleich/`, KS Auxilia auf seine Rechtsschutz-Seite.
+
+**Änderungen** (Commit `513c406`, 4 Dateien, 25 Einfügungen, 16 Löschungen):
+- `components/AffiliateBox.tsx`: sechs Ziele bei `check24`, der Block `smava` in `CONTEXT_DEEPLINKS` entfällt. Texte und Kredit-Warnhinweis bleiben unverändert.
+- `scripts/verify-affiliate-texte.ts`: neu `OHNE_ZIEL` (smava und KS Auxilia bleiben ohne Deeplink), kennt die neue CHECK24-Seite; 834 Fälle statt 835, weil drei Fälle zu den smava-Zielen entfallen und zwei für `OHNE_ZIEL` dazukommen.
+- `scripts/pruefe-affiliate-ziele.ts`: nennt die Programme ohne eigenes Ziel in der Ausgabe.
+- `CLAUDE.md`: beide Angaben nachgezogen. Kein Rechenwert, kein Datum und kein Eintrag auf `/aktualisierungen` ändert sich.
+
+**Zielprüfung (25.12.2026, Seiten der Partner direkt, nicht über Awin):** „37 geprüft, 37 ok, 0 tot, 0 unklar“, „Ohne eigenes Ziel, Awin leitet auf die Seite des Partners: ks-auxilia, smava“, Exit 0. Keine Zeile TOT oder unklar.
+
+**Gegenproben:**
+- Totes Ziel (`/strom/` statt `/stromanbieter-wechseln/`, sechs Zeilen): Exit 1, „822/834 — 12 rot“.
+- smava wieder mit Ziel: Exit 1, „Ziel: smava — steht in OHNE_ZIEL, hat aber einen Deeplink“, „834/835 — 1 rot“.
+
+**Gates (25.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `574b25d`, „Prüfskripte: 100/100 grün.“
+- Phase 1: „OK — 10 Ersetzungen in 4 Dateien.“, „4 files changed, 25 insertions(+), 16 deletions(-)“; „Anzeigentexte: 834/834 grün (15 Programme, 106 Texte, 127 Platzierungen)“; „19 Platzierungen smava/check24, davon 4 mit Kreditwerbung“.
+- Phase 2: verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 100/100 grün.“; Build Exit 0, „(275/275)“; im HTML 0 Seiten mit den bisherigen Zielen, 7 mit `/stromanbieter-wechseln/`, 2 mit smava, 93 mit Anzeigen.
+
+**Probelauf in der Chat-Sitzung (25.12.2026, Linux, Stand `574b25d`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH ohne geschriebene Datei, mit CRLF-Dateien dasselbe; `verify:alle` 100/100 in Berlin, UTC, New York und Tokio; Build 275 Seiten; alle 93 Seiten mit Anzeigen im Browser bei 1280, 768, 390 und 320 px und dunkel bei 390 px, 3.803 Prüfungen ohne Fehler; Jahreswechsel-Vorlage davor und danach mit demselben Ergebnis (100/100 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `513c406` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Nachprüfung durch Karola Rechner steht aus, zusammen mit Welle 237.
+
+---
+
 ## 24.12.2026 — Welle 237: Anzeigentexte geprüft, tote Ziele ersetzt — ✅ ABGESCHLOSSEN 24.12.2026
 
 **Anlass:** Karsten, 24.12.2026. Bei Welle 236 fiel auf, dass mehrere Anzeigentexte Beträge ohne Beleg nennen und die kompakten Boxen auf dem Handy nur den Partnernamen zeigen. Karsten hat den Lauf selbst gestartet.
