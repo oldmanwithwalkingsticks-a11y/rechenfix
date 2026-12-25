@@ -927,13 +927,13 @@
       "eingaben": {
         "emoji": "🔥",
         "eyebrow": "Energieträger",
-        "headline": "1.344 € / Jahr",
+        "headline": "1.366 € / Jahr",
         "layout": "hochformat-2",
         "zeilen": [
           "Heizkostenrechner"
         ]
       },
-      "sha256": "5a12afb3446f5d80701e2084a86ddf8a21df79e9cae15ec419172ad360cedb4d"
+      "sha256": "e8b1a45cbe0ca9a5b3b903a48ce2683b4cbbe37b55c31533f81fd5d9368c1f70"
     },
     "herzfrequenz-zonen-rechner": {
       "eingaben": {
@@ -2362,13 +2362,13 @@
       "eingaben": {
         "emoji": "🔥",
         "eyebrow": "Amortisation",
-        "headline": "14–40 Jahre",
+        "headline": "16–35 Jahre",
         "layout": "hochformat-2",
         "zeilen": [
           "Wärmepumpen-Rechner"
         ]
       },
-      "sha256": "5bf91992f0f61550dd5dfb1a62f414206a46cfc21bf2decb25bbe85168a4088c"
+      "sha256": "6e34e83ede72d7c57d62539f409eb10a0865a4f5298ce5d89755e5ce62f870bb"
     },
     "wahrer-stundenlohn": {
       "eingaben": {
@@ -4213,7 +4213,7 @@
         ],
         "emoji": "🔥",
         "eyebrow": "Energieträger",
-        "headline": "1.344 € / Jahr",
+        "headline": "1.366 € / Jahr",
         "hintergrund": [
           227,
           242,
@@ -4224,7 +4224,7 @@
           "Heizkostenrechner"
         ]
       },
-      "sha256": "0a471a10745a99c0d320adafb2bbfc359be4b50be290648697c4a8678587a3f0"
+      "sha256": "54997b2c0cd141a8539a0f5a336c34f313f1d7bf593bd0206f9aa0233794d3aa"
     },
     "herzfrequenz-zonen-rechner": {
       "eingaben": {
@@ -6818,7 +6818,7 @@
         ],
         "emoji": "🔥",
         "eyebrow": "Amortisation",
-        "headline": "14–40 Jahre",
+        "headline": "16–35 Jahre",
         "hintergrund": [
           227,
           242,
@@ -6829,7 +6829,7 @@
           "Wärmepumpen-Rechner"
         ]
       },
-      "sha256": "d98aff688f55fbb286d6c534dc58a74b2a0819d208630ae66257c9245cea0644"
+      "sha256": "7c6b0a44e38129f092f3e3c73deb81b110b229e26ba9733203f5e490c27bf871"
     },
     "wahrer-stundenlohn": {
       "eingaben": {
@@ -7501,8 +7501,8 @@
     },
     "heizkosten-rechner": {
       "fassung": "zoom-2",
-      "quelleSha256": "5a12afb3446f5d80701e2084a86ddf8a21df79e9cae15ec419172ad360cedb4d",
-      "sha256": "01b7f13f6e10e8d1408a5c01d418cdbdd44fc29087104d7a7720a3b550defdb4"
+      "quelleSha256": "e8b1a45cbe0ca9a5b3b903a48ce2683b4cbbe37b55c31533f81fd5d9368c1f70",
+      "sha256": "070bdffba43b5e44ac6065f639bffc75c0962696ccd133e26c19f9ff94269cc1"
     },
     "herzfrequenz-zonen-rechner": {
       "fassung": "zoom-2",
@@ -8086,8 +8086,8 @@
     },
     "waermepumpen-rechner": {
       "fassung": "zoom-2",
-      "quelleSha256": "5bf91992f0f61550dd5dfb1a62f414206a46cfc21bf2decb25bbe85168a4088c",
-      "sha256": "0ae54e2b6f209dbfcce6933eec830060879516edcdb8aaeb5f26e85ef3084ce3"
+      "quelleSha256": "6e34e83ede72d7c57d62539f409eb10a0865a4f5298ce5d89755e5ce62f870bb",
+      "sha256": "a81fc994049ef62114da7b2bf1410c96bac37db4f262a75a9deacf8cded176a7"
     },
     "wahrer-stundenlohn": {
       "fassung": "zoom-2",

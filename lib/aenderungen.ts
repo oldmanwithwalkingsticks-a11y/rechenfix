@@ -43,6 +43,30 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-25',
     art: 'korrektur',
+    titel: 'Wärmepumpe und Heizkosten: Preise mit Quellen, gleiche Wärme im Vergleich',
+    text:
+      'Beide Rechner arbeiteten mit Preisen und Verbräuchen ohne Quelle. Im Wärmepumpen-Rechner kostete Heizöl 11 ct/kWh, im ' +
+      'Heizkostenrechner 13, dazu galt jede eingekaufte Kilowattstunde Gas oder Öl als Wärme, als hätte ein Kessel keine ' +
+      'Verluste. Jetzt stammen die Preise aus dem Monitoringbericht der Bundesnetzagentur, von der EU-Kommission, dem ' +
+      'Pelletinstitut und der AGFW, und die Verluste sind eingerechnet. Wer bisher 2.000 € Gas im Jahr bezahlt, spart mit ' +
+      'den Startwerten 764 statt 544 € im Jahr. Weil eine Wärmepumpe nach ausgewerteten Angeboten im Mittel eher 35.000 als ' +
+      '30.000 € kostet, dauert es mit 30 % Förderung trotzdem rund 35 Jahre, bis sie bezahlt ist.',
+    punkte: [
+      { rechner: ['waermepumpen-rechner'], text: 'Bei Öl, Nachtspeicher und Fernwärme fiel Ihre eingetragene Jahresrechnung für die Wärmepumpe unter den Tisch, der Rechner nahm eine Schätzung. Jetzt zählt sie, und Sie können den Preis Ihrer Heizung, die Jahresarbeitszahl und die Wartung selbst eintragen.' },
+      { rechner: ['waermepumpen-rechner'], text: 'Zur Förderung standen drei falsche Angaben da: Der Vertrag wird vor dem Antrag geschlossen, aber mit einer Bedingung für die Zusage. Die Jahresarbeitszahl muss für jede Wärmepumpe mindestens 3,0 sein, nicht 3,8 bei Erdwärme. Der Klimageschwindigkeitsbonus sinkt ab Februar 2027 und bleibt nicht bis Ende 2028 bei 20 %.' },
+      { rechner: ['heizkosten-rechner'], text: 'Die Vergleichstabelle nutzte feste Werte, egal was Sie eintrugen. Jetzt rechnet sie Ihren Verbrauch auf die anderen Heizungen um. Fernwärme kostet im Schnitt 15,6 statt 14 ct/kWh, Strom für Wärmepumpen 26 statt 28 ct. Ist der Verbrauch unbekannt, hilft ein Schätzwert nach Baujahr.' },
+      { rechner: ['photovoltaik-rechner', 'balkon-solar-rechner'], text: 'Die eingesparte Menge CO₂ rechnet jetzt mit 344 statt 380 g je Kilowattstunde, dem Wert des deutschen Strommix 2025.' },
+    ],
+    quellen: [
+      { titel: 'Bundesnetzagentur: Monitoringbericht Energie 2026', url: 'https://data.bundesnetzagentur.de/Bundesnetzagentur/SharedDocs/Mediathek/Monitoringberichte/MonitoringberichtEnergie2026.pdf' },
+      { titel: 'Fraunhofer ISE: Wärmepumpen im Bestand', url: 'https://www.ise.fraunhofer.de/de/forschungsprojekte/wp-qs-im-bestand.html' },
+      { titel: 'dena: KWW-Technikkatalog Wärmeplanung 2026', url: 'https://www.kww-halle.de/angebote/infothek/detail/kww-technikkatalog-waermeplanung-begleitdokument' },
+      { titel: 'Umweltbundesamt: Strommix 2025', url: 'https://www.umweltbundesamt.de/themen/klima-energie/energieversorgung/strom-waermeversorgung-in-zahlen' },
+    ],
+  },
+  {
+    datum: '2026-12-25',
+    art: 'korrektur',
     titel: 'Umzugskosten: Umzugsfirma war zu teuer geschätzt',
     text:
       'Der Rechner nahm für die Umzugsfirma 25 bis 45 € je m² an, ohne Quelle. Ab 60 m² lag das über den Durchschnittswerten ' +

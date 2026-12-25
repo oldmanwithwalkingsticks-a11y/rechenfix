@@ -18,11 +18,11 @@ export const STROMPREIS_2026 = {
   /** Grundversorgungstarif. Verivox 02.12.2026: 40 bis 41 ct inkl. Grundpreis (4.000 kWh) */
   grundversorgung: 40,
   /**
-   * Wärmepumpenstrom-Spezialtarif (HT, separater Zähler). Am 22.12.2026 bewusst nicht geändert: Der
-   * Monitoringbericht 2026 der Bundesnetzagentur nennt 25,99 ct (01.04.2026, getrennte Messung). Der
-   * Wert gehört mit dem Gaspreis zusammen umgestellt, sonst kippt der Vergleich Wärmepumpe gegen Gas.
+   * Wärmepumpenstrom mit eigenem Zähler, inkl. Grundpreis: 25,99 ct am 1. April 2026 bei 7.500 kWh (Monitoringbericht
+   * Energie 2026, Tabelle 45). Genauer Wert und Preis ohne eigenen Zähler: PREISE_BNETZA in heizpreise.ts, dort stehen
+   * auch die Preise der anderen Heizungen. Stand: 25.12.2026.
    */
-  waermepumpen_tarif: 28,
+  waermepumpen_tarif: 26,
 } as const;
 
 /**
@@ -94,6 +94,20 @@ export const OEKOSTROM_BNETZA = {
   quelle: {
     titel: 'Bundesnetzagentur und Bundeskartellamt: Monitoringbericht Energie 2026',
     url: 'https://data.bundesnetzagentur.de/Bundesnetzagentur/SharedDocs/Mediathek/Monitoringberichte/MonitoringberichtEnergie2026.pdf',
+  },
+} as const;
+
+/**
+ * CO₂ des deutschen Strommix je verbrauchter Kilowattstunde, ohne Vorketten. Umweltbundesamt: 344 g im Jahr 2025 (2024: 353,
+ * 2023: 379). Stand: 25.12.2026. Neuer Wert im Frühjahr: Termin heizdaten-kww.
+ */
+export const STROMMIX_CO2 = {
+  kgJeKwh: 0.344,
+  jahr: 2025,
+  quelle: {
+    titel: 'Umweltbundesamt: Strom- und Wärmeversorgung in Zahlen',
+    url: 'https://www.umweltbundesamt.de/themen/klima-energie/energieversorgung/strom-waermeversorgung-in-zahlen',
+    hinweis: 'Strommix 2025: 344 g CO₂ je Kilowattstunde.',
   },
 } as const;
 

@@ -10,7 +10,7 @@ import { berechneEtfSparplan, type EtfSparplanErgebnis } from '@/lib/berechnunge
 import { berechneInflation, type InflationsErgebnis } from '@/lib/berechnungen/inflation';
 import { berechneStundenlohn, type StundenlohnErgebnis } from '@/lib/berechnungen/stundenlohn';
 import { berechneGrunderwerbsteuer, type GrunderwerbsteuerErgebnis } from '@/lib/berechnungen/grunderwerbsteuer';
-import { berechneHeizkosten, type HeizkostenErgebnis } from '@/lib/berechnungen/heizkosten';
+import { berechneHeizkosten, getAlleEnergietraeger, type HeizkostenErgebnis } from '@/lib/berechnungen/heizkosten';
 import { berechnePendlerpauschale, type PendlerErgebnis } from '@/lib/berechnungen/pendlerpauschale';
 import { berechneWahrenStundenlohn, type WahrerStundenlohnErgebnis } from '@/lib/berechnungen/wahrer-stundenlohn';
 import { berechneSpritkosten, type SpritkostenErgebnis } from '@/lib/berechnungen/spritkosten';
@@ -49,6 +49,9 @@ type ProzentToolErgebnis = {
   differenz: number | null;   // Auf-/Abschlagsbetrag, sonst null
   istGeld: boolean;
 };
+
+// Vorgaben des Heizkostenrechners für Fragen ohne eigenen Verbrauch oder Preis, z. B. „gas 140, oel 134“.
+const HEIZ_VORGABEN = (feld: 'verbrauch' | 'preis') => getAlleEnergietraeger().map((t) => `${t.key} ${t[feld]}`).join(', ');
 
 export const KI_TOOLS: KiTool[] = [
   {
@@ -271,8 +274,8 @@ export const KI_TOOLS: KiTool[] = [
       properties: {
         wohnflaeche: { type: 'number', description: 'Wohnfläche in Quadratmetern' },
         energietraeger: { type: 'string', enum: ['gas', 'oel', 'fernwaerme', 'waermepumpe', 'pellets'], description: 'Energieträger der Heizung' },
-        verbrauchProQm: { type: 'number', description: 'Verbrauch in kWh pro m² und Jahr' },
-        preisProKwh: { type: 'number', description: 'Preis in Cent pro kWh' },
+        verbrauchProQm: { type: 'number', description: `Verbrauch in kWh pro m² und Jahr. Nennt der Nutzer keinen, diese Werte nehmen und als Annahme nennen: ${HEIZ_VORGABEN('verbrauch')}` },
+        preisProKwh: { type: 'number', description: `Preis in Cent pro kWh. Nennt der Nutzer keinen, den Durchschnitt 2026 nehmen und als Annahme nennen: ${HEIZ_VORGABEN('preis')}` },
       },
       required: ['wohnflaeche', 'energietraeger', 'verbrauchProQm', 'preisProKwh'],
     },

@@ -283,7 +283,7 @@ cases.push({
   name: 'heizkosten.ts: nutzt getStrompreis(\'waermepumpen_tarif\') für WP',
   actual: heizLibTs.includes("getStrompreis('waermepumpen_tarif')"),
   expected: true,
-  quelle: '148b P1.2 — WP-Tarif aus SSOT (28 ct)',
+  quelle: '148b P1.2 — WP-Tarif aus SSOT',
 });
 
 // P1.3 Dach: Hinweisbox-Text präzisiert

@@ -1,3 +1,5 @@
+import { STROMMIX_CO2 } from './strompreis';
+
 /**
  * BKW-Ertragsmodell für Balkonkraftwerke (kleine Module, feste Montage).
  *
@@ -40,7 +42,6 @@ export interface BalkonSolarErgebnis {
 
 const SPEZIFISCHER_ERTRAG = 950; // kWh/kWp Brutto vor PR (DWD × Modul-η)
 const EIGENVERBRAUCH_QUOTE = 0.30; // 30% typisch ohne Speicher
-const CO2_FAKTOR = 0.38; // kg CO2 pro kWh
 
 export const AUSRICHTUNGEN = [
   { id: 'sued', label: 'Süd (100 %)', faktor: 1.0 },
@@ -82,7 +83,7 @@ export function berechneBalkonSolar(
     ? Math.round((anschaffungskosten / jaehrlicheErsparnis) * 10) / 10
     : 99;
   const gewinn20Jahre = Math.round((jaehrlicheErsparnis * 20 - anschaffungskosten) * 100) / 100;
-  const co2ErsparungKg = Math.round(jahresertragKwh * CO2_FAKTOR);
+  const co2ErsparungKg = Math.round(jahresertragKwh * STROMMIX_CO2.kgJeKwh);
 
   return {
     leistungWatt,

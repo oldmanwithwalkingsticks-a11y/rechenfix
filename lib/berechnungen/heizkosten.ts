@@ -1,4 +1,5 @@
 import { getStrompreis } from './strompreis';
+import { gleicheWaerme, HEIZPREIS, VERBRAUCH_GAS } from './heizpreise';
 
 export type Energietraeger = 'gas' | 'oel' | 'fernwaerme' | 'waermepumpe' | 'pellets';
 
@@ -16,16 +17,17 @@ export interface HeizkostenErgebnis {
   kostenProQm: number;
 }
 
-// Wärmepumpen-Strompreis aus zentraler SSOT (lib/berechnungen/strompreis.ts):
-// 28 ct/kWh als typischer Wärmepumpen-Spezialtarif (HT, separater Zähler;
-// Verivox/Check24-Marktdaten 2026). User mit normalem Haushaltstarif passt
-// den Wert manuell an — das ist der Ausnahmefall.
+/**
+ * Vorgaben des Rechners. Preise und Nutzungsgrade kommen aus heizpreise.ts, der Wärmepumpen-Tarif aus strompreis.ts. Der
+ * Verbrauch ist für Gas angesetzt (VERBRAUCH_GAS); die übrigen Werte liefern dieselbe Wärme, sonst vergleicht der Rechner
+ * verschiedene Häuser. Bis Welle 242 standen hier fünf Verbräuche ohne Quelle.
+ */
 const DEFAULTS: Record<Energietraeger, { verbrauch: number; preis: number; label: string }> = {
-  gas: { verbrauch: 140, preis: 12, label: 'Erdgas' },
-  oel: { verbrauch: 150, preis: 13, label: 'Heizöl' },
-  fernwaerme: { verbrauch: 120, preis: 14, label: 'Fernwärme' },
-  waermepumpe: { verbrauch: 40, preis: getStrompreis('waermepumpen_tarif'), label: 'Wärmepumpe (Strom)' },
-  pellets: { verbrauch: 130, preis: 8, label: 'Holzpellets' },
+  gas: { verbrauch: VERBRAUCH_GAS, preis: HEIZPREIS.gas, label: 'Erdgas' },
+  oel: { verbrauch: gleicheWaerme(VERBRAUCH_GAS, 'gas', 'oel'), preis: HEIZPREIS.oel, label: 'Heizöl' },
+  fernwaerme: { verbrauch: gleicheWaerme(VERBRAUCH_GAS, 'gas', 'fernwaerme'), preis: HEIZPREIS.fernwaerme, label: 'Fernwärme' },
+  waermepumpe: { verbrauch: gleicheWaerme(VERBRAUCH_GAS, 'gas', 'waermepumpe'), preis: getStrompreis('waermepumpen_tarif'), label: 'Wärmepumpe (Strom)' },
+  pellets: { verbrauch: gleicheWaerme(VERBRAUCH_GAS, 'gas', 'pellets'), preis: HEIZPREIS.pellets, label: 'Holzpellets' },
 };
 
 export function getEnergietraegerDefaults(e: Energietraeger) { return DEFAULTS[e]; }
@@ -35,7 +37,7 @@ export function getAlleEnergietraeger() {
 
 export function berechneHeizkosten(eingabe: HeizkostenEingabe): HeizkostenErgebnis | null {
   const { wohnflaeche, verbrauchProQm, preisProKwh } = eingabe;
-  if (wohnflaeche <= 0 || verbrauchProQm < 0 || preisProKwh < 0) return null;
+  if (!(wohnflaeche > 0) || !(verbrauchProQm >= 0) || !(preisProKwh >= 0)) return null;
 
   const verbrauchGesamt = wohnflaeche * verbrauchProQm;
   const kostenJahr = verbrauchGesamt * (preisProKwh / 100);
@@ -48,4 +50,18 @@ export function berechneHeizkosten(eingabe: HeizkostenEingabe): HeizkostenErgebn
     kostenMonat: Math.round(kostenMonat * 100) / 100,
     kostenProQm: Math.round(kostenProQm * 100) / 100,
   };
+}
+
+export interface HeizvergleichZeile { key: Energietraeger; label: string; verbrauchProQm: number; preisProKwh: number; kostenJahr: number }
+
+/** Alle Energieträger bei gleicher Wärme: Der eingegebene Verbrauch wird über die Nutzungsgrade umgerechnet. */
+export function vergleicheHeizkosten(
+  wohnflaeche: number, verbrauchProQm: number, traeger: Energietraeger, preise: Partial<Record<Energietraeger, number>> = {},
+): HeizvergleichZeile[] {
+  return getAlleEnergietraeger().map(({ key, label, preis }) => {
+    const verbrauch = gleicheWaerme(verbrauchProQm, traeger, key);
+    const preisProKwh = preise[key] ?? preis;
+    const r = berechneHeizkosten({ wohnflaeche, energietraeger: key, verbrauchProQm: verbrauch, preisProKwh });
+    return { key, label, verbrauchProQm: verbrauch, preisProKwh, kostenJahr: r?.kostenJahr ?? 0 };
+  });
 }

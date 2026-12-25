@@ -1,9 +1,17 @@
 import type { RechnerConfig } from './types';
 import { ARBEITSPREIS_DURCHSCHNITT, ARBEITSPREIS_NEUKUNDEN, typischeJahreskosten, arbeitspreisAusMischpreis } from '@/lib/berechnungen/stromvergleich';
-import { getStrompreis, STROMPREIS_META, STROMSTEUER, STROMWECHSEL_BNETZA, OEKOSTROM_BNETZA } from '@/lib/berechnungen/strompreis';
+import { getStrompreis, STROMPREIS_META, STROMSTEUER, STROMWECHSEL_BNETZA, OEKOSTROM_BNETZA, STROMMIX_CO2 } from '@/lib/berechnungen/strompreis';
 import { HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE, STROMSPIEGEL, BDEW_VERBRAUCH_QUELLE, STROMSPIEGEL_QUELLE } from '@/lib/berechnungen/stromverbrauch';
 import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
 import { EEG_2027 } from '@/lib/berechnungen/eeg-einspeiseverguetung';
+import { BEG_FOERDERUNG_2026 } from '@/lib/berechnungen/beg-foerderung';
+import { berechneHeizkosten, vergleicheHeizkosten, type Energietraeger, type HeizvergleichZeile } from '@/lib/berechnungen/heizkosten';
+import { berechneWaermepumpe, STARTKOSTEN_ALT, waermepumpeStart, type WaermepumpeEingabe } from '@/lib/berechnungen/waermepumpe';
+import {
+  CO2_JE_KWH, CO2_PREIS, co2Aufschlag, ERDWAERME_ANSCHAFFUNG, FERNWAERME_AGFW, GAS_NEUVERTRAG, GASHEIZUNG_NETTO, gasheizungBrutto,
+  HEIZ_QUELLEN, HEIZOEL_2026, HEIZPREIS, HEIZPREIS_ZULETZT, JAZ_GEMESSEN, JAZ_PLANUNG, NUTZUNGSGRAD, PELLETS_2026, PREISE_BNETZA,
+  VERBRAUCH_BAUJAHR, VERBRAUCH_GAS, WAERMEVERBRAUCH, wartungJahr, WP_ANGEBOTE, WP_ANSCHAFFUNG,
+} from '@/lib/berechnungen/heizpreise';
 
 // Stromvergleich (W182): Beispielwerte aus der Strompreis-SSOT. BDEW-Mittel und Neukundentarif sind
 // Mischpreise inkl. Grundpreis; der Rechner zerlegt sie in Arbeitspreis + 10 €/Monat.
@@ -45,6 +53,45 @@ const pvEinspeisung = (kwh: number) => SV_FMT((kwh * EEG_2027.verguetung) / 100,
 const pvNutzen = (eigen: number, einspeisung: number) => (eigen * PV_STROM + einspeisung * EEG_2027.verguetung) / 100;
 const pvJahre = (investition: number, nutzen: number) => SV_FMT(investition / (nutzen - 0.015 * investition), 0);
 const auf10 = (n: number) => SV_FMT(Math.round(n / 10) * 10, 0);
+
+// Heizkosten- und Wärmepumpen-Rechner: jede Zahl der Texte aus heizpreise.ts, heizkosten.ts und waermepumpe.ts.
+const HZ1 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const HZE = (n: number) => SV_FMT(n, 0);
+const HZP = (anteil: number) => `${Math.round(anteil * 100)} %`;
+/** Ein € je m² oder Monat mit zwei Nachkommastellen, wie im Rechner. */
+const HZ2 = (n: number) => SV_FMT(n, 2);
+const HK100 = Object.fromEntries(
+  vergleicheHeizkosten(100, VERBRAUCH_GAS, 'gas').map((zeile) => [zeile.key, zeile]),
+) as Record<Energietraeger, HeizvergleichZeile>;
+const HK_TRAEGER: Energietraeger[] = ['gas', 'oel', 'fernwaerme', 'waermepumpe', 'pellets'];
+const HK_GAS80 = berechneHeizkosten({ wohnflaeche: 80, energietraeger: 'gas', verbrauchProQm: VERBRAUCH_GAS, preisProKwh: HEIZPREIS.gas })!;
+const HK_GAS100 = berechneHeizkosten({ wohnflaeche: 100, energietraeger: 'gas', verbrauchProQm: VERBRAUCH_GAS, preisProKwh: HEIZPREIS.gas })!;
+const HK_WP120 = berechneHeizkosten({
+  wohnflaeche: 120, energietraeger: 'waermepumpe', verbrauchProQm: HK100.waermepumpe.verbrauchProQm, preisProKwh: HEIZPREIS.waermepumpe,
+})!;
+/** € je m² für einen Gasverbrauch in kWh/m². */
+const hkGasJeQm = (verbrauch: number) => (verbrauch * HEIZPREIS.gas) / 100;
+/** CO₂ in Tonnen für 100 m². */
+const hkCo2 = (t: Energietraeger) => HZ1((HK100[t].verbrauchProQm * 100 * CO2_JE_KWH[t]) / 1000);
+const BEG = BEG_FOERDERUNG_2026;
+
+const WPS = waermepumpeStart();
+const wpBeispiel = (abweichung: Partial<WaermepumpeEingabe> = {}) => berechneWaermepumpe({ ...WPS, ...abweichung })!;
+const WPB = wpBeispiel();
+const wpFoerder = (prozent: number) => wpBeispiel({ foerderungProzent: prozent });
+const WP30 = wpFoerder(BEG.grundfoerderung);
+const WP70 = wpFoerder(BEG.maxGesamtfoerderung);
+const WP80 = wpFoerder(BEG.maxGesamtfoerderungNiedrigesEinkommen);
+const wpJahre = (n: number) => HZE(n);
+/** Jahresarbeitszahl, ab der eine Kilowattstunde Wärme aus der Wärmepumpe weniger kostet als aus der Gasheizung. */
+const wpGleichstand = (strom: number) => HZ1((strom / HEIZPREIS.gas) * NUTZUNGSGRAD.gas);
+const wpPlan = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+const JAZ_LUFT = JAZ_GEMESSEN.luft;
+const JAZ_ERDE = JAZ_GEMESSEN.erdreich;
+const wpZuschuss = (prozent: number) => HZE((BEG.maxFoerderfaehigeKosten_einheit1 * prozent) / 100);
+const [BEG_STUFE1, BEG_STUFE2, BEG_STUFE3] = BEG.einkommensbonusStufen;
+
+const SM_KG = STROMMIX_CO2.kgJeKwh.toLocaleString('de-DE');
 
 export const wohnenRechner: RechnerConfig[] = [
   {
@@ -599,177 +646,185 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'heizkosten-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-25',
     titel: 'Heizkostenrechner',
-    beschreibung: 'Heizkosten berechnen: Gas, Öl, Fernwärme, Wärmepumpe oder Pellets — mit Energieträger-Vergleich.',
+    beschreibung: 'Heizkosten berechnen: Gas, Öl, Fernwärme, Wärmepumpe oder Pellets, verglichen bei gleicher Wärme.',
     kategorie: 'Wohnen & Energie',
     kategorieSlug: 'wohnen',
     metaTitle: 'Heizkostenrechner — Heizkosten berechnen',
-    metaDescription: 'Heizkosten berechnen ✓ Gas, Öl, Fernwärme, Wärmepumpe ✓ Energieträger vergleichen ✓ Kostenlos. Jetzt berechnen! ✓ Mit KI-Erklärung.',
+    metaDescription: 'Heizkosten kostenlos berechnen: Gas, Öl, Fernwärme, Wärmepumpe und Pellets bei gleicher Wärme verglichen, mit Preisen für 2026 und Quellen.',
     keywords: ['heizkosten rechner', 'heizkosten berechnen', 'gaskosten rechner', 'heizung kosten', 'energiekosten rechner'],
     icon: '🔥',
-    beispiel: 'Beispiel: 80 m² × 140 kWh/m² × 12 ct/kWh (Gas) = 1.344 € pro Jahr (112 €/Monat)',
+    beispiel: `Beispiel: 80 m² × ${VERBRAUCH_GAS} kWh/m² × ${HZ1(HEIZPREIS.gas)} ct/kWh (Gas) = ${HZE(HK_GAS80.kostenJahr)} € pro Jahr (${HZE(HK_GAS80.kostenMonat)} €/Monat)`,
     faq: [
       {
-        frage: 'Wie viel kosten Heizkosten pro m²?',
-        antwort: 'Die Heizkosten liegen durchschnittlich bei 10–20 Euro pro Quadratmeter und Jahr, je nach Energieträger und Gebäudezustand. Für eine 80-m²-Wohnung mit Gasheizung sind ca. 800–1.600 € pro Jahr typisch.',
+        frage: 'Wie hoch sind die Heizkosten pro m² im Jahr?',
+        antwort: `Mit ${VERBRAUCH_GAS} kWh Gas je Quadratmeter und den Durchschnittspreisen für 2026 sind es ${HZ2(HK_GAS100.kostenProQm)} € je m² im Jahr. Dieselbe Wärme kostet mit Heizöl ${HZ2(HK100.oel.kostenJahr / 100)} €, mit Fernwärme ${HZ2(HK100.fernwaerme.kostenJahr / 100)} €, mit Pellets ${HZ2(HK100.pellets.kostenJahr / 100)} € und mit einer Wärmepumpe ${HZ2(HK100.waermepumpe.kostenJahr / 100)} €. Das ist nur die Energie, Wartung und Anschaffung kommen dazu. Entscheidend ist das Haus: In einem Gebäude ab 2010 sind es mit Gas rund ${HZE(hkGasJeQm(VERBRAUCH_BAUJAHR.ab2010.verbrauch))} €, in einem bis 1983 rund ${HZE(hkGasJeQm(VERBRAUCH_BAUJAHR.bis1983.verbrauch))} € je m².`,
       },
       {
         frage: 'Welcher Energieträger ist am günstigsten?',
-        antwort: 'Pro kWh sind Pellets (ca. 8 ct), Gas (ca. 12 ct) und Öl (ca. 13 ct) am günstigsten. Wärmepumpen haben hohe Strompreise (Wärmepumpen-Tarif ca. 28 ct, Haushaltsstrom ca. 33–37 ct/kWh), benötigen aber nur ein Drittel der Energie, sodass die Gesamtkosten vergleichbar oder niedriger sind.',
+        antwort: `Je Kilowattstunde sind 2026 Pellets mit ${HZ1(HEIZPREIS.pellets)} ct am billigsten, vor Gas mit ${HZ1(HEIZPREIS.gas)} ct und Heizöl mit ${HZ1(HEIZPREIS.oel)} ct. Fernwärme kostet im Schnitt ${HZ1(HEIZPREIS.fernwaerme)} ct, Strom für die Wärmepumpe ${HZ1(HEIZPREIS.waermepumpe)} ct. Für die gleiche Wärme liegt trotzdem die Wärmepumpe vorn, weil sie aus einer Kilowattstunde Strom im Schnitt ${HZ1(JAZ_LUFT.mittel)} kWh Wärme macht: ${HZE(HK100.waermepumpe.kostenJahr)} € im Jahr bei 100 m², Pellets ${HZE(HK100.pellets.kostenJahr)} €, Gas ${HZE(HK100.gas.kostenJahr)} €. Pellets und Wärmepumpe kosten dafür in der Anschaffung mehr.`,
       },
       {
         frage: 'Wie viel kWh Heizenergie braucht man pro m²?',
-        antwort: 'Neubau (KfW-Standard): 30–50 kWh/m²/Jahr. Modernisierter Altbau: 80–120 kWh/m². Unsanierter Altbau: 150–250 kWh/m². Der Energieausweis des Gebäudes gibt den genauen Wert an.',
+        antwort: `Wohngebäude verbrauchten ${WAERMEVERBRAUCH.jahr} im Schnitt ${WAERMEVERBRAUCH.tatsaechlich} kWh je m² Wohnfläche für Heizung und Warmwasser, umgerechnet auf einen durchschnittlichen Winter ${WAERMEVERBRAUCH.witterungsbereinigt} (dena-Gebäudereport 2026). Nach den Energieausweisen von Ein- und Zweifamilienhäusern sind es bei einem Baujahr bis 1983 rund ${VERBRAUCH_BAUJAHR.bis1983.verbrauch} kWh, von 1995 bis 2002 rund ${VERBRAUCH_BAUJAHR.bis2002.verbrauch} und ab 2010 rund ${VERBRAUCH_BAUJAHR.ab2010.verbrauch}. Ihr eigener Wert steht in der Heizkostenabrechnung. Der Energieausweis bezieht sich auf die Gebäudenutzfläche, die größer ist als die Wohnfläche; multiplizieren Sie seinen Wert mit 1,2, bei beheiztem Keller mit 1,35.`,
       },
       {
-        frage: 'Wie hoch sind typische Heizkosten pro m² im Jahr?',
-        antwort: 'Bei aktuellen Energiepreisen 2026 liegen die jährlichen Heizkosten bei 12–22 €/m² für Gas, 13–23 €/m² für Heizöl, 14–25 €/m² für Fernwärme, 8–14 €/m² für Pellets und 11–18 €/m² für Wärmepumpe (mit Spezialtarif). Die Spanne kommt durch den Gebäudezustand: ein modernisierter Altbau liegt am unteren Rand, ein unsanierter Altbau am oberen. Wer deutlich darüber liegt, sollte einen Energieberater hinzuziehen — die KfW-Förderung trägt 50 % der Kosten bis 1.300 €.',
+        frage: 'Lohnt sich eine Wärmepumpe gegenüber Gas?',
+        antwort: `Bei den laufenden Kosten meistens ja. Für 100 m² mit ${VERBRAUCH_GAS} kWh Gas je m² kostet die Energie im Jahr ${HZE(HK100.gas.kostenJahr)} €, der Strom für die Wärmepumpe ${HZE(HK100.waermepumpe.kostenJahr)} €. Gerechnet ist das mit einer Jahresarbeitszahl von ${HZ1(JAZ_LUFT.mittel)}, dem Schnitt aus Messungen in Bestandsgebäuden. Bis hinunter zu einer Jahresarbeitszahl von rund ${wpGleichstand(HEIZPREIS.waermepumpe)} bleibt der Strom billiger als das Gas. Ob sich der Umstieg insgesamt rechnet, hängt an Anschaffung und Förderung. Das rechnet der Wärmepumpen-Rechner mit Ihren Zahlen.`,
       },
       {
-        frage: 'Lohnt sich eine Wärmepumpe gegenüber Gas 2026?',
-        antwort: 'Bei Neubau oder gut gedämmtem Altbau (Heizlast unter 100 kWh/m²) ist die Wärmepumpe heute fast immer wirtschaftlicher: laufende Kosten 1.100–1.400 €/Jahr für 100 m² gegenüber 1.500–1.800 € bei Gas. Bei unsaniertem Altbau (Heizlast 200+ kWh/m²) und ohne Niedertemperatur-Heizkörper bleibt Gas oft günstiger, weil die Wärmepumpe mit hohen Vorlauftemperaturen ineffizient arbeitet (JAZ unter 3,0). Die BEG-Förderung deckt für Anträge ab 21.07.2026 bis zu 70 % der förderfähigen Kosten ab, in der niedrigsten Einkommensstufe bis zu 80 % (Grundförderung 30 % + Klimageschwindigkeitsbonus 16 % + Einkommensbonus 10 bis 40 %, förderfähig höchstens 28.000 € für die erste Wohneinheit). Faustregel: Bei Heizungstausch nach 2026 die Wärmepumpe nur dann skippen, wenn der hydraulische Abgleich klar zeigt, dass die Vorlauftemperaturen über 55 °C liegen müssen.',
+        frage: 'Soll ich den Durchschnittspreis oder meinen eigenen Tarif eintragen?',
+        antwort: `Ihren eigenen. Die Vorgaben sind Durchschnitte für 2026, und die Abweichungen sind groß: Neue Gasverträge kosteten am ${GAS_NEUVERTRAG.stichtag} im Schnitt ${HZ1(HEIZPREIS_ZULETZT.gas)} ct/kWh, der Durchschnitt aller Verträge lag am ${PREISE_BNETZA.stichtag} bei ${HZ1(HEIZPREIS.gas)} ct. Teilen Sie den Betrag der letzten Jahresrechnung durch die Kilowattstunden. So steckt der Grundpreis mit drin.`,
+      },
+      {
+        frage: 'Wie rechne ich Liter Heizöl oder Kilogramm Pellets in kWh um?',
+        antwort: `Ein Liter Heizöl hat rund ${HEIZOEL_2026.kwhJeLiter} kWh, ein Kilogramm Pellets rund ${PELLETS_2026.kwhJeKg} kWh. 1.500 Liter Öl sind also rund ${HZE(1500 * HEIZOEL_2026.kwhJeLiter)} kWh, und ${HZE(HEIZOEL_2026.jahresmittel)} € je 100 Liter entsprechen ${HZ1(HEIZPREIS.oel)} ct/kWh. Bei Pellets ergeben ${HZE(PELLETS_2026.jahresmittel)} € je Tonne ${HZ1(HEIZPREIS.pellets)} ct/kWh. Auf der Gasrechnung stehen die Kilowattstunden schon.`,
       },
     ],
     contentBloecke: [
       {
         typ: 'text',
         titel: 'Heizkosten verstehen: Verbrauch mal Preis',
-        html: `<p>Die jährlichen Heizkosten folgen einer einfachen Grundgleichung: <strong>Wohnfläche × spezifischer Verbrauch × Energiepreis</strong>. Der spezifische Verbrauch in Kilowattstunden pro Quadratmeter und Jahr (kWh/m²) beschreibt, wie viel Heizenergie ein Quadratmeter im Jahr benötigt. Mal Fläche ergibt das den Gesamtverbrauch in kWh, mal Energiepreis in Cent die Jahreskosten.</p><p>Entscheidend sind <strong>zwei unabhängige Stellschrauben</strong>: Der Verbrauch hängt fast nur vom Gebäude ab (Dämmung, Fenster, Baujahr, Heizverhalten), der Preis pro Kilowattstunde vom Energieträger und Tarif. Ein sanierter Altbau mit Gas kann denselben Betrag kosten wie ein unsanierter mit Pellets — der eine spart über den Preis, der andere über den Verbrauch. Der Rechner setzt je Energieträger einen typischen Marktwert ein, den man durch den eigenen Wert aus Abrechnung oder Zähler ersetzen sollte. Auch der Unterschied zwischen monatlichem Abschlag und tatsächlicher Jahressumme wird so sichtbar: Liegt die Hochrechnung über der Summe der zwölf Abschläge, droht eine Nachzahlung, die man durch eine rechtzeitige Anpassung des Abschlags abfedern kann.</p>`,
-      },
-      {
-        typ: 'vergleich',
-        titel: 'Gas gegen Wärmepumpe — der direkte Vergleich',
-        spalteA: 'Erdgas',
-        spalteB: 'Wärmepumpe (Strom)',
-        zeilen: [
-          { kriterium: 'Verbrauch (kWh/m² Jahr)', a: '140 (Brennstoff)', b: '40 (Strom, nach JAZ ~3,5)' },
-          { kriterium: 'Energiepreis', a: 'ca. 12 ct/kWh', b: 'ca. 28 ct/kWh (Wärmepumpen-Spezialtarif)' },
-          { kriterium: 'Jahreskosten 100 m²', a: '1.680 €', b: '1.120 €' },
-          { kriterium: 'CO₂-Ausstoß 100 m²/Jahr', a: 'ca. 3,0 t (fossil)', b: 'ca. 1,5 t (Strommix), nahe 0 mit Ökostrom' },
-          { kriterium: 'Investition / Tausch', a: 'niedrig (ca. 8.000–12.000 €)', b: 'hoch (ca. 15.000–35.000 €), BEG-Förderung bis 70 %' },
-        ],
+        html: `<p>Die jährlichen Heizkosten folgen einer einfachen Gleichung: <strong>Wohnfläche × Verbrauch je Quadratmeter × Energiepreis</strong>. Der Verbrauch in Kilowattstunden je Quadratmeter und Jahr (kWh/m²) sagt, wie viel Energie ein Quadratmeter im Jahr braucht. Mal Fläche ergibt das den Gesamtverbrauch, mal Preis die Jahreskosten.</p><p>Es gibt also <strong>zwei Stellschrauben</strong>. Der Verbrauch hängt vor allem am Gebäude: Dämmung, Fenster, Baujahr, dazu Ihre Gewohnheiten. Der Preis hängt am Energieträger und am Tarif. Ein Haus mit Gas und 100 kWh je m² kostet im Jahr so viel wie eines mit Pellets und ${HZE((100 * HEIZPREIS.gas) / HEIZPREIS.pellets)} kWh: Das eine spart über den Verbrauch, das andere über den Preis.</p><p>Der Rechner startet mit Durchschnittswerten für 2026. Ersetzen Sie sie durch die Werte aus Ihrer Abrechnung. Liegt das Ergebnis über der Summe Ihrer zwölf Abschläge, droht eine Nachzahlung. Dann lohnt es sich, den Abschlag früh anpassen zu lassen.</p><p>Schalten Sie im Rechner auf eine andere Heizung um, rechnet er den Verbrauch so um, dass <strong>gleich viel Wärme</strong> in der Wohnung ankommt. Nur so sind die Kosten vergleichbar: Eine Kilowattstunde Strom für die Wärmepumpe leistet viel mehr als eine Kilowattstunde Gas, dafür kostet sie auch mehr.</p>`,
       },
       {
         typ: 'tabelle',
-        titel: 'Alle fünf Energieträger bei 100 m² Wohnfläche',
-        kopf: ['Energieträger', 'Verbrauch (kWh/m² Jahr)', 'Preis (ct/kWh)', 'Kosten/Jahr (100 m²)'],
-        zeilen: [
-          ['Erdgas', '140', '12', '1.680 €'],
-          ['Heizöl', '150', '13', '1.950 €'],
-          ['Fernwärme', '120', '14', '1.680 €'],
-          ['Wärmepumpe (Strom)', '40', '28', '1.120 €'],
-          ['Holzpellets', '130', '8', '1.040 €'],
-        ],
-        fussnote: 'Werte sind Marktdurchschnitte 2026 und die Standard-Annahmen des Rechners. Der niedrige kWh/m²-Wert der Wärmepumpe ist kein Sparzauber, sondern der bereits durch die Jahresarbeitszahl (JAZ ~3,5) geteilte Strombedarf: Aus 140 kWh Heizwärmebedarf werden rund 40 kWh Strom. Heizöl liegt beim Verbrauch höher, weil Kessel- und Lagerverluste eingerechnet sind, Fernwärme niedriger wegen effizienter Wärmeauskopplung. Die Reihenfolge ist kein fester Rang — sie verschiebt sich, sobald man eigene Verbrauchs- und Preiswerte einsetzt.',
+        titel: 'Fünf Heizungen, gleiche Wärme: Kosten für 100 m²',
+        kopf: ['Energieträger', 'Davon wird Wärme', 'Verbrauch (kWh/m²)', 'Preis (ct/kWh)', 'Kosten im Jahr'],
+        zeilen: HK_TRAEGER.map((t) => [
+          HK100[t].label,
+          t === 'waermepumpe' ? `das ${HZ1(NUTZUNGSGRAD.waermepumpe)}-Fache` : HZP(NUTZUNGSGRAD[t]),
+          HZ1(HK100[t].verbrauchProQm),
+          HZ1(HK100[t].preisProKwh),
+          `${HZE(HK100[t].kostenJahr)} €`,
+        ]),
+        fussnote: `Startpunkt sind ${VERBRAUCH_GAS} kWh Gas je m², rund die Mitte zwischen dem tatsächlichen Verbrauch der Wohngebäude ${WAERMEVERBRAUCH.jahr} (${WAERMEVERBRAUCH.tatsaechlich} kWh) und dem auf einen durchschnittlichen Winter umgerechneten (${WAERMEVERBRAUCH.witterungsbereinigt} kWh). Die übrigen Verbräuche liefern dieselbe Wärme. Die Nutzungsgrade stammen aus dem Technikkatalog der Deutschen Energie-Agentur und gelten für neue Anlagen, der von Gas ist auf die abgerechneten Kilowattstunden umgerechnet. Der Wert der Wärmepumpe ist der Schnitt aus Messungen des Fraunhofer ISE an ${JAZ_LUFT.anlagen} Luft-Wasser-Wärmepumpen im Bestand. Nur Energie, ohne Wartung und Anschaffung.`,
       },
       {
         typ: 'beispielrechnung',
         titel: 'Gasheizung, 100 m²: Schritt für Schritt',
         schritte: [
-          { label: 'Gesamtverbrauch (Fläche × spezifischer Verbrauch)', formel: '100 m² × 140 kWh/m²', ergebnis: '14.000 kWh/Jahr' },
-          { label: 'Jahreskosten (Verbrauch × Preis)', formel: '14.000 kWh × 12 ct ÷ 100', ergebnis: '1.680 €/Jahr' },
-          { label: 'Monatliche Abschlagshöhe', formel: '1.680 € ÷ 12', ergebnis: '140 €/Monat' },
-          { label: 'Heizkosten pro Quadratmeter', formel: '1.680 € ÷ 100 m²', ergebnis: '16,80 €/m² Jahr' },
+          { label: 'Gesamtverbrauch', formel: `100 m² × ${VERBRAUCH_GAS} kWh/m²`, ergebnis: `${HZE(HK_GAS100.verbrauchGesamt)} kWh/Jahr` },
+          { label: 'Jahreskosten', formel: `${HZE(HK_GAS100.verbrauchGesamt)} kWh × ${HZ1(HEIZPREIS.gas)} ct ÷ 100`, ergebnis: `${HZE(HK_GAS100.kostenJahr)} €/Jahr` },
+          { label: 'Kosten im Monat', formel: `${HZE(HK_GAS100.kostenJahr)} € ÷ 12`, ergebnis: `${HZ2(HK_GAS100.kostenMonat)} €/Monat` },
+          { label: 'Heizkosten je Quadratmeter', formel: `${HZE(HK_GAS100.kostenJahr)} € ÷ 100 m²`, ergebnis: `${HZ2(HK_GAS100.kostenProQm)} €/m² im Jahr` },
         ],
-        fazit: 'Für die 100-m²-Gaswohnung ergeben sich rund 1.680 € im Jahr, also 140 € monatlicher Abschlag und 16,80 € pro Quadratmeter. Der Quadratmeterwert ist die nützlichste Vergleichsgröße: Liegt er deutlich über 16–18 €/m², deutet das auf schwache Dämmung, eine alte Anlage oder hohen Warmwasseranteil hin — und damit auf konkretes Sparpotenzial. Rechnet man dieselbe Wohnung mit einem anderen Energieträger durch, ändert sich nur die letzte Multiplikation: Mit Pellets (130 kWh/m², 8 ct) wären es rund 1.040 €, mit Fernwärme rund 1.680 € — die Grundformel macht jeden Träger unmittelbar vergleichbar.',
+        fazit: `Der Quadratmeterwert ist die nützlichste Vergleichsgröße. Mit dem tatsächlichen Durchschnitt von ${WAERMEVERBRAUCH.tatsaechlich} kWh wären es ${HZ2(hkGasJeQm(WAERMEVERBRAUCH.tatsaechlich))} € je m², mit dem witterungsbereinigten ${HZ2(hkGasJeQm(WAERMEVERBRAUCH.witterungsbereinigt))} €. Liegt Ihr Wert deutlich darüber, prüfen Sie zuerst den Verbrauch: Dämmung, Einstellung der Heizung, Warmwasser. Liegt der Verbrauch im Rahmen und die Rechnung trotzdem hoch, ist der Tarif das Problem.`,
+      },
+      {
+        typ: 'tabelle',
+        titel: 'Woher die Preise stammen: Durchschnitt 2026 und letzter Stand',
+        kopf: ['Energieträger', 'Rechenwert', 'Bezug', 'Zuletzt oder Spanne'],
+        zeilen: [
+          ['Erdgas', `${HZ1(HEIZPREIS.gas)} ct`, `alle Verträge am ${PREISE_BNETZA.stichtag}`, `${HZ1(HEIZPREIS_ZULETZT.gas)} ct für neue Verträge am ${GAS_NEUVERTRAG.stichtag}`],
+          ['Heizöl', `${HZ1(HEIZPREIS.oel)} ct`, `Mittel 2026: ${HZE(HEIZOEL_2026.jahresmittel)} € je 100 l`, `${HZ1(HEIZPREIS_ZULETZT.oel)} ct (${HZE(HEIZOEL_2026.zuletzt)} €) am ${HEIZOEL_2026.zuletztAm}`],
+          ['Fernwärme', `${HZ1(HEIZPREIS.fernwaerme)} ct`, `Mischpreis am ${FERNWAERME_AGFW.stichtag}`, `meist ${HZ1(FERNWAERME_AGFW.von)} bis ${HZ1(FERNWAERME_AGFW.bis)} ct, je nach Netz`],
+          ['Wärmepumpenstrom', `${HZ1(HEIZPREIS.waermepumpe)} ct`, `eigener Zähler, ${PREISE_BNETZA.stichtag}`, `${HZ1(PREISE_BNETZA.waermepumpeGemeinsam)} ct über den Haushaltszähler`],
+          ['Holzpellets', `${HZ1(HEIZPREIS.pellets)} ct`, `Mittel 2026: ${HZE(PELLETS_2026.jahresmittel)} € je Tonne`, `${HZ1(HEIZPREIS_ZULETZT.pellets)} ct (${HZE(PELLETS_2026.zuletzt)} €) im ${PELLETS_2026.zuletztMonat}`],
+        ],
+        fussnote: `Alle Preise je Kilowattstunde mit Mehrwertsteuer, Strom, Gas und Fernwärme mit Grundpreis. Quellen: Monitoringbericht von Bundesnetzagentur und Bundeskartellamt, BDEW, EU-Kommission, Deutsches Pelletinstitut, AGFW. Wie stark ein einzelner Tagespreis täuscht, zeigt Heizöl: Im Januar 2026 kosteten 100 Liter im Schnitt ${HZE(HEIZOEL_2026.januar)} €, im Oktober ${HZE(HEIZOEL_2026.oktober)} €. Für eine Jahresrechnung taugt deshalb nur ein Mittelwert oder Ihre eigene Rechnung.`,
+      },
+      {
+        typ: 'tabelle',
+        titel: 'Was das Baujahr ausmacht: Verbrauch und Kosten für 100 m²',
+        kopf: ['Baujahr', 'Verbrauch (kWh/m²)', 'Gas im Jahr', 'Wärmepumpe im Jahr'],
+        zeilen: Object.values(VERBRAUCH_BAUJAHR).map(({ label, verbrauch }) => {
+          const v = vergleicheHeizkosten(100, verbrauch, 'gas');
+          return [label, String(verbrauch), `${HZE(v.find((x) => x.key === 'gas')!.kostenJahr)} €`, `${HZE(v.find((x) => x.key === 'waermepumpe')!.kostenJahr)} €`];
+        }),
+        fussnote: 'Durchschnitt der Energieausweise von Ein- und Zweifamilienhäusern nach dem Technikkatalog der Deutschen Energie-Agentur, umgerechnet auf die Wohnfläche und auf 5 kWh gerundet. Die Baujahre bis 1983 liegen so nah beieinander, dass sie hier eine Zeile bilden. Ab 2010 zählen auch Häuser mit Wärmepumpe mit, die wenig Energie einkaufen; mit Gas liegt der Verbrauch dort eher höher. Ein unsaniertes altes Haus kann weit über dem Durchschnitt liegen.',
       },
       {
         typ: 'text',
-        titel: 'Was den Verbrauch treibt: Dämmung, Baujahr, Heizverhalten',
-        html: `<p>Während der Energiepreis vorgegeben ist, entscheidet das Gebäude über den Verbrauch — und die Spanne ist enorm. Ein nach Effizienzhaus-Standard gebauter oder kernsanierter Neubau kommt mit <strong>30 bis 50 kWh/m²</strong> aus, ein modernisierter Altbau mit <strong>80 bis 120</strong>, ein unsanierter Altbau mit <strong>150 bis 250 kWh/m²</strong>. Zwischen bestem und schlechtestem Fall liegt der Faktor fünf bis acht.</p><p>Den größten Hebel hat die <strong>Gebäudehülle</strong>: Fassaden-, Dach- und Kellerdeckendämmung sowie neue Fenster senken den Bedarf oft um 30 bis 50 Prozent. Dazu kommt das <strong>Heizverhalten</strong> — jedes Grad weniger Raumtemperatur spart rund sechs Prozent —, richtiges Stoßlüften statt gekippter Fenster, die Nachtabsenkung über programmierbare Thermostate und freie, nicht verdeckte Heizkörper. Auch der oft übersehene Warmwasseranteil von 15 bis 25 Prozent gehört in die Rechnung. Bei fossilen Anlagen kommt der Wirkungsgrad hinzu: Eine alte Gasheizung macht aus 100 kWh Brennstoff nur rund 80 kWh nutzbare Wärme, ein moderner Brennwertkessel dagegen 95 bis 98 — wer mit dem reinen Brennstoffverbrauch rechnet, überschätzt bei Altanlagen den nutzbaren Ertrag.</p>`,
+        titel: 'Was den Verbrauch treibt: Gebäude, Warmwasser, Gewohnheiten',
+        html: `<p>Den größten Hebel hat die <strong>Gebäudehülle</strong>. Fassade, Dach, Kellerdecke und Fenster entscheiden, wie viel Wärme verloren geht. Zwischen einem durchschnittlichen Haus bis Baujahr 1983 und einem ab 2010 liegt beim Verbrauch der Faktor ${HZ1(VERBRAUCH_BAUJAHR.bis1983.verbrauch / VERBRAUCH_BAUJAHR.ab2010.verbrauch)}.</p><p>Dazu kommt das <strong>Warmwasser</strong>. Wird es nicht gemessen, setzt die Heizkostenverordnung in Ausnahmefällen 32 kWh je m² Wohnfläche an (§ 9 Abs. 2 HeizkostenV). Gemessen am witterungsbereinigten Durchschnitt von ${WAERMEVERBRAUCH.witterungsbereinigt} kWh ist das gut ein Fünftel, und dieser Teil sinkt nicht, wenn Sie das Haus dämmen.</p><p>Beim <strong>Heizverhalten</strong> zählt vor allem die Raumtemperatur: Jedes Grad weniger spart rund sechs Prozent. Stoßlüften statt gekippter Fenster, eine Absenkung in der Nacht und freie Heizkörper helfen zusätzlich. In einem Mehrfamilienhaus zählt auch die Lage: Eine Wohnung in der Mitte braucht weniger als eine unter dem Dach oder an der Giebelwand, weil sie von den Nachbarn mitgewärmt wird. Bei Gas und Öl kommt der <strong>Kessel</strong> dazu. Der Rechner nimmt eine Brennwertheizung an, bei der ${HZP(NUTZUNGSGRAD.gas)} der abgerechneten Gasmenge als Wärme ankommen. Ein alter Kessel schafft weniger, dieselbe Wohnung braucht dann mehr Gas.</p>`,
       },
       {
         typ: 'vergleich',
-        titel: 'Altbau gegen Neubau: dieselbe Fläche, ganz andere Kosten',
-        spalteA: 'Unsanierter Altbau',
-        spalteB: 'Neubau / Kernsanierung',
+        titel: 'Gas gegen Wärmepumpe: der direkte Vergleich für 100 m²',
+        spalteA: 'Erdgas',
+        spalteB: 'Luft-Wasser-Wärmepumpe',
         zeilen: [
-          { kriterium: 'Heizwärmebedarf', a: '150–250 kWh/m² Jahr', b: '30–50 kWh/m² Jahr' },
-          { kriterium: 'Typisches Baualter', a: 'vor 1980, ungedämmt', b: 'ab EnEV/GEG, gedämmte Hülle' },
-          { kriterium: 'Gas-Jahreskosten 100 m²', a: 'ca. 2.400–4.200 €', b: 'ca. 500–900 €' },
-          { kriterium: 'Größter Sparhebel', a: 'Dämmung der Gebäudehülle', b: 'Heizverhalten, Tarifwahl' },
-          { kriterium: 'Wärmepumpen-Eignung', a: 'erst nach Sanierung sinnvoll', b: 'sehr gut (niedrige Vorlauftemperatur)' },
+          { kriterium: 'Verbrauch im Jahr', a: `${HZE(HK100.gas.verbrauchProQm * 100)} kWh Gas`, b: `${HZE(HK100.waermepumpe.verbrauchProQm * 100)} kWh Strom` },
+          { kriterium: 'Preis', a: `${HZ1(HEIZPREIS.gas)} ct/kWh`, b: `${HZ1(HEIZPREIS.waermepumpe)} ct/kWh (eigener Zähler)` },
+          { kriterium: 'Energiekosten im Jahr', a: `${HZE(HK100.gas.kostenJahr)} €`, b: `${HZE(HK100.waermepumpe.kostenJahr)} €` },
+          { kriterium: 'Wartung und Reparaturen im Jahr', a: `rund ${HZE(wartungJahr('gas'))} €`, b: `rund ${HZE(wartungJahr('waermepumpe'))} €` },
+          { kriterium: 'CO₂ im Jahr', a: `${hkCo2('gas')} t`, b: `${hkCo2('waermepumpe')} t (Strommix ${STROMMIX_CO2.jahr})` },
+          { kriterium: 'Neue Anlage mit Einbau', a: `rund ${HZE(gasheizungBrutto(GASHEIZUNG_NETTO.von))}–${HZE(gasheizungBrutto(GASHEIZUNG_NETTO.bis))} €`, b: `${HZE(WP_ANGEBOTE.von)}–${HZE(WP_ANGEBOTE.bis)} € in ${WP_ANGEBOTE.anzahl} Angeboten, vor Förderung` },
         ],
-      },
-      {
-        typ: 'diagramm',
-        titel: 'Woraus sich die Jahreskosten zusammensetzen (schematisches Beispiel)',
-        variante: 'gestapelt',
-        einheit: '€/Jahr',
-        gestapelt: [
-          { label: 'Erdgas', segmente: [ { name: 'Grundpreis', wert: 180 }, { name: 'Arbeitspreis (Energie)', wert: 1300 }, { name: 'CO₂-Preis & Abgaben', wert: 200 } ] },
-          { label: 'Wärmepumpe', segmente: [ { name: 'Grundpreis', wert: 120 }, { name: 'Arbeitspreis (Strom)', wert: 940 }, { name: 'Netzentgelte & Abgaben', wert: 60 } ] },
-        ],
-        fussnote: 'Schematische Beispielaufteilung; die Summen (Gas 1.680 €, Wärmepumpe 1.120 €) entsprechen den Standardwerten des Rechners, der intern mit einem Mischpreis je kWh rechnet. Die reale Aufteilung in Grund- und Arbeitspreis variiert je Tarif und Anbieter — beim Gas trägt der CO₂-Preis einen wachsenden Anteil, bei der Wärmepumpe dominiert der Stromarbeitspreis. Wichtig für den Vergleich: Der Grundpreis fällt unabhängig vom Verbrauch an und macht sich bei geringem Verbrauch (gut gedämmtes Haus) prozentual stärker bemerkbar als bei hohem.',
       },
       {
         typ: 'beispielrechnung',
-        titel: 'Wärmepumpe, 120 m²: geringerer Verbrauch, höherer Strompreis',
+        titel: 'Wärmepumpe, 120 m²: wenig Strom, hoher Preis',
         schritte: [
-          { label: 'Stromverbrauch (Fläche × spezifischer Verbrauch nach JAZ)', formel: '120 m² × 40 kWh/m²', ergebnis: '4.800 kWh/Jahr' },
-          { label: 'Jahreskosten (Verbrauch × Wärmepumpen-Tarif)', formel: '4.800 kWh × 28 ct ÷ 100', ergebnis: '1.344 €/Jahr' },
-          { label: 'Monatliche Abschlagshöhe', formel: '1.344 € ÷ 12', ergebnis: '112 €/Monat' },
-          { label: 'Heizkosten pro Quadratmeter', formel: '1.344 € ÷ 120 m²', ergebnis: '11,20 €/m² Jahr' },
+          { label: 'Stromverbrauch', formel: `120 m² × ${HZ1(HK100.waermepumpe.verbrauchProQm)} kWh/m²`, ergebnis: `${HZE(HK_WP120.verbrauchGesamt)} kWh/Jahr` },
+          { label: 'Jahreskosten', formel: `${HZE(HK_WP120.verbrauchGesamt)} kWh × ${HZ1(HEIZPREIS.waermepumpe)} ct ÷ 100`, ergebnis: `${HZ2(HK_WP120.kostenJahr)} €/Jahr` },
+          { label: 'Kosten im Monat', formel: `${HZ2(HK_WP120.kostenJahr)} € ÷ 12`, ergebnis: `${HZ2(HK_WP120.kostenMonat)} €/Monat` },
+          { label: 'Heizkosten je Quadratmeter', formel: `${HZ2(HK_WP120.kostenJahr)} € ÷ 120 m²`, ergebnis: `${HZ2(HK_WP120.kostenProQm)} €/m² im Jahr` },
         ],
-        fazit: 'Obwohl der Strompreis mit 28 ct/kWh über dem Gaspreis liegt, ergeben sich für 120 m² nur 11,20 €/m² — deutlich weniger als die 16,80 €/m² der Gaswohnung. Grund ist der niedrige spezifische Verbrauch: Die Wärmepumpe macht aus einer Kilowattstunde Strom rund dreieinhalb Kilowattstunden Wärme. Voraussetzung ist eine gute Dämmung und niedrige Vorlauftemperatur — sonst sinkt die Jahresarbeitszahl und der Vorteil schmilzt. Bei einem unsanierten Altbau mit hohen Vorlauftemperaturen kann die JAZ unter 3,0 fallen; dann liegt die Wärmepumpe nicht mehr klar vorn, und ein hydraulischer Abgleich oder größere Heizflächen werden zur Voraussetzung für die Wirtschaftlichkeit.',
+        fazit: `Der Strom kostet je Kilowattstunde gut doppelt so viel wie Gas, und trotzdem sind es nur ${HZ2(HK_WP120.kostenProQm)} statt ${HZ2(HK_GAS100.kostenProQm)} € je m². Der Grund: Gut zwei Drittel der Wärme holt die Wärmepumpe aus der Umgebung. In den Messungen des Fraunhofer ISE lag die Jahresarbeitszahl von Luft-Wasser-Wärmepumpen in Bestandsgebäuden zwischen ${HZ1(JAZ_LUFT.von)} und ${HZ1(JAZ_LUFT.bis)}. Beim schlechtesten Wert steigen die Stromkosten in diesem Beispiel auf rund ${HZE((HK_WP120.kostenJahr * JAZ_LUFT.mittel) / JAZ_LUFT.von)} € im Jahr. Mit Gas wären es für dieselben 120 m² ${HZE(HK100.gas.kostenJahr * 1.2)} €.`,
       },
       {
         typ: 'text',
-        titel: 'Förderung und Wechsel: BEG, CO₂-Preis und hydraulischer Abgleich',
-        html: `<p>Beim Wechsel auf eine erneuerbare Heizung greift die <strong>BEG-Förderung (KfW 458)</strong>: 30 Prozent Grundförderung, dazu Klimageschwindigkeitsbonus (16 Prozent beim Tausch alter fossiler Anlagen) und ein Einkommensbonus von 10 bis 40 Prozent je nach zu versteuerndem Haushaltseinkommen (bis 50.000 Euro), gedeckelt bei 70 Prozent, in der niedrigsten Einkommensstufe bei 80 Prozent, und förderfähig höchstens 28.000 Euro für die erste Wohneinheit (Anträge ab 21.07.2026).</p><p>Eine 25.000-Euro-Wärmepumpe kann nach Förderung netto nur rund 7.500 Euro (70 %) bis 5.000 Euro (80 %) kosten — das verschiebt die Wirtschaftlichkeit deutlich. Hinzu kommt der nationale <strong>CO₂-Preis</strong>, der Gas und Öl Jahr für Jahr verteuert. Vor jedem Heizungstausch lohnt ein hydraulischer Abgleich; er senkt den Verbrauch um 5 bis 15 Prozent, ganz ohne neue Anlage. Aktuelle Förderkonditionen und Energieträger-Informationen veröffentlicht das BMWK (siehe Quellen). Für die langfristige Rechnung gilt: Wer heute zwischen fossiler Heizung und Wärmepumpe abwägt, sollte nicht nur die aktuellen Jahreskosten vergleichen, sondern auch die absehbare Verteuerung von Gas und Öl über den steigenden CO₂-Preis einpreisen. Genau diese Dynamik verbessert die Wirtschaftlichkeit erneuerbarer Heizsysteme mit jedem Jahr ein Stück weiter.</p>`,
+        titel: 'Heizung tauschen: Förderung, CO₂-Preis und neue Regeln für Gas und Öl',
+        html: `<p>Beim Wechsel auf eine klimafreundliche Heizung zahlt die <strong>KfW (Zuschuss 458)</strong> ${BEG.grundfoerderung} Prozent Grundförderung. Selbstnutzer bekommen beim Tausch einer Öl-, Kohle- oder Nachtspeicherheizung oder einer mindestens 20 Jahre alten Gasheizung ${BEG.klimageschwindigkeitsbonus} Prozent Klimageschwindigkeitsbonus dazu und je nach Einkommen ${BEG_STUFE3.prozent}, ${BEG_STUFE2.prozent} oder ${BEG_STUFE1.prozent} Prozent Einkommensbonus. Zusammen sind es höchstens ${BEG.maxGesamtfoerderung} Prozent, in der niedrigsten Einkommensstufe ${BEG.maxGesamtfoerderungNiedrigesEinkommen} Prozent, von höchstens ${HZE(BEG.maxFoerderfaehigeKosten_einheit1)} € für die erste Wohnung. Ab dem 1. Februar 2027 sinken Klimabonus und Höchstbetrag jedes halbe Jahr.</p><p>Im Gas- und Ölpreis steckt der <strong>CO₂-Preis</strong>. Er liegt ${CO2_PREIS.jahre} zwischen ${CO2_PREIS.von} und ${CO2_PREIS.bis} € je Tonne (§ 10 Abs. 2 BEHG). Das sind bei Gas ${HZ1(co2Aufschlag('gas', CO2_PREIS.von))} bis ${HZ1(co2Aufschlag('gas', CO2_PREIS.bis))} ct je Kilowattstunde, bei Heizöl ${HZ1(co2Aufschlag('oel', CO2_PREIS.von))} bis ${HZ1(co2Aufschlag('oel', CO2_PREIS.bis))} ct, jeweils mit Mehrwertsteuer.</p><p>Neue <strong>Gas- und Ölheizungen</strong> bleiben erlaubt. Wer sie nach dem 29. Juli 2026 in ein bestehendes Haus einbauen lässt, muss aber einen Teil der Wärme aus klimafreundlichen Brennstoffen wie Biomethan decken: ab 2029 mindestens 10 Prozent, ab 2030 dann 15 Prozent, ab 2035 sind es 30 Prozent und ab 2040 schließlich 60 Prozent (§ 43 GModG). Was diese Brennstoffe dann kosten, ist offen. Rechnen Sie deshalb nicht mit dem heutigen Gaspreis für die ganze Lebensdauer. Was der Umstieg in Ihrem Fall kostet, rechnet der <a href="/wohnen/waermepumpen-rechner">Wärmepumpen-Rechner</a>.</p>`,
       },
       {
         typ: 'vergleich',
-        titel: 'Heizöl gegen Holzpellets',
+        titel: 'Heizöl gegen Holzpellets für 100 m²',
         spalteA: 'Heizöl',
         spalteB: 'Holzpellets',
         zeilen: [
-          { kriterium: 'Verbrauch (kWh/m² Jahr)', a: '150', b: '130' },
-          { kriterium: 'Energiepreis', a: 'ca. 13 ct/kWh', b: 'ca. 8 ct/kWh' },
-          { kriterium: 'Jahreskosten 100 m²', a: '1.950 €', b: '1.040 €' },
-          { kriterium: 'CO₂-Bilanz', a: 'hoch, fossil (ca. 4,0 t/Jahr)', b: 'CO₂-arm, biogen (nahezu klimaneutral)' },
-          { kriterium: 'Handling', a: 'Öltank + Lagerraum, Weltmarkt-Preisschwankung', b: 'Pelletlager + jährliche Wartung, saisonale Preise' },
+          { kriterium: 'Menge im Jahr', a: `rund ${HZE((HK100.oel.verbrauchProQm * 100) / HEIZOEL_2026.kwhJeLiter)} Liter`, b: `rund ${HZ1((HK100.pellets.verbrauchProQm * 100) / PELLETS_2026.kwhJeKg / 1000)} Tonnen` },
+          { kriterium: 'Preis', a: `${HZ1(HEIZPREIS.oel)} ct/kWh`, b: `${HZ1(HEIZPREIS.pellets)} ct/kWh` },
+          { kriterium: 'Energiekosten im Jahr', a: `${HZE(HK100.oel.kostenJahr)} €`, b: `${HZE(HK100.pellets.kostenJahr)} €` },
+          { kriterium: 'Wartung und Reparaturen im Jahr', a: `rund ${HZE(wartungJahr('oel'))} €`, b: `rund ${HZE(wartungJahr('pellets'))} €` },
+          { kriterium: 'CO₂ im Jahr', a: `${hkCo2('oel')} t`, b: `${hkCo2('pellets')} t (ohne das CO₂ aus dem Holz selbst)` },
+          { kriterium: 'Platz', a: 'Öltank', b: 'Pelletlager' },
         ],
       },
       {
         typ: 'infobox',
         variante: 'hinweis',
-        titel: 'Die Vorgabewerte sind Marktdurchschnitte — eigenen Tarif einsetzen',
-        text: 'Die voreingestellten Verbrauchs- und Preiswerte sind typische Marktdurchschnitte für 2026 und nur ein Startpunkt. Den genauen Verbrauch liefert die Heizkostenabrechnung der letzten ein bis zwei Jahre oder der Energieausweis (Endenergiebedarf in kWh/m² Jahr); den genauen Preis die eigene Jahresrechnung. Der Wärmepumpen-Default von 28 ct/kWh gilt für einen separaten Spezialtarif mit eigenem Zähler — wer die Wärmepumpe über den normalen Haushaltsstrom betreibt, sollte rund 33 bis 37 ct/kWh ansetzen. Gerade Öl- und Gaspreise bewegen sich im Jahresverlauf um 20 bis 35 Prozent, weshalb ein einzelner Tagespreis als Grundlage für die Jahreshochrechnung wenig taugt — besser ist ein Jahresmittel aus der Abrechnung. Mit den eigenen Zahlen statt der Vorgabewerte wird aus der überschlägigen Schätzung eine belastbare Hochrechnung für das eigene Zuhause.',
+        titel: 'Vorgaben ersetzen, wo Sie es besser wissen',
+        text: `Die Vorgaben sind Durchschnitte und nur ein Startpunkt. Den Verbrauch nehmen Sie aus der Heizkostenabrechnung der letzten zwei bis drei Jahre, den Preis aus der Jahresrechnung: Betrag geteilt durch Kilowattstunden. Die ${HZ1(HEIZPREIS.waermepumpe)} ct für die Wärmepumpe gelten für einen eigenen Zähler mit Wärmepumpentarif. Läuft sie über den Haushaltszähler, waren es im Schnitt ${HZ1(PREISE_BNETZA.waermepumpeGemeinsam)} ct. Für 2027 ist die Stromsteuer gesenkt. Mit Mehrwertsteuer macht das rund ${HZ1(STROMSTEUER.entlastung2027Brutto)} ct je Kilowattstunde aus, sobald Ihr Anbieter die Senkung weitergibt.`,
       },
       {
         typ: 'checkliste',
-        titel: 'Heizkosten senken — die wirksamsten Hebel',
+        titel: 'Heizkosten senken: die wirksamsten Hebel',
         punkte: [
-          'Raumtemperatur bewusst wählen: Jedes Grad weniger spart rund 6 % Heizenergie. 20 °C im Wohnzimmer, 18 °C im Schlafzimmer sind ein guter Richtwert.',
-          'Stoßlüften statt Dauerkippen: Mehrmals täglich kurz weit öffnen kühlt die Wände nicht aus und spart gegenüber dem gekippten Fenster spürbar.',
-          'Programmierbare Thermostate nutzen: Automatische Absenkung nachts und bei Abwesenheit senkt den Verbrauch, ohne dass man daran denken muss.',
-          'Heizkörper entlüften und freihalten: Gluckernde oder von Möbeln verdeckte Heizkörper geben weniger Wärme ab und treiben den Verbrauch hoch.',
-          'Hydraulischen Abgleich durchführen lassen: Er verteilt die Wärme gleichmäßig und senkt den Verbrauch um typisch 5–15 % — ganz ohne neue Heizung.',
-          'Vor dem Heizungstausch den Bedarf kennen: Erst den realen kWh/m²-Wert ermitteln, dann Energieträger und Förderung (BEG/KfW) vergleichen — nicht umgekehrt.',
-          'Energieberatung nutzen: Die KfW trägt einen erheblichen Teil der Kosten einer Vor-Ort-Beratung; ein Sanierungsfahrplan zeigt, welche Maßnahme das beste Verhältnis aus Aufwand und Ersparnis hat.',
-          'Tarif jährlich prüfen: Über Vergleichsportale lassen sich Gas- und Stromtarife gegenchecken — ein Anbieterwechsel senkt den Preis pro Kilowattstunde oft, ohne dass man am Gebäude etwas ändert.',
+          'Raumtemperatur bewusst wählen: Jedes Grad weniger spart rund 6 % Heizenergie. 20 °C im Wohnzimmer und 18 °C im Schlafzimmer sind ein guter Richtwert.',
+          'Stoßlüften statt Dauerkippen: mehrmals am Tag kurz weit öffnen, damit die Wände nicht auskühlen.',
+          'Programmierbare Thermostate nutzen: Sie senken nachts und bei Abwesenheit von selbst ab.',
+          'Heizkörper entlüften und freihalten: Gluckernde oder zugestellte Heizkörper geben weniger Wärme ab.',
+          'Hydraulischen Abgleich machen lassen: Er verteilt die Wärme gleichmäßig, damit nicht ein Raum zu warm und der andere zu kalt ist.',
+          'Vor dem Heizungstausch den eigenen Verbrauch kennen, dann Energieträger und Förderung vergleichen, nicht umgekehrt.',
+          'Energieberatung nutzen: Das BAFA zahlt die Hälfte des Honorars, bei Ein- und Zweifamilienhäusern höchstens 650 €.',
+          'Gas- und Stromtarif einmal im Jahr prüfen: Ein Wechsel senkt den Preis je Kilowattstunde, ohne dass Sie am Haus etwas ändern.',
         ],
       },
       {
         typ: 'infobox',
         variante: 'tipp',
         titel: 'Verbrauch über mehrere Jahre mitteln',
-        text: 'Ein einzelnes Heizjahr ist wenig aussagekräftig, weil milde und strenge Winter den Verbrauch um 10 bis 20 Prozent verschieben. Wer die Heizkostenabrechnungen der letzten zwei bis drei Jahre mittelt, erhält einen belastbaren kWh/m²-Wert für die Hochrechnung. Praktisch ist es, den eigenen Wert einmal jährlich zu notieren: Ein plötzlicher Anstieg ohne Tarif- oder Wetteränderung weist auf einen Defekt, eine schlecht eingestellte Anlage oder ein gekipptes Fenster hin. Hilfreich ist auch der Abgleich mit Gradtagzahlen oder dem Vorjahresmonat: So lässt sich ein kalter Winter von einem echten Mehrverbrauch unterscheiden, bevor man unnötig den Abschlag erhöht.',
+        text: `Ein einzelnes Heizjahr sagt wenig, weil Winter verschieden sind. ${WAERMEVERBRAUCH.jahr} war mild: Der Verbrauch der Wohngebäude lag ${HZP(1 - WAERMEVERBRAUCH.tatsaechlich / WAERMEVERBRAUCH.witterungsbereinigt)} unter dem eines durchschnittlichen Winters. Mitteln Sie die Abrechnungen von zwei oder drei Jahren. Notieren Sie Ihren Wert einmal im Jahr: Steigt er plötzlich, ohne dass der Winter strenger war, stimmt etwas mit der Anlage oder ihrer Einstellung nicht.`,
       },
     ],
     quellen: [
-      {
-        titel: 'Destatis — Verbraucherpreise für Energie',
-        url: 'https://www.destatis.de',
-        hinweis: 'Preisniveau und Entwicklung der Energieträger (Erdgas, Heizöl, Fernwärme, Strom).',
-      },
-      {
-        titel: 'BMWK — Heizen und Gebäudeenergie',
-        url: 'https://www.bmwk.de',
-        hinweis: 'Energieträger, Effizienz und Förderung (BEG / KfW 458) beim Heizungstausch.',
-      },
+      HEIZ_QUELLEN.monitoring,
+      HEIZ_QUELLEN.bdewGas,
+      HEIZ_QUELLEN.oel,
+      HEIZ_QUELLEN.pellets,
+      HEIZ_QUELLEN.fernwaerme,
+      HEIZ_QUELLEN.dena,
+      HEIZ_QUELLEN.kww,
+      HEIZ_QUELLEN.ise,
+      HEIZ_QUELLEN.ebev,
+      HEIZ_QUELLEN.behg,
+      HEIZ_QUELLEN.gmodg43,
+      HEIZ_QUELLEN.energieberatung,
+      { titel: '§ 9 HeizkostenV: Warmwasser', url: 'https://www.gesetze-im-internet.de/heizkostenv/__9.html' },
     ],
     affiliate: { programId: 'check24', context: 'heizkosten' },
   },
@@ -1989,198 +2044,198 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'waermepumpen-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-25',
     titel: 'Wärmepumpen-Rechner',
-    beschreibung: 'Wärmepumpe berechnen: Betriebskosten, Amortisation und Kostenvergleich mit Gasheizung — lohnt sich der Umstieg?',
+    beschreibung: 'Wärmepumpe berechnen: Stromkosten, Förderung und Amortisation gegenüber Gas, Öl, Nachtspeicher oder Fernwärme.',
     kategorie: 'Wohnen & Energie',
     kategorieSlug: 'wohnen',
     metaTitle: 'Wärmepumpen-Rechner — Kosten & Förderung',
-    metaDescription: 'Wärmepumpe berechnen: Betriebskosten, Amortisation und Vergleich mit Gasheizung ✓ BEG-Förderung 2026 ✓ CO₂-Ersparnis ✓ KI-Erklärung.',
+    metaDescription: 'Lohnt sich eine Wärmepumpe? Stromkosten, KfW-Förderung und Amortisation gegenüber Gas, Öl und Fernwärme kostenlos berechnen, mit Preisen für 2026.',
     keywords: ['wärmepumpe rechner', 'wärmepumpe kosten', 'wärmepumpe amortisation', 'beg förderung 2026', 'jahresarbeitszahl jaz', 'wärmepumpe altbau', 'wärmepumpe vs gas', 'wärmepumpen stromtarif', 'heizung tauschen', 'luft wasser wärmepumpe'],
     icon: '🔥',
-    beispiel: '120 m² Altbau teilsaniert (JAZ 3,0), bisher 2.000 €/Jahr Gas (12 ct/kWh) → Heizwärmebedarf ~16.667 kWh → WP-Stromverbrauch ~5.556 kWh × 28 ct = 1.556 € + 200 € Wartung = 1.756 €/Jahr gegenüber 2.300 € Gas (inkl. Wartung) = nur ~544 € Ersparnis/Jahr. Bei 30.000 € Anschaffung (förderfähig sind höchstens 28.000 €) und 30 % Grundförderung bleiben 21.600 € Eigenanteil → ~40 Jahre Amortisation; mit Klima- und 30-%-Einkommensbonus (70 %) sinkt der Eigenanteil auf 10.400 € → ~19 Jahre, in der 40-%-Einkommensstufe (80 %) auf 7.600 € → ~14 Jahre. CO₂-Ersparnis ~1.240 kg/Jahr. Fazit: Bei aktuellen Preisen ist die Förderung der Haupthebel, nicht die laufende Ersparnis.',
+    beispiel: `Bisher ${HZE(STARTKOSTEN_ALT)} € Gas im Jahr zu ${HZ1(HEIZPREIS.gas)} ct/kWh sind ${HZE(WPB.verbrauchAlt)} kWh, davon werden ${HZP(NUTZUNGSGRAD.gas)} zu Wärme. Die Wärmepumpe (JAZ ${HZ1(WPS.jaz)}) braucht dafür ${HZE(WPB.stromverbrauchWp)} kWh Strom zu ${HZ1(HEIZPREIS.waermepumpe)} ct. Mit Wartung sind das ${HZE(WPB.betriebskostenWp)} statt ${HZE(WPB.betriebskostenAlt)} € im Jahr, also ${HZE(WPB.ersparnisJaehrlich)} € weniger. Bei ${HZE(WP_ANSCHAFFUNG)} € Anschaffung und ${BEG.grundfoerderung} % Förderung ist sie nach rund ${wpJahre(WP30.amortisationJahre)} Jahren bezahlt, bei ${BEG.maxGesamtfoerderung} % nach rund ${wpJahre(WP70.amortisationJahre)}, bei ${BEG.maxGesamtfoerderungNiedrigesEinkommen} % nach rund ${wpJahre(WP80.amortisationJahre)}.`,
     faq: [
       {
         frage: 'Was kostet eine Wärmepumpe mit Einbau?',
-        antwort: 'Die Gesamtkosten einer Luft-Wasser-Wärmepumpe (die häufigste Variante) liegen 2026 zwischen 20.000 und 35.000 Euro inklusive Einbau. Erdwärme- oder Sole-Wasser-Anlagen kosten 30.000–45.000 Euro, da Tiefenbohrungen oder Flächenkollektoren erforderlich sind. Einfache Luft-Luft-Split-Geräte (Klimageräte mit Heizfunktion) gibt es bereits ab 10.000–15.000 Euro, eignen sich aber nur für gut gedämmte Häuser ohne Warmwasserbereitung über die Wärmepumpe.',
+        antwort: `In einer Auswertung der Verbraucherzentrale Rheinland-Pfalz vom Juli 2026 stecken ${WP_ANGEBOTE.anzahl} Angebote für Luft-Wasser-Wärmepumpen in Ein- und Zweifamilienhäusern. Sie lagen zwischen ${HZE(WP_ANGEBOTE.von)} und ${HZE(WP_ANGEBOTE.bis)} € mit Einbau und vor Förderung, im Durchschnitt bei ${HZE(WP_ANGEBOTE.mittel)} €. Die Hälfte kostete weniger als ${HZE(WP_ANGEBOTE.median)} €. Eine Erdwärmepumpe mit Bohrung ist teurer: Der Technikkatalog der Deutschen Energie-Agentur setzt für 10 kW rund ${HZE(ERDWAERME_ANSCHAFFUNG)} € an.`,
       },
       {
         frage: 'Wie viel Förderung bekomme ich für eine Wärmepumpe?',
-        antwort: 'Für Anträge ab 21.07.2026 gilt bei der BEG-Förderung (KfW 458): 30 % Grundförderung, +16 % Klimageschwindigkeitsbonus (Selbstnutzer, Ersatz einer funktionsfähigen Öl-, Kohle-, Gasetagen- oder Nachtspeicherheizung oder einer mindestens 20 Jahre alten Gasheizung) und ein gestaffelter Einkommensbonus nach zu versteuerndem Haushaltseinkommen: +40 % bis 30.000 €, +30 % bis 40.000 €, +10 % bis 50.000 € (mit mindestens einem minderjährigen Kind zählt das Einkommen einmalig 10.000 € niedriger). Der Effizienzbonus ist entfallen. Gedeckelt wird bei 70 %, in der 40-%-Stufe bei 80 %. Förderfähig sind höchstens 28.000 € für die erste Wohneinheit — der Zuschuss liegt also bei höchstens 19.600 € bzw. 22.400 €. Der Antrag muss vor Vertragsunterschrift bei der KfW gestellt werden; ab 01.02.2027 sind halbjährliche Kürzungen angekündigt.',
+        antwort: `Die KfW (Zuschuss 458) zahlt seit dem 21.07.2026: ${BEG.grundfoerderung} % Grundförderung, dazu für Selbstnutzer ${BEG.klimageschwindigkeitsbonus} % Klimageschwindigkeitsbonus (Ersatz einer funktionsfähigen Öl-, Kohle-, Gasetagen- oder Nachtspeicherheizung oder einer mindestens 20 Jahre alten Gasheizung) und einen Einkommensbonus nach dem zu versteuernden Haushaltseinkommen: ${BEG_STUFE1.prozent} % bis ${HZE(BEG_STUFE1.bisZvE)} €, ${BEG_STUFE2.prozent} % bis ${HZE(BEG_STUFE2.bisZvE)} €, ${BEG_STUFE3.prozent} % bis ${HZE(BEG_STUFE3.bisZvE)} €. Mit mindestens einem minderjährigen Kind zählt das Einkommen ${HZE(BEG.kinderMinderungZvE)} € niedriger. Zusammen sind es höchstens ${BEG.maxGesamtfoerderung} %, in der niedrigsten Einkommensstufe ${BEG.maxGesamtfoerderungNiedrigesEinkommen} %, von höchstens ${HZE(BEG.maxFoerderfaehigeKosten_einheit1)} € für die erste Wohneinheit. Der Zuschuss beträgt also höchstens ${wpZuschuss(BEG.maxGesamtfoerderung)} oder ${wpZuschuss(BEG.maxGesamtfoerderungNiedrigesEinkommen)} €. Ab dem 01.02.2027 sinken Klimabonus und Höchstbetrag jedes halbe Jahr.`,
       },
       {
         frage: 'Was ist die Jahresarbeitszahl (JAZ)?',
-        antwort: 'Die JAZ gibt an, wie viel Wärmeenergie eine Wärmepumpe pro eingesetzter Kilowattstunde Strom im Jahresdurchschnitt erzeugt. Eine JAZ von 3,0 bedeutet: Aus 1 kWh Strom werden 3 kWh Wärme. Je höher die JAZ, desto wirtschaftlicher arbeitet die Wärmepumpe. Luft-Wasser-Wärmepumpen erreichen typisch 2,5–3,5, Sole-Wasser 3,5–4,5. Für die BAFA-Förderung ist eine JAZ von mindestens 3,0 (Luft-Wasser) bzw. 3,8 (Sole/Wasser) erforderlich.',
+        antwort: `Sie sagt, wie viel Wärme eine Wärmepumpe übers Jahr aus einer Kilowattstunde Strom macht. Bei einer JAZ von 3 werden aus 1 kWh Strom 3 kWh Wärme. Das Fraunhofer ISE hat ${JAZ_GEMESSEN.jahr} in bewohnten Bestandsgebäuden gemessen: Luft-Wasser-Wärmepumpen kamen im Schnitt auf ${HZ1(JAZ_LUFT.mittel)} (${HZ1(JAZ_LUFT.von)} bis ${HZ1(JAZ_LUFT.bis)}), Erdwärmepumpen auf ${HZ1(JAZ_ERDE.mittel)} (${HZ1(JAZ_ERDE.von)} bis ${HZ1(JAZ_ERDE.bis)}). Für die Förderung verlangt die Richtlinie eine berechnete JAZ von mindestens 3,0, für alle Arten von Wärmepumpen.`,
       },
       {
         frage: 'Funktioniert eine Wärmepumpe im Altbau?',
-        antwort: 'Ja, mit Einschränkungen. Moderne Hochtemperatur-Wärmepumpen erreichen Vorlauftemperaturen bis 70 °C und können auch unsanierte Altbauten heizen. Allerdings sinkt die JAZ im Altbau auf 2,0–2,5, was höhere Stromkosten bedeutet. Für einen wirtschaftlichen Betrieb empfehlen sich: Dämmung oberster Geschossdecke, Austausch kleiner Heizkörper gegen großflächige Modelle und hydraulischer Abgleich. Damit werden auch im Altbau JAZ-Werte von 3,0–3,5 möglich.',
+        antwort: `Ja. In den Messungen des Fraunhofer ISE hing die Jahresarbeitszahl nicht vom Baujahr ab, die Häuser waren unterschiedlich weit saniert, das älteste stammt von 1826. Entscheidend ist, wie heiß das Heizwasser sein muss. Reichen am kältesten Tag 55 °C, rechnen Planer mit einer JAZ um ${SV_FMT(JAZ_PLANUNG[1].luft, 1)}, bei 70 °C mit rund ${HZ1(JAZ_PLANUNG[2].luft)}. Oft genügt es, einzelne zu kleine Heizkörper zu tauschen und die Heizung richtig einzustellen, um die Temperatur zu senken.`,
       },
       {
         frage: 'Wie hoch sind die Stromkosten einer Wärmepumpe?',
-        antwort: 'Bei einem typischen Einfamilienhaus mit 15.000–20.000 kWh Heizwärmebedarf und JAZ 3,0 benötigt die Wärmepumpe rund 5.000–6.700 kWh Strom pro Jahr. Bei Haushaltsstrom 37 ct/kWh entstehen Stromkosten von 1.850–2.480 € jährlich. Mit einem günstigeren Wärmepumpen-Stromtarif (ca. 28 ct/kWh) reduzieren sich die Kosten um 20–25 %. Hinzu kommen etwa 200 € jährliche Wartungskosten.',
+        antwort: `Für ein Haus, das bisher ${HZE(STARTKOSTEN_ALT)} € Gas im Jahr braucht, sind es ${HZE(WPB.stromverbrauchWp)} kWh Strom und mit einem Wärmepumpentarif von ${HZ1(HEIZPREIS.waermepumpe)} ct ${HZE(WPB.stromkostenWp)} € im Jahr. Läuft die Wärmepumpe über den Haushaltszähler zu ${HZ1(PREISE_BNETZA.waermepumpeGemeinsam)} ct, sind es ${HZE(wpBeispiel({ strompreis: PREISE_BNETZA.waermepumpeGemeinsam }).stromkostenWp)} €. Beide Preise sind Durchschnitte vom ${PREISE_BNETZA.stichtag}. Für Wartung und Reparaturen kommen rund ${HZE(wartungJahr('waermepumpe'))} € dazu.`,
       },
       {
-        frage: 'Wann amortisiert sich eine Wärmepumpe?',
-        antwort: 'Die Amortisationszeit hängt stark vom Gebäudezustand, den Energiepreisen und der Förderung ab. In einem gut gedämmten Haus mit 50 % Förderung amortisiert sich eine Wärmepumpe nach 8–12 Jahren. Im teilsanierten Altbau mit 30 % Förderung liegt sie bei 12–18 Jahren. Ohne Förderung oder in unsanierten Altbauten kann es 20 Jahre oder länger dauern. Bei steigenden Gaspreisen und sinkenden Strompreisen (durch erneuerbare Energien) wird die Wirtschaftlichkeit weiter verbessert.',
+        frage: 'Wann hat sich eine Wärmepumpe bezahlt gemacht?',
+        antwort: `Mit den Startwerten des Rechners spart sie ${HZE(WPB.ersparnisJaehrlich)} € im Jahr. Bei ${HZE(WP_ANSCHAFFUNG)} € Anschaffung dauert es mit ${BEG.grundfoerderung} % Förderung rund ${wpJahre(WP30.amortisationJahre)} Jahre, mit ${BEG.maxGesamtfoerderung} % rund ${wpJahre(WP70.amortisationJahre)} und mit ${BEG.maxGesamtfoerderungNiedrigesEinkommen} % rund ${wpJahre(WP80.amortisationJahre)} Jahre. Verglichen wird dabei mit dem Weiterbetrieb der alten Heizung. Muss sie ohnehin ersetzt werden, steht auf der anderen Seite der Preis einer neuen, bei Gas rund ${HZE(gasheizungBrutto(GASHEIZUNG_NETTO.von))} bis ${HZE(gasheizungBrutto(GASHEIZUNG_NETTO.bis))} €. Dann ist die Wärmepumpe viel früher bezahlt.`,
+      },
+      {
+        frage: 'Darf ich noch eine neue Gas- oder Ölheizung einbauen?',
+        antwort: 'Ja. Das Gebäudemodernisierungsgesetz hat die Vorgabe von 65 % erneuerbarer Wärme gestrichen. Wird die Heizung nach dem 29. Juli 2026 in ein bestehendes Gebäude eingebaut, muss ein Teil der Wärme aber aus klimafreundlichen Brennstoffen wie Biomethan kommen: ab 2029 mindestens 10 %, ab 2030 dann 15 %, ab 2035 sind es 30 % und ab 2040 schließlich 60 % (§ 43 GModG). Eine solarthermische Anlage auf dem Dach oder eine Hybridheizung mit Wärmepumpe kann die Pflicht erfüllen.',
       },
     ],
     contentBloecke: [
       {
         typ: 'text',
         titel: 'Lohnt sich eine Wärmepumpe? Die vier Hebel',
-        html: `<p>Ob sich der Umstieg auf eine <strong>Wärmepumpe</strong> rechnet, entscheidet sich an vier Hebeln: dem Zustand des Gebäudes, dem Verhältnis von Strom- zu Gaspreis, den Anschaffungskosten und der Förderung. Die zentrale Kennzahl ist die <strong>Jahresarbeitszahl (JAZ)</strong> — sie sagt, wie viele Kilowattstunden Wärme die Anlage aus einer Kilowattstunde Strom gewinnt. Je besser das Haus gedämmt ist und je niedriger die Vorlauftemperatur, desto höher die JAZ und desto günstiger der Betrieb.</p><p>Ehrlich gerechnet ist die laufende Ersparnis gegenüber Gas bei aktuellen Preisen oft klein — der eigentliche Wirtschaftlichkeitshebel ist die <strong>BEG-Förderung</strong> von bis zu 70 %. Dieser Rechner schätzt Heizwärmebedarf, Stromverbrauch, Betriebskosten, Förderung, Amortisation und CO₂-Einsparung für Ihr Haus. Die heutigen Kosten Ihrer alten Heizung ermitteln Sie vorab mit dem <a href="/wohnen/heizkosten-rechner">Heizkosten-Rechner</a>. Wichtig ist eine ehrliche Rechnung statt geschönter Versprechen — dieser Rechner bildet die tatsächlichen Strom- und Gaspreise ab und zeigt, wo der Umstieg lohnt und wo zuerst gedämmt werden sollte.</p>`,
-      },
-      {
-        typ: 'vergleich',
-        titel: 'Wärmepumpe gegen Gasheizung: die laufenden Kosten',
-        spalteA: 'Wärmepumpe (JAZ 3,0)',
-        spalteB: 'Gasheizung',
-        zeilen: [
-          { kriterium: 'Energiepreis', a: '~28 ct/kWh Strom (WP-Tarif)', b: '~12 ct/kWh Gas' },
-          { kriterium: 'Verbrauch (120-m²-Beispiel)', a: '5.556 kWh Strom', b: '16.667 kWh Gas' },
-          { kriterium: 'Energiekosten pro Jahr', a: '~1.556 €', b: '~2.000 €' },
-          { kriterium: 'Wartung pro Jahr', a: '~200 €', b: '~300 €' },
-          { kriterium: 'Betriebskosten gesamt', a: '~1.756 €', b: '~2.300 €' },
-          { kriterium: 'CO₂ pro Jahr', a: 'deutlich geringer', b: 'hoch (fossil)' },
-        ],
+        html: `<p>Ob sich der Umstieg auf eine <strong>Wärmepumpe</strong> rechnet, entscheidet sich an vier Größen: Ihrem Wärmebedarf, dem Verhältnis von Strompreis zu Gaspreis, der Jahresarbeitszahl und dem Eigenanteil nach Förderung. Die <strong>Jahresarbeitszahl (JAZ)</strong> sagt, wie viele Kilowattstunden Wärme die Anlage aus einer Kilowattstunde Strom macht.</p><p>Bei den laufenden Kosten liegt die Wärmepumpe meistens vorn. Mit Strom zu ${HZ1(HEIZPREIS.waermepumpe)} ct und Gas zu ${HZ1(HEIZPREIS.gas)} ct ist ihre Wärme ab einer JAZ von rund ${wpGleichstand(HEIZPREIS.waermepumpe)} billiger als die aus einer Gas-Brennwertheizung. Mit Haushaltsstrom zu ${HZE(getStrompreis('durchschnitt_bdew'))} ct liegt die Grenze bei rund ${wpGleichstand(getStrompreis('durchschnitt_bdew'))}. Der gemessene Schnitt in Bestandsgebäuden ist ${HZ1(JAZ_LUFT.mittel)}.</p><p>Schwerer wiegt die Anschaffung. Mit den Startwerten spart die Wärmepumpe ${HZE(WPB.ersparnisJaehrlich)} € im Jahr, und davon muss der Eigenanteil bezahlt werden. Deshalb entscheidet die <strong>Förderung</strong> darüber, ob es zwei Jahrzehnte dauert oder länger. Was Ihre alte Heizung kostet, rechnen Sie bei Bedarf vorab mit dem <a href="/wohnen/heizkosten-rechner">Heizkosten-Rechner</a> aus.</p>`,
       },
       {
         typ: 'beispielrechnung',
-        titel: 'Voll durchgerechnet: 120 m² Altbau, teilsaniert',
+        titel: `Voll durchgerechnet: ${HZE(STARTKOSTEN_ALT)} € Gas im Jahr`,
         schritte: [
-          { label: 'Heizwärmebedarf', formel: '2.000 € Gas ÷ 12 ct', ergebnis: '16.667 kWh' },
-          { label: 'Stromverbrauch WP', formel: '16.667 kWh ÷ JAZ 3,0', ergebnis: '5.556 kWh' },
-          { label: 'WP-Betriebskosten', formel: '5.556 × 28 ct + 200 € Wartung', ergebnis: '1.756 €/Jahr' },
-          { label: 'Gasheizung gesamt', formel: '2.000 € + 300 € Wartung', ergebnis: '2.300 €/Jahr' },
-          { label: 'Jährliche Ersparnis', formel: '2.300 € − 1.756 €', ergebnis: '544 €' },
-          { label: 'Amortisation bei 30 % Förderung', formel: '(30.000 € − 30 % × 28.000 €) ÷ 544 €', ergebnis: '~40 Jahre' },
-          { label: 'Amortisation bei 70 % Förderung', formel: '(30.000 € − 70 % × 28.000 €) ÷ 544 €', ergebnis: '~19 Jahre' },
-          { label: 'CO₂-Ersparnis', formel: 'gegenüber Gasheizung', ergebnis: '~1.240 kg/Jahr' },
+          { label: 'Gasverbrauch', formel: `${HZE(STARTKOSTEN_ALT)} € ÷ ${HZ1(HEIZPREIS.gas)} ct`, ergebnis: `${HZE(WPB.verbrauchAlt)} kWh` },
+          { label: 'Wärme daraus', formel: `${HZE(WPB.verbrauchAlt)} kWh × ${HZP(NUTZUNGSGRAD.gas)}`, ergebnis: `${HZE(WPB.waermebedarfKwh)} kWh` },
+          { label: 'Strom für die Wärmepumpe', formel: `${HZE(WPB.waermebedarfKwh)} kWh ÷ JAZ ${HZ1(WPS.jaz)}`, ergebnis: `${HZE(WPB.stromverbrauchWp)} kWh` },
+          { label: 'Kosten der Wärmepumpe', formel: `${HZE(WPB.stromverbrauchWp)} kWh × ${HZ1(HEIZPREIS.waermepumpe)} ct + ${HZE(WPS.wartungWp)} € Wartung`, ergebnis: `${HZE(WPB.betriebskostenWp)} €/Jahr` },
+          { label: 'Kosten der Gasheizung', formel: `${HZE(STARTKOSTEN_ALT)} € + ${HZE(WPS.wartungAlt)} € Wartung`, ergebnis: `${HZE(WPB.betriebskostenAlt)} €/Jahr` },
+          { label: 'Ersparnis im Jahr', formel: `${HZE(WPB.betriebskostenAlt)} € − ${HZE(WPB.betriebskostenWp)} €`, ergebnis: `${HZE(WPB.ersparnisJaehrlich)} €` },
+          { label: `Eigenanteil bei ${BEG.grundfoerderung} % Förderung`, formel: `${HZE(WP_ANSCHAFFUNG)} € − ${BEG.grundfoerderung} % × ${HZE(BEG.maxFoerderfaehigeKosten_einheit1)} €`, ergebnis: `${HZE(WP30.nettoInvestition)} €` },
+          { label: 'Bezahlt nach', formel: `${HZE(WP30.nettoInvestition)} € ÷ ${HZE(WPB.ersparnisJaehrlich)} €`, ergebnis: `rund ${wpJahre(WP30.amortisationJahre)} Jahren` },
+          { label: 'CO₂ im Jahr', formel: `${HZE(WPB.co2Alt)} kg mit Gas, ${HZE(WPB.co2Wp)} kg mit Wärmepumpe`, ergebnis: `${WPB.co2ErsparnisProzent} % weniger` },
         ],
-        fazit: 'Das Beispiel zeigt die ehrliche Lage 2026: Weil WP-Strom mit 28 ct gut doppelt so teuer ist wie Gas mit 12 ct, schrumpft die laufende Ersparnis trotz JAZ 3,0 auf rund 544 € im Jahr. Bei 30 % Grundförderung wäre die Anlage erst nach knapp 40 Jahren bezahlt, bei 70 % Förderung nach rund 19 Jahren und in der 40-%-Einkommensstufe (80 %) nach rund 14 Jahren — gefördert werden dabei höchstens 28.000 € der 30.000 €. Der Hauptvorteil liegt damit nicht in der laufenden Ersparnis, sondern in Förderung, CO₂-Einsparung und einer hohen JAZ.',
+        fazit: `Strom kostet je Kilowattstunde gut doppelt so viel wie Gas, die Wärmepumpe braucht aber nur gut ein Viertel der Energie. Mit ${BEG.maxGesamtfoerderung} % Förderung sinkt der Eigenanteil auf ${HZE(WP70.nettoInvestition)} €, und sie ist nach rund ${wpJahre(WP70.amortisationJahre)} Jahren bezahlt, mit ${BEG.maxGesamtfoerderungNiedrigesEinkommen} % nach rund ${wpJahre(WP80.amortisationJahre)} Jahren. Gefördert werden dabei höchstens ${HZE(BEG.maxFoerderfaehigeKosten_einheit1)} der ${HZE(WP_ANSCHAFFUNG)} €. Planer rechnen bei Wärmepumpen mit rund 20 Jahren Lebensdauer. Ohne Boni spricht im reinen Vergleich mit einer Gasheizung, die noch läuft, also wenig für einen sofortigen Tausch. Mit Boni oder bei einer Heizung am Lebensende sieht es anders aus.`,
+      },
+      {
+        typ: 'tabelle',
+        titel: 'Jahresarbeitszahl, Strom und Ersparnis im Beispiel',
+        kopf: ['Jahresarbeitszahl', 'Stromverbrauch', 'Stromkosten', 'Ersparnis gegenüber Gas'],
+        zeilen: ([
+          [JAZ_LUFT.von, 'schwächste gemessene Luftanlage'],
+          [JAZ_PLANUNG[1].luft, 'Planungswert bei 55 °C'],
+          [JAZ_LUFT.mittel, 'Luft-Wasser im Schnitt'],
+          [JAZ_ERDE.mittel, 'Erdwärme im Schnitt'],
+          [JAZ_LUFT.bis, 'beste gemessene Luftanlage'],
+        ] as [number, string][]).map(([jaz, name]) => {
+          const e = wpBeispiel({ jaz });
+          return [`${SV_FMT(jaz, 1)} (${name})`, `${HZE(e.stromverbrauchWp)} kWh`, `${HZE(e.stromkostenWp)} €`, `${HZE(e.ersparnisJaehrlich)} € im Jahr`];
+        }),
+        fussnote: `Immer dieselben ${HZE(WPB.waermebedarfKwh)} kWh Wärme und ${HZ1(HEIZPREIS.waermepumpe)} ct je Kilowattstunde Strom, mit Wartung auf beiden Seiten. Zwischen der schwächsten und der besten gemessenen Luftanlage liegen ${HZE(wpBeispiel({ jaz: JAZ_LUFT.von }).stromkostenWp - wpBeispiel({ jaz: JAZ_LUFT.bis }).stromkostenWp)} € Stromkosten im Jahr. Messwerte: Fraunhofer ISE, ${JAZ_GEMESSEN.jahr}, ${JAZ_LUFT.anlagen} Luft- und ${JAZ_ERDE.anlagen} Erdwärmepumpen. Erdwärme braucht im Schnitt weniger Strom als Luft, kostet in der Anschaffung aber deutlich mehr.`,
       },
       {
         typ: 'infobox',
         variante: 'hinweis',
-        titel: 'Die Jahresarbeitszahl (JAZ) verständlich erklärt',
-        text: 'Die Jahresarbeitszahl gibt an, wie viele Kilowattstunden Wärme eine Wärmepumpe im Jahresschnitt aus einer Kilowattstunde Strom macht. JAZ 3,0 heißt: Aus 1 kWh Strom werden 3 kWh Wärme — zwei davon stammen gratis aus der Umweltwärme. Der Typ bestimmt die Spanne: Luft-Wasser-Wärmepumpen erreichen 2,5–3,5, Sole-Wasser-Anlagen 3,5–4,5, Wasser-Wasser bis 5,0. Entscheidend ist die Vorlauftemperatur des Heizsystems: Eine Fußbodenheizung mit rund 35 °C ist ideal, klassische Altbau-Heizkörper mit 60–70 °C drücken die JAZ deutlich. Jede Absenkung der Vorlauftemperatur um etwa 5 °C verbessert die Effizienz spürbar. Für die BEG-Förderung gilt eine Mindest-JAZ von 3,0 bei Luft-Wasser- und 3,8 bei Sole/Wasser-Wärmepumpen — der Wert steht im Geräte-Datenblatt für Ihre Konfiguration. In der Praxis weichen Datenblatt-Wert und realer Betrieb ab, weil Wetter, Heizgewohnheiten und der hydraulische Abgleich mitspielen; ein Wärmemengen- und Stromzähler an der Anlage macht die tatsächlich erreichte JAZ nach dem ersten Heizjahr sichtbar.',
+        titel: 'Die Jahresarbeitszahl verständlich erklärt',
+        text: `JAZ ${HZ1(JAZ_LUFT.mittel)} heißt: Aus 1 kWh Strom werden ${HZ1(JAZ_LUFT.mittel)} kWh Wärme, ${HZ1(JAZ_LUFT.mittel - 1)} davon kommen aus Luft, Erde oder Grundwasser. Je kleiner der Abstand zwischen dieser Quelle und dem Heizwasser, desto weniger Strom braucht die Anlage. Eine Fußbodenheizung kommt mit rund 35 °C aus, kleine alte Heizkörper brauchen an kalten Tagen 60 °C und mehr. In der Praxis weicht der Wert vom Datenblatt ab, weil Wetter, Einstellung und Warmwasser mitspielen. Ein Strom- und ein Wärmemengenzähler an der Anlage zeigen nach dem ersten Jahr, welche JAZ sie wirklich erreicht.`,
       },
       {
         typ: 'tabelle',
-        titel: 'JAZ und Stromkosten nach Dämmstandard (16.667 kWh Heizbedarf)',
-        kopf: ['Gebäudezustand', 'JAZ', 'Stromverbrauch', 'Stromkosten (28 ct)'],
-        zeilen: [
-          ['Altbau unsaniert', '2,5', '6.667 kWh', '~1.867 €'],
-          ['Altbau teilsaniert', '3,0', '5.556 kWh', '~1.556 €'],
-          ['Saniert', '3,5', '4.762 kWh', '~1.333 €'],
-          ['KfW-Effizienzhaus', '4,0', '4.167 kWh', '~1.167 €'],
-        ],
-        fussnote: 'Dieselbe Heizlast, vier Gebäudezustände: Mit besserer Dämmung und niedrigerer Vorlauftemperatur steigt die JAZ — und der Stromverbrauch sinkt bei gleichem Wärmebedarf deutlich. Zwischen einem unsanierten Altbau (JAZ 2,5) und einem KfW-Effizienzhaus (JAZ 4,0) liegen rund 700 € Stromkosten pro Jahr. Die Werte gehen vom Beispiel-Heizwärmebedarf von 16.667 kWh und einem WP-Stromtarif von 28 ct/kWh aus; ein gut gedämmtes Haus hat zusätzlich einen niedrigeren Wärmebedarf, sodass der reale Unterschied noch größer ausfällt. Die JAZ ist damit der wichtigste Stellhebel für die laufenden Kosten — wichtiger als der reine Anschaffungspreis der Anlage. Schon der Sprung von JAZ 2,5 auf 3,0 senkt den Stromverbrauch um über 1.000 kWh im Jahr, ohne dass eine größere oder teurere Wärmepumpe nötig wäre.',
+        titel: 'Womit Planer rechnen: Jahresarbeitszahl nach Heizwassertemperatur',
+        kopf: ['Vorlauf am kältesten Tag', 'Typisches Haus', 'Luft-Wasser', 'Erdwärme'],
+        zeilen: JAZ_PLANUNG.map((p) => [`${p.vorlauf} °C`, p.haus, wpPlan(p.luft), wpPlan(p.erdreich)]),
+        fussnote: 'Planungswerte aus dem Technikkatalog der Deutschen Energie-Agentur (August 2026). Die Temperatur gilt für den kältesten Tag, den größten Teil des Jahres reicht kühleres Wasser. Die Jahresarbeitszahl gilt fürs ganze Jahr. Ob Ihre Heizkörper mit weniger auskommen, testen Sie im Winter: Senken Sie die Vorlauftemperatur der alten Heizung an kalten Tagen auf 55 °C. Bleibt es überall warm, sind die Heizkörper groß genug.',
       },
       {
         typ: 'tabelle',
-        titel: 'BEG-Förderbausteine für Wärmepumpen (Anträge ab 21.07.2026)',
+        titel: 'Förderung der KfW für Wärmepumpen (Zuschuss 458, seit 21.07.2026)',
         kopf: ['Baustein', 'Höhe', 'Voraussetzung'],
         zeilen: [
-          ['Grundförderung', '30 %', 'alle Antragsteller, einkommensunabhängig, Bestandsgebäude'],
-          ['Klimageschwindigkeitsbonus', '+16 %', 'Ersatz fossiler Heizung (Öl, Kohle, Gasetage, Nachtspeicher, Gas ≥ 20 Jahre), nur Selbstnutzer'],
-          ['Einkommensbonus', '+40 / +30 / +10 %', 'zu versteuerndes Haushaltseinkommen bis 30.000 / 40.000 / 50.000 €, nur Selbstnutzer'],
-          ['Effizienzbonus', 'entfallen', 'seit 21.07.2026 (vorher +5 %)'],
-          ['Maximale Förderung', '70 % bzw. 80 %', '80 % nur in der 40-%-Einkommensstufe'],
-          ['Max. förderfähige Kosten', '28.000 €', 'je erster Wohneinheit → max. 19.600 € (70 %) bzw. 22.400 € (80 %)'],
+          ['Grundförderung', `${BEG.grundfoerderung} %`, 'alle Eigentümer, auch Vermieter, Bestandsgebäude'],
+          ['Klimageschwindigkeitsbonus', `+${BEG.klimageschwindigkeitsbonus} %`, 'Selbstnutzer, Ersatz einer Öl-, Kohle-, Gasetagen- oder Nachtspeicherheizung oder einer mindestens 20 Jahre alten Gasheizung'],
+          ['Einkommensbonus', `+${BEG_STUFE1.prozent} / +${BEG_STUFE2.prozent} / +${BEG_STUFE3.prozent} %`, `Selbstnutzer, zu versteuerndes Haushaltseinkommen bis ${HZE(BEG_STUFE1.bisZvE)} / ${HZE(BEG_STUFE2.bisZvE)} / ${HZE(BEG_STUFE3.bisZvE)} €`],
+          ['Höchste Förderung', `${BEG.maxGesamtfoerderung} % oder ${BEG.maxGesamtfoerderungNiedrigesEinkommen} %`, `${BEG.maxGesamtfoerderungNiedrigesEinkommen} % nur in der Stufe mit ${BEG_STUFE1.prozent} % Einkommensbonus`],
+          ['Förderfähige Kosten', `${HZE(BEG.maxFoerderfaehigeKosten_einheit1)} €`, `erste Wohneinheit, also höchstens ${wpZuschuss(BEG.maxGesamtfoerderung)} € oder ${wpZuschuss(BEG.maxGesamtfoerderungNiedrigesEinkommen)} € Zuschuss`],
         ],
-        fussnote: 'Die Boni sind kombinierbar, rechnerisch ergäben sie bis zu 86 % — die Richtlinie deckelt die Summe bei 70 %, in der 40-%-Einkommensstufe bei 80 %. Klima- und Einkommensbonus gibt es nur für selbstnutzende Eigentümer; Vermieter erhalten die Grundförderung von 30 %. Mit mindestens einem minderjährigen Kind im Haushalt zählt das Einkommen einmalig 10.000 € niedriger. Maßgeblich für den Einkommensbonus ist das zu versteuernde Haushaltsjahreseinkommen (nicht das Brutto) im Schnitt des zweiten und dritten Jahres vor Antragstellung — für einen Antrag 2026 also die Steuerbescheide 2023 und 2024. Die förderfähigen Kosten sind auf 28.000 € je erster Wohneinheit begrenzt (bis 20.07.2026: 30.000 €), woraus sich der maximale Zuschuss von 19.600 € bzw. 22.400 € ergibt. Stand: Konditionen für Anträge ab 21.07.2026; ab 01.02.2027 sind halbjährliche Kürzungen angekündigt.',
+        fussnote: `Mit mindestens einem minderjährigen Kind im Haushalt zählt das Einkommen einmalig ${HZE(BEG.kinderMinderungZvE)} € niedriger. Maßgeblich ist das zu versteuernde Einkommen des Haushalts im Schnitt des zweiten und dritten Jahres vor dem Antrag: für einen Antrag 2026 also 2023 und 2024, für einen Antrag 2027 dann 2024 und 2025. Ab dem 01.02.2027 sinkt der Klimageschwindigkeitsbonus jedes halbe Jahr um 4 Punkte, ab dem 01.08.2028 gibt es ihn nicht mehr. Die förderfähigen Kosten sinken jedes halbe Jahr um 750 €. Es zählt der Tag des Antrags.`,
       },
       {
         typ: 'text',
-        titel: 'Förderung beantragen — Praxis und häufigster Fehler',
-        html: `<p>Der häufigste und teuerste Fehler: <strong>zuerst den Vertrag unterschreiben, dann die Förderung beantragen</strong>. Das geht schief, denn der Antrag muss vor dem verbindlichen Liefer- oder Leistungsvertrag gestellt werden. Wer den Auftrag schon erteilen möchte, schließt den Vertrag mit einer aufschiebenden Bedingung („gültig nur bei Förderzusage").</p><p>Der Ablauf: im Portal „Meine KfW" registrieren, vom Fachbetrieb eine Bestätigung zum Antrag (BzA-ID) einholen, den Antrag stellen und erst nach der Zusage umsetzen. Ein eingetragener Energieeffizienz-Experte (Liste der dena) bzw. ein Fachbetrieb mit der nötigen Bestätigung ist eingebunden, und für die Umsetzung gilt eine Frist von 36 Monaten. Wichtig für die Planung: Der Klimageschwindigkeitsbonus gilt in voller Höhe von 20 % nur bis Ende 2028; ab 2029 sinkt er auf 17 % und danach alle zwei Jahre um weitere drei Prozentpunkte. Auch die Kosten für die Energieberatung sind zur Hälfte förderfähig, und der Zuschuss wird nach Abschluss und Nachweis der Maßnahme ausgezahlt.</p>`,
+        titel: 'Förderung beantragen: erst der Vertrag, dann der Antrag',
+        html: `<p>Die Reihenfolge überrascht viele: Zum Antrag gehört ein <strong>schon geschlossener Vertrag</strong> mit dem Fachbetrieb. Darin muss stehen, dass er erst mit der Zusage der KfW wirksam wird (aufschiebende Bedingung) oder ohne Zusage endet (auflösende Bedingung). Der teuerste Fehler ist ein Vertrag <strong>ohne diese Bedingung</strong>. Dann gilt das Vorhaben als begonnen, und es gibt keine Förderung.</p><p>Der Ablauf: Angebote einholen, Vertrag mit der Bedingung und dem geplanten Datum schließen, vom Fachbetrieb oder Energieeffizienz-Experten die <strong>Bestätigung zum Antrag (BzA)</strong> geben lassen, im Portal „Meine KfW“ beide Angaben eintragen und den Vertrag hochladen. Nach der Zusage haben Sie 36 Monate Zeit. Das Geld kommt nach Einbau und Nachweis, Sie strecken es also vor.</p><p>Wer den Klimageschwindigkeitsbonus bekommt, sollte die Kürzung im Blick haben: Ein Antrag bis zum 31. Januar 2027 bringt noch ${BEG.klimageschwindigkeitsbonus} %. Eine <strong>Energieberatung</strong> vorab bezuschusst das BAFA mit der Hälfte des Honorars, bei Ein- und Zweifamilienhäusern mit höchstens 650 €.</p>`,
       },
       {
         typ: 'checkliste',
         titel: 'Voraussetzungen und Schritte vor dem Kauf',
         punkte: [
-          'Bestandsgebäude mit einem Bauantrag, der mindestens fünf Jahre zurückliegt.',
-          'Mindest-Jahresarbeitszahl von 3,0 (Luft-Wasser) bzw. 3,8 (Sole/Wasser) laut Datenblatt.',
-          'Ein Gerät von der förderfähigen Liste der BAFA/KfW auswählen.',
-          'Geräusch-Anforderung beachten: Außengerät seit 2026 mindestens 10 dB unter den TA-Lärm-Grenzwerten.',
-          'Einen hydraulischen Abgleich (Verfahren B) fest in das Angebot aufnehmen lassen.',
-          'Antrag im Portal „Meine KfW" vor Vertragsabschluss stellen — oder Vertrag mit aufschiebender Bedingung.',
-          'Die BzA-Bestätigung und die Einbindung eines Energieeffizienz-Experten sicherstellen.',
-          'Mindestens zwei Angebote von Fachbetrieben einholen und die Leistungen vergleichen.',
+          'Bestandsgebäude: Der Bauantrag liegt mindestens fünf Jahre zurück.',
+          'Berechnete Jahresarbeitszahl von mindestens 3,0, gleich für Luft-, Erd- und Wasserwärmepumpen.',
+          'Ein Gerät aus der Liste der förderfähigen Anlagen wählen.',
+          'Lautstärke bei Luftwärmepumpen: Das Außengerät muss mindestens 10 dB unter den Grenzwerten der Ökodesign-Verordnung liegen.',
+          'Den hydraulischen Abgleich fest in das Angebot aufnehmen lassen.',
+          'Vertrag nur mit aufschiebender oder auflösender Bedingung unterschreiben, dann den Antrag stellen.',
+          'Heizlast berechnen lassen, damit die Anlage nicht zu groß wird.',
+          'Mehrere Angebote vergleichen: In der Auswertung der Verbraucherzentrale kostete das teuerste mehr als das Doppelte des günstigsten.',
         ],
       },
       {
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Funktioniert die Wärmepumpe im Altbau?',
-        text: 'Der hartnäckigste Mythos lautet, im Altbau funktioniere eine Wärmepumpe nicht — das stimmt so nicht. Moderne Hochtemperatur-Wärmepumpen erreichen Vorlauftemperaturen bis 70 °C und heizen auch unsanierte Gebäude, allerdings mit niedrigerer JAZ von 2,0–2,5 und entsprechend höheren Stromkosten. Mit drei Maßnahmen wird der Betrieb deutlich wirtschaftlicher: Erstens die Dämmung der obersten Geschossdecke und der Kellerdecke — beides ist vergleichsweise günstig und senkt den Wärmebedarf. Zweitens der Austausch kleiner Heizkörper gegen großflächige Niedertemperatur-Modelle, damit die Vorlauftemperatur und mit ihr der Stromverbrauch sinkt. Drittens ein hydraulischer Abgleich, der die Wärme gleichmäßig verteilt. So erreichen auch Altbauten JAZ-Werte von 3,0–3,5. Eine fachkundige Heizlastberechnung vor dem Kauf zeigt, ob und mit welcher Maßnahme sich der Umstieg lohnt. Auch eine schrittweise Sanierung ist möglich: Wer zuerst Dach und Kellerdecke dämmt und einzelne Heizkörper tauscht, kann die Wärmepumpe später mit besserer JAZ in Betrieb nehmen und so von Anfang an günstiger heizen.',
+        text: `Dass eine Wärmepumpe im Altbau nicht funktioniert, widerlegen die Messungen. Das Fraunhofer ISE hat Anlagen in bewohnten Ein- und Zweifamilienhäusern begleitet, vom unsanierten bis zum voll sanierten Haus. Ein Zusammenhang zwischen Baujahr und Jahresarbeitszahl zeigte sich nicht. Was zählt, ist die Temperatur des Heizwassers, und die lässt sich oft mit wenig Aufwand senken: zu kleine Heizkörper tauschen, die Heizkurve flacher einstellen, die Heizung hydraulisch abgleichen. Wer ohnehin dämmen will, fängt mit der obersten Geschossdecke und der Kellerdecke an, das ist günstig und senkt den Wärmebedarf. Nötig ist eine Vollsanierung vor dem Einbau nicht. Sinnvoll ist eine Heizlastberechnung, bevor Sie sich für ein Gerät entscheiden.`,
       },
       {
         typ: 'text',
-        titel: 'Wärmepumpen-Stromtarif: günstiger heizen mit § 14a EnWG',
-        html: `<p>Für Wärmepumpen gibt es eigene, günstigere Stromtarife. Möglich macht das <strong>§ 14a EnWG</strong>: Wer die Wärmepumpe als steuerbare Verbrauchseinrichtung anmeldet, erhält reduzierte Netzentgelte. Der Netzbetreiber darf die Leistung im Gegenzug bei Netzengpässen drosseln (nicht abschalten, mindestens 4,2 kW bleiben verfügbar) — im Alltag überbrückt der Pufferspeicher das. Bei <strong>Modul 1</strong> läuft die Wärmepumpe über den Haushaltszähler mit pauschal reduziertem Netzentgelt, bei <strong>Modul 2</strong> über einen separaten Zähler mit eigenem WP-Tarif.</p><p>Marktüblich sind 2026 rund 22–28 ct/kWh (Verbraucherzentrale NRW: Schnitt etwa 24 ct plus rund 140 € Grundpreis pro Jahr). Ein separater Zähler lohnt meist ab einem Verbrauch von 4.000–5.000 kWh. Tarife vergleichen Sie mit dem <a href="/wohnen/stromvergleich-rechner">Stromvergleich-Rechner</a>; eigener PV-Strom senkt die Kosten zusätzlich — durchrechnen lässt sich das mit dem <a href="/wohnen/photovoltaik-rechner">Photovoltaik-Rechner</a>.</p>`,
+        titel: 'Wärmepumpenstrom: eigener Zähler oder Haushaltstarif?',
+        html: `<p>Für Wärmepumpen gibt es günstigere Stromtarife. Möglich macht das <strong>§ 14a EnWG</strong>: Wer die Wärmepumpe als steuerbare Verbrauchseinrichtung anmeldet, zahlt weniger Netzentgelt. Dafür darf der Netzbetreiber die Leistung bei Engpässen drosseln, mindestens 4,2 kW bleiben aber verfügbar.</p><p>Bei <strong>Modul 1</strong> gibt es eine feste Gutschrift, und die Wärmepumpe kann über den Haushaltszähler laufen. Bei <strong>Modul 2</strong> sinkt das Netzentgelt je Kilowattstunde, dafür braucht sie einen eigenen Zähler. Im Marktcheck der Verbraucherzentrale NRW vom Februar 2026 kosteten Tarife mit eigenem Zähler im Schnitt 24 ct je Kilowattstunde und 140 € Grundpreis im Jahr, Tarife nach Modul 1 dagegen 31,5 ct und 200 €. Über alle Verträge hinweg waren es am ${PREISE_BNETZA.stichtag} mit Grundpreis ${HZ1(PREISE_BNETZA.waermepumpeEigenerZaehler)} ct mit eigenem und ${HZ1(PREISE_BNETZA.waermepumpeGemeinsam)} ct ohne eigenen Zähler (Bundesnetzagentur, bei ${HZE(PREISE_BNETZA.heizstromVerbrauch)} kWh).</p><p>Bei ${HZE(WPB.stromverbrauchWp)} kWh macht dieser Abstand ${HZE((WPB.stromverbrauchWp * (PREISE_BNETZA.waermepumpeGemeinsam - PREISE_BNETZA.waermepumpeEigenerZaehler)) / 100)} € im Jahr aus. Dagegen stehen die Kosten für den zweiten Zähler. Tarife vergleichen Sie mit dem <a href="/wohnen/stromvergleich-rechner">Stromvergleich-Rechner</a>. Was eigener Solarstrom bringt, rechnet der <a href="/wohnen/photovoltaik-rechner">Photovoltaik-Rechner</a>.</p>`,
       },
       {
         typ: 'vergleich',
-        titel: 'Niedertemperatur gegen Hochtemperatur: der JAZ-Hebel',
-        spalteA: 'Niedertemperatur (z. B. Fußbodenheizung)',
-        spalteB: 'Hochtemperatur (Altbau-Heizkörper)',
+        titel: `Mit ${BEG.grundfoerderung} % gegen ${BEG.maxGesamtfoerderung} % Förderung`,
+        spalteA: `Nur Grundförderung (${BEG.grundfoerderung} %)`,
+        spalteB: `Mit Klima- und Einkommensbonus (${BEG.maxGesamtfoerderung} %)`,
         zeilen: [
-          { kriterium: 'Vorlauftemperatur', a: '≈ 35 °C', b: '60–70 °C' },
-          { kriterium: 'Typische JAZ', a: '3,5–4,5', b: '2,0–2,5' },
-          { kriterium: 'Stromkosten', a: 'niedrig', b: 'deutlich höher' },
-          { kriterium: 'Förderfähigkeit', a: 'leicht erreichbar (JAZ ≥ 3,0)', b: 'oft nur nach Optimierung' },
-          { kriterium: 'Nötige Maßnahme', a: 'meist ohne Umbau', b: 'größere Heizkörper, Abgleich, Dämmung' },
+          { kriterium: `Zuschuss auf höchstens ${HZE(BEG.maxFoerderfaehigeKosten_einheit1)} €`, a: `${HZE(WP30.foerderungEuro)} €`, b: `${HZE(WP70.foerderungEuro)} €` },
+          { kriterium: `Eigenanteil bei ${HZE(WP_ANSCHAFFUNG)} €`, a: `${HZE(WP30.nettoInvestition)} €`, b: `${HZE(WP70.nettoInvestition)} €` },
+          { kriterium: `Bezahlt nach (${HZE(WPB.ersparnisJaehrlich)} € Ersparnis im Jahr)`, a: `rund ${wpJahre(WP30.amortisationJahre)} Jahren`, b: `rund ${wpJahre(WP70.amortisationJahre)} Jahren` },
+          { kriterium: 'Voraussetzung', a: 'keine Einkommensgrenze, auch Vermieter', b: `Selbstnutzer, alte Heizung, Einkommen bis ${HZE(BEG_STUFE2.bisZvE)} €` },
+          { kriterium: `Zum Vergleich: ${BEG.maxGesamtfoerderungNiedrigesEinkommen} %, Einkommen bis ${HZE(BEG_STUFE1.bisZvE)} €`, a: `${HZE(WP80.nettoInvestition)} € Eigenanteil`, b: `bezahlt nach rund ${wpJahre(WP80.amortisationJahre)} Jahren` },
         ],
       },
       {
-        typ: 'vergleich',
-        titel: 'Mit 30 % gegen 70 % Förderung',
-        spalteA: 'Nur Grundförderung (30 %)',
-        spalteB: 'Klima- + Einkommensbonus 30 % (70 %)',
-        zeilen: [
-          { kriterium: 'Zuschuss (30.000 €, förderfähig 28.000 €)', a: '8.400 €', b: '19.600 €' },
-          { kriterium: 'Eigenanteil', a: '21.600 €', b: '10.400 €' },
-          { kriterium: 'Amortisation (544 €/Jahr)', a: '~40 Jahre', b: '~19 Jahre' },
-          { kriterium: 'Voraussetzung', a: 'alle, einkommensunabhängig', b: 'Selbstnutzer, Heizungstausch, zvE 30.001–40.000 €' },
-          { kriterium: 'Zum Vergleich: 80 % (zvE bis 30.000 €)', a: '7.600 € Eigenanteil', b: '~14 Jahre Amortisation' },
-        ],
+        typ: 'text',
+        titel: 'Was die Rechnung in den nächsten Jahren verschiebt',
+        html: `<p>Der Rechner nimmt gleichbleibende Preise an. In Wirklichkeit bewegen sich beide Seiten. Drei Dinge stehen fest:</p><p><strong>Strom:</strong> Für 2027 ist die Stromsteuer gesenkt. Mit Mehrwertsteuer sind das rund ${HZ1(STROMSTEUER.entlastung2027Brutto)} ct je Kilowattstunde. Bei ${HZE(WPB.stromverbrauchWp)} kWh spart das ${HZE((WPB.stromverbrauchWp * STROMSTEUER.entlastung2027Brutto) / 100)} € im Jahr, wenn der Anbieter es weitergibt.</p><p><strong>CO₂-Preis:</strong> ${CO2_PREIS.jahre} liegt er zwischen ${CO2_PREIS.von} und ${CO2_PREIS.bis} € je Tonne (§ 10 Abs. 2 BEHG). Im Gaspreis stecken dadurch ${HZ1(co2Aufschlag('gas', CO2_PREIS.von))} bis ${HZ1(co2Aufschlag('gas', CO2_PREIS.bis))} ct je Kilowattstunde. Wie es danach weitergeht, ist offen.</p><p><strong>Neue Gasheizungen:</strong> Sie brauchen ab 2029 einen wachsenden Anteil klimafreundlicher Brennstoffe (§ 43 GModG). Für die alte Heizung, die Sie weiter betreiben, gilt das nicht.</p><p>Rechnen Sie zwei oder drei Fälle durch, statt sich auf einen Preis zu verlassen. Bei ${HZ1(HEIZPREIS_ZULETZT.gas)} ct, dem Durchschnitt neuer Gasverträge vom ${GAS_NEUVERTRAG.stichtag}, und demselben Gasverbrauch steigt die Ersparnis im Beispiel von ${HZE(WPB.ersparnisJaehrlich)} auf ${HZE(wpBeispiel({ preisAlt: HEIZPREIS_ZULETZT.gas, heizkostenAktuell: (STARTKOSTEN_ALT / HEIZPREIS.gas) * HEIZPREIS_ZULETZT.gas }).ersparnisJaehrlich)} € im Jahr.</p>`,
       },
       {
         typ: 'checkliste',
         titel: 'So verbessern Sie die Wirtschaftlichkeit',
         punkte: [
-          'Eine möglichst hohe JAZ anstreben — gut gedämmtes Haus, niedrige Vorlauftemperatur.',
-          'Große Niedertemperatur-Heizkörper oder eine Flächenheizung statt kleiner alter Heizkörper.',
-          'Einen Wärmepumpen-Stromtarif nach § 14a EnWG nutzen (rund 22–28 ct/kWh).',
-          'Eine PV-Anlage kombinieren, um einen Teil des Wärmepumpenstroms selbst zu erzeugen.',
-          'Die Förderung maximal kombinieren — Klima- und Einkommensbonus prüfen.',
-          'Den hydraulischen Abgleich und eine korrekte Heizlastberechnung durchführen lassen.',
-          'Mindestens zwei realistische Angebote einholen und Komponenten sowie Garantie vergleichen.',
+          'Die Temperatur des Heizwassers senken: größere Heizkörper in einzelnen Räumen, flachere Heizkurve.',
+          'Einen Wärmepumpentarif nach § 14a EnWG nutzen und jedes Jahr prüfen.',
+          'Eigenen Solarstrom einplanen: Er ersetzt einen Teil des gekauften Stroms.',
+          'Klima- und Einkommensbonus prüfen und den Antrag vor der nächsten Kürzung stellen.',
+          'Die Anlage passend auslegen lassen: Eine zu große Wärmepumpe kostet mehr und schaltet zu oft ab.',
+          'Mehrere Angebote mit gleichem Leistungsumfang vergleichen.',
+          'Nach dem ersten Winter die Jahresarbeitszahl ablesen und die Einstellung nachbessern lassen.',
         ],
       },
       {
         typ: 'infobox',
         variante: 'tipp',
         titel: 'Kurz-Fazit',
-        text: 'Eine Wärmepumpe rechnet sich am besten in einem gut gedämmten Haus mit hoher Jahresarbeitszahl und maximal ausgeschöpfter Förderung. Bei den aktuellen Preisen — WP-Strom rund 28 ct gegenüber Gas 12 ct — ist die laufende Ersparnis gegenüber einer Gasheizung gering; den Ausschlag geben die BEG-Förderung von bis zu 70 % (in der niedrigsten Einkommensstufe 80 %), die CO₂-Einsparung und die Unabhängigkeit von fossilen Brennstoffen. Wer den Einkommens- oder Klimageschwindigkeitsbonus nutzen kann, verbessert die Rechnung erheblich. Prüfen Sie vor der Entscheidung den Gebäudezustand, holen Sie eine Heizlastberechnung ein und vergleichen Sie mehrere Angebote. Dieser Rechner liefert eine unverbindliche Orientierung und ersetzt keine Energieberatung; Förderkonditionen können sich ändern — maßgeblich sind die jeweils aktuellen KfW- und BAFA-Vorgaben. Eine geförderte Energieberatung durch eine eingetragene Fachkraft klärt im Einzelfall, welche Bonusstufen erreichbar sind und welche Sanierungsschritte sich zuerst lohnen.',
+        text: `Im Betrieb ist die Wärmepumpe bei den Durchschnittspreisen für 2026 günstiger als eine Gasheizung, auch mit einer mäßigen Jahresarbeitszahl. Bezahlt macht sie sich vor allem mit den Boni der KfW oder wenn die alte Heizung ohnehin ersetzt werden muss. Tragen Sie Ihre eigenen Zahlen ein: die letzte Jahresrechnung, den Strompreis aus einem Angebot und den Preis des Fachbetriebs. Der Rechner gibt eine Orientierung und ersetzt keine Energieberatung. Für die Förderung gilt, was die KfW am Tag Ihres Antrags veröffentlicht hat.`,
       },
     ],
     quellen: [
-      { titel: 'KfW – Heizungsförderung für Privatpersonen – Wohngebäude (458), Merkblatt', url: 'https://www.kfw.de/inlandsfoerderung/Privatpersonen/Bestehende-Immobilie/F%C3%B6rderprodukte/Heizungsf%C3%B6rderung-f%C3%BCr-Privatpersonen-Wohngeb%C3%A4ude-(458)/' },
-      { titel: 'BAFA / BMWK – Bundesförderung für effiziente Gebäude (BEG EM)', url: 'https://www.energiewechsel.de/KAENEF/Redaktion/DE/Standardartikel/Foerderprogramme/beg-em.html' },
-      { titel: 'BEG EM – Richtlinie (gesetze/Bundesanzeiger, Fassung 21.12.2023)', url: 'https://www.gesetze-im-internet.de/' },
-      { titel: 'KfW – neue Konditionen der Heizungsförderung ab 21.07.2026 (Pressemitteilung)', url: 'https://www.kfw.de/%C3%9Cber-die-KfW/Newsroom/Aktuelles/Pressemitteilungen-Details_900928.html', hinweis: 'Förderfähig 28.000 €, Klimageschwindigkeitsbonus 16 %, Einkommensbonus 40/30/10 %, Effizienzbonus entfallen.' },
-      { titel: 'Verbraucherzentrale NRW – Heizungsförderung für Bestandsgebäude (Stand 14.08.2026)', url: 'https://www.verbraucherzentrale.nrw/wissen/energie/foerderprogramme/heizung-austauschen-hohe-zuschuesse-fuer-erneuerbare-energien-43298', hinweis: 'Höchstfördersatz 80 % in der niedrigsten Einkommensstufe, sonst 70 %.' },
-      { titel: 'Verbraucherzentrale NRW – Marktcheck Wärmepumpen-Stromtarife (02/2026)', url: 'https://www.verbraucherzentrale.nrw/' },
-      { titel: 'Bundesnetzagentur – § 14a EnWG (steuerbare Verbrauchseinrichtungen)', url: 'https://www.bundesnetzagentur.de/' },
+      { titel: 'KfW: Heizungsförderung für Privatpersonen, Zuschuss 458 (Merkblatt)', url: 'https://www.kfw.de/inlandsfoerderung/Privatpersonen/Bestehende-Immobilie/F%C3%B6rderprodukte/Heizungsf%C3%B6rderung-f%C3%BCr-Privatpersonen-Wohngeb%C3%A4ude-(458)/', hinweis: 'Fördersätze, Vertrag mit Bedingung, Frist von 36 Monaten. Merkblatt gültig ab 24.09.2026.' },
+      { titel: 'Richtlinie BEG Einzelmaßnahmen vom 17.08.2026, BAnz AT 27.08.2026 B1', url: 'https://www.energiewechsel.de/KAENEF/Redaktion/DE/Standardartikel/Foerderprogramme/beg-em.html', hinweis: 'Jahresarbeitszahl mindestens 3,0 (Nr. 3.4.6), Lautstärke (Nr. 3.4.5), Kürzungen ab 01.02.2027.' },
+      HEIZ_QUELLEN.ise,
+      HEIZ_QUELLEN.kww,
+      HEIZ_QUELLEN.monitoring,
+      HEIZ_QUELLEN.bdewGas,
+      HEIZ_QUELLEN.angebote,
+      { titel: 'Verbraucherzentrale NRW: Marktcheck Wärmepumpen-Stromtarife (Februar 2026)', url: 'https://www.verbraucherzentrale.nrw/' },
+      { titel: '§ 14a EnWG: steuerbare Verbrauchseinrichtungen', url: 'https://www.gesetze-im-internet.de/enwg_2005/__14a.html' },
+      HEIZ_QUELLEN.ebev,
+      STROMMIX_CO2.quelle,
+      HEIZ_QUELLEN.behg,
+      HEIZ_QUELLEN.gmodg43,
+      HEIZ_QUELLEN.energieberatung,
     ],
   },
   {
     slug: 'photovoltaik-rechner',
-    letzteAktualisierung: '2026-12-23',
+    letzteAktualisierung: '2026-12-25',
     titel: 'Photovoltaik-Rechner',
     beschreibung: 'Photovoltaik-Anlage berechnen: Ertrag, Eigenverbrauch, Einspeisevergütung und Amortisation Ihrer Solaranlage.',
     kategorie: 'Wohnen & Energie',
@@ -2249,7 +2304,7 @@ export const wohnenRechner: RechnerConfig[] = [
           { label: 'Stromkosten-Ersparnis', formel: `2.040 kWh × ${PV_STROM} ct`, ergebnis: `${pvErsparnis(2040)} €` },
           { label: 'Einspeisung (70 %)', formel: `4.760 kWh × ${EEG27} ct`, ergebnis: `${pvEinspeisung(4760)} €` },
           { label: 'Jahres-Nutzen gesamt', formel: `${pvErsparnis(2040)} € + ${pvEinspeisung(4760)} €`, ergebnis: `${SV_FMT(pvNutzen(2040, 4760), 0)} €` },
-          { label: 'CO₂-Einsparung', formel: '6.800 kWh × 0,38 kg', ergebnis: '≈ 2,6 t' },
+          { label: 'CO₂-Einsparung', formel: `6.800 kWh × ${SM_KG} kg`, ergebnis: `≈ ${HZ1(6.8 * STROMMIX_CO2.kgJeKwh)} t` },
         ],
         fazit: `Die 8-kWp-Anlage liefert auf einem optimal ausgerichteten Süddach rund 6.800 kWh im Jahr. Verbraucht der Haushalt ebenfalls rund 6.800 kWh im Jahr (etwa mit Wärmepumpe oder E-Auto), setzt der Rechner ohne Speicher eine Eigenverbrauchsquote von 30 % an: Der Haushalt nutzt 2.040 kWh selbst und spart so ${pvErsparnis(2040)} € Stromkosten. Die übrigen 4.760 kWh fließen ins Netz und bringen bei Inbetriebnahme ab 2027 ${pvEinspeisung(4760)} € Einspeisevergütung — zusammen rund ${SV_FMT(pvNutzen(2040, 4760), 0)} € Nutzen pro Jahr. Beim Startwert des Rechners von 4.000 kWh Verbrauch sind es 25 %: 1.700 kWh × ${PV_STROM} ct = ${pvErsparnis(1700)} € Ersparnis plus 5.100 kWh × ${EEG27} ct = ${pvEinspeisung(5100)} € Einspeisung, zusammen rund ${SV_FMT(pvNutzen(1700, 5100), 0)} €. Deutlich sichtbar: Der kleinere, selbst genutzte Anteil bringt mehr Geld als die größere eingespeiste Menge. Ein Batteriespeicher oder eine Wärmepumpe würde die Eigenverbrauchsquote anheben und den Jahres-Nutzen weiter steigern.`,
       },
@@ -2302,7 +2357,7 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Batteriespeicher, Wärmepumpe und CO₂-Bilanz',
-        html: `<p>Ein <strong>Batteriespeicher</strong> verschiebt überschüssigen Solarstrom vom Mittag in den Abend und hebt die Eigenverbrauchsquote von rund 30 % auf 55–75 %. Als Faustregel für die Größe gilt etwa 1 kWh Speicher je 1.000 kWh Jahresverbrauch — ein typischer Haushalt liegt damit bei 5–10 kWh. Der Speicher selbst amortisiert sich langsamer als die reine Anlage, weil seine Zusatzkosten dem zusätzlichen Eigenverbrauch gegenüberstehen; wirtschaftlich wird er vor allem bei hohem Abendverbrauch und Strompreisen über 30 ct/kWh.</p><p>Noch wirkungsvoller ist die Kombination mit einer <strong>Wärmepumpe</strong>: Sie nimmt den Solarstrom tagsüber für Heizung und Warmwasser auf und treibt die Eigenverbrauchsquote auf 60–75 %. Auch ökologisch zahlt sich die Anlage aus — jede Kilowattstunde Solarstrom spart rund 380 g CO₂ gegenüber dem deutschen Strommix. Eine 8-kWp-Anlage vermeidet so etwa 2,6 Tonnen CO₂ pro Jahr, über 20 Jahre rund 52 Tonnen.</p>`,
+        html: `<p>Ein <strong>Batteriespeicher</strong> verschiebt überschüssigen Solarstrom vom Mittag in den Abend und hebt die Eigenverbrauchsquote von rund 30 % auf 55–75 %. Als Faustregel für die Größe gilt etwa 1 kWh Speicher je 1.000 kWh Jahresverbrauch — ein typischer Haushalt liegt damit bei 5–10 kWh. Der Speicher selbst amortisiert sich langsamer als die reine Anlage, weil seine Zusatzkosten dem zusätzlichen Eigenverbrauch gegenüberstehen; wirtschaftlich wird er vor allem bei hohem Abendverbrauch und Strompreisen über 30 ct/kWh.</p><p>Noch wirkungsvoller ist die Kombination mit einer <strong>Wärmepumpe</strong>: Sie nimmt den Solarstrom tagsüber für Heizung und Warmwasser auf und treibt die Eigenverbrauchsquote auf 60–75 %. Auch ökologisch zahlt sich die Anlage aus — jede Kilowattstunde Solarstrom spart ${HZE(STROMMIX_CO2.kgJeKwh * 1000)} g CO₂ gegenüber dem deutschen Strommix (Umweltbundesamt, ${STROMMIX_CO2.jahr}). Eine 8-kWp-Anlage vermeidet so etwa ${HZ1(6.8 * STROMMIX_CO2.kgJeKwh)} Tonnen CO₂ pro Jahr. Wird der Strommix sauberer, schrumpft dieser Vorteil mit der Zeit.</p>`,
       },
       {
         typ: 'infobox',
@@ -2343,6 +2398,7 @@ export const wohnenRechner: RechnerConfig[] = [
       { titel: `BDEW-Strompreisanalyse ${BDEW_STAND}, Verivox ${VERIVOX_STAND}`, hinweis: `Festpreis-Neuvertrag rund 33 ct/kWh (Verivox; Eigenverbrauchs-Ersparnis); Durchschnitt ${BDEW_GENAU} ct/kWh (BDEW).` },
       { titel: 'PV-Ertragsmodell (Mertens „Photovoltaik" / energie-experten, Stand 04/2026)', hinweis: 'Basisertrag 850 kWh/kWp/Jahr (Süd/optimal); Ertrag = kWp × 850 × Ausrichtungs- × Neigungsfaktor.' },
       { titel: '§ 3 Nr. 72 EStG, § 12 Abs. 3 UStG, Marktstammdatenregisterverordnung', hinweis: 'Einkommensteuerfreiheit und 0 % Umsatzsteuer bis 30 kWp; Registrierung innerhalb eines Monats nach Inbetriebnahme.' },
+      STROMMIX_CO2.quelle,
     ],
   },
   {
@@ -4186,7 +4242,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'balkon-solar-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-25',
     titel: 'Balkon-Solar-Rechner',
     beschreibung: 'Balkon-Solaranlage berechnen: Ertrag, Eigenverbrauch und Amortisation für 600W/800W Balkonkraftwerke.',
     kategorie: 'Wohnen & Energie',
@@ -4245,7 +4301,7 @@ export const wohnenRechner: RechnerConfig[] = [
           { label: 'Jahresertrag', formel: '0,8 kWp × 950 × 1,0 × 0,9', ergebnis: '684 kWh' },
           { label: 'Eigenverbrauch (30 %)', formel: '684 kWh × 0,30', ergebnis: '205 kWh' },
           { label: 'Stromkosten-Ersparnis', formel: '205 kWh × 33 ct', ergebnis: '67,65 €' },
-          { label: 'CO₂-Einsparung', formel: '684 kWh × 0,38 kg', ergebnis: '≈ 260 kg' },
+          { label: 'CO₂-Einsparung', formel: `684 kWh × ${SM_KG} kg`, ergebnis: `≈ ${HZE(684 * STROMMIX_CO2.kgJeKwh)} kg` },
           { label: 'Amortisation (400-€-Set)', formel: '400 € ÷ 67,65 €', ergebnis: '≈ 6 Jahre' },
         ],
         fazit: 'Eine 800-Watt-Anlage mit zwei Modulen liefert nach Süden und aufgeständert rund 684 kWh im Jahr. Da Balkonkraftwerke keine Einspeisevergütung erhalten, zählt allein der Eigenverbrauch: Bei der typischen Quote von 30 % nutzt der Haushalt 205 kWh selbst und spart so 67,65 € pro Jahr. Ein günstiges 400-Euro-Set hat sich damit nach rund sechs Jahren bezahlt gemacht; ein teureres Premium-Set mit Speicher braucht entsprechend länger. Wer große Verbraucher gezielt in die Mittagsstunden legt, hebt die Eigenverbrauchsquote und verkürzt die Amortisation. Bei einem höheren Strompreis von 37 ct/kWh fällt die Ersparnis ebenfalls größer aus; in der Praxis reicht die Spanne von gut 40 € bis über 100 € pro Jahr.',
@@ -4354,6 +4410,7 @@ export const wohnenRechner: RechnerConfig[] = [
       { titel: 'Bundesnetzagentur — Marktstammdatenregister (Balkon-Solar)', hinweis: 'Registrierungspflicht innerhalb 1 Monat nach Inbetriebnahme; vereinfachte Kategorie „Steckerfertige Solaranlage" mit wenigen Angaben.' },
       { titel: 'DIN VDE V 0126-95 / § 554 BGB / § 20 WEG', hinweis: 'Schuko bis 960 Wp zulässig (seit 12/2025), darüber Energiesteckvorrichtung; Steckersolar als privilegierte Maßnahme im Miet- und WEG-Recht.' },
       { titel: 'Balkon-Solar-Ertragsmodell (Branchenkonsens, Stand 04/2026)', hinweis: 'Spez. Ertrag 950 kWh/kWp brutto; Ausrichtungs- (Süd 1,0 … Nord 0,6) und Aufstellungsfaktoren (Brüstung 0,7 / Aufständerung 0,9 / Flach 1,0); Eigenverbrauch 30 % ohne Speicher.' },
+      STROMMIX_CO2.quelle,
     ],
   },
 ];

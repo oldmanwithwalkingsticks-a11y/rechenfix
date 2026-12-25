@@ -105,10 +105,9 @@ export function berechneBegZuschuss(
 
 /**
  * Hinweis-Text für UI: Geräuschemissions-Anforderung an Luft-Wasser-WP.
- * Seit 01.01.2026 verschärft (vorher 5 dB unter Grenzwerten).
+ * Seit 01.01.2026 verschärft (vorher 5 dB unter Grenzwerten); Richtlinie BEG EM vom 17.08.2026, Nr. 3.4.5.
  */
 export const BEG_LAUTSTAERKE_HINWEIS_2026 =
   'Seit 01.01.2026 werden Luft-Wasser-Wärmepumpen nur noch gefördert, wenn die ' +
-  'Geräuschemissionen des Außengeräts mindestens 10 dB unter den gesetzlichen ' +
-  'Grenzwerten liegen (vorher 5 dB). Die Anforderung gilt nur für Bestandsgebäude, ' +
-  'nicht für Neubauten.';
+  'Geräuschemissionen des Außengeräts mindestens 10 dB unter den Grenzwerten der ' +
+  'Ökodesign-Verordnung (EU) Nr. 813/2013 liegen (vorher 5 dB). Der Hersteller nennt den Wert im Datenblatt.';

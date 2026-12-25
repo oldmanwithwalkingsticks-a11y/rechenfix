@@ -161,7 +161,7 @@ cases.push({ name: 'Strompreis BDEW: ganzer Cent = gerundeter genauer Wert', act
 cases.push({ name: 'Autokosten: Startwert Elektro = BDEW-Mittel', actual: STANDARD_PREISE.elektro * 100, expected: STROMPREIS_2026.durchschnitt_bdew, tol: 1e-9, quelle: 'SSOT' });
 cases.push({ name: 'Strompreis Neukunden-Festpreis → 33 ct', actual: STROMPREIS_2026.neukunden_festpreis, expected: 33, quelle: 'Verivox 02.12. und 17.12.2026' });
 cases.push({ name: 'Strompreis Grundversorgung → 40 ct', actual: STROMPREIS_2026.grundversorgung, expected: 40, quelle: 'Verivox 02.12.2026: 40 bis 41 ct' });
-cases.push({ name: 'Strompreis Wärmepumpen-Tarif → 28 ct', actual: STROMPREIS_2026.waermepumpen_tarif, expected: 28, quelle: 'HT-Spezialtarif' });
+cases.push({ name: 'Strompreis Wärmepumpen-Tarif → 26 ct', actual: STROMPREIS_2026.waermepumpen_tarif, expected: 26, quelle: 'Monitoringbericht 2026: 25,99 ct, gerundet' });
 cases.push({ name: 'getStrompreis() → 37 ct (Default = BDEW)', actual: getStrompreis(), expected: 37, quelle: 'Default-API' });
 cases.push({ name: 'getStrompreis(neukunden_festpreis) → 33', actual: getStrompreis('neukunden_festpreis'), expected: 33, quelle: 'Profil-API' });
 

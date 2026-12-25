@@ -9,7 +9,7 @@ import { AffiliateBox } from '@/components/AffiliateBox';
 import CrossLink from '@/components/ui/CrossLink';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import { EEG_2027, getMischVerguetung } from '@/lib/berechnungen/eeg-einspeiseverguetung';
-import { getStrompreis, STROMPREIS_META } from '@/lib/berechnungen/strompreis';
+import { getStrompreis, STROMMIX_CO2, STROMPREIS_META } from '@/lib/berechnungen/strompreis';
 import {
   AUSRICHTUNG_LABELS,
   NEIGUNG_LABELS,
@@ -99,7 +99,7 @@ export default function PhotovoltaikRechner() {
     const amortisation = nettoertrag > 0 ? gesamtInvest / nettoertrag : 0;
     const gewinn20 = nettoertrag * 20 - gesamtInvest;
 
-    const co2 = nettoErtrag * 0.38 / 1000; // Tonnen
+    const co2 = nettoErtrag * STROMMIX_CO2.kgJeKwh / 1000; // Tonnen
 
     return {
       kwpWert,
