@@ -104,11 +104,3 @@ export function berechneStromvergleich(e: StromvergleichEingabe): Stromvergleich
     kostenProKwh: e.verbrauchKwh > 0 ? aktuellJahr / e.verbrauchKwh * 100 : 0,
   };
 }
-
-export const HAUSHALTSGROESSEN = [
-  { label: '1 Person', verbrauch: 1500 },
-  { label: '2 Personen', verbrauch: 2500 },
-  { label: '3 Personen', verbrauch: 3500 },
-  { label: '4 Personen', verbrauch: 4500 },
-  { label: '5+ Personen', verbrauch: 5500 },
-];

@@ -10,13 +10,9 @@ import StromSpartipp from '@/components/rechner/StromSpartipp';
 import CrossLink from '@/components/ui/CrossLink';
 import { getStrompreis } from '@/lib/berechnungen/strompreis';
 import { arbeitspreisAusMischpreis } from '@/lib/berechnungen/stromvergleich';
+import { HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE } from '@/lib/berechnungen/stromverbrauch';
 
-const SCHNELLWAHL = [
-  { label: '1 Person', kwh: '1500' },
-  { label: '2 Personen', kwh: '2500' },
-  { label: '3 Personen', kwh: '3500' },
-  { label: '4 Personen', kwh: '4500' },
-];
+const SCHNELLWAHL = HAUSHALTSVERBRAUCH.map(h => ({ label: h.label, kwh: String(h.richtwert) }));
 
 // W182: Startwert = BDEW-Mittel (37 ct inkl. Grundpreis) als Arbeitspreis bei 12 €/Monat Grundpreis: 32,89 ct.
 // Vorher 37 ct + 12 € — der Grundpreis war damit doppelt enthalten (2.500 kWh: 1.069 € statt 966 €).
@@ -42,7 +38,7 @@ export default function StromkostenRechner() {
     <div>
       {/* Schnellwahl */}
       <div className="mb-5">
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Haushaltsgröße (Schnellwahl)</label>
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Haushaltsgröße (Richtwert)</label>
         <div className="flex gap-2">
           {SCHNELLWAHL.map(s => (
             <button type="button" aria-pressed={verbrauch === s.kwh}
@@ -158,26 +154,26 @@ export default function StromkostenRechner() {
 
           <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl overflow-hidden">
             <div className="px-4 py-3 bg-gray-50 dark:bg-gray-700/50">
-              <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Durchschnittlicher Stromverbrauch in Deutschland</p>
+              <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Durchschnittlicher Stromverbrauch nach Haushaltsgröße</p>
             </div>
-            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Durchschnittlicher Stromverbrauch in Deutschland">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Rechner: Durchschnittlicher Stromverbrauch nach Haushaltsgröße">
               <table className="w-full text-sm">
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                   {[
-                    ['1-Personen-Haushalt', '1.500 kWh'],
-                    ['2-Personen-Haushalt', '2.500 kWh'],
-                    ['3-Personen-Haushalt', '3.500 kWh'],
-                    ['4-Personen-Haushalt', '4.500 kWh'],
-                    ['5-Personen-Haushalt', '5.500 kWh'],
+                    ...HAUSHALTSVERBRAUCH.map(h => [h.label, h.durchschnitt] as const),
+                    ['Alle Haushalte', HAUSHALTSVERBRAUCH_ALLE] as const,
                   ].map(([label, wert]) => (
                     <tr key={label}>
                       <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">{label}</td>
-                      <td className="px-4 py-2.5 text-right font-medium text-gray-800 dark:text-gray-200">{wert}</td>
+                      <td className="px-4 py-2.5 text-right font-medium text-gray-800 dark:text-gray-200">{wert.toLocaleString('de-DE')} kWh</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            <p className="px-4 py-3 text-xs text-gray-600 dark:text-gray-400 border-t border-gray-100 dark:border-gray-700">
+              Quelle: BDEW, Haushalte 2025. Durchschnitt über Wohnungen und Häuser, ohne Solaranlage, E-Auto und Stromheizung.
+            </p>
           </div>
         </div>
       )}

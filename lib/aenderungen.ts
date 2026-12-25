@@ -41,6 +41,26 @@ const GII = 'https://www.gesetze-im-internet.de';
 export const AENDERUNGEN: Aenderung[] = [
   // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
   {
+    datum: '2026-12-25',
+    art: 'korrektur',
+    titel: 'Stromrechner: Durchschnittsverbrauch jetzt einheitlich und mit Quelle',
+    text:
+      'Für einen Haushalt mit vier Personen standen im Stromkosten-Rechner 4.250 und 4.500 kWh auf derselben Seite, beide ' +
+      'ohne Quelle. Jetzt nennen beide Stromrechner den Durchschnitt der BDEW-Studie: 4.175 kWh bei vier und mehr Personen, ' +
+      '2.551 kWh bei zwei. Neu ist eine Tabelle, die Wohnung und Haus unterscheidet. Ihr eigenes Ergebnis ändert sich nicht, ' +
+      'solange Sie Ihren Verbrauch selbst eintragen.',
+    punkte: [
+      { rechner: ['stromkosten-rechner'], text: 'Für zwei Personen in einer Wohnung standen 2.500 kWh da. Laut Stromspiegel sind es 1.900 kWh, mit elektrischem Warmwasser 2.500 kWh. Die Ersparnis durch einen Wallbox-Tarif war falsch gerechnet, der Satz ist ersetzt.' },
+      { rechner: ['stromvergleich-rechner'], text: 'Als Ersparnis durch einen Wechsel standen ohne Quelle 100 bis 300 € im Jahr da. Laut Bundesnetzagentur sind es im Schnitt rund 90 €, aus der Grundversorgung heraus rund 153 €. Die Kündigungsfrist beträgt bei Verträgen seit März 2022 höchstens einen Monat, nicht sechs Wochen.' },
+      { rechner: ['steuererstattung-rechner'], text: 'An zwei Stellen stand als durchschnittliche Erstattung noch „rund 1.000 €“ statt 1.240 €.' },
+    ],
+    quellen: [
+      { titel: 'BDEW: Stromverbrauch im Haushalt 2025', url: 'https://www.bdew.de/media/documents/BDEW_Stromverbrauchsanalyse_20260520_Kurzfassung_FINAL_T09F4Rr.pdf' },
+      { titel: 'co2online: Stromspiegel', url: 'https://www.co2online.de/energie-sparen/strom-sparen/strom-sparen-stromspartipps/stromverbrauch-im-haushalt/' },
+      { titel: 'Bundesnetzagentur (SMARD): Einzelhandelsdaten Strom und Gas', url: 'https://www.smard.de/page/home/topic-article/444/221452/einzelhandelsdaten-strom-und-gas' },
+    ],
+  },
+  {
     datum: '2026-12-24',
     art: 'korrektur',
     titel: 'Steuererstattungs-Rechner: Der Durchschnitt war veraltet',

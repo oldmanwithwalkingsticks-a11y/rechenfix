@@ -1,6 +1,8 @@
 import type { RechnerConfig } from './types';
 import { ARBEITSPREIS_DURCHSCHNITT, ARBEITSPREIS_NEUKUNDEN, typischeJahreskosten, arbeitspreisAusMischpreis } from '@/lib/berechnungen/stromvergleich';
-import { getStrompreis, STROMPREIS_META, STROMSTEUER } from '@/lib/berechnungen/strompreis';
+import { getStrompreis, STROMPREIS_META, STROMSTEUER, STROMWECHSEL_BNETZA } from '@/lib/berechnungen/strompreis';
+import { HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE, STROMSPIEGEL, BDEW_VERBRAUCH_QUELLE, STROMSPIEGEL_QUELLE } from '@/lib/berechnungen/stromverbrauch';
+import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
 import { EEG_2027 } from '@/lib/berechnungen/eeg-einspeiseverguetung';
 
 // Stromvergleich (W182): Beispielwerte aus der Strompreis-SSOT. BDEW-Mittel und Neukundentarif sind
@@ -15,6 +17,24 @@ const SK = (kwh: number) => Math.round(kwh * SK_AP + 14400) / 100;
 const BDEW_STAND = STROMPREIS_META.stand.split('-').reverse().join('/');
 const BDEW_GENAU = SV_FMT(STROMPREIS_META.durchschnittGenau, 1);
 const VERIVOX_STAND = STROMPREIS_META.standNeukunden.split('-').reverse().join('/');
+// Stromverbrauch und Wechselersparnis: Zahlen der Texte aus stromverbrauch.ts und STROMWECHSEL_BNETZA.
+const KWH = (n: number) => SV_FMT(n, 0);
+const [HV1, HV2, HV3, HV4] = HAUSHALTSVERBRAUCH;
+const SPIEGEL2 = STROMSPIEGEL[1];
+const PREIS_GV = getStrompreis('grundversorgung');
+const PREIS_NK = getStrompreis('neukunden_festpreis');
+const anteil = (i: number) => SV_FMT(VERBRAUCHSANTEILE[i].prozent, 0);
+/** Ersparnis in Euro bei ct/kWh Unterschied und dem Verbrauch der Bundesnetzagentur (3.500 kWh). */
+const proJahr = (ct: number, kwh: number = STROMWECHSEL_BNETZA.verbrauch) => SV_FMT((ct * kwh) / 100, 0);
+const WB = STROMWECHSEL_BNETZA;
+const GV_ZU_ANDEREN = WB.grundversorgung - WB.andererLieferant;
+const GV_ZU_SONDERVERTRAG = WB.grundversorgung - WB.sondervertragGrundversorger;
+// Beispiel „Ersparnis durch einen Wechsel“: beide Mischpreise als Arbeitspreis + 10 €/Monat Grundpreis.
+const WX_KWH = 3000;
+const WX_ALT = arbeitspreisAusMischpreis(PREIS_GV);
+const WX_NEU = arbeitspreisAusMischpreis(PREIS_NK);
+const wxKosten = (ap: number) => (WX_KWH * ap) / 100 + 120;
+const WX_DIFF = wxKosten(WX_ALT) - wxKosten(WX_NEU);
 
 // Photovoltaik: Beispiele mit dem Satz des EEG 2027 und dem Neukundentarif, gerechnet wie im Rechner
 // (Wartung 1,5 % der Investition im Jahr).
@@ -29,13 +49,18 @@ const auf10 = (n: number) => SV_FMT(Math.round(n / 10) * 10, 0);
 export const wohnenRechner: RechnerConfig[] = [
   {
     slug: 'stromkosten-rechner',
-    letzteAktualisierung: '2026-12-24',
+    letzteAktualisierung: '2026-12-25',
     quellen: [
       { titel: `BDEW-Strompreisanalyse ${BDEW_STAND} (Bundesverband der Energie- und Wasserwirtschaft)`, url: 'https://www.bdew.de/service/daten-und-grafiken/bdew-strompreisanalyse/', hinweis: `Durchschnittlicher Haushaltsstrompreis ${BDEW_GENAU} ct/kWh, Preiszusammensetzung, Referenzverbrauch 3.500 kWh/Jahr.` },
       { titel: 'Verivox: Strompreisentwicklung', url: 'https://www.verivox.de/strom/strompreisentwicklung/', hinweis: 'Preise für Neukunden seit 2025, 4.000 kWh/Jahr inkl. Grundpreis (abgerufen 22.12.2026)' },
       { titel: 'Bundesnetzagentur (BNetzA): Netzentgelte und Strommarkt', url: 'https://www.bundesnetzagentur.de/DE/Vportal/Energie/start.html' },
       { titel: `§ 3 StromStG: Stromsteuer (Regelsatz ${SV_FMT(STROMSTEUER.regelsatz)} ct/kWh)`, url: 'https://www.gesetze-im-internet.de/stromstg/__3.html' },
       { titel: 'Haushaltsbegleitgesetz 2027 (BGBl. 2026 I Nr. 393)', url: 'https://www.recht.bund.de/bgbl/1/2026/393/VO.html', hinweis: `Art. 15: Stromsteuer ${SV_FMT(STROMSTEUER.satz2027, 1)} ct/kWh vom 01.01. bis 31.12.2027 (§ 16 Abs. 2 StromStG); Art. 17: Lieferanten müssen die Senkung in der Abrechnung berücksichtigen.` },
+      { ...BDEW_VERBRAUCH_QUELLE, hinweis: 'Durchschnitt nach Haushaltsgröße und Anteile der Geräte, 6.657 Haushalte.' },
+      { ...STROMSPIEGEL_QUELLE, hinweis: 'Vergleichswerte für Wohnung und Haus, mit und ohne elektrisches Warmwasser.' },
+      { ...STROMWECHSEL_BNETZA.quelle, hinweis: `Preise nach Vertragsart am ${WB.stichtag} und Ersparnis der Wechsler.` },
+      { titel: '§ 20a EnWG: Lieferantenwechsel', url: 'https://www.gesetze-im-internet.de/enwg_2005/__20a.html', hinweis: 'Der Wechsel darf keine zusätzlichen Kosten verursachen.' },
+      { titel: '§ 20 StromGVV: Kündigung der Grundversorgung', url: 'https://www.gesetze-im-internet.de/stromgvv/__20.html', hinweis: 'Zwei Wochen Frist, keine gesonderten Entgelte.' },
     ],
     zeigtAuthorBio: true,
     titel: 'Stromkostenrechner',
@@ -85,19 +110,24 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Grundpreis und Arbeitspreis verstehen',
-        html: `<p>Der <strong>Grundpreis</strong> ist der verbrauchsunabhängige Teil des Tarifs. Er wird als fester Betrag pro Monat oder Jahr berechnet und ändert sich nicht, egal ob die Wohnung leer steht oder rund um die Uhr Geräte laufen. Typisch sind 8–15 €/Monat. Der Grundpreis deckt die Kosten, die der Versorger unabhängig von der gelieferten Menge hat — vor allem Messung, Abrechnung und Netzbereitstellung.</p><p>Der <strong>Arbeitspreis</strong> dagegen ist der verbrauchsabhängige Teil: jede gelieferte Kilowattstunde kostet einen festen Centbetrag. Hier schlagen Beschaffung, Steuern, Umlagen und ein Teil der Netzentgelte durch. Weil beide Preisbestandteile zusammenwirken, lässt sich ein Tarif <strong>nie am Arbeitspreis allein</strong> bewerten: Ein Lockangebot mit sehr niedrigem Arbeitspreis, aber hohem Grundpreis kann für einen Single mit wenig Verbrauch teurer sein als ein Tarif mit moderatem Arbeitspreis und niedrigem Grundpreis.</p><p>Der einzig faire Vergleich führt deshalb über die <strong>Gesamtkosten beim eigenen Jahresverbrauch</strong>. Genau das rechnet dieser Rechner aus — und macht damit sichtbar, welcher Tarif für den konkreten Haushalt wirklich günstiger ist. Wer seinen Jahresverbrauch nicht kennt, findet ihn auf der letzten Jahresabrechnung oder schätzt ihn über die Haushaltsgröße (siehe Tabelle).</p><p>Beim Tarifvergleich lohnt der Blick auf zwei weitere Bedingungen, die der reine Preis nicht zeigt: die <strong>Preisgarantie</strong> und die <strong>Vertragslaufzeit</strong>. Eine eingeschränkte Preisgarantie deckt oft nur Beschaffung und Vertrieb ab, nicht aber Steuern und Umlagen — steigen diese, steigt trotz „Garantie" der Preis. Lange Erstlaufzeiten mit automatischer Verlängerung können einen Wechsel erschweren, während kurze Kündigungsfristen flexibel halten. Auch Boni (Neukunden- oder Sofortbonus) verzerren den Erstjahrespreis: Sie senken die Kosten im ersten Jahr, fallen danach aber weg. Für einen ehrlichen Vergleich rechnet man den Bonus heraus und betrachtet den Preis im zweiten Vertragsjahr.</p>`,
+        html: `<p>Der <strong>Grundpreis</strong> ist der verbrauchsunabhängige Teil des Tarifs. Er wird als fester Betrag pro Monat oder Jahr berechnet und ändert sich nicht, egal ob die Wohnung leer steht oder rund um die Uhr Geräte laufen. Der Rechner startet mit 12 €/Monat; Ihren Betrag finden Sie auf der Abrechnung. Der Grundpreis deckt die Kosten, die der Versorger unabhängig von der gelieferten Menge hat — vor allem Messung, Abrechnung und Netzbereitstellung.</p><p>Der <strong>Arbeitspreis</strong> dagegen ist der verbrauchsabhängige Teil: jede gelieferte Kilowattstunde kostet einen festen Centbetrag. Hier schlagen Beschaffung, Steuern, Umlagen und ein Teil der Netzentgelte durch. Weil beide Preisbestandteile zusammenwirken, lässt sich ein Tarif <strong>nie am Arbeitspreis allein</strong> bewerten: Ein Lockangebot mit sehr niedrigem Arbeitspreis, aber hohem Grundpreis kann für einen Single mit wenig Verbrauch teurer sein als ein Tarif mit moderatem Arbeitspreis und niedrigem Grundpreis.</p><p>Der einzig faire Vergleich führt deshalb über die <strong>Gesamtkosten beim eigenen Jahresverbrauch</strong>. Genau das rechnet dieser Rechner aus — und macht damit sichtbar, welcher Tarif für den konkreten Haushalt wirklich günstiger ist. Wer seinen Jahresverbrauch nicht kennt, findet ihn auf der letzten Jahresabrechnung oder schätzt ihn über Haushaltsgröße und Wohnform (siehe Tabellen).</p><p>Beim Tarifvergleich lohnt der Blick auf zwei weitere Bedingungen, die der reine Preis nicht zeigt: die <strong>Preisgarantie</strong> und die <strong>Vertragslaufzeit</strong>. Eine eingeschränkte Preisgarantie deckt oft nur Beschaffung und Vertrieb ab, nicht aber Steuern und Umlagen — steigen diese, steigt trotz „Garantie" der Preis. Lange Erstlaufzeiten mit automatischer Verlängerung können einen Wechsel erschweren, während kurze Kündigungsfristen flexibel halten. Auch Boni (Neukunden- oder Sofortbonus) verzerren den Erstjahrespreis: Sie senken die Kosten im ersten Jahr, fallen danach aber weg. Für einen ehrlichen Vergleich rechnet man den Bonus heraus und betrachtet den Preis im zweiten Vertragsjahr.</p>`,
       },
       {
         typ: 'tabelle',
-        titel: 'Typischer Verbrauch nach Haushaltsgröße',
-        kopf: ['Haushalt', 'Verbrauch (kWh/Jahr)', '~Kosten/Jahr'],
+        titel: 'Durchschnittlicher Verbrauch und Kosten nach Haushaltsgröße',
+        kopf: ['Haushalt', 'kWh/Jahr', 'Kosten/Jahr'],
         zeilen: [
-          ['1 Person', '~1.500', `~${SV_FMT(SK(1500), 0)} €`],
-          ['2 Personen', '~2.500', `~${SV_FMT(SK(2500), 0)} €`],
-          ['3 Personen', '~3.500', `~${SV_FMT(SK(3500), 0)} €`],
-          ['4 Personen', '~4.250', `~${SV_FMT(SK(4250), 0)} €`],
+          ...HAUSHALTSVERBRAUCH.map((h) => [h.label, KWH(h.durchschnitt), `${SV_FMT(SK(h.durchschnitt), 0)} €`]),
+          ['Alle Haushalte', KWH(HAUSHALTSVERBRAUCH_ALLE), `${SV_FMT(SK(HAUSHALTSVERBRAUCH_ALLE), 0)} €`],
         ],
-        fussnote: `Orientierungswerte, gerechnet mit ${SV_FMT(SK_AP)} ct/kWh + 12 €/Monat Grundpreis (zusammen das BDEW-Mittel von 37 ct/kWh bei 3.500 kWh). Mit elektrischer Warmwasserbereitung, Wärmepumpe oder E-Auto liegt der Verbrauch deutlich höher.`,
+        fussnote: `Verbrauch: BDEW, Haushalte 2025, Durchschnitt über Wohnungen und Häuser, ohne Haushalte mit Solaranlage, E-Auto oder Stromheizung. Kosten gerundet: ${SV_FMT(SK_AP)} ct/kWh + 12 €/Monat Grundpreis (zusammen das BDEW-Mittel von 37 ct/kWh bei 3.500 kWh).`,
+      },
+      {
+        typ: 'tabelle',
+        titel: 'Wohnung oder Haus: Vergleichswerte des Stromspiegels',
+        kopf: ['Personen', 'Wohnung', 'Wohnung mit WW', 'Haus', 'Haus mit WW'],
+        zeilen: STROMSPIEGEL.map((s, i) => [String(i + 1), KWH(s.wohnung), KWH(s.wohnungWarmwasser), KWH(s.haus), KWH(s.hausWarmwasser)]),
+        fussnote: 'Durchschnittlicher Verbrauch in kWh im Jahr, Quelle: Stromspiegel von co2online. „Mit WW“: Das Warmwasser kommt aus einem elektrischen Durchlauferhitzer oder Boiler. Im Haus kommen Außenbeleuchtung, Heizungspumpe und oft mehr Geräte dazu. Der BDEW-Durchschnitt oben mischt alle vier Fälle.',
       },
       {
         typ: 'diagramm',
@@ -107,7 +137,7 @@ export const wohnenRechner: RechnerConfig[] = [
           { label: '1.500 kWh', wert: Math.round(SK(1500)), einheit: '€' },
           { label: '2.500 kWh', wert: Math.round(SK(2500)), einheit: '€' },
           { label: '3.500 kWh', wert: Math.round(SK(3500)), einheit: '€' },
-          { label: '4.250 kWh', wert: Math.round(SK(4250)), einheit: '€' },
+          { label: '4.500 kWh', wert: Math.round(SK(4500)), einheit: '€' },
         ],
         fussnote: `Jahreskosten bei ${SV_FMT(SK_AP)} ct/kWh + 12 €/Monat Grundpreis. Der Grundpreis (144 €/Jahr) bildet den Sockel, die Kosten steigen darüber linear mit dem Verbrauch.`,
       },
@@ -119,7 +149,7 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Strom sparen: wo es sich wirklich lohnt',
-        html: `<p>Beim Stromsparen lohnt der Blick auf die <strong>größten Verbraucher</strong>. Mit Abstand am meisten zieht alles, was elektrisch heizt oder Wasser erwärmt: Durchlauferhitzer, elektrische Warmwasserboiler, Nachtspeicheröfen und Heizlüfter. Danach folgen Kühl- und Gefriergeräte (laufen rund um die Uhr), Wäschetrockner, Geschirrspüler und Waschmaschine. Wer hier auf effiziente Geräte und volle Beladung achtet, senkt den Verbrauch spürbar.</p><p>Kleinere, aber stetige Posten sind der <strong>Standby-Betrieb</strong> vieler Geräte und veraltete Beleuchtung. Abschaltbare Steckdosenleisten und der Umstieg auf LED bringen über das Jahr zusammengerechnet ebenfalls einen messbaren Betrag. Diese Maßnahmen wirken auf die verbrauchte Menge — und damit auf den Arbeitspreis-Anteil der Rechnung.</p><p>Der zweite große Hebel ist nicht der Verbrauch, sondern der <strong>Preis</strong>: ein Tarifvergleich mit anschließendem Wechsel. Weil rund 41 % des Preises über die Anbieterwahl beeinflussbar sind, bringt ein Wechsel aus der Grundversorgung in einen günstigen Tarif bei durchschnittlichem Verbrauch schnell mehrere hundert Euro im Jahr — oft mehr als jede einzelne Sparmaßnahme am Gerät.</p><p>Wer wissen will, welche Geräte im eigenen Haushalt am meisten ziehen, kann mit einem einfachen <strong>Strommessgerät</strong> (Steckdosen-Messgerät) einzelne Verbraucher über einige Tage messen und auf das Jahr hochrechnen. Häufig entlarvt das stille Dauerläufer: einen alten Zweitkühlschrank im Keller, eine in die Jahre gekommene Heizungs-Umwälzpumpe oder einen Router und TV-Geräte, die nie ganz ausgehen. Schon der Austausch eines einzigen ineffizienten Dauerverbrauchers kann mehr bringen als viele kleine Verhaltensänderungen. Sinnvoll ist deshalb die Reihenfolge: zuerst die größten und am längsten laufenden Geräte prüfen, dann den Tarif optimieren — und beides zusammen ergibt die größte Ersparnis.</p>`,
+        html: `<p>Beim Stromsparen lohnt der Blick auf die <strong>größten Verbraucher</strong>. Im durchschnittlichen Haushalt sind das laut BDEW Fernseher, Computer, Router und andere Informationstechnik mit zusammen ${anteil(0)} % des Stroms. Danach folgen Waschen und Trocknen (${anteil(1)} %), Beleuchtung (${anteil(2)} %) und Kühlgeräte (${anteil(3)} %). Wer sein Wasser mit Strom erwärmt, hat einen weiteren großen Posten: Ein Haushalt mit zwei Personen braucht in der Wohnung dann laut Stromspiegel im Schnitt ${KWH(SPIEGEL2.wohnungWarmwasser)} statt ${KWH(SPIEGEL2.wohnung)} kWh im Jahr. Heizlüfter und Nachtspeicheröfen kommen noch obendrauf.</p><p>Auch kleine Posten summieren sich: der <strong>Standby-Betrieb</strong> von Geräten, alte Lampen, halb volle Maschinen. Abschaltbare Steckdosenleisten, LED und volle Beladung senken die verbrauchte Menge — und damit den Arbeitspreis-Anteil der Rechnung. Der Gewinn lässt sich leicht überschlagen: 100 kWh weniger sparen so viele Euro, wie Ihr Arbeitspreis in Cent beträgt.</p><p>Der zweite große Hebel ist nicht der Verbrauch, sondern der <strong>Preis</strong>: ein Tarifvergleich mit anschließendem Wechsel. Am ${WB.stichtag} war Strom bei einem anderen Lieferanten laut Bundesnetzagentur im Schnitt ${SV_FMT(GV_ZU_ANDEREN)} ct/kWh günstiger als in der Grundversorgung. Bei ${KWH(WB.verbrauch)} kWh sind das rund ${proJahr(GV_ZU_ANDEREN)} € im Jahr — oft mehr als jede einzelne Sparmaßnahme am Gerät.</p><p>Wer wissen will, welche Geräte im eigenen Haushalt am meisten ziehen, kann mit einem einfachen <strong>Strommessgerät</strong> (Steckdosen-Messgerät) einzelne Verbraucher über einige Tage messen und auf das Jahr hochrechnen. Häufig entlarvt das stille Dauerläufer: einen alten Zweitkühlschrank im Keller, eine in die Jahre gekommene Heizungs-Umwälzpumpe oder einen Router und TV-Geräte, die nie ganz ausgehen. Schon der Austausch eines einzigen ineffizienten Dauerverbrauchers kann mehr bringen als viele kleine Verhaltensänderungen. Sinnvoll ist deshalb die Reihenfolge: zuerst die größten und am längsten laufenden Geräte prüfen, dann den Tarif optimieren — und beides zusammen ergibt die größte Ersparnis.</p>`,
       },
       {
         typ: 'checkliste',
@@ -138,7 +168,7 @@ export const wohnenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'tipp',
         titel: 'Vergleichen lohnt sich',
-        text: 'Die Differenz zwischen Grundversorgung und einem günstigen Tarif kann mehrere Cent pro Kilowattstunde betragen. Auf einen Jahresverbrauch von 3.500 kWh hochgerechnet sind das schnell mehrere hundert Euro Ersparnis. Wichtig beim Vergleich: immer den Gesamtpreis aus Grund- und Arbeitspreis bezogen auf den eigenen Verbrauch betrachten — nicht nur den beworbenen Arbeitspreis. Achten Sie zusätzlich auf die Vertragslaufzeit und darauf, ob ein Neukundenbonus den günstig wirkenden Erstjahrespreis verzerrt.',
+        text: `Jeder Cent Unterschied je Kilowattstunde macht bei ${KWH(WB.verbrauch)} kWh ${proJahr(1)} € im Jahr aus. Haushalte, die im ${WB.zeitraum} gewechselt haben, zahlen laut Bundesnetzagentur im Schnitt ${SV_FMT(WB.vorteilWechsler)} ct/kWh weniger, also rund ${proJahr(WB.vorteilWechsler)} € im Jahr; aus der Grundversorgung heraus ist es mehr. Wichtig beim Vergleich: immer den Gesamtpreis aus Grund- und Arbeitspreis bezogen auf den eigenen Verbrauch betrachten — nicht nur den beworbenen Arbeitspreis. Achten Sie zusätzlich auf die Vertragslaufzeit und darauf, ob ein Neukundenbonus den günstig wirkenden Erstjahrespreis verzerrt.`,
       },
       {
         typ: 'infobox',
@@ -154,31 +184,31 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie viel Strom verbraucht ein 2-Personen-Haushalt?',
-        antwort: 'Ein durchschnittlicher 2-Personen-Haushalt in einer Wohnung verbraucht etwa 2.500 kWh Strom pro Jahr. Mit elektrischer Warmwasserbereitung steigt der Verbrauch auf ca. 3.500 kWh. Im Einfamilienhaus liegen die Werte rund 20-30% höher.',
+        antwort: `Im Schnitt ${KWH(HV2.durchschnitt)} kWh im Jahr, über Wohnungen und Häuser gerechnet (BDEW, Haushalte 2025). Der Stromspiegel von co2online unterscheidet genauer: ${KWH(SPIEGEL2.wohnung)} kWh in der Wohnung und ${KWH(SPIEGEL2.haus)} kWh im Haus. Wird das Warmwasser mit Strom erzeugt, sind es ${KWH(SPIEGEL2.wohnungWarmwasser)} kWh in der Wohnung und ${KWH(SPIEGEL2.hausWarmwasser)} kWh im Haus.`,
       },
       {
         frage: 'Wie viel kostet eine kWh Strom 2026?',
-        antwort: 'Der BDEW-Durchschnittspreis für Haushaltskunden liegt 2026 bei rund 37 Cent pro kWh über alle Tarifgruppen (Bestand + Neu + Grundversorgung). Der monatliche Grundpreis von ca. 8–15 Euro ist darin anteilig enthalten (bei 3.500 kWh im Jahr). Festpreis-Neuverträge liegen im Dezember 2026 bei rund 33 ct, die Grundversorgung bei rund 40 ct.',
+        antwort: 'Der BDEW-Durchschnittspreis für Haushaltskunden liegt 2026 bei rund 37 Cent pro kWh über alle Tarifgruppen (Bestand + Neu + Grundversorgung). Der monatliche Grundpreis ist darin anteilig enthalten (bei 3.500 kWh im Jahr). Festpreis-Neuverträge liegen im Dezember 2026 bei rund 33 ct, die Grundversorgung bei rund 40 ct.',
       },
       {
         frage: 'Was verbraucht am meisten Strom im Haushalt?',
-        antwort: 'Die größten Stromverbraucher im Haushalt sind: Kühl- und Gefriergeräte (10–15%), Waschmaschine und Trockner (10–15%), Warmwasserbereitung/Durchlauferhitzer (bis 25%), Beleuchtung (8–12%), Unterhaltungselektronik (8–10%) und Kochen (8–10%).',
+        antwort: `Im durchschnittlichen Haushalt entfallen laut BDEW ${anteil(0)} % des Stroms auf Fernseher, Computer, Router und andere Informationstechnik, ${anteil(1)} % auf Waschen und Trocknen, ${anteil(2)} % auf Beleuchtung, ${anteil(3)} % auf Kühlen und Gefrieren, ${anteil(4)} % auf Kochen und ${anteil(5)} % auf Spülen (Haushalte 2025). Den Rest teilen sich kleinere Posten wie Heizungspumpe, Klimagerät oder Garten. Wer mit Strom Wasser erwärmt, hat dafür einen eigenen großen Posten.`,
       },
       {
         frage: 'Wann lohnt sich der Stromanbieter-Wechsel?',
-        antwort: 'Ein Stromanbieter-Wechsel lohnt sich fast immer, wenn man noch in der teureren Grundversorgung ist (rund 40 ct/kWh) oder seit Jahren beim selben Anbieter ohne Tarif-Update bleibt. Der Wechsel zu einem Festpreis-Neukundentarif (33–35 ct/kWh) spart bei einem 3.000-kWh-Haushalt rund 150–250 € pro Jahr; bei 5.000 kWh bis zu 400 €. Der Wechsel ist gesetzlich kostenfrei (§ 41 EnWG), die Kündigungsfrist beim Altanbieter beträgt typisch zwei Wochen zum Monatsende oder, im Sondertarif, mit einer Vertragslaufzeit. Der neue Anbieter kümmert sich um die Abmeldung beim Altanbieter, der Mieter muss nichts weiter tun. Wichtig: Bonusprämien des Neuvertrags realistisch über 24 Monate verteilen, nicht als Rabatt im ersten Jahr verbuchen — manche Anbieter zahlen den Bonus erst nach 12 Monaten Vertragstreue aus.',
+        antwort: `Ein Stromanbieter-Wechsel lohnt sich fast immer, wenn man noch in der teureren Grundversorgung ist (rund ${PREIS_GV} ct/kWh) oder seit Jahren beim selben Anbieter ohne Tarif-Update bleibt. Ein Festpreis-Neukundentarif kostet rund ${PREIS_NK} ct/kWh (Verivox, ${VERIVOX_STAND}): Gegenüber der Grundversorgung sind das bei 3.000 kWh rund ${proJahr(PREIS_GV - PREIS_NK, 3000)} € im Jahr, bei 5.000 kWh rund ${proJahr(PREIS_GV - PREIS_NK, 5000)} €. Im Schnitt aller Wechsler ist es weniger: Für Wechsel im ${WB.zeitraum} kommt die Bundesnetzagentur auf rund ${proJahr(WB.vorteilWechsler)} € im Jahr. Der Wechsel selbst darf nichts kosten (§ 20a EnWG). Die Grundversorgung kündigen Sie mit zwei Wochen Frist (§ 20 StromGVV), andere Verträge zum Ende der Laufzeit. Der neue Anbieter übernimmt die Abmeldung beim bisherigen. Wichtig: Bonusprämien des Neuvertrags realistisch über 24 Monate verteilen, nicht als Rabatt im ersten Jahr verbuchen — manche Anbieter zahlen den Bonus erst nach 12 Monaten Vertragstreue aus.`,
       },
       {
         frage: 'Wieviel Strom verbraucht ein E-Auto pro Jahr?',
-        antwort: 'Bei 15.000 km Jahresfahrleistung und einem Mittelklasse-E-Auto mit 18 kWh/100 km Verbrauch (ab Wallbox gemessen, inklusive Ladeverluste) sind das etwa 2.700 kWh pro Jahr. Kleinwagen kommen mit rund 2.250 kWh aus, große SUV oder Sportlimousinen brauchen 3.000–3.500 kWh. Wer überwiegend zu Hause an der Wallbox lädt und 11 kW Anschluss hat, kann einen Wärmepumpen- oder Wallbox-Spezialtarif nutzen (24–32 ct/kWh statt 37 ct Standard) — das spart bei 2.700 kWh rund 135–270 €/Jahr. Mit eigener Photovoltaik-Anlage und intelligentem Laden tagsüber sinken die effektiven Stromkosten weiter, weil ein Teil des Ladestroms aus eigenem Eigenverbrauch stammt. Schnellladen unterwegs (Ionity, EnBW HyperCharger etc.) liegt bei 55–75 ct/kWh und ist deutlich teurer.',
+        antwort: `Das hängt von Strecke und Auto ab. Bei 15.000 km im Jahr und 18 kWh je 100 km (ab Wallbox gemessen, mit Ladeverlusten) sind es ${KWH(150 * 18)} kWh. Ein sparsames Auto mit 15 kWh je 100 km kommt auf ${KWH(150 * 15)} kWh, ein großes mit 22 kWh auf ${KWH(150 * 22)} kWh. Lädt das Auto nur zu Hause, kommen diese Kilowattstunden zum Haushaltsstrom dazu. Für die Wallbox gibt es eigene Autostromtarife mit niedrigerem Netzentgelt (§ 14a EnWG), oft mit zweitem Zähler und zweitem Grundpreis: Jeder Cent weniger je Kilowattstunde spart bei ${KWH(150 * 18)} kWh ${proJahr(1, 150 * 18)} € im Jahr, der zweite Grundpreis geht davon ab. Mit eigener Photovoltaik-Anlage sinken die Kosten weiter, wenn das Auto tagsüber lädt. Schnellladen unterwegs ist deutlich teurer, im Mittel rund ${SV_FMT(LADEPREISE.dcSchnell * 100, 0)} ct/kWh.`,
       },
       {
         frage: 'Wie wirkt sich Photovoltaik-Eigenverbrauch auf die Stromkosten aus?',
-        antwort: `Eine PV-Anlage senkt die Stromkosten in zwei Schritten: Erstens durch direkten Eigenverbrauch des erzeugten Stroms (statt Bezug aus dem Netz, gespart wird der volle Endkundenpreis von 37 ct/kWh), zweitens durch Einspeisevergütung des Überschusses (${EEG27} ct/kWh für neue Dachanlagen unter 20 kWp bei Inbetriebnahme ab 2027). Eine typische 6-kWp-Anlage in Süddeutschland erzeugt 5.500–6.500 kWh/Jahr; ohne Speicher liegt der Eigenverbrauchsanteil bei 25–35 % (etwa 1.700 kWh selbst genutzt), mit Speicher steigt er auf bis zu 60–75 %, begrenzt durch den eigenen Verbrauch. Bei einem 4-Personen-Haushalt mit 4.000 kWh Jahresverbrauch und Speicher-Anlage deckt die Anlage rund 60–70 % des eigenen Verbrauchs — Stromkosten sinken auf rund 600 € (statt 1.480 € ohne PV), zusätzlich gibt es für den Überschuss etwa ${auf10(((5500 - 2800) * EEG_2027.verguetung) / 100)}–${auf10(((6500 - 2400) * EEG_2027.verguetung) / 100)} € Einspeisevergütung im Jahr. Die Wirtschaftlichkeit hängt stark vom Speicherpreis und der Eigenverbrauchsquote ab.`,
+        antwort: `Eine PV-Anlage senkt die Stromkosten in zwei Schritten: Erstens durch direkten Eigenverbrauch des erzeugten Stroms (statt Bezug aus dem Netz, gespart wird der Arbeitspreis, hier ${SV_FMT(SK_AP)} ct/kWh; der Grundpreis läuft weiter), zweitens durch Einspeisevergütung des Überschusses (${EEG27} ct/kWh für neue Dachanlagen unter 20 kWp bei Inbetriebnahme ab 2027). Eine typische 6-kWp-Anlage in Süddeutschland erzeugt 5.500–6.500 kWh/Jahr; ohne Speicher liegt der Eigenverbrauchsanteil bei 25–35 % (etwa 1.700 kWh selbst genutzt), mit Speicher ist er höher, begrenzt durch den eigenen Verbrauch. Bei 4.000 kWh Jahresverbrauch und einer Anlage mit Speicher deckt die Anlage rund 60–70 % des eigenen Verbrauchs (${KWH(2400)}–${KWH(2800)} kWh) — die Stromkosten sinken auf rund ${auf10(SK(1200))}–${auf10(SK(1600))} € (statt ${auf10(SK(4000))} € ohne PV), zusätzlich gibt es für den Überschuss etwa ${auf10(((5500 - 2800) * EEG_2027.verguetung) / 100)}–${auf10(((6500 - 2400) * EEG_2027.verguetung) / 100)} € Einspeisevergütung im Jahr. Die Wirtschaftlichkeit hängt stark vom Speicherpreis und der Eigenverbrauchsquote ab.`,
       },
       {
         frage: 'Was sind dynamische Stromtarife und für wen lohnen sie sich?',
-        antwort: 'Dynamische Stromtarife (z. B. Tibber, awattar, Octopus Go) koppeln den Arbeitspreis stündlich an den Börsenstrompreis statt einen Festpreis zu vereinbaren. Der Mieter zahlt einen kleinen Aufschlag (typisch 1–2 ct/kWh) plus den jeweiligen Stundenpreis — der zwischen 5 ct (nachts/Sonntag/viel Wind) und 35 ct (Werktag-Spitzen 18–20 Uhr) schwanken kann. Voraussetzung: ein intelligentes Messsystem (Smart-Meter), das ab 6.000 kWh Verbrauch oder bei E-Auto/Wärmepumpe ohnehin verpflichtend ist. Lohnt sich besonders für Haushalte mit verschiebbarem Verbrauch (Wärmepumpe nachts, E-Auto-Wallbox mit Lade-Steuerung, Geschirrspüler/Waschmaschine zeitlich flexibel) und großem Jahresverbrauch ab 4.000 kWh. Typische Ersparnis: 10–25 % gegenüber Standardtarif. Wer hauptsächlich abends zu den Spitzenzeiten verbraucht und nicht steuern kann, fährt mit Festpreistarif besser. Tools wie Home-Assistant oder das Energie-Management vieler Wallboxen automatisieren das Lastverschieben heute weitgehend.',
+        antwort: 'Bei einem dynamischen Stromtarif folgt der Arbeitspreis dem Preis an der Strombörse, statt für die Laufzeit festzustehen. Seit 2025 muss jeder Stromlieferant einen solchen Tarif anbieten (§ 41a EnWG). Zum Börsenpreis kommen ein Aufschlag des Anbieters und die festen Bestandteile wie Netzentgelt, Steuern und Umlagen dazu. Günstig ist Strom meist bei viel Wind und Sonne, teuer am frühen Abend. Voraussetzung ist ein intelligentes Messsystem (Smart Meter), das ab 6.000 kWh Jahresverbrauch ohnehin vorgeschrieben ist. Ein dynamischer Tarif lohnt sich vor allem für Haushalte, die viel Strom verschieben können, etwa mit Wallbox oder Wärmepumpe. Wie viel das bringt, hängt vom Börsenpreis ab und lässt sich nicht versprechen. Wer hauptsächlich abends zu den Spitzenzeiten verbraucht und nicht steuern kann, fährt mit Festpreistarif besser. Tools wie Home-Assistant oder das Energie-Management vieler Wallboxen automatisieren das Lastverschieben heute weitgehend.',
       },
     ],
   },
@@ -1441,7 +1471,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'stromvergleich-rechner',
-    letzteAktualisierung: '2026-12-23',
+    letzteAktualisierung: '2026-12-25',
     titel: 'Stromvergleich-Rechner',
     beschreibung: 'Stromanbieter vergleichen: Aktuelle Kosten berechnen, Sparpotenzial ermitteln und günstigere Tarife finden.',
     kategorie: 'Wohnen & Energie',
@@ -1454,11 +1484,11 @@ export const wohnenRechner: RechnerConfig[] = [
     faq: [
       {
         frage: 'Wie hoch sind die durchschnittlichen Stromkosten pro Jahr?',
-        antwort: `Die durchschnittlichen Stromkosten hängen vom Verbrauch ab: Ein Single-Haushalt (1.500 kWh) zahlt ca. ${SV_FMT(typischeJahreskosten(1500), 0)} €/Jahr, ein 2-Personen-Haushalt (2.500 kWh) ca. ${SV_FMT(typischeJahreskosten(2500), 0)} €/Jahr, eine Familie mit 4 Personen (4.500 kWh) ca. ${SV_FMT(typischeJahreskosten(4500), 0)} €/Jahr — jeweils inkl. Grundpreis. Der BDEW-Durchschnittspreis liegt 2026 bei ca. 37 ct/kWh einschließlich Grundpreis (bei 3.500 kWh), Festpreis-Neukundentarife bei rund 33 ct/kWh.`,
+        antwort: `Das hängt vom Verbrauch ab. Beim BDEW-Durchschnitt nach Haushaltsgröße zahlt eine Person (${KWH(HV1.durchschnitt)} kWh) rund ${SV_FMT(typischeJahreskosten(HV1.durchschnitt), 0)} € im Jahr, zwei Personen (${KWH(HV2.durchschnitt)} kWh) rund ${SV_FMT(typischeJahreskosten(HV2.durchschnitt), 0)} €, drei Personen (${KWH(HV3.durchschnitt)} kWh) rund ${SV_FMT(typischeJahreskosten(HV3.durchschnitt), 0)} € und vier oder mehr (${KWH(HV4.durchschnitt)} kWh) rund ${SV_FMT(typischeJahreskosten(HV4.durchschnitt), 0)} € — jeweils mit 10 €/Monat Grundpreis. Der BDEW-Durchschnittspreis liegt 2026 bei ca. 37 ct/kWh einschließlich Grundpreis (bei 3.500 kWh), Festpreis-Neukundentarife bei rund 33 ct/kWh.`,
       },
       {
         frage: 'Wie viel kann ich durch einen Stromanbieterwechsel sparen?',
-        antwort: 'Durch einen Anbieterwechsel sparen Haushalte im Schnitt 100–300 € pro Jahr. Die Ersparnis ist besonders groß, wenn Sie noch im Grundversorgungstarif sind — dieser ist meist der teuerste. Auch wer seit über 2 Jahren nicht gewechselt hat, findet in der Regel deutlich günstigere Alternativen.',
+        antwort: `Haushalte, die im ${WB.zeitraum} den Lieferanten gewechselt haben, zahlen laut Bundesnetzagentur im Schnitt ${SV_FMT(WB.vorteilWechsler)} ct/kWh weniger. Bei ${KWH(WB.verbrauch)} kWh sind das rund ${proJahr(WB.vorteilWechsler)} € im Jahr. Mehr ist es aus der Grundversorgung heraus: Sie kostete am ${WB.stichtag} im Schnitt ${SV_FMT(WB.grundversorgung)} ct/kWh, Verträge bei anderen Lieferanten ${SV_FMT(WB.andererLieferant)} ct, ein Unterschied von rund ${proJahr(GV_ZU_ANDEREN)} € im Jahr. Mit einem günstigen Neukundentarif kann es auch mehr sein; was bei Ihnen herauskommt, zeigt der Rechner.`,
       },
       {
         frage: 'Ist Ökostrom teurer als normaler Strom?',
@@ -1466,11 +1496,11 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie viel Strom verbraucht ein durchschnittlicher Haushalt?',
-        antwort: 'Der Verbrauch hängt von der Haushaltsgröße ab: 1 Person ca. 1.500 kWh/Jahr, 2 Personen ca. 2.500 kWh, 3 Personen ca. 3.500 kWh, 4 Personen ca. 4.500 kWh, 5+ Personen ca. 5.500 kWh. In Häusern liegt der Verbrauch oft 20–30% höher als in Wohnungen, da Außenbeleuchtung und mehr Fläche hinzukommen.',
+        antwort: `Im Schnitt ${KWH(HAUSHALTSVERBRAUCH_ALLE)} kWh im Jahr. Nach Haushaltsgröße sind es laut BDEW ${KWH(HV1.durchschnitt)} kWh bei einer Person, ${KWH(HV2.durchschnitt)} kWh bei zwei, ${KWH(HV3.durchschnitt)} kWh bei drei und ${KWH(HV4.durchschnitt)} kWh bei vier und mehr Personen (Haushalte 2025). Die Wohnform macht viel aus: Zwei Personen brauchen laut Stromspiegel in der Wohnung ${KWH(SPIEGEL2.wohnung)} kWh, im Haus ${KWH(SPIEGEL2.haus)} kWh, mit elektrischem Warmwasser ${KWH(SPIEGEL2.wohnungWarmwasser)} und ${KWH(SPIEGEL2.hausWarmwasser)} kWh.`,
       },
       {
         frage: 'Worauf sollte ich beim Stromanbieterwechsel achten?',
-        antwort: 'Achten Sie auf: Vertragslaufzeit (max. 12 Monate empfohlen), Preisgarantie (mindestens so lang wie die Vertragslaufzeit), keine Vorauskasse oder Pakettarife, Kündigungsfrist (max. 6 Wochen), und lesen Sie Bewertungen anderer Kunden. Vermeiden Sie Tarife mit Bonus, der erst nach 12 Monaten ausgezahlt wird.',
+        antwort: 'Achten Sie auf: Vertragslaufzeit (max. 12 Monate empfohlen), Preisgarantie (mindestens so lang wie die Vertragslaufzeit), keine Vorauskasse oder Pakettarife, Kündigungsfrist (bei Verträgen seit dem 1. März 2022 höchstens ein Monat), und lesen Sie Bewertungen anderer Kunden. Vermeiden Sie Tarife mit Bonus, der erst nach 12 Monaten ausgezahlt wird.',
       },
     ],
     contentBloecke: [
@@ -1485,8 +1515,7 @@ export const wohnenRechner: RechnerConfig[] = [
         spalteA: 'Alter Tarif (z. B. Grundversorgung)',
         spalteB: 'Neuer Tarif (nach Wechsel)',
         zeilen: [
-          { kriterium: 'Arbeitspreis (ct/kWh)', a: 'höher (oft um 40 ct)', b: 'niedriger (oft um 30–34 ct)' },
-          { kriterium: 'Grundpreis (€/Monat)', a: 'höher', b: 'oft etwas niedriger' },
+          { kriterium: `Preis mit Grundpreis (Verivox, ${VERIVOX_STAND})`, a: `rund ${PREIS_GV} ct/kWh`, b: `rund ${PREIS_NK} ct/kWh` },
           { kriterium: 'Jahreskosten', a: 'höher', b: 'niedriger' },
           { kriterium: 'Bindung', a: 'jederzeit kündbar (Grundversorgung)', b: 'meist 12 Monate Laufzeit' },
           { kriterium: 'Eignung', a: 'Übergang oder wer nicht wechseln will', b: 'Sparpotenzial nutzen' },
@@ -1524,11 +1553,11 @@ export const wohnenRechner: RechnerConfig[] = [
         typ: 'beispielrechnung',
         titel: 'Ersparnis durch einen Wechsel',
         schritte: [
-          { label: 'Alter Tarif (40 ct, 12 €/Monat)', formel: '3.000 × 0,40 + 12 × 12', ergebnis: '1.344 €' },
-          { label: 'Neuer Tarif (33 ct, 10 €/Monat)', formel: '3.000 × 0,33 + 10 × 12', ergebnis: '1.110 €' },
-          { label: 'Ersparnis pro Jahr', formel: '1.344 € − 1.110 €', ergebnis: '234 €' },
+          { label: `Grundversorgung (${SV_FMT(WX_ALT)} ct, 10 €/Monat)`, formel: `${KWH(WX_KWH)} × ${SV_FMT(WX_ALT / 100, 4)} € + 10 € × 12`, ergebnis: `${SV_FMT(wxKosten(WX_ALT))} €` },
+          { label: `Neukundentarif (${SV_FMT(WX_NEU)} ct, 10 €/Monat)`, formel: `${KWH(WX_KWH)} × ${SV_FMT(WX_NEU / 100, 4)} € + 10 € × 12`, ergebnis: `${SV_FMT(wxKosten(WX_NEU))} €` },
+          { label: 'Ersparnis pro Jahr', formel: `${SV_FMT(wxKosten(WX_ALT))} € − ${SV_FMT(wxKosten(WX_NEU))} €`, ergebnis: `${SV_FMT(WX_DIFF)} €` },
         ],
-        fazit: 'Wer von einem teuren Tarif — oft der Grundversorgung — zu einem günstigeren wechselt, spart bei Arbeits- und Grundpreis zugleich. In diesem Beispiel sind das rund 234 € im Jahr, also etwa 19,50 € pro Monat. Die Beispielpreise sind Illustrationen; Ihre tatsächliche Ersparnis hängt von Ihrem aktuellen und dem neuen Tarif ab — vergleichen Sie mit aktuellen Angeboten. Am größten ist das Sparpotenzial meist für Haushalte, die noch in der Grundversorgung sind und nie aktiv gewechselt haben. Über mehrere Jahre summiert sich die Ersparnis spürbar: 234 € im Jahr sind in fünf Jahren schon mehr als 1.000 €. Deshalb lohnt es sich, den Vergleich nicht einmalig, sondern regelmäßig zu machen — Tarife und Preise ändern sich, und was heute günstig ist, kann in zwei Jahren überholt sein.',
+        fazit: `Hier stehen ${PREIS_GV} gegen ${PREIS_NK} ct/kWh (Verivox, ${VERIVOX_STAND}, jeweils mit Grundpreis), zerlegt in Arbeitspreis und 10 €/Monat Grundpreis. Das sind rund ${SV_FMT(WX_DIFF, 0)} € im Jahr, also ${SV_FMT(WX_DIFF / 12)} € pro Monat. Ihre tatsächliche Ersparnis hängt von Ihrem aktuellen und dem neuen Tarif ab — vergleichen Sie mit aktuellen Angeboten. Am größten ist das Sparpotenzial meist für Haushalte, die noch in der Grundversorgung sind und nie aktiv gewechselt haben. Über mehrere Jahre summiert sich die Ersparnis: ${SV_FMT(WX_DIFF, 0)} € im Jahr sind in fünf Jahren ${SV_FMT(WX_DIFF * 5, 0)} €. Deshalb lohnt es sich, den Vergleich nicht einmalig, sondern regelmäßig zu machen — Tarife und Preise ändern sich, und was heute günstig ist, kann in zwei Jahren überholt sein.`,
       },
       {
         typ: 'tabelle',
@@ -1542,12 +1571,12 @@ export const wohnenRechner: RechnerConfig[] = [
           ['Umlagen', 'gesetzlich festgelegt', 'nein'],
           ['Mehrwertsteuer (19 %)', 'Staat', 'nein'],
         ],
-        fussnote: 'Nur rund ein Drittel des Strompreises entfällt auf Beschaffung und Vertrieb — diesen Teil beeinflusst der Anbieter und damit ein Wechsel. Netzentgelte und staatliche Abgaben sind für alle Anbieter gleich und regional unterschiedlich. Deshalb variieren die Endpreise je nach Wohnort, selbst beim selben Anbieter. Wer also liest, ein bestimmter Anbieter sei „der günstigste", sollte das mit Skepsis sehen: Was am eigenen Wohnort gilt, hängt maßgeblich vom regionalen Netzentgelt ab. Der einzige verlässliche Weg ist der konkrete Vergleich für die eigene Postleitzahl und den eigenen Verbrauch.',
+        fussnote: 'Auf Beschaffung und Vertrieb entfallen 2026 laut BDEW rund 41 % des Strompreises — diesen Teil beeinflusst der Anbieter und damit ein Wechsel. Netzentgelte und staatliche Abgaben sind für alle Anbieter gleich und regional unterschiedlich. Deshalb variieren die Endpreise je nach Wohnort, selbst beim selben Anbieter. Wer also liest, ein bestimmter Anbieter sei „der günstigste", sollte das mit Skepsis sehen: Was am eigenen Wohnort gilt, hängt maßgeblich vom regionalen Netzentgelt ab. Der einzige verlässliche Weg ist der konkrete Vergleich für die eigene Postleitzahl und den eigenen Verbrauch.',
       },
       {
         typ: 'text',
         titel: 'Boni, Preisgarantie & Kündigungsfristen — Fallen beim Wechsel',
-        html: `<p>Beim Tarifvergleich locken viele Angebote mit <strong>Boni</strong> — einem Sofort- oder Neukundenbonus, der den Preis im ersten Jahr stark senkt. Die Falle: Im <strong>Folgejahr</strong> entfällt der Bonus, und der reguläre Preis kann deutlich höher liegen. Manche Boni werden zudem erst nach zwölf Monaten ausgezahlt — wer vorher wechselt oder kündigt, geht leer aus.</p><p>Drei Punkte schützen vor bösen Überraschungen. Erstens die <strong>Preisgarantie</strong>: Sie sollte möglichst die gesamte Vertragslaufzeit abdecken, damit der Anbieter nicht mitten im Jahr erhöht. Zweitens die <strong>Laufzeit</strong>: maximal zwölf Monate halten flexibel. Drittens die <strong>Kündigungsfrist</strong> (oft sechs Wochen zum Laufzeitende) — rechtzeitig kündigen, sonst verlängert sich der Vertrag automatisch, meist zum teureren Folgepreis. Wer Bonus-Tarife nutzen möchte, sollte sich den Kündigungstermin notieren und konsequent zum Jahresende wechseln. Vorauskasse- und Pakettarife meidet man besser — sie bergen ein Insolvenzrisiko, und ungenutzte Pakete zahlt man trotzdem. Wer den jährlichen Aufwand des Wechselns scheut, fährt mit einem stabilen Tarif ohne Lockbonus oft entspannter: etwas teurer im ersten Jahr, dafür planbar und ohne den Stress, jedes Jahr rechtzeitig kündigen zu müssen.</p>`,
+        html: `<p>Beim Tarifvergleich locken viele Angebote mit <strong>Boni</strong> — einem Sofort- oder Neukundenbonus, der den Preis im ersten Jahr stark senkt. Die Falle: Im <strong>Folgejahr</strong> entfällt der Bonus, und der reguläre Preis kann deutlich höher liegen. Manche Boni werden zudem erst nach zwölf Monaten ausgezahlt — wer vorher wechselt oder kündigt, geht leer aus.</p><p>Drei Punkte schützen vor bösen Überraschungen. Erstens die <strong>Preisgarantie</strong>: Sie sollte möglichst die gesamte Vertragslaufzeit abdecken, damit der Anbieter nicht mitten im Jahr erhöht. Zweitens die <strong>Laufzeit</strong>: maximal zwölf Monate halten flexibel. Drittens die <strong>Kündigungsfrist</strong>: Bei Verträgen seit dem 1. März 2022 beträgt sie höchstens einen Monat. Wer nicht kündigt, bleibt nach der ersten Laufzeit im Vertrag, kommt dann aber jederzeit mit höchstens einem Monat Frist heraus; bis dahin zahlt er oft den teureren Folgepreis. Bei älteren Verträgen waren Verlängerungen um bis zu ein Jahr möglich. Wer Bonus-Tarife nutzen möchte, sollte sich das Ende der ersten Laufzeit notieren und dann wechseln. Vorauskasse- und Pakettarife meidet man besser — sie bergen ein Insolvenzrisiko, und ungenutzte Pakete zahlt man trotzdem. Wer den jährlichen Aufwand des Wechselns scheut, fährt mit einem stabilen Tarif ohne Lockbonus oft entspannter: etwas teurer im ersten Jahr, dafür planbar und ohne den Stress, jedes Jahr rechtzeitig kündigen zu müssen.</p>`,
       },
       {
         typ: 'vergleich',
@@ -1559,18 +1588,19 @@ export const wohnenRechner: RechnerConfig[] = [
           { kriterium: 'Folgejahr', a: 'oft deutlich teurer (Bonus entfällt)', b: 'stabil, gut kalkulierbar' },
           { kriterium: 'Bonus-Auszahlung', a: 'teils erst nach 12 Monaten', b: 'kein Bonus nötig' },
           { kriterium: 'Strategie', a: 'jährlich wechseln, um den Bonus mitzunehmen', b: 'einmal wählen, dann liegen lassen' },
-          { kriterium: 'Risiko', a: 'Kündigung im Folgejahr verpassen', b: 'gering' },
+          { kriterium: 'Risiko', a: 'nach dem ersten Jahr zum teureren Folgepreis bleiben', b: 'gering' },
         ],
       },
       {
         typ: 'statistik',
-        titel: 'Typische Wechsel-Ersparnis (Orientierung)',
+        titel: `Was ein Wechsel im Schnitt bringt (${KWH(WB.verbrauch)} kWh)`,
         werte: [
-          { label: 'Wechsel aus der Grundversorgung', wert: 'oft 100–300 €/Jahr', hinweis: 'der Grundversorgungstarif ist meist der teuerste' },
-          { label: 'Wechsel zwischen Sondertarifen', wert: 'meist kleiner', hinweis: 'je nach Ausgangstarif teils nur wenige Euro' },
+          { label: 'Alle Wechsler', wert: `rund ${proJahr(WB.vorteilWechsler)} €/Jahr`, hinweis: `${SV_FMT(WB.vorteilWechsler)} ct/kWh, Wechsel im ${WB.zeitraum} (Bundesnetzagentur)` },
+          { label: 'Grundversorgung → anderer Lieferant', wert: `rund ${proJahr(GV_ZU_ANDEREN)} €/Jahr`, hinweis: `Durchschnittspreise am ${WB.stichtag} (Bundesnetzagentur)` },
+          { label: 'Grundversorgung → anderer Vertrag beim selben Versorger', wert: `rund ${proJahr(GV_ZU_SONDERVERTRAG)} €/Jahr`, hinweis: `Durchschnittspreise am ${WB.stichtag} (Bundesnetzagentur)` },
           { label: 'Wenigverbraucher (~1.500 kWh)', wert: 'geringere absolute Ersparnis', hinweis: 'weniger kWh bedeuten weniger Hebel beim Arbeitspreis' },
           { label: 'Vielverbraucher (~4.500 kWh)', wert: 'größere absolute Ersparnis', hinweis: 'jeder Cent Arbeitspreis wirkt sich stärker aus' },
-          { label: 'Wichtig zur Einordnung', wert: 'ohne feste Preise', hinweis: 'Die Werte sind grobe Orientierung — die tatsächliche Ersparnis hängt vom eigenen Verbrauch und den aktuellen Tarifen ab und ändert sich mit dem Markt' },
+          { label: 'Wichtig zur Einordnung', wert: 'Durchschnittswerte', hinweis: 'Durchschnitte, keine Zusage — die tatsächliche Ersparnis hängt vom eigenen Verbrauch und den aktuellen Tarifen ab und ändert sich mit dem Markt' },
         ],
       },
       {
@@ -1583,7 +1613,7 @@ export const wohnenRechner: RechnerConfig[] = [
           'Auf eine Preisgarantie achten — möglichst über die gesamte Laufzeit.',
           'Keine Vorauskasse- oder Paket-Tarife wählen (Insolvenzrisiko, ungenutzte Pakete kosten).',
           'Bonus-Tarife genau prüfen: Wann wird der Bonus ausgezahlt, wie hoch ist der Folgepreis?',
-          'Kündigungsfrist notieren (oft 6 Wochen) und rechtzeitig zum Laufzeitende kündigen.',
+          'Ende der ersten Laufzeit notieren und rechtzeitig kündigen (Frist bei Verträgen seit März 2022: höchstens ein Monat).',
           'Keine Sorge vor Unterbrechung: Der Wechsel ist gesetzlich abgesichert, der Strom fließt weiter.',
         ],
       },
@@ -1591,21 +1621,22 @@ export const wohnenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'tipp',
         titel: 'Der Grundversorgungstarif ist selten der günstigste',
-        text: 'Wer nie aktiv einen Stromvertrag gewählt hat, landet automatisch in der Grundversorgung des örtlichen Stadtwerks — und die ist fast immer einer der teuersten Tarife am Markt. Sie hat zwar Vorteile (jederzeit kündbar, sehr stabil), aber preislich lohnt sich der Vergleich fast immer. Schon der Wechsel zu einem normalen Sondertarif desselben oder eines anderen Anbieters bringt oft eine dreistellige Jahresersparnis. Ein Wechsel ist dabei unkompliziert und gesetzlich abgesichert: Der Strom fließt ohne Unterbrechung weiter, der neue Anbieter übernimmt die Abmeldung beim alten. Es lohnt sich, den eigenen Tarif alle ein bis zwei Jahre zu überprüfen. Ein häufiges Missverständnis: Viele fürchten, beim Wechsel könnte der Strom kurz ausfallen oder es brauche neue Leitungen. Beides ist nicht der Fall — physisch ändert sich nichts, es wechselt nur der Vertragspartner für die Abrechnung. Die Versorgungssicherheit bleibt durch den örtlichen Netzbetreiber jederzeit gewährleistet.',
+        text: `Wer nie aktiv einen Stromvertrag gewählt hat, landet automatisch in der Grundversorgung des örtlichen Stadtwerks — und die ist fast immer einer der teuersten Tarife am Markt. Sie hat zwar Vorteile (jederzeit kündbar, sehr stabil), aber preislich lohnt sich der Vergleich fast immer. Schon ein anderer Vertrag beim selben Versorger war am ${WB.stichtag} laut Bundesnetzagentur im Schnitt ${SV_FMT(GV_ZU_SONDERVERTRAG)} ct/kWh günstiger, bei ${KWH(WB.verbrauch)} kWh rund ${proJahr(GV_ZU_SONDERVERTRAG)} € im Jahr. Ein Wechsel ist dabei unkompliziert und gesetzlich abgesichert: Der Strom fließt ohne Unterbrechung weiter, der neue Anbieter übernimmt die Abmeldung beim alten. Es lohnt sich, den eigenen Tarif alle ein bis zwei Jahre zu überprüfen. Ein häufiges Missverständnis: Viele fürchten, beim Wechsel könnte der Strom kurz ausfallen oder es brauche neue Leitungen. Beides ist nicht der Fall — physisch ändert sich nichts, es wechselt nur der Vertragspartner für die Abrechnung. Die Versorgungssicherheit bleibt durch den örtlichen Netzbetreiber jederzeit gewährleistet.`,
       },
       {
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Preise sind Eingabewerte — aktuelle Tarife selbst vergleichen',
-        text: 'Strompreise ändern sich laufend und unterscheiden sich stark nach Region, Anbieter und Tarif. Dieser Rechner arbeitet deshalb mit Ihren eigenen Eingaben und mit typischen Spannen, nicht mit fest hinterlegten Tagespreisen — die wären schnell veraltet. Die in den Beispielen genannten Cent-Beträge sind Illustrationen, keine aktuellen Marktpreise. Lesen Sie Arbeitspreis, Grundpreis und Verbrauch von Ihrer letzten Stromabrechnung ab und holen Sie für den Vergleich aktuelle Angebote ein, etwa über unabhängige Vergleichsportale oder direkt bei den Anbietern. So erhalten Sie ein realistisches Bild Ihres persönlichen Sparpotenzials. Achten Sie bei Vergleichsportalen auf die Voreinstellungen: Filter wie „nur Tarife mit Preisgarantie" oder „ohne Vorauskasse" blenden riskante Angebote aus. Und prüfen Sie immer den Preis im zweiten Jahr, nicht nur den beworbenen Bonuspreis des ersten Jahres — sonst vergleichen Sie Einmaleffekte statt der dauerhaften Kosten.',
+        text: 'Strompreise ändern sich laufend und unterscheiden sich stark nach Region, Anbieter und Tarif. Dieser Rechner arbeitet deshalb mit Ihren eigenen Eingaben. Zum Vergleich stehen nur zwei Durchschnittspreise daneben, das BDEW-Mittel und ein typischer Neukundentarif; Tagespreise einzelner Anbieter kennt er nicht. Lesen Sie Arbeitspreis, Grundpreis und Verbrauch von Ihrer letzten Stromabrechnung ab und holen Sie für den Vergleich aktuelle Angebote ein, etwa über unabhängige Vergleichsportale oder direkt bei den Anbietern. So erhalten Sie ein realistisches Bild Ihres persönlichen Sparpotenzials. Achten Sie bei Vergleichsportalen auf die Voreinstellungen: Filter wie „nur Tarife mit Preisgarantie" oder „ohne Vorauskasse" blenden riskante Angebote aus. Und prüfen Sie immer den Preis im zweiten Jahr, nicht nur den beworbenen Bonuspreis des ersten Jahres — sonst vergleichen Sie Einmaleffekte statt der dauerhaften Kosten.',
       },
     ],
     quellen: [
-      {
-        titel: 'Bundesnetzagentur — Strompreise',
-        url: 'https://www.bundesnetzagentur.de',
-        hinweis: 'Preisbestandteile und Verbraucherinformationen rund um den Stromtarif.',
-      },
+      { titel: `BDEW-Strompreisanalyse ${BDEW_STAND}`, url: 'https://www.bdew.de/service/daten-und-grafiken/bdew-strompreisanalyse/', hinweis: `Durchschnittspreis ${BDEW_GENAU} ct/kWh und seine Bestandteile.` },
+      { titel: 'Verivox: Strompreisentwicklung', url: 'https://www.verivox.de/strom/strompreisentwicklung/', hinweis: `Neukundentarif und Grundversorgung, ${VERIVOX_STAND}, mit Grundpreis.` },
+      { ...STROMWECHSEL_BNETZA.quelle, hinweis: `Preise nach Vertragsart am ${WB.stichtag} und Ersparnis der Wechsler.` },
+      { ...BDEW_VERBRAUCH_QUELLE, hinweis: 'Durchschnittlicher Verbrauch nach Haushaltsgröße.' },
+      { ...STROMSPIEGEL_QUELLE, hinweis: 'Vergleichswerte für Wohnung und Haus.' },
+      { titel: 'Bundesnetzagentur: Laufzeit, Verlängerung und Kündigungsfrist von Energieverträgen', url: 'https://www.bundesnetzagentur.de/DE/Vportal/Energie/Vertragsarten/vertragsabschluss_table.html', hinweis: 'Unterschied zwischen Verträgen vor und ab dem 1. März 2022 (§ 309 Nr. 9 BGB).' },
     ],
   },
   {

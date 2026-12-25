@@ -1875,7 +1875,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'steuererstattung-rechner',
-    letzteAktualisierung: '2026-12-24',
+    letzteAktualisierung: '2026-12-25',
     titel: 'Steuererstattungs-Rechner',
     beschreibung: 'Steuererstattung schätzen: Mögliche Rückzahlung vom Finanzamt anhand Ihrer Ausgaben berechnen.',
     kategorie: 'Finanzen',
@@ -1910,7 +1910,7 @@ export const finanzenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Steuersoftware oder Steuerberater — was ist besser?',
-        antwort: 'Für einfache Steuerfälle (Gehalt, Pendlerpauschale, Homeoffice) reicht eine Steuersoftware für 15–40 €/Jahr völlig aus. Programme wie WISO Steuer oder smartsteuer führen Sie Schritt für Schritt. Ein Steuerberater (300–800 €) lohnt sich bei komplexen Fällen: Immobilienbesitz, Vermietung, Nebenerwerb oder hohe Kapitalerträge.',
+        antwort: 'Für einfache Steuerfälle (Gehalt, Pendlerpauschale, Homeoffice) reicht eine Steuersoftware oder das kostenlose ELSTER der Finanzverwaltung. Programme wie WISO Steuer oder smartsteuer führen Sie Schritt für Schritt. Ein Steuerberater lohnt sich bei komplexen Fällen; sein Honorar richtet sich nach der Steuerberatervergütungsverordnung. Beispiele sind Vermietung, eine selbstständige Tätigkeit oder ausländische Einkünfte.',
       },
     ],
     affiliate: [
@@ -1980,7 +1980,7 @@ export const finanzenRechner: RechnerConfig[] = [
           { label: 'Arbeitnehmer-Pauschbetrag', wert: '1.230 €', hinweis: 'wird automatisch abgezogen' },
           { label: 'Pendlerpauschale', wert: '0,38 €/km', hinweis: 'ab dem ersten Kilometer' },
           { label: 'Homeoffice-Pauschale', wert: '6 €/Tag', hinweis: 'maximal 1.260 € im Jahr' },
-          { label: 'Ø Erstattung (Destatis)', wert: 'rund 1.000 €', hinweis: 'stark vom Einzelfall abhängig' },
+          { label: 'Ø Erstattung (Destatis)', wert: `${STEUERERSTATTUNG_DURCHSCHNITT.erstattung.toLocaleString('de-DE')} €`, hinweis: `für ${STEUERERSTATTUNG_DURCHSCHNITT.steuerjahr}, wenn es eine Erstattung gab` },
         ],
       },
       {
@@ -2025,7 +2025,7 @@ export const finanzenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'tipp',
         titel: 'Auch ohne Pflicht lohnt sich die Erklärung oft',
-        text: 'Viele Arbeitnehmer verschenken Geld, weil sie keine Steuererklärung abgeben. Dabei erhalten Abgebende im Durchschnitt rund 1.000 € zurück (Statistisches Bundesamt) — eine Garantie ist das aber nicht, die Höhe hängt komplett vom Einzelfall ab. Besonders lohnend ist die Abgabe bei langem Arbeitsweg, vielen Homeoffice-Tagen, Fortbildungskosten oder haushaltsnahen Dienstleistungen. Da freiwillig Abgebende vier Jahre rückwirkend einreichen können, lässt sich die Erstattung auch für zurückliegende Jahre noch holen. Wer unsicher ist, ob sich der Aufwand lohnt, gibt einfach die größten Posten in diesen Rechner ein. Moderne Steuersoftware oder ELSTER führen Schritt für Schritt durch die Erklärung und erkennen viele Posten automatisch — der Zeitaufwand für einen einfachen Arbeitnehmerfall liegt oft bei unter einer Stunde.',
+        text: `Viele Arbeitnehmer verschenken Geld, weil sie keine Steuererklärung abgeben. Wer für ${STEUERERSTATTUNG_DURCHSCHNITT.steuerjahr} eine Erstattung bekam, erhielt im Schnitt ${STEUERERSTATTUNG_DURCHSCHNITT.erstattung.toLocaleString('de-DE')} € zurück (Statistisches Bundesamt) — eine Garantie ist das aber nicht, die Höhe hängt komplett vom Einzelfall ab. Besonders lohnend ist die Abgabe bei langem Arbeitsweg, vielen Homeoffice-Tagen, Fortbildungskosten oder haushaltsnahen Dienstleistungen. Da freiwillig Abgebende vier Jahre rückwirkend einreichen können, lässt sich die Erstattung auch für zurückliegende Jahre noch holen. Wer unsicher ist, ob sich der Aufwand lohnt, gibt einfach die größten Posten in diesen Rechner ein. Steuersoftware und das kostenlose ELSTER führen Schritt für Schritt durch die Erklärung und übernehmen viele Angaben, die dem Finanzamt schon vorliegen.`,
       },
       {
         typ: 'infobox',

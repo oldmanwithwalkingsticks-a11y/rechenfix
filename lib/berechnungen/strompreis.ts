@@ -62,6 +62,26 @@ export const STROMSTEUER = {
   entlastung2027Brutto: (2.05 - 0.1) * 1.19,
 } as const;
 
+/**
+ * Was ein Wechsel im Schnitt bringt, ct/kWh. Bundesnetzagentur, SMARD-Artikel „Einzelhandelsdaten Strom und Gas“ vom
+ * 27.10.2026: Preise am 1. April 2026; Vorteil der 3,7 Millionen Haushalte, die im ersten Halbjahr 2026 gewechselt haben.
+ * Stand: 25.12.2026. Die Bundesnetzagentur rechnet mit 3.500 kWh im Jahr. Neue Ausgabe: Termin smard-einzelhandel-strom.
+ */
+export const STROMWECHSEL_BNETZA = {
+  stichtag: '1. April 2026',
+  zeitraum: 'ersten Halbjahr 2026',
+  grundversorgung: 41.23,
+  /** Vertrag beim örtlichen Grundversorger außerhalb der Grundversorgung. */
+  sondervertragGrundversorger: 37.62,
+  andererLieferant: 36.85,
+  vorteilWechsler: 2.57,
+  verbrauch: 3500,
+  quelle: {
+    titel: 'Bundesnetzagentur (SMARD): Einzelhandelsdaten Strom und Gas 2026',
+    url: 'https://www.smard.de/page/home/topic-article/444/221452/einzelhandelsdaten-strom-und-gas',
+  },
+} as const;
+
 export type StromTarifProfil = keyof typeof STROMPREIS_2026;
 
 export function getStrompreis(profil: StromTarifProfil = 'durchschnitt_bdew'): number {

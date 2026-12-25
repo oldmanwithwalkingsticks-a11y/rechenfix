@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { berechneStromvergleich, HAUSHALTSGROESSEN, ARBEITSPREIS_DURCHSCHNITT, typischeJahreskosten } from '@/lib/berechnungen/stromvergleich';
+import { berechneStromvergleich, ARBEITSPREIS_DURCHSCHNITT, typischeJahreskosten } from '@/lib/berechnungen/stromvergleich';
+import { HAUSHALTSVERBRAUCH } from '@/lib/berechnungen/stromverbrauch';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -47,10 +48,10 @@ export default function StromvergleichRechner() {
             Haushaltsgröße (Richtwert)
           </label>
           <div className="flex flex-wrap gap-2">
-            {HAUSHALTSGROESSEN.map((h, i) => (
+            {HAUSHALTSVERBRAUCH.map((h, i) => (
               <button type="button" aria-pressed={ausgewaehlteGroesse === i}
                 key={h.label}
-                onClick={() => handleGroesseClick(i, h.verbrauch)}
+                onClick={() => handleGroesseClick(i, h.richtwert)}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                   ausgewaehlteGroesse === i
                     ? 'bg-primary-500 text-white shadow-md'
@@ -211,15 +212,18 @@ export default function StromvergleichRechner() {
               <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Typische Stromkosten nach Haushaltsgröße</p>
             </div>
             <div className="divide-y divide-gray-100 dark:divide-gray-700">
-              {HAUSHALTSGROESSEN.map(h => {
-                const typKosten = typischeJahreskosten(h.verbrauch);
+              {HAUSHALTSVERBRAUCH.map(h => {
+                const typKosten = typischeJahreskosten(h.durchschnitt);
                 return (
                   <div key={h.label} className="flex justify-between px-4 py-3 text-sm">
-                    <span className="text-gray-600 dark:text-gray-400">{h.label} ({h.verbrauch.toLocaleString('de-DE')} kWh)</span>
+                    <span className="text-gray-600 dark:text-gray-400">{h.label} ({h.durchschnitt.toLocaleString('de-DE')} kWh)</span>
                     <span className="font-medium text-gray-800 dark:text-gray-200">ca. {fmt(typKosten)} €/Jahr</span>
                   </div>
                 );
               })}
+              <p className="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">
+                Verbrauch: BDEW, Haushalte 2025, Durchschnitt über Wohnungen und Häuser. Preis: BDEW-Mittel 2026 mit 10 €/Monat Grundpreis.
+              </p>
             </div>
           </div>
 
@@ -235,7 +239,7 @@ export default function StromvergleichRechner() {
             seitenTitel="Stromvergleich-Rechner"
           />
 
-          <CrossLink href="/wohnen/stromkosten-rechner" emoji="💡" text="Kosten einzelner Geräte berechnen" />
+          <CrossLink href="/wohnen/stromkosten-rechner" emoji="💡" text="Stromkosten im Einzelnen aufschlüsseln" />
           <CrossLink href="/wohnen/waermepumpen-rechner" emoji="🔥" text="Wärmepumpe statt Gas? Kosten vergleichen" />
 
           <AffiliateBox programId="check24" context="stromvergleich" variant="full" />
