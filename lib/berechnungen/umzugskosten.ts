@@ -235,6 +235,15 @@ function berechneSelbst(e: UmzugskostenEingabe): SelbstErgebnis {
   return { fahrzeug, fahrten, kmGesamt, miettage, mehrKm, ...posten, gesamt };
 }
 
+/**
+ * Wo der Selbstumzug neben der Umzugsfirma liegt. Auf weiten Strecken mit mehreren Fuhren kann er mehr kosten als die
+ * Obergrenze der Firma (80 m², Klasse B: ab 1.211 km; 200 m²: ab 813 km).
+ */
+export function selbstGegenFirma({ firma, selbst }: Pick<UmzugskostenErgebnis, 'firma' | 'selbst'>): 'guenstiger' | 'inSpanne' | 'teurer' {
+  if (selbst.gesamt < firma.von) return 'guenstiger';
+  return selbst.gesamt <= firma.bis ? 'inSpanne' : 'teurer';
+}
+
 /** Beide Wege nebeneinander; null bei Fläche ≤ 0, negativer Strecke oder ungültiger Zahl. */
 export function berechneUmzugskosten(e: UmzugskostenEingabe): UmzugskostenErgebnis | null {
   if (!Number.isFinite(e.wohnflaeche) || !Number.isFinite(e.entfernung) || e.wohnflaeche <= 0 || e.entfernung < 0) return null;

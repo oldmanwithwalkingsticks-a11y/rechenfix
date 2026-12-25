@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import {
-  berechneUmzugskosten, einpackPreis, umzugsfahrzeug,
+  berechneUmzugskosten, einpackPreis, selbstGegenFirma, umzugsfahrzeug,
   FIRMA_PREISE, HAFTUNG_JE_M3, MAUT_JE_KM, NACHSENDEAUFTRAG, SAISONZUSCHLAG, SELBST_PREISE, UMZUG_FAHRZEUGE, UMZUG_GRENZEN, ZUSATZ_PREISE,
   type Etage, type Fuehrerschein,
 } from '@/lib/berechnungen/umzugskosten';
@@ -129,10 +129,12 @@ export default function UmzugskostenRechner() {
   const spanne = firma ? `${eur(firma.von)} bis ${eur(firma.bis)}` : '';
 
   let vergleich = '';
-  if (firma && selbst) {
+  if (ergebnis && firma && selbst) {
+    const lage = selbstGegenFirma(ergebnis);
     if (!firmaAktiv) vergleich = `Eine Umzugsfirma kostet dafür ohne Zusatzleistungen ungefähr ${spanne}, Treppen eingerechnet.`;
-    else if (selbst.gesamt < firma.von) vergleich = `Selbst organisiert kostet der Umzug rund ${eur(selbst.gesamt)}. Die Umzugsfirma kostet damit ${eur(firma.von - selbst.gesamt)} bis ${eur(firma.bis - selbst.gesamt)} mehr.`;
-    else vergleich = `Selbst organisiert kostet der Umzug rund ${eur(selbst.gesamt)}. Das ist kaum weniger als mit einer Umzugsfirma.`;
+    else if (lage === 'guenstiger') vergleich = `Selbst organisiert kostet der Umzug rund ${eur(selbst.gesamt)}. Die Umzugsfirma kostet damit ${eur(firma.von - selbst.gesamt)} bis ${eur(firma.bis - selbst.gesamt)} mehr.`;
+    else if (lage === 'inSpanne') vergleich = `Selbst organisiert kostet der Umzug rund ${eur(selbst.gesamt)}. Das liegt in der Preisspanne der Umzugsfirma, Eigenregie spart hier also wenig oder nichts.`;
+    else vergleich = `Selbst organisiert kostet der Umzug rund ${eur(selbst.gesamt)}, also mehr als mit einer Umzugsfirma. Auf dieser Strecke summieren sich Fuhren, Miettage und Diesel.`;
   }
 
   const knopf = (aktiv: boolean) => `px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${

@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  berechneUmzugskosten, einpackPreis, umzugsfahrzeug,
+  berechneUmzugskosten, einpackPreis, selbstGegenFirma, umzugsfahrzeug,
   HAFTUNG_JE_M3, KFZ_UMMELDUNG, MAUT_JE_KM, NACHSENDEAUFTRAG, UMZUG_FAHRZEUGE, UMZUG_GRENZEN, UMZUG_VERGLEICH, UMZUGSPAUSCHALE, ZUSATZ_PREISE,
   type Etage, type Fuehrerschein, type UmzugskostenEingabe,
 } from '../lib/berechnungen/umzugskosten';
@@ -112,6 +112,14 @@ for (const [name, e] of [['0 m²', { wohnflaeche: 0 }], ['negative Fläche', { w
 pruefe('Klasse B fährt nie den 7,5-Tonner', [31, 60, 61, 100, 400].map((q) => umzugsfahrzeug(q, 'b')), ['koffer', 'koffer', 'koffer', 'koffer', 'koffer']);
 pruefe('nur der 7,5-Tonner zahlt Maut', Object.values(UMZUG_FAHRZEUGE).map((f) => f.maut), [false, false, true]);
 
+// Vergleichssatz im Ergebnis: günstiger, in der Spanne der Firma oder teurer. Bis Welle 241 hieß es auch über der Obergrenze
+// „kaum weniger als mit einer Umzugsfirma“. Die Fälle liegen weit genug von den Grenzen, dass ein neuer Dieselpreis nichts ändert.
+for (const [wohnflaeche, entfernung, fuehrerschein, soll] of [
+  [60, 50, 'b', 'guenstiger'], [100, 300, 'b', 'guenstiger'], [80, 700, 'b', 'inSpanne'], [100, 1000, 'c1', 'inSpanne'],
+  [200, 1200, 'b', 'teurer'], [250, 1200, 'c1', 'teurer'],
+] as [number, number, Fuehrerschein, string][]) pruefe(`Selbst gegen Firma, ${wohnflaeche} m², ${entfernung} km, ${fuehrerschein}`, selbstGegenFirma(U({ wohnflaeche, entfernung, fuehrerschein })), soll);
+pruefe('Selbst gleich Obergrenze zählt zur Spanne', (['von', 'bis'] as const).map((g) => { const e = U({}); return selbstGegenFirma({ firma: e.firma, selbst: { ...e.selbst, gesamt: e.firma[g] } }); }), ['inSpanne', 'inSpanne']);
+
 // 6. Rechtswerte und Gebühren
 pruefe('Maut: 5,2 + 1,1 + 1,4 + 7,4 Cent', MAUT_JE_KM.toFixed(3), ((5.2 + 1.1 + 1.4 + 7.4) / 100).toFixed(3));
 // 15, 10 und 3 % desselben Endgrundgehalts (§ 10 BUKG): Es muss ein Gehalt geben, das alle drei Beträge erklärt.
@@ -142,6 +150,8 @@ for (const [q, km] of [[30, 10], [60, 10], [80, 10], [60, 500]]) {
 pruefe('Vergleichstabelle zeigt alle Quellen', tabelle('Der Rechner').zeilen.length, UMZUG_VERGLEICH.length);
 pruefe('193 €: vorher oder nachher', /vorher oder nachher keine eigene Wohnung hat, bekommt nur 193 €/.test(texte), true);
 pruefe('Komponente ohne eigene Preise', /\b(250|300|350)\b|0,35|\* 4\b|GEZ/.test(komponente.replace(/className="[^"]*"|className=\{`[^`]*`\}/g, '').replace(/(bg|text|border)-[a-z]+-\d+/g, '')), false);
+pruefe('Komponente nennt alle drei Lagen', ["lage === 'guenstiger'", "lage === 'inSpanne'", 'also mehr als mit einer Umzugsfirma'].map((t) => komponente.includes(t)), [true, true, true]);
+pruefe('Komponente ohne den alten Satz', komponente.includes('kaum weniger als'), false);
 pruefe('Anzeigen: Hausrat und Strom', JSON.stringify(config.affiliate), JSON.stringify([{ programId: 'cosmosdirekt', context: 'hausrat' }, { programId: 'check24', context: 'umzug', variant: 'compact' }]));
 pruefe('Termine zur Pflege', ['umzugspreise', 'umzugspauschale'].map((id) => TERMINE.find((t) => t.id === id)?.wiederholungMonate), [12, 12]);
 
