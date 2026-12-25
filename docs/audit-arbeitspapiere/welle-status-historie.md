@@ -6,6 +6,42 @@
 
 ---
 
+## 26.12.2026 — Welle 244: Stromverbrauch in Wohnung und Haus aus der BDEW-Studie — ✅ ABGESCHLOSSEN 26.12.2026
+
+**Anlass:** Einheitliche Quelle für beide Verbrauchstabellen, Karstens OK am 25.12.2026, 23:49; Karsten hat den Lauf selbst gestartet. Dazu ein Hinweis aus Karolas Abnahme von Welle 243 (Quelle Marktcheck).
+
+**Was die Welle tut:** Die Tabelle „Wohnung oder Haus“ im Stromkosten-Rechner und die FAQ beider Stromrechner nehmen ihre Werte aus der Langfassung der BDEW-Studie „Stromverbrauch im Haushalt 2025“ (Folien 24 bis 39), also aus derselben Quelle wie der Durchschnitt je Haushaltsgröße darüber. Der BDEW erlaubt die Verwendung mit Quellenangabe (Folie 137). Vorher standen dort Werte einer zweiten Quelle, die zum Durchschnitt nicht passten. Am Rechenweg und an den Ergebnissen beider Rechner ändert sich nichts.
+
+**Entscheidungen:**
+- Gleichartige Werte statt ersatzloser Streichung.
+- Keine Zeile für fünf Personen, weil die Studie vier und mehr Personen zusammenfasst.
+- Hinweis in der Fußnote, dass fünf Werte auf nur 80 bis 127 Haushalten beruhen.
+
+**Neu** (Commit `f33438b`, 6 Dateien, 62 Einfügungen, 38 Löschungen):
+- `lib/berechnungen/stromverbrauch.ts`: `VERBRAUCH_WOHNFORM` und `BDEW_WOHNFORM_QUELLE` statt der bisherigen Tabelle und ihrer Quelle.
+- `lib/rechner-config/wohnen.ts`: Tabelle „Wohnung oder Haus: Verbrauch nach Wohnform“, Fußnote, zwei FAQ, ein Satz zum Stromsparen, Quellen beider Rechner. Im Wärmepumpen-Rechner führt die Quelle „Marktcheck“ jetzt auf das Dokument statt auf die Startseite der Verbraucherzentrale NRW.
+- `scripts/verify-stromverbrauch.ts`: 105 statt 94 Fälle. Neu ist eine Gegenrechnung: Mit den Haushalten je Gruppe gewichtet ergeben die 16 Werte den Durchschnitt je Haushaltsgröße.
+- Termin `stromverbrauch-haushalte` nennt nur noch die BDEW-Studie, eine Zeile in `CLAUDE.md`, ein Eintrag auf `/aktualisierungen` (jetzt 104, einschließlich der sieben Nutzerwünsche). Beide Stromrechner tragen das Datum 26.12.2026.
+
+**Gegenproben:**
+- Falscher Wert (1.900 statt 1.993 kWh): Exit 1, „Stromverbrauch: 100/105 — 5 rot“.
+- Alte Überschrift der Tabelle: Exit 1, „Stromverbrauch: 104/105 — 1 rot“; danach wieder 105/105.
+
+**Gates (26.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `3154996`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 103/103 grün.“
+- Phase 1: „OK — 20 Ersetzungen in 6 Dateien.“, „6 files changed, 62 insertions(+), 38 deletions(-)“, „Stromverbrauch: 105/105 grün“, kein Platzhalter übrig.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten für alle drei Rechner ohne Befund; Wortzahl beider Stromrechner `[OK]` (rund 1.731 und 1.583 Wörter); verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 103/103 grün.“; Build Exit 0, „(275/275)“; im HTML die alte Überschrift der Tabelle auf keiner Seite, die neue in 3 Dateien, 104 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (26.12.2026, Linux, Stand `3154996`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien dasselbe; `verify:alle` 103/103 in Berlin, UTC, New York und Tokio; Build 275 Seiten; 80 Browserprüfungen bei 1280, 390 und 320 px, hell und dunkel, axe ohne Verstoß; Jahreswechsel-Vorlage danach (783 Ersetzungen, 103/103 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `f33438b` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus. Welle 242 und 243 sind abgenommen (Berichte vom 25. und 26.12.2026).
+- Die Termine zum 28.12. gehören zur Jahreswechsel-Welle; sie wartet nur noch auf das Pflegeneuordnungsgesetz, das Wohngeldgesetz ist verkündet (BGBl. 2026 I Nr. 423).
+
+---
+
 ## 25.12.2026 — Welle 243: Heizkosten- und Wärmepumpen-Rechner mit belegten Preisen und gleicher Wärme — ✅ ABGESCHLOSSEN 25.12.2026
 
 **Anlass:** Bei der Strompreis-Prüfung fiel der Wärmepumpentarif ohne Quelle auf, danach alle Heizpreise beider Rechner. Karstens OK am 25.12.2026, 22:48; er hat den Lauf selbst gestartet.
