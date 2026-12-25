@@ -6,6 +6,36 @@
 
 ---
 
+## 25.12.2026 — Welle 242: Umzugskosten-Rechner, Vergleichssatz bei teurem Selbstumzug — ✅ ABGESCHLOSSEN 25.12.2026
+
+**Anlass:** Karolas Nachprüfung von Welle 241 am 25.12.2026, Urteil „nachbessern“ (0 A, 1 B). Karsten hat den Lauf selbst gestartet.
+
+**Befund:** Im blauen Kasten „Vergleich“ stand „Das ist kaum weniger als mit einer Umzugsfirma“, sobald der Selbstumzug nicht unter der Preisspanne der Firma lag, also auch dann, wenn er über ihrer Obergrenze lag und mehr kostete. Das passiert bei großen Wohnungen auf weiten Strecken: 200 m² mit Klasse B ab 813 km, 80 m² ab 1.211 km (beides ohne Treppen; mit den Startwerten 2. OG und 1. OG ohne Aufzug ab 876 und ab 1.480 km, am 25.12.2026 nachgerechnet). Die Beträge selbst stimmten.
+
+**Ursache:** Der Satz kannte nur zwei Lagen, günstiger und nicht günstiger. Der Probelauf von Welle 241 prüfte die Beträge in allen Lagen, den Satz nur in der ersten.
+
+**Neu** (Commit `17d40a3`, 3 Dateien, 26 Einfügungen, 5 Löschungen):
+- `selbstGegenFirma` in `lib/berechnungen/umzugskosten.ts`: günstiger, in der Spanne oder teurer.
+- `UmzugskostenRechner.tsx`: drei passende Sätze.
+- `scripts/verify-umzugskosten.ts`: neun neue Fälle, jetzt 106 statt 97.
+- Kein neues Datum und kein Eintrag auf `/aktualisierungen`, weil sich kein Betrag ändert.
+
+**Gegenprobe:** „teurer“ aus der Funktion entfernt: Exit 1, „verify-umzugskosten: 2 von 106 Fällen rot“ (200 m² mit Klasse B und 250 m² mit C1, je 1.200 km: ist „inSpanne“, soll „teurer“); danach wieder 106/106.
+
+**Gates (25.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `61faa78`, „Prüfskripte: 102/102 grün.“
+- Phase 1: „OK — 6 Ersetzungen in 3 Dateien.“, „3 files changed, 26 insertions(+), 5 deletions(-)“, „106/106 Fälle grün“.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 102/102 grün.“; Build Exit 0, „(275/275)“; der alte Satz steht in keiner gebauten Datei mehr, der neue in einer.
+
+**Probelauf in der Chat-Sitzung (25.12.2026, Linux, Stand `61faa78`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien dasselbe; `verify:alle` 102/102 in Berlin, UTC, New York und Tokio; Build 275 Seiten; 647 Browserprüfungen, davon 24 zum Vergleichssatz genau an den Grenzen (80 m² bei 375/376 und 1.210/1.211 km, 200 m² bei 812/813 km); axe ohne Verstoß; Jahreswechsel-Vorlage danach (783 Ersetzungen, 102/102 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `17d40a3` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 25.12.2026 — Welle 241: Umzugskosten-Rechner mit belegten Preisen, Logo auf schmalen Handys — ✅ ABGESCHLOSSEN 25.12.2026
 
 **Anlass:** Karolas Bestandsprüfung vom 25.12.2026 auf Karstens Wunsch, Urteil „gesperrt“ (6 A, 6 B, 7 C). Karstens OK zur Korrekturwelle am 25.12.2026, 21:15; er hat den Lauf selbst gestartet. Die Kopfzeile fiel bei der Prüfung auf dem Handy auf.
