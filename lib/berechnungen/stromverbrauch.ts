@@ -41,21 +41,22 @@ export const VERBRAUCHSANTEILE = [
 ] as const;
 
 /**
- * Vergleichswerte nach Wohnform und Warmwasser, kWh im Jahr. Stromspiegel 2025 der co2online gGmbH (erscheint alle zwei
- * Jahre), gelesen am 25.12.2026 auf den Seiten „Stromverbrauch im Haushalt“ und „Stromverbrauch berechnen“, beide gleich.
- * `…Warmwasser`: Warmwasser aus Durchlauferhitzer oder Boiler.
+ * Durchschnitt nach Wohnform und Warmwasser, kWh im Jahr. Langfassung derselben BDEW-Studie, Folien 24 bis 39, Wert 2025.
+ * `wohnung` Mehrfamilienhaus, `haus` Einfamilienhaus; `…Warmwasser`: Warmwasser im Hauptbad mit Strom, sonst ganz ohne Strom.
+ * Der BDEW bittet bei Verwendung der Daten um Nennung in der Quellenangabe (Folie 137). Fünf der 16 Werte ab drei Personen
+ * beruhen auf 80 bis 127 Haushalten. Mit den Haushalten je Gruppe gewichtet ergeben die Werte HAUSHALTSVERBRAUCH; das rechnet
+ * scripts/verify-stromverbrauch.ts nach. Stand: 25.12.2026. Quelle: BDEW_WOHNFORM_QUELLE.
  */
-export const STROMSPIEGEL = [
-  { label: '1 Person', wohnung: 1200, wohnungWarmwasser: 1600, haus: 1800, hausWarmwasser: 2100 },
-  { label: '2 Personen', wohnung: 1900, wohnungWarmwasser: 2500, haus: 2700, hausWarmwasser: 3200 },
-  { label: '3 Personen', wohnung: 2400, wohnungWarmwasser: 3500, haus: 3500, hausWarmwasser: 4100 },
-  { label: '4 Personen', wohnung: 2600, wohnungWarmwasser: 4000, haus: 3800, hausWarmwasser: 4700 },
-  { label: '5 Personen', wohnung: 3100, wohnungWarmwasser: 5000, haus: 4500, hausWarmwasser: 6000 },
+export const VERBRAUCH_WOHNFORM = [
+  { label: '1', wohnung: 1265, wohnungWarmwasser: 1678, haus: 1880, hausWarmwasser: 2207 },
+  { label: '2', wohnung: 1993, wohnungWarmwasser: 2630, haus: 2817, hausWarmwasser: 3337 },
+  { label: '3', wohnung: 2524, wohnungWarmwasser: 3643, haus: 3673, hausWarmwasser: 4259 },
+  { label: '4 und mehr', wohnung: 2833, wohnungWarmwasser: 4423, haus: 4162, hausWarmwasser: 5340 },
 ] as const;
 
-export const STROMSPIEGEL_QUELLE = {
-  titel: 'co2online: Stromspiegel, Stromverbrauch nach Haushaltsgröße',
-  url: 'https://www.co2online.de/energie-sparen/strom-sparen/strom-sparen-stromspartipps/stromverbrauch-im-haushalt/',
+export const BDEW_WOHNFORM_QUELLE = {
+  titel: 'BDEW: Stromverbrauch im Haushalt 2025 (Langfassung, 20. Mai 2026)',
+  url: 'https://www.bdew.de/media/documents/BDEW_Stromverbrauchsanalyse_20260520_Langfassung_FINAL_Y5imF1o.pdf',
 } as const;
 
 /** Satzteil für die KI-Anweisungen: „1 Person rund 1.500 kWh, …“. */

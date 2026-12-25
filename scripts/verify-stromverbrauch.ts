@@ -4,7 +4,7 @@
  * Anlass (25.12.2026): Für vier Personen standen im Stromkosten-Rechner 4.250 und 4.500 kWh auf derselben Seite, in einer
  * KI-Anweisung 4.000 kWh. Der Steuererstattungs-Rechner nannte zwei Durchschnitte nebeneinander (1.240 € und „rund 1.000 €“).
  *
- * Sollwerte von Hand aus den Quellen übertragen: BDEW-Studie vom 20.05.2026 (Folien 9 und 24), Stromspiegel (co2online),
+ * Sollwerte von Hand aus den Quellen übertragen: BDEW-Studie vom 20.05.2026 (Kurzfassung Folien 9 und 24, Langfassung Folien 24 bis 39),
  * SMARD-Artikel der Bundesnetzagentur vom 27.10.2026, Monitoringbericht Energie 2026 (S. 31). Eine neue Ausgabe ändert Lib und Sollwerte zusammen.
  *
  * Aufruf: npx tsx scripts/verify-stromverbrauch.ts (läuft in npm run verify:alle)
@@ -15,7 +15,7 @@ import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import {
-  HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE, STROMSPIEGEL, verbrauchFuerKi,
+  HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE, VERBRAUCH_WOHNFORM, verbrauchFuerKi,
 } from '../lib/berechnungen/stromverbrauch';
 import { STROMWECHSEL_BNETZA as W, OEKOSTROM_BNETZA } from '../lib/berechnungen/strompreis';
 import { typischeJahreskosten } from '../lib/berechnungen/stromvergleich';
@@ -38,9 +38,15 @@ const de = (n: number, d = 0) => n.toLocaleString('de-DE', { minimumFractionDigi
 pruefe('BDEW je Haushaltsgröße', HAUSHALTSVERBRAUCH.map((h) => h.durchschnitt), [1556, 2551, 3508, 4175]);
 pruefe('BDEW alle Haushalte', HAUSHALTSVERBRAUCH_ALLE, 2434);
 pruefe('BDEW Anteile', VERBRAUCHSANTEILE.map((a) => a.prozent), [29.2, 12.6, 12.3, 10.1, 8.6, 7.7]);
-pruefe('Stromspiegel', STROMSPIEGEL.map((s) => [s.wohnung, s.wohnungWarmwasser, s.haus, s.hausWarmwasser]), [
-  [1200, 1600, 1800, 2100], [1900, 2500, 2700, 3200], [2400, 3500, 3500, 4100], [2600, 4000, 3800, 4700], [3100, 5000, 4500, 6000],
-]);
+const WOHNFORM = VERBRAUCH_WOHNFORM.map((v) => [v.wohnung, v.wohnungWarmwasser, v.haus, v.hausWarmwasser]);
+pruefe('BDEW nach Wohnform', WOHNFORM, [[1265, 1678, 1880, 2207], [1993, 2630, 2817, 3337], [2524, 3643, 3673, 4259], [2833, 4423, 4162, 5340]]);
+// Gegenrechnung: mit den Haushalten je Gruppe (Folien 24 bis 39) gewichtet, muss der Durchschnitt je Haushaltsgröße herauskommen (± 1 kWh)
+const GRUPPEN = [[1363, 738, 505, 221], [787, 306, 965, 202], [173, 122, 356, 126], [121, 80, 466, 127]];
+GRUPPEN.forEach((n, i) => {
+  const mittel = WOHNFORM[i].reduce((s, v, k) => s + v * n[k], 0) / n.reduce((a, b) => a + b, 0);
+  pruefe(`Wohnform ergibt gewichtet den Durchschnitt, ${HAUSHALTSVERBRAUCH[i].label}`, Math.abs(mittel - HAUSHALTSVERBRAUCH[i].durchschnitt) <= 1, true);
+});
+pruefe('Kleinste Gruppen wie in der Fußnote', GRUPPEN.flat().filter((n) => n < 130).sort((a, b) => a - b), [80, 121, 122, 126, 127]);
 for (const h of HAUSHALTSVERBRAUCH) {
   pruefe(`Richtwert ${h.label} höchstens 4 % neben dem Durchschnitt`, Math.abs(h.richtwert / h.durchschnitt - 1) <= 0.04, true);
 }
@@ -72,16 +78,17 @@ pruefe('Beide nennen die Quelle', [kosten, vergleich].map((t) => t.includes('BDE
 const seite = (slug: string) => JSON.stringify([...wohnenRechner, ...finanzenRechner].find((r) => r.slug === slug));
 const SEITEN: Record<string, { drin: string[]; weg: RegExp[] }> = {
   'stromkosten-rechner': {
-    drin: ['1.556', '2.551', '3.508', '4.175', '2.434', '1.900 kWh in der Wohnung', '2.700 kWh im Haus', '29 % des Stroms',
+    drin: ['1.556', '2.551', '3.508', '4.175', '2.434', 'In der Wohnung sind es 1.993 kWh, im Einfamilienhaus 2.817 kWh', '2.630 kWh in der Wohnung und 3.337 kWh im Haus',
+      '2.630 statt 1.993 kWh im Jahr', '["4 und mehr","2.833","4.423","4.162","5.340"]', 'nur 80 bis 127 befragten Haushalten', '29 % des Stroms',
       '4,38 ct/kWh günstiger', 'rund 153 € im Jahr', 'rund 90 € im Jahr', 'rund 210 € im Jahr', 'bei 5.000 kWh rund 350 €', '2.700 kWh 27 € im Jahr',
       // Photovoltaik: 1.200 bis 1.600 kWh Restbezug, 4.000 kWh ohne Anlage, je 32,89 ct + 144 € (gerundet auf 10 €)
       'gespart wird der Arbeitspreis, hier 32,89 ct/kWh', 'auf rund 540–670 € (statt 1.460 € ohne PV)'],
-    weg: [/4\.250/, /8–15/, /135–270/, /24–32/, /55–75/, /150–250/, /10–25 %/, /mehrere hundert Euro/, /20-30%/, /1\.480 €/, /voller? Endkundenpreis/],
+    weg: [/4\.250/, /8–15/, /135–270/, /24–32/, /55–75/, /150–250/, /10–25 %/, /mehrere hundert Euro/, /20-30%/, /1\.480 €/, /voller? Endkundenpreis/, /Stromspiegel|co2online/],
   },
   'stromvergleich-rechner': {
-    drin: ['1.556', '2.551', '3.508', '4.175', '2.434', 'rund 90 €/Jahr', 'rund 153 €/Jahr', 'rund 126 €/Jahr', 'rund 41 % des Strompreises', 'höchstens ein Monat',
+    drin: ['1.556', '2.551', '3.508', '4.175', '2.434', 'in der Wohnung im Schnitt 1.993 kWh, im Einfamilienhaus 2.817 kWh, mit elektrischem Warmwasser 2.630 und 3.337 kWh', 'rund 90 €/Jahr', 'rund 153 €/Jahr', 'rund 126 €/Jahr', 'rund 41 % des Strompreises', 'höchstens ein Monat',
       'im Durchschnitt 37,31 ct/kWh, alle Verträge zusammen 37,96 ct', 'Rund 63 % der Haushalte beziehen Ökostrom'],
-    weg: [/100–300/, /[Ss]echs Wochen/, /6 Wochen/, /ein Drittel/, /5\.500 kWh/, /4\.500 kWh \(/, /20–30%/, /dreistellige/, /30–34 ct/, /günstigsten Stromerzeugungsarten/, /Viele Ökostromtarife/],
+    weg: [/100–300/, /[Ss]echs Wochen/, /6 Wochen/, /ein Drittel/, /5\.500 kWh/, /4\.500 kWh \(/, /20–30%/, /dreistellige/, /30–34 ct/, /günstigsten Stromerzeugungsarten/, /Viele Ökostromtarife/, /Stromspiegel|co2online/],
   },
   'steuererstattung-rechner': {
     drin: ['"wert":"1.240 €"', 'im Schnitt 1.240 € zurück (Statistisches Bundesamt)'],

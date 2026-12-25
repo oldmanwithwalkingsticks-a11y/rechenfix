@@ -41,6 +41,22 @@ const GII = 'https://www.gesetze-im-internet.de';
 export const AENDERUNGEN: Aenderung[] = [
   // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
   {
+    datum: '2026-12-26',
+    art: 'verbesserung',
+    titel: 'Stromverbrauch in Wohnung und Haus jetzt aus der BDEW-Studie',
+    text:
+      'Die Werte für Wohnung und Haus stammen jetzt aus derselben Studie wie der Durchschnitt darüber, so passen beide Tabellen ' +
+      'zusammen. Zwei Personen brauchen in der Wohnung im Schnitt 1.993 kWh im Jahr, im Einfamilienhaus 2.817 kWh. Mit ' +
+      'elektrischem Warmwasser sind es 2.630 und 3.337 kWh. Am Rechenweg und an Ihrem Ergebnis ändert sich nichts.',
+    punkte: [
+      { rechner: ['stromkosten-rechner'], text: 'Tabelle „Wohnung oder Haus“, FAQ zum Haushalt mit zwei Personen und der Absatz zum Stromsparen. Eine eigene Zeile für fünf Personen gibt es nicht mehr, die Studie fasst vier und mehr Personen zusammen.' },
+      { rechner: ['stromvergleich-rechner'], text: 'FAQ zum durchschnittlichen Haushalt.' },
+    ],
+    quellen: [
+      { titel: 'BDEW: Stromverbrauch im Haushalt 2025 (Langfassung)', url: 'https://www.bdew.de/media/documents/BDEW_Stromverbrauchsanalyse_20260520_Langfassung_FINAL_Y5imF1o.pdf' },
+    ],
+  },
+  {
     datum: '2026-12-25',
     art: 'korrektur',
     titel: 'Wärmepumpe und Heizkosten: Preise mit Quellen, gleiche Wärme im Vergleich',

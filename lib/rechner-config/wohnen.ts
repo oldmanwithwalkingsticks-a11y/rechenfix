@@ -1,7 +1,7 @@
 import type { RechnerConfig } from './types';
 import { ARBEITSPREIS_DURCHSCHNITT, ARBEITSPREIS_NEUKUNDEN, typischeJahreskosten, arbeitspreisAusMischpreis } from '@/lib/berechnungen/stromvergleich';
 import { getStrompreis, STROMPREIS_META, STROMSTEUER, STROMWECHSEL_BNETZA, OEKOSTROM_BNETZA, STROMMIX_CO2 } from '@/lib/berechnungen/strompreis';
-import { HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE, STROMSPIEGEL, BDEW_VERBRAUCH_QUELLE, STROMSPIEGEL_QUELLE } from '@/lib/berechnungen/stromverbrauch';
+import { HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE, VERBRAUCH_WOHNFORM, BDEW_VERBRAUCH_QUELLE, BDEW_WOHNFORM_QUELLE } from '@/lib/berechnungen/stromverbrauch';
 import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
 import { EEG_2027 } from '@/lib/berechnungen/eeg-einspeiseverguetung';
 import { BEG_FOERDERUNG_2026 } from '@/lib/berechnungen/beg-foerderung';
@@ -28,7 +28,7 @@ const VERIVOX_STAND = STROMPREIS_META.standNeukunden.split('-').reverse().join('
 // Stromverbrauch und Wechselersparnis: Zahlen der Texte aus stromverbrauch.ts und STROMWECHSEL_BNETZA.
 const KWH = (n: number) => SV_FMT(n, 0);
 const [HV1, HV2, HV3, HV4] = HAUSHALTSVERBRAUCH;
-const SPIEGEL2 = STROMSPIEGEL[1];
+const WOHNFORM2 = VERBRAUCH_WOHNFORM[1];
 const PREIS_GV = getStrompreis('grundversorgung');
 const PREIS_NK = getStrompreis('neukunden_festpreis');
 const anteil = (i: number) => SV_FMT(VERBRAUCHSANTEILE[i].prozent, 0);
@@ -96,7 +96,7 @@ const SM_KG = STROMMIX_CO2.kgJeKwh.toLocaleString('de-DE');
 export const wohnenRechner: RechnerConfig[] = [
   {
     slug: 'stromkosten-rechner',
-    letzteAktualisierung: '2026-12-25',
+    letzteAktualisierung: '2026-12-26',
     quellen: [
       { titel: `BDEW-Strompreisanalyse ${BDEW_STAND} (Bundesverband der Energie- und Wasserwirtschaft)`, url: 'https://www.bdew.de/service/daten-und-grafiken/bdew-strompreisanalyse/', hinweis: `Durchschnittlicher Haushaltsstrompreis ${BDEW_GENAU} ct/kWh, Preiszusammensetzung, Referenzverbrauch 3.500 kWh/Jahr.` },
       { titel: 'Verivox: Strompreisentwicklung', url: 'https://www.verivox.de/strom/strompreisentwicklung/', hinweis: 'Preise für Neukunden seit 2025, 4.000 kWh/Jahr inkl. Grundpreis (abgerufen 22.12.2026)' },
@@ -104,7 +104,7 @@ export const wohnenRechner: RechnerConfig[] = [
       { titel: `§ 3 StromStG: Stromsteuer (Regelsatz ${SV_FMT(STROMSTEUER.regelsatz)} ct/kWh)`, url: 'https://www.gesetze-im-internet.de/stromstg/__3.html' },
       { titel: 'Haushaltsbegleitgesetz 2027 (BGBl. 2026 I Nr. 393)', url: 'https://www.recht.bund.de/bgbl/1/2026/393/VO.html', hinweis: `Art. 15: Stromsteuer ${SV_FMT(STROMSTEUER.satz2027, 1)} ct/kWh vom 01.01. bis 31.12.2027 (§ 16 Abs. 2 StromStG); Art. 17: Lieferanten müssen die Senkung in der Abrechnung berücksichtigen.` },
       { ...BDEW_VERBRAUCH_QUELLE, hinweis: 'Durchschnitt nach Haushaltsgröße und Anteile der Geräte, 6.657 Haushalte.' },
-      { ...STROMSPIEGEL_QUELLE, hinweis: 'Vergleichswerte für Wohnung und Haus, mit und ohne elektrisches Warmwasser.' },
+      { ...BDEW_WOHNFORM_QUELLE, hinweis: 'Verbrauch in Wohnung und Haus, mit und ohne elektrisches Warmwasser, Folien 24 bis 39.' },
       { ...STROMWECHSEL_BNETZA.quelle, hinweis: `Preise nach Vertragsart am ${WB.stichtag} und Ersparnis der Wechsler.` },
       { titel: '§ 20a EnWG: Lieferantenwechsel', url: 'https://www.gesetze-im-internet.de/enwg_2005/__20a.html', hinweis: 'Der Wechsel darf keine zusätzlichen Kosten verursachen.' },
       { titel: '§ 20 StromGVV: Kündigung der Grundversorgung', url: 'https://www.gesetze-im-internet.de/stromgvv/__20.html', hinweis: 'Zwei Wochen Frist, keine gesonderten Entgelte.' },
@@ -171,10 +171,10 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         typ: 'tabelle',
-        titel: 'Wohnung oder Haus: Vergleichswerte des Stromspiegels',
+        titel: 'Wohnung oder Haus: Verbrauch nach Wohnform',
         kopf: ['Personen', 'Wohnung', 'Wohnung mit WW', 'Haus', 'Haus mit WW'],
-        zeilen: STROMSPIEGEL.map((s, i) => [String(i + 1), KWH(s.wohnung), KWH(s.wohnungWarmwasser), KWH(s.haus), KWH(s.hausWarmwasser)]),
-        fussnote: 'Durchschnittlicher Verbrauch in kWh im Jahr, Quelle: Stromspiegel von co2online. „Mit WW“: Das Warmwasser kommt aus einem elektrischen Durchlauferhitzer oder Boiler. Im Haus kommen Außenbeleuchtung, Heizungspumpe und oft mehr Geräte dazu. Der BDEW-Durchschnitt oben mischt alle vier Fälle.',
+        zeilen: VERBRAUCH_WOHNFORM.map((v) => [v.label, KWH(v.wohnung), KWH(v.wohnungWarmwasser), KWH(v.haus), KWH(v.hausWarmwasser)]),
+        fussnote: 'Durchschnittlicher Verbrauch in kWh im Jahr. Quelle: BDEW, Stromverbrauch im Haushalt 2025, Langfassung. Wohnung heißt Mehrfamilienhaus, Haus heißt Einfamilienhaus. „Mit WW“: Das Warmwasser im Hauptbad wird mit Strom erhitzt, etwa im Durchlauferhitzer. Im Haus kommen Außenbeleuchtung, Heizungspumpe und oft mehr Geräte dazu. Die Tabelle oben fasst alle vier Fälle zusammen. Ab drei Personen beruhen fünf der Werte auf nur 80 bis 127 befragten Haushalten.',
       },
       {
         typ: 'diagramm',
@@ -196,7 +196,7 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Strom sparen: wo es sich wirklich lohnt',
-        html: `<p>Beim Stromsparen lohnt der Blick auf die <strong>größten Verbraucher</strong>. Im durchschnittlichen Haushalt sind das laut BDEW Fernseher, Computer, Router und andere Informationstechnik mit zusammen ${anteil(0)} % des Stroms. Danach folgen Waschen und Trocknen (${anteil(1)} %), Beleuchtung (${anteil(2)} %) und Kühlgeräte (${anteil(3)} %). Wer sein Wasser mit Strom erwärmt, hat einen weiteren großen Posten: Ein Haushalt mit zwei Personen braucht in der Wohnung dann laut Stromspiegel im Schnitt ${KWH(SPIEGEL2.wohnungWarmwasser)} statt ${KWH(SPIEGEL2.wohnung)} kWh im Jahr. Heizlüfter und Nachtspeicheröfen kommen noch obendrauf.</p><p>Auch kleine Posten summieren sich: der <strong>Standby-Betrieb</strong> von Geräten, alte Lampen, halb volle Maschinen. Abschaltbare Steckdosenleisten, LED und volle Beladung senken die verbrauchte Menge — und damit den Arbeitspreis-Anteil der Rechnung. Der Gewinn lässt sich leicht überschlagen: 100 kWh weniger sparen so viele Euro, wie Ihr Arbeitspreis in Cent beträgt.</p><p>Der zweite große Hebel ist nicht der Verbrauch, sondern der <strong>Preis</strong>: ein Tarifvergleich mit anschließendem Wechsel. Am ${WB.stichtag} war Strom bei einem anderen Lieferanten laut Bundesnetzagentur im Schnitt ${SV_FMT(GV_ZU_ANDEREN)} ct/kWh günstiger als in der Grundversorgung. Bei ${KWH(WB.verbrauch)} kWh sind das rund ${proJahr(GV_ZU_ANDEREN)} € im Jahr — oft mehr als jede einzelne Sparmaßnahme am Gerät.</p><p>Wer wissen will, welche Geräte im eigenen Haushalt am meisten ziehen, kann mit einem einfachen <strong>Strommessgerät</strong> (Steckdosen-Messgerät) einzelne Verbraucher über einige Tage messen und auf das Jahr hochrechnen. Häufig entlarvt das stille Dauerläufer: einen alten Zweitkühlschrank im Keller, eine in die Jahre gekommene Heizungs-Umwälzpumpe oder einen Router und TV-Geräte, die nie ganz ausgehen. Schon der Austausch eines einzigen ineffizienten Dauerverbrauchers kann mehr bringen als viele kleine Verhaltensänderungen. Sinnvoll ist deshalb die Reihenfolge: zuerst die größten und am längsten laufenden Geräte prüfen, dann den Tarif optimieren — und beides zusammen ergibt die größte Ersparnis.</p>`,
+        html: `<p>Beim Stromsparen lohnt der Blick auf die <strong>größten Verbraucher</strong>. Im durchschnittlichen Haushalt sind das laut BDEW Fernseher, Computer, Router und andere Informationstechnik mit zusammen ${anteil(0)} % des Stroms. Danach folgen Waschen und Trocknen (${anteil(1)} %), Beleuchtung (${anteil(2)} %) und Kühlgeräte (${anteil(3)} %). Wer sein Wasser mit Strom erwärmt, hat einen weiteren großen Posten: Ein Haushalt mit zwei Personen braucht in der Wohnung dann im Schnitt ${KWH(WOHNFORM2.wohnungWarmwasser)} statt ${KWH(WOHNFORM2.wohnung)} kWh im Jahr. Heizlüfter und Nachtspeicheröfen kommen noch obendrauf.</p><p>Auch kleine Posten summieren sich: der <strong>Standby-Betrieb</strong> von Geräten, alte Lampen, halb volle Maschinen. Abschaltbare Steckdosenleisten, LED und volle Beladung senken die verbrauchte Menge — und damit den Arbeitspreis-Anteil der Rechnung. Der Gewinn lässt sich leicht überschlagen: 100 kWh weniger sparen so viele Euro, wie Ihr Arbeitspreis in Cent beträgt.</p><p>Der zweite große Hebel ist nicht der Verbrauch, sondern der <strong>Preis</strong>: ein Tarifvergleich mit anschließendem Wechsel. Am ${WB.stichtag} war Strom bei einem anderen Lieferanten laut Bundesnetzagentur im Schnitt ${SV_FMT(GV_ZU_ANDEREN)} ct/kWh günstiger als in der Grundversorgung. Bei ${KWH(WB.verbrauch)} kWh sind das rund ${proJahr(GV_ZU_ANDEREN)} € im Jahr — oft mehr als jede einzelne Sparmaßnahme am Gerät.</p><p>Wer wissen will, welche Geräte im eigenen Haushalt am meisten ziehen, kann mit einem einfachen <strong>Strommessgerät</strong> (Steckdosen-Messgerät) einzelne Verbraucher über einige Tage messen und auf das Jahr hochrechnen. Häufig entlarvt das stille Dauerläufer: einen alten Zweitkühlschrank im Keller, eine in die Jahre gekommene Heizungs-Umwälzpumpe oder einen Router und TV-Geräte, die nie ganz ausgehen. Schon der Austausch eines einzigen ineffizienten Dauerverbrauchers kann mehr bringen als viele kleine Verhaltensänderungen. Sinnvoll ist deshalb die Reihenfolge: zuerst die größten und am längsten laufenden Geräte prüfen, dann den Tarif optimieren — und beides zusammen ergibt die größte Ersparnis.</p>`,
       },
       {
         typ: 'checkliste',
@@ -231,7 +231,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie viel Strom verbraucht ein 2-Personen-Haushalt?',
-        antwort: `Im Schnitt ${KWH(HV2.durchschnitt)} kWh im Jahr, über Wohnungen und Häuser gerechnet (BDEW, Haushalte 2025). Der Stromspiegel von co2online unterscheidet genauer: ${KWH(SPIEGEL2.wohnung)} kWh in der Wohnung und ${KWH(SPIEGEL2.haus)} kWh im Haus. Wird das Warmwasser mit Strom erzeugt, sind es ${KWH(SPIEGEL2.wohnungWarmwasser)} kWh in der Wohnung und ${KWH(SPIEGEL2.hausWarmwasser)} kWh im Haus.`,
+        antwort: `Im Schnitt ${KWH(HV2.durchschnitt)} kWh im Jahr, über Wohnungen und Häuser gerechnet (BDEW, Haushalte 2025). Die Wohnform macht viel aus: In der Wohnung sind es ${KWH(WOHNFORM2.wohnung)} kWh, im Einfamilienhaus ${KWH(WOHNFORM2.haus)} kWh. Wird das Warmwasser mit Strom erzeugt, steigt der Verbrauch auf ${KWH(WOHNFORM2.wohnungWarmwasser)} kWh in der Wohnung und ${KWH(WOHNFORM2.hausWarmwasser)} kWh im Haus.`,
       },
       {
         frage: 'Wie viel kostet eine kWh Strom 2026?',
@@ -1526,7 +1526,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'stromvergleich-rechner',
-    letzteAktualisierung: '2026-12-25',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Stromvergleich-Rechner',
     beschreibung: 'Stromanbieter vergleichen: Aktuelle Kosten berechnen, Sparpotenzial ermitteln und günstigere Tarife finden.',
     kategorie: 'Wohnen & Energie',
@@ -1551,7 +1551,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie viel Strom verbraucht ein durchschnittlicher Haushalt?',
-        antwort: `Im Schnitt ${KWH(HAUSHALTSVERBRAUCH_ALLE)} kWh im Jahr. Nach Haushaltsgröße sind es laut BDEW ${KWH(HV1.durchschnitt)} kWh bei einer Person, ${KWH(HV2.durchschnitt)} kWh bei zwei, ${KWH(HV3.durchschnitt)} kWh bei drei und ${KWH(HV4.durchschnitt)} kWh bei vier und mehr Personen (Haushalte 2025). Die Wohnform macht viel aus: Zwei Personen brauchen laut Stromspiegel in der Wohnung ${KWH(SPIEGEL2.wohnung)} kWh, im Haus ${KWH(SPIEGEL2.haus)} kWh, mit elektrischem Warmwasser ${KWH(SPIEGEL2.wohnungWarmwasser)} und ${KWH(SPIEGEL2.hausWarmwasser)} kWh.`,
+        antwort: `Im Schnitt ${KWH(HAUSHALTSVERBRAUCH_ALLE)} kWh im Jahr. Nach Haushaltsgröße sind es laut BDEW ${KWH(HV1.durchschnitt)} kWh bei einer Person, ${KWH(HV2.durchschnitt)} kWh bei zwei, ${KWH(HV3.durchschnitt)} kWh bei drei und ${KWH(HV4.durchschnitt)} kWh bei vier und mehr Personen (Haushalte 2025). Die Wohnform macht viel aus: Zwei Personen brauchen in der Wohnung im Schnitt ${KWH(WOHNFORM2.wohnung)} kWh, im Einfamilienhaus ${KWH(WOHNFORM2.haus)} kWh, mit elektrischem Warmwasser ${KWH(WOHNFORM2.wohnungWarmwasser)} und ${KWH(WOHNFORM2.hausWarmwasser)} kWh.`,
       },
       {
         frage: 'Worauf sollte ich beim Stromanbieterwechsel achten?',
@@ -1691,7 +1691,7 @@ export const wohnenRechner: RechnerConfig[] = [
       { ...STROMWECHSEL_BNETZA.quelle, hinweis: `Preise nach Vertragsart am ${WB.stichtag} und Ersparnis der Wechsler.` },
       { ...OEKOSTROM_BNETZA.quelle, hinweis: `Ökostrom im Vergleich zu allen Verträgen am ${WB.stichtag}, S. 31.` },
       { ...BDEW_VERBRAUCH_QUELLE, hinweis: 'Durchschnittlicher Verbrauch nach Haushaltsgröße.' },
-      { ...STROMSPIEGEL_QUELLE, hinweis: 'Vergleichswerte für Wohnung und Haus.' },
+      { ...BDEW_WOHNFORM_QUELLE, hinweis: 'Verbrauch in Wohnung und Haus, Folien 24 bis 39.' },
       { titel: 'Bundesnetzagentur: Laufzeit, Verlängerung und Kündigungsfrist von Energieverträgen', url: 'https://www.bundesnetzagentur.de/DE/Vportal/Energie/Vertragsarten/vertragsabschluss_table.html', hinweis: 'Unterschied zwischen Verträgen vor und ab dem 1. März 2022 (§ 309 Nr. 9 BGB).' },
     ],
   },
@@ -2224,7 +2224,7 @@ export const wohnenRechner: RechnerConfig[] = [
       HEIZ_QUELLEN.monitoring,
       HEIZ_QUELLEN.bdewGas,
       HEIZ_QUELLEN.angebote,
-      { titel: 'Verbraucherzentrale NRW: Marktcheck Wärmepumpen-Stromtarife (Februar 2026)', url: 'https://www.verbraucherzentrale.nrw/' },
+      { titel: 'Verbraucherzentrale NRW: Marktcheck Stromtarife für Wärmepumpen (20. Februar 2026)', url: 'https://www.verbraucherzentrale.nrw/sites/default/files/2026-03/2026_02_marktcheck_warmepumpenstromtarife_vz-nrw.pdf' },
       { titel: '§ 14a EnWG: steuerbare Verbrauchseinrichtungen', url: 'https://www.gesetze-im-internet.de/enwg_2005/__14a.html' },
       HEIZ_QUELLEN.ebev,
       STROMMIX_CO2.quelle,

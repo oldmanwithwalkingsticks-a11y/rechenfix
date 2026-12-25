@@ -388,14 +388,14 @@ export const TERMINE: Termin[] = [
   },
   {
     id: 'stromverbrauch-haushalte',
-    titel: 'Stromverbrauch nach Haushaltsgröße: neue Ausgaben von BDEW und Stromspiegel',
+    titel: 'Stromverbrauch nach Haushaltsgröße: neue Ausgabe der BDEW-Studie',
     datum: '2027-05-24',
     vorlaufTage: 0,
     wiederholungMonate: 12,
     bereich: 'Inhalt',
     projekt: 'rechenfix.de',
-    was: 'Der Stromspiegel von co2online erscheint alle zwei Jahre, zuletzt im Mai 2025; die BDEW-Studie „Stromverbrauch im Haushalt“ zuletzt im Mai 2026. Gibt es eine neue Ausgabe, HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE und STROMSPIEGEL in lib/berechnungen/stromverbrauch.ts anpassen, dazu die Jahre in den Texten der beiden Stromrechner (lib/rechner-config/wohnen.ts) und die Sollwerte in scripts/verify-stromverbrauch.ts.',
-    quelle: 'https://www.co2online.de/energie-sparen/strom-sparen/strom-sparen-stromspartipps/stromverbrauch-im-haushalt/',
+    was: 'Die BDEW-Studie „Stromverbrauch im Haushalt“ erschien zuletzt im Mai 2026 (Haushalte 2025). Gibt es eine neue Ausgabe, HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE und VERBRAUCH_WOHNFORM in lib/berechnungen/stromverbrauch.ts anpassen (die Wohnform steht in der Langfassung), dazu die Jahre in den Texten der beiden Stromrechner (lib/rechner-config/wohnen.ts) und die Sollwerte in scripts/verify-stromverbrauch.ts.',
+    quelle: 'https://www.bdew.de/energie/stromverbrauch-haushalt-studie/',
   },
   {
     id: 'smard-einzelhandel-strom',
