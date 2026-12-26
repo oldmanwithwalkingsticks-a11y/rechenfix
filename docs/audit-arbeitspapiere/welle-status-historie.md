@@ -6,6 +6,46 @@
 
 ---
 
+## 26.12.2026 — Welle 245: Leere Felder zeigen einen Hinweis statt eines Ergebnisses — ✅ ABGESCHLOSSEN 26.12.2026
+
+**Anlass:** Karolas Nachprüfung von Welle 244 (zwei Befunde B zu leeren Feldern in den Stromrechnern), danach Messung über alle Rechner; Karstens OK am 26.12.2026, 01:00. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** `parseDeutscheZahl('')` ist 0. Wer ein Feld leerte, bekam deshalb in 115 Rechnern ein mit 0 gerechnetes Ergebnis („Infinity Pakete“ im Laminat-Rechner, „Ihre Miete ist zulässig“ ohne Wohnfläche); in 99 verschwand das Ergebnis ohne Erklärung (gemessen am 26.12.2026). Jetzt steht dort „Noch kein Ergebnis. Bitte ausfüllen: …“ mit dem Namen des Feldes, und Kopieren, Teilen und „Fix erklärt“ sind so lange weg. Mit ausgefüllten Feldern ändert sich nichts: Das Start-HTML von 211 der 212 Komponenten ist Zeichen für Zeichen gleich; im Indexmiete-Rechner ist „Invalid Date“ weg.
+
+**Entscheidungen:**
+- `parseDeutscheZahl('')` bleibt 0, weil viele freiwillige Felder darauf bauen; geprüft wird in der Komponente.
+- Felder mit Startwert 0 gelten als freiwillig (leer ergibt dasselbe wie 0).
+- 0 bleibt erlaubt, wo sie etwas bedeutet (Hebesatz, Strompreis, Prozentsatz), sonst sagt der Hinweis „größer als 0“.
+- `letzteAktualisierung` nur bei neun Rechnern mit falscher Aussage, damit nicht 170 Seiten ohne neuen Inhalt als aktualisiert gelten.
+- Zufallszahl-Generator unverändert, dort gilt der Platzhalter im Feld.
+
+**Neu** (Commit `23abab05`, 189 Dateien, 2.229 Einfügungen, 79 Löschungen):
+- `lib/pflichtfelder.ts` (`fehlendeFelder`), `components/ui/ErgebnisBereich.tsx` (Hinweis und Umschlag um alles Gerechnete).
+- `scripts/verify-leere-felder.ts` (läuft in `verify:alle`): leert jedes vorbelegte Feld jedes Rechners in jeder Betriebsart, 212 Komponenten, 701 Ansichten, 1.720 geleerte Felder.
+- 180 Komponenten in `components/rechner/`: je eine Liste der Pflichtfelder vor dem `return` und der Umschlag um das Ergebnis, ohne Neueinrückung. Freiwillige Felder (Kostenposten, Anzahl Türen, Alter beim BMI) bleiben freiwillig und stehen mit Grund im Prüfskript.
+- Beim Prüfen gefunden und behoben: Laminat und Fliesen zeigen ohne Preis keine Kosten von 0 € mehr; Handykosten ohne Datenvolumen keinen Preis je GB; „Invalid Date“ im Indexmiete-Rechner (stand auch im ausgelieferten HTML); leerer Zähler im Bruchrechner; Zeile ohne Wert beim gewichteten Mittel; Bruttogehalt mit Tausenderpunkt im Rechner „Wahrer Stundenlohn“ (3.500 wurde als 3,50 € gelesen).
+- Pflicht 10 für neue Rechner in `CLAUDE.md`, ein Eintrag auf `/aktualisierungen` (jetzt 105, einschließlich der sieben Nutzerwünsche).
+
+**Gegenproben:**
+- Pflichtfeld „Paketgröße“ fehlt in der Liste des Laminat-Rechners: Exit 1, „9695 Prüfungen grün, 7 rot“.
+- Umschlag ohne Wirkung im Mietpreisbremse-Rechner: Exit 1, „9687 Prüfungen grün, 15 rot“.
+- Leer gilt nicht als leer: Exit 1, „9238 Prüfungen grün, 422 rot“.
+- Überholter Eintrag bei den freiwilligen Feldern: Exit 1, „9698 Prüfungen grün, 1 rot“; danach wieder „9702 Prüfungen grün, 0 rot“.
+
+**Gates (26.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `8c075f0`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 103/103 grün.“
+- Phase 1: „OK — 794 Ersetzungen in 186 Dateien, 3 neue Dateien.“, „186 files changed, 1923 insertions(+), 79 deletions(-)“, „Leere Felder: 212 Rechner, 701 Ansichten, 1720 geleerte Felder; 9702 Prüfungen grün, 0 rot“, kein Platzhalter übrig.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten für zehn Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 104/104 grün.“; Build Exit 0, „(275/275)“; im HTML startet kein Rechner mit „Noch kein Ergebnis“ (0 Seiten), „Invalid Date“ steht nur noch auf `/aktualisierungen`, wo der Eintrag den Fehler nennt; dort 105 Einträge.
+
+**Probelauf in der Chat-Sitzung (26.12.2026, Linux, Stand `8c075f0`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien dasselbe; `verify:alle` 104/104 in Berlin, UTC, New York und Tokio; Build 275 Seiten; im Browser alle 216 Rechnerseiten mit je einem geleerten Feld nach dem anderen, kein Ergebnis neben einem Hinweis, nach dem Ausfüllen dasselbe Ergebnis wie vorher, keine Konsolenfehler; axe mit sichtbarem Hinweis auf zwölf Seiten bei 1280, 390 und 320 px, hell und dunkel, ohne Verstoß; Jahreswechsel-Vorlage danach (783 Ersetzungen, 104/104 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `23abab05` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 26.12.2026 — Welle 244: Stromverbrauch in Wohnung und Haus aus der BDEW-Studie — ✅ ABGESCHLOSSEN 26.12.2026
 
 **Anlass:** Einheitliche Quelle für beide Verbrauchstabellen, Karstens OK am 25.12.2026, 23:49; Karsten hat den Lauf selbst gestartet. Dazu ein Hinweis aus Karolas Abnahme von Welle 243 (Quelle Marktcheck).
