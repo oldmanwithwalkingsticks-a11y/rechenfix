@@ -199,7 +199,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'urlaubstage-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Urlaubstage-Rechner',
     beschreibung: 'Urlaubsanspruch berechnen: Gesetzlicher und vertraglicher Urlaub, Teilzeit, Schwerbehinderung & Resturlaub bei Kündigung.',
     kategorie: 'Arbeit & Recht',
@@ -1495,7 +1495,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'teilzeit-rechner',
-    letzteAktualisierung: '2026-11-25',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Teilzeit-Rechner',
     beschreibung: 'Teilzeitgehalt berechnen: Brutto, geschätztes Netto, Stundenlohn und Urlaubstage bei Reduzierung der Arbeitszeit.',
     kategorie: 'Arbeit & Recht',
@@ -1695,7 +1695,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'abfindungsrechner',
-    letzteAktualisierung: '2026-06-29',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Abfindungsrechner',
     beschreibung: 'Abfindung berechnen: Regelabfindung, Netto-Abfindung nach Fünftelregelung und steuerliche Auswirkungen auf einen Blick.',
     kategorie: 'Arbeit & Recht',

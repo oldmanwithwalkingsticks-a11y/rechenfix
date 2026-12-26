@@ -43,6 +43,27 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-26',
     art: 'korrektur',
+    titel: 'Eingaben mit Komma, Tausenderpunkt und Bruch richtig gelesen',
+    text:
+      'Einige Rechner haben Zahlen falsch gelesen oder in der Anzeige gerundet. Jetzt rechnet und zeigt jeder Rechner die ' +
+      'Zahl, die im Feld steht. Lässt sich eine Eingabe nicht lesen, steht das dabei.',
+    punkte: [
+      { rechner: ['abo-rechner'], text: 'Wer einen Betrag auf 9,99 € änderte, bekam 999 € gerechnet. Außerdem stammen Durchschnittswerte wie 62 € im Monat jetzt aus benannten Studien.' },
+      { rechner: ['durchschnitt-rechner'], text: 'Kommazahlen im Textfeld wurden zerlegt: Aus 1,7; 2,3; 3,0 wurden sechs Werte und der Durchschnitt 2,67 statt 2,33.' },
+      { rechner: ['rezept-umrechner'], text: '1.500 g galten als 1,5 g. Brüche wie 1/2 und 1 1/2 liest er jetzt auch, und kleine Mengen wie ein Viertel Teelöffel rundet er nicht mehr auf das Doppelte.' },
+      { rechner: ['zufallszahl-generator'], text: 'Mit dem Minimum 0 kam nie eine 0, und ein Maximum wie 1.000 mit Tausenderpunkt galt als 1.' },
+      { rechner: ['abfindungsrechner'], text: '7,6 Jahre Betriebszugehörigkeit zählten als 7. Nach § 1a KSchG sind es 8, weil mehr als sechs Monate ein volles Jahr sind.' },
+      { rechner: ['urlaubstage-rechner', 'teilzeit-rechner'], text: 'Halbe Urlaubstage fielen weg: 27,5 zählten als 27.' },
+      { rechner: ['leasingfaktor-rechner', 'bremsweg-rechner'], text: 'Der Rechenweg zeigte gerundete Eingaben, zum Beispiel 250 statt 249,99 €. Das Ergebnis stimmte.' },
+      { rechner: ['mietpreisbremse-rechner'], text: 'Aus 72,5 m² wurden in der Beschriftung 73 m². Der Hinweis zu Orten ohne Mietpreisbremse unterscheidet jetzt Mietpreisüberhöhung (Ordnungswidrigkeit) und Mietwucher (strafbar).' },
+      { rechner: ['reichweiten-rechner', 'protein-rechner'], text: 'Akkugröße und Körpergewicht standen gerundet im Ergebnis.' },
+      { rechner: ['kaffee-kosten-rechner'], text: 'Kaffeeverbrauch nach dem Deutschen Kaffeeverband für 2025: rund 161 Liter pro Kopf. Vorher standen dort 164 und 168 Liter.' },
+      { rechner: ['lieferservice-rechner'], text: 'Ein leeres Feld für den Bestellwert führt jetzt zu einem Hinweis statt zu einem Ergebnis.' },
+    ],
+  },
+  {
+    datum: '2026-12-26',
+    art: 'korrektur',
     titel: 'Leeres Feld: Hinweis statt falschem Ergebnis',
     text:
       'Wer ein Eingabefeld leerte, bekam in 115 Rechnern ein Ergebnis, das mit 0 gerechnet war. In 99 Rechnern verschwand ' +

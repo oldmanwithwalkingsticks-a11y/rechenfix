@@ -1275,7 +1275,7 @@ export const alltagRechner: RechnerConfig[] = [
   },
   {
     slug: 'kaffee-kosten-rechner',
-    letzteAktualisierung: '2026-06-21',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Kaffee-Kosten-Rechner',
     beschreibung: 'Berechnen Sie Ihre täglichen, monatlichen und jährlichen Kaffeekosten — mit Spartipps und Vergleichen.',
     kategorie: 'Alltag',
@@ -1296,7 +1296,7 @@ export const alltagRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie viel Kaffee trinken die Deutschen im Durchschnitt?',
-        antwort: 'Deutschland ist eine Kaffee-Nation: Im Durchschnitt trinkt jeder Deutsche 3,4 Tassen Kaffee pro Tag, das sind rund 168 Liter pro Jahr. Damit ist Kaffee noch vor Wasser und Bier das beliebteste Getränk in Deutschland.',
+        antwort: 'Deutschland ist eine Kaffee-Nation: 2025 waren es im Schnitt rund 161 Liter pro Kopf, so der Deutsche Kaffeeverband. Auf den Tag gerechnet sind das 0,44 Liter oder etwa 3,5 Tassen zu 125 ml.',
       },
       {
         frage: 'Wie viel Koffein ist gesund?',
@@ -1317,8 +1317,8 @@ export const alltagRechner: RechnerConfig[] = [
         typ: 'statistik',
         titel: 'Kennzahlen rund um den Kaffeekonsum',
         werte: [
-          { label: 'Pro-Kopf-Konsum Deutschland', wert: '≈ 168 L/Jahr', hinweis: 'Kaffee ist das beliebteste Getränk der Deutschen' },
-          { label: 'Tassen pro Tag (Durchschnitt)', wert: '≈ 3,4', hinweis: 'je nach Quelle und Definition' },
+          { label: 'Pro-Kopf-Konsum Deutschland', wert: '≈ 161 L/Jahr', hinweis: 'Deutscher Kaffeeverband, Jahr 2025' },
+          { label: 'Tassen pro Tag (Durchschnitt)', wert: '≈ 3,5', hinweis: '161 L ÷ 365 Tage, Tasse zu 125 ml' },
           { label: 'Filterkaffee zu Hause', wert: '≈ 0,15 €/Tasse', hinweis: 'Richtwert, nur die Bohnen' },
           { label: 'Kapsel zu Hause', wert: '≈ 0,40 €/Tasse', hinweis: 'Richtwert je Kapsel' },
           { label: 'Café to go', wert: '≈ 3,50 €/Tasse', hinweis: 'Richtwert, regional sehr unterschiedlich' },
@@ -1423,14 +1423,14 @@ export const alltagRechner: RechnerConfig[] = [
       },
     ],
     quellen: [
-      { titel: 'Deutscher Kaffeeverband — Kaffeekonsum in Deutschland', url: 'https://www.kaffeeverband.de', hinweis: 'Pro-Kopf-Konsum und Marktdaten (Stand 2026).' },
+      { titel: 'Deutscher Kaffeeverband — Deutscher Kaffeemarkt 2025 (02.04.2026)', url: 'https://www.kaffeeverband.de/media/presse_pdf/Deutscher_Kaffeemarkt_2025.pdf', hinweis: 'Pro-Kopf-Konsum rund 161 Liter.' },
       { titel: 'Statistisches Bundesamt (Destatis) — Verbraucherpreise', url: 'https://www.destatis.de', hinweis: 'Hintergrund zur Preisentwicklung bei Kaffee.' },
       { titel: 'Methodik der Hochrechnung', hinweis: 'Kosten = Tassen pro Tag × Preis pro Tasse × Tage; Jahres- und Mehrjahressummen entsprechend hochgerechnet. Voreingestellte Tassenpreise sind Richtwerte (Stand 2026), die eigene Eingabe bleibt maßgeblich.' },
     ],
   },
   {
     slug: 'lieferservice-rechner',
-    letzteAktualisierung: '2026-06-27',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Lieferservice-Rechner',
     beschreibung: 'Berechnen Sie Ihre Lieferservice-Kosten pro Monat und Jahr — mit Vergleich zum Selberkochen und Spartipps.',
     kategorie: 'Alltag',
@@ -1589,7 +1589,7 @@ export const alltagRechner: RechnerConfig[] = [
   },
   {
     slug: 'abo-rechner',
-    letzteAktualisierung: '2026-06-27',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Abo-Rechner',
     beschreibung: 'Alle Abos auf einen Blick: Berechnen Sie Ihre monatlichen und jährlichen Abo-Kosten — mit Ranking und Spartipps.',
     kategorie: 'Alltag',
@@ -1602,7 +1602,7 @@ export const alltagRechner: RechnerConfig[] = [
     faq: [
       {
         frage: 'Wie viel geben Deutsche durchschnittlich für Abos aus?',
-        antwort: 'Der durchschnittliche deutsche Haushalt gibt 150–200 € pro Monat für Abonnements aus. Dazu zählen Streaming (40–60 €), Mobilfunk (20–30 €), Fitnessstudio (30–50 €), Zeitungen/Zeitschriften (10–25 €) und diverse digitale Dienste. In 10 Jahren summiert sich das auf 18.000–24.000 €.',
+        antwort: 'Für digitale Abos wie Streaming, Musik und Cloud sind es im Schnitt 62 € im Monat je Haushalt, im Vorjahr waren es 55 € (BearingPoint Submix-Studie 2026). 19 % der Haushalte zahlen mehr als 100 €. In zehn Jahren werden aus 62 € im Monat 7.440 €. Fitnessstudio und Handytarif zählen nicht zu den digitalen Abos und kommen dazu.',
       },
       {
         frage: 'Welche Abos werden am häufigsten vergessen?',
@@ -1614,11 +1614,11 @@ export const alltagRechner: RechnerConfig[] = [
       },
       {
         frage: 'Lohnt sich ein Jahresabo gegenüber dem Monatsabo?',
-        antwort: 'In der Regel ja — Jahresabos sind 15–20 % günstiger als Monatsabos. Bei Spotify sparen Sie z. B. etwa 24 € pro Jahr. Aber: Nur bei Diensten, die Sie sicher das ganze Jahr nutzen. Sonst zahlen Sie im Voraus für Monate, in denen Sie den Dienst nicht brauchen.',
+        antwort: 'Oft ja, rechnen Sie es kurz nach: Kostet ein Dienst 12 € im Monat und das Jahresabo 120 €, sparen Sie 24 € im Jahr, das sind rund 17 %. Es lohnt sich nur bei Diensten, die Sie sicher das ganze Jahr nutzen. Sonst zahlen Sie im Voraus für Monate, in denen Sie den Dienst nicht brauchen.',
       },
       {
         frage: 'Wie oft sollte ich meine Abos überprüfen?',
-        antwort: 'Finanzexperten empfehlen einen Abo-Check alle 3 Monate (quartalsweise). Setzen Sie sich einen festen Termin, z. B. am ersten Sonntag jedes Quartals. So verhindern Sie, dass ungenutzte Abos über Monate weiterlaufen und unnötig Geld kosten.',
+        antwort: 'Einmal im Quartal genügt. Setzen Sie sich einen festen Termin, z. B. am ersten Sonntag jedes Quartals. So verhindern Sie, dass ungenutzte Abos über Monate weiterlaufen und unnötig Geld kosten.',
       },
     ],
     contentBloecke: [
@@ -1698,7 +1698,7 @@ export const alltagRechner: RechnerConfig[] = [
         zeilen: [
           { kriterium: 'Zahlweise', a: 'monatlich, jederzeit kündbar', b: 'einmal im Voraus für zwölf Monate' },
           { kriterium: 'Preis (Beispiel)', a: '12 €/Monat = 144 €/Jahr', b: 'rund 120 €/Jahr (≈ 10 €/Monat)' },
-          { kriterium: 'Ersparnis', a: 'keine', b: 'etwa 15–20 % gegenüber dem Monatsabo' },
+          { kriterium: 'Ersparnis', a: 'keine', b: '24 € im Jahr, rund 17 %' },
           { kriterium: 'Flexibilität', a: 'hoch — sofort beendbar', b: 'gering — Vorauszahlung ist gebunden' },
           { kriterium: 'Risiko', a: 'zahlt auch in ungenutzten Monaten', b: 'Geld gebunden, wenn man früher aufhört' },
           { kriterium: 'Kündigung', a: 'meist zum Monatsende möglich', b: 'erst zum Ende der bezahlten Laufzeit' },
@@ -1733,8 +1733,7 @@ export const alltagRechner: RechnerConfig[] = [
         titel: 'Sparverhalten — so reagieren Haushalte',
         werte: [
           { label: 'Abo aus finanziellen Gründen beendet', wert: '17 %', hinweis: 'Zattoo TV-Streaming-Report 2025' },
-          { label: 'Zu Gratis-Diensten gewechselt', wert: '20 %', hinweis: 'etwa Joyn Free, ARD/ZDF-Mediathek' },
-          { label: 'Buchen Abos nur noch temporär', wert: '25 %', hinweis: 'gezieltes Rotieren statt dauerhaftem Abo' },
+          { label: 'Abo nur für kurze Zeit abgeschlossen', wert: '25 %', hinweis: 'Zattoo TV-Streaming-Report 2025; etwa für eine bestimmte Serie' },
           { label: 'Nutzen Super-Bundles', wert: '41 %', hinweis: 'Simon-Kucher 2025; mehrere Dienste im Paket gebündelt' },
           { label: 'Ø Bezahl-Abos je Person', wert: 'Ø 2,8', hinweis: 'Simon-Kucher 2025; leicht über dem Haushaltsschnitt' },
           { label: 'Wechsel zu temporären Buchungen', wert: 'steigend', hinweis: 'Dienst gezielt für ein bis zwei Monate, dann kündigen' },
@@ -1752,7 +1751,7 @@ export const alltagRechner: RechnerConfig[] = [
       { titel: 'Simon-Kucher Streaming-Studie 2025', hinweis: 'Ø Streaming-Budget 30 €/Monat (+30 %); 34 % empfinden die Ausgaben als zu hoch (unter 39-Jährige 48 %); Ø 2,8 Bezahl-Abos; 41 % nutzen Super-Bundles.' },
       { titel: 'EY Digital Household Study', hinweis: '76 % der Haushalte mit Videostreaming-Abo; 31 % erwägen Kündigung wegen Preiserhöhungen.' },
       { titel: 'Deloitte Media Consumer Survey 2024', hinweis: '64 % mit kostenpflichtigem Abo; Ø 2,5 Abos je Haushalt.' },
-      { titel: 'Zattoo TV-Streaming-Report 2025', hinweis: '17 % beendeten ein Abo aus finanziellen Gründen; 20 % wechselten zu Gratis-Diensten; 25 % buchen Abos nur noch temporär.' },
+      { titel: 'Zattoo TV-Streaming-Report 2025', hinweis: '17 % beendeten ein Abo aus finanziellen Gründen; 25 % schlossen ein Abo nur für kurze Zeit ab.' },
       { titel: 'Abo-Kosten-Methodik', hinweis: 'Jahreskosten = Summe der Monatsbeträge × 12; Jahrzehnt = × 120. Marktdurchschnitte als Orientierung, individuelle Kosten variieren.' },
     ],
   },

@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import { berechneRaucherKosten } from '@/lib/berechnungen/raucher';
-import { clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
+import { clampInputValue, clampInputValueOnBlur, parseDeutscheZahl } from '@/lib/zahlenformat';
+import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -25,12 +26,12 @@ export default function RaucherRechner() {
   const [jahreGeraucht, setJahreGeraucht] = useState('10');
 
   const ergebnis = useMemo(() => {
-    const zt = parseFloat(zigarettenProTag) || 0;
-    const pp = parseFloat(preisProPackung.replace(',', '.')) || 0;
-    const zp = parseFloat(zigarettenProPackung) || 0;
-    const jr = parseFloat(jahreGeraucht) || 0;
+    const zt = parseDeutscheZahl(zigarettenProTag);
+    const pp = parseDeutscheZahl(preisProPackung);
+    const zp = parseDeutscheZahl(zigarettenProPackung);
+    const jr = parseDeutscheZahl(jahreGeraucht);
 
-    if (zt <= 0 || pp <= 0 || zp <= 0 || jr <= 0) return null;
+    if (!(zt > 0 && pp > 0 && zp > 0 && jr > 0)) return null;
 
     return berechneRaucherKosten({
       zigarettenProTag: zt,
@@ -89,14 +90,7 @@ export default function RaucherRechner() {
           <label htmlFor="preisProPackung" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             Preis pro Packung (€)
           </label>
-          <input
-            id="preisProPackung"
-            type="text"
-            inputMode="decimal"
-            value={preisProPackung}
-            onChange={e => setPreisProPackung(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          />
+          <NummerEingabe id="preisProPackung" value={preisProPackung} onChange={setPreisProPackung} placeholder="9,00" className="px-3 py-2 text-base" />
         </div>
         <div>
           <label htmlFor="zigarettenProPackung" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -242,7 +236,7 @@ export default function RaucherRechner() {
 
           <AiExplain
             rechnerName="Raucher-Rechner"
-            eingaben={{ zigarettenProTag: parseFloat(zigarettenProTag), preisProPackung: parseFloat(preisProPackung.replace(',', '.')), jahreGeraucht: parseFloat(jahreGeraucht) }}
+            eingaben={{ zigarettenProTag: parseDeutscheZahl(zigarettenProTag), preisProPackung: parseDeutscheZahl(preisProPackung), jahreGeraucht: parseDeutscheZahl(jahreGeraucht) }}
             ergebnis={{ kostenProJahr: ergebnis.kostenProJahr, kostenGesamt: ergebnis.kostenGesamt, kostenNaechste10Jahre: ergebnis.kostenNaechste10Jahre, zigarettenGesamt: ergebnis.zigarettenGesamt, investmentWert: ergebnis.investmentWert }}
           />
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -189,7 +189,7 @@ export default function ProteinRechner() {
           <AffiliateBox programId="gymbeam" context="protein" />
 
           <ErgebnisAktionen
-            ergebnisText={`Proteinbedarf: ${fmt(ergebnis.bedarf)} g/Tag (${fmt1(ergebnis.faktor)} g/kg) bei ${fmt(g)} kg Körpergewicht, ${ergebnis.aktObj.label}, Ziel: ${ergebnis.zielObj.label}. Pro Mahlzeit: ${fmt(ergebnis.proMahlzeit)} g.`}
+            ergebnisText={`Proteinbedarf: ${fmt(ergebnis.bedarf)} g/Tag (${fmt1(ergebnis.faktor)} g/kg) bei ${formatEingabe(g)} kg Körpergewicht, ${ergebnis.aktObj.label}, Ziel: ${ergebnis.zielObj.label}. Pro Mahlzeit: ${fmt(ergebnis.proMahlzeit)} g.`}
             seitenTitel="Protein-Rechner"
           />
 

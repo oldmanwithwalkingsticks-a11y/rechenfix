@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { berechneReisekosten } from '@/lib/berechnungen/reisekosten';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { parseDeutscheZahl, parseGanzeZahl } from '@/lib/zahlenformat';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
@@ -53,8 +53,8 @@ export default function ReisekostenRechner() {
     : parseInt(verpflegungModus);
 
   const ergebnis = useMemo(() => {
-    const n = parseInt(naechte) || 0;
-    const p = parseInt(personen) || 0;
+    const n = parseGanzeZahl(naechte);
+    const p = parseGanzeZahl(personen);
     if (n < 1 || p < 1) return null;
 
     return berechneReisekosten({
@@ -258,8 +258,8 @@ export default function ReisekostenRechner() {
           <AiExplain
             rechnerName="Reisekosten-Rechner"
             eingaben={{
-              naechte: parseInt(naechte),
-              personen: parseInt(personen),
+              naechte: parseGanzeZahl(naechte),
+              personen: parseGanzeZahl(personen),
               anreise: anreiseTyp,
               unterkunftProNacht: parseDeutscheZahl(unterkunft),
               verpflegungProTag: verpflegungProTag,

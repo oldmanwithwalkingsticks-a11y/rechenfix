@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { berechneIdealgewicht, type Geschlecht, type Koerperbau } from '@/lib/berechnungen/idealgewicht';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { parseDeutscheZahl, parseGanzeZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -24,7 +24,7 @@ export default function IdealgewichtRechner() {
   const [gewicht, setGewicht] = useState('70');
   const [koerperbau, setKoerperbau] = useState<Koerperbau>('normal');
 
-  const nAlter = parseInt(alter) || 0;
+  const nAlter = parseGanzeZahl(alter);
   const nGroesse = parseDeutscheZahl(groesse);
   const nGewicht = parseDeutscheZahl(gewicht);
 

@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
+import NummerEingabe from '@/components/ui/NummerEingabe';
+import { leseZahl } from '@/lib/zahlenformat';
 import CrossLink from '@/components/ui/CrossLink';
 
 type Typ = 'damen' | 'herren';
@@ -60,9 +62,9 @@ export default function KleidergroessenRechner() {
   const match = tabelle[Math.min(index, tabelle.length - 1)];
 
   const massEmpfehlung = useMemo<Size | null>(() => {
-    const brust = parseFloat(brustCm.replace(',', '.'));
-    const taille = parseFloat(tailleCm.replace(',', '.'));
-    const huefte = parseFloat(huefteCm.replace(',', '.'));
+    const brust = leseZahl(brustCm) ?? NaN;
+    const taille = leseZahl(tailleCm) ?? NaN;
+    const huefte = leseZahl(huefteCm) ?? NaN;
     const anyValid = !isNaN(brust) || !isNaN(taille) || !isNaN(huefte);
     if (!anyValid) return null;
 
@@ -159,40 +161,16 @@ export default function KleidergroessenRechner() {
             <label htmlFor="kleidergroessen-feld" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
               {typ === 'damen' ? 'Oberweite' : 'Brust'}
             </label>
-            <input
-              id="kleidergroessen-feld"
-              type="text"
-              inputMode="decimal"
-              value={brustCm}
-              onChange={e => setBrustCm(e.target.value)}
-              placeholder={typ === 'damen' ? '88' : '100'}
-              className="w-full px-3 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 min-h-[48px] text-sm"
-            />
+            <NummerEingabe id="kleidergroessen-feld" value={brustCm} onChange={setBrustCm} placeholder={typ === 'damen' ? '88' : '100'} className="px-3 text-sm" />
           </div>
           <div>
             <label htmlFor="kleidergroessen-taille" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">Taille</label>
-            <input
-              id="kleidergroessen-taille"
-              type="text"
-              inputMode="decimal"
-              value={tailleCm}
-              onChange={e => setTailleCm(e.target.value)}
-              placeholder={typ === 'damen' ? '72' : '88'}
-              className="w-full px-3 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 min-h-[48px] text-sm"
-            />
+            <NummerEingabe id="kleidergroessen-taille" value={tailleCm} onChange={setTailleCm} placeholder={typ === 'damen' ? '72' : '88'} className="px-3 text-sm" />
           </div>
           {typ === 'damen' && (
             <div>
               <label htmlFor="kleidergroessen-huefte" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">Hüfte</label>
-              <input
-                id="kleidergroessen-huefte"
-                type="text"
-                inputMode="decimal"
-                value={huefteCm}
-                onChange={e => setHuefteCm(e.target.value)}
-                placeholder="96"
-                className="w-full px-3 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 min-h-[48px] text-sm"
-              />
+              <NummerEingabe id="kleidergroessen-huefte" value={huefteCm} onChange={setHuefteCm} placeholder="96" className="px-3 text-sm" />
             </div>
           )}
         </div>

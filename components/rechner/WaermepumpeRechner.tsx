@@ -333,7 +333,7 @@ export default function WaermepumpeRechner() {
         </fieldset>
         <NummerEingabe aria-label="Förderquote in Prozent" value={foerderung} min={0} max={100} placeholder="30" einheit="%"
           onChange={(v) => setFoerderung(clampInputValue(v, 0, 100))} />
-        {parseInt(foerderung, 10) >= begHoechstsatz(boniEinkommen) && (
+        {parseDeutscheZahl(foerderung) >= begHoechstsatz(boniEinkommen) && (
           <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
             ⓘ Maximalförderung erreicht (Deckel bei {begHoechstsatz(boniEinkommen)} % nach BEG-Richtlinie).
           </p>

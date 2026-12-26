@@ -7,11 +7,12 @@ import {
   type UrlaubsanspruchEingabe,
   type ResturlaubEingabe,
 } from '@/lib/berechnungen/urlaubstage';
-import { clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
+import { clampInputValue, clampInputValueOnBlur, parseDeutscheZahl } from '@/lib/zahlenformat';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import { AffiliateBox } from '@/components/AffiliateBox';
+import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
 
@@ -40,7 +41,7 @@ export default function UrlaubstageRechner() {
   const [bereitsGenommen, setBereitsGenommen] = useState('10');
 
   const anspruchEingabe: UrlaubsanspruchEingabe = useMemo(() => ({
-    vertraglicheTage: parseInt(vertraglicheTage, 10) || 0,
+    vertraglicheTage: parseDeutscheZahl(vertraglicheTage) || 0,
     arbeitstageProWoche,
     beschaeftigungsBeginn: beschaeftigungsBeginn || null,
     beschaeftigungsEnde: beschaeftigungsEnde || null,
@@ -51,10 +52,10 @@ export default function UrlaubstageRechner() {
   }), [vertraglicheTage, arbeitstageProWoche, beschaeftigungsBeginn, beschaeftigungsEnde, teilzeit, teilzeitTage, schwerbehindert, zwoelftelung]);
 
   const resturlaubEingabe: ResturlaubEingabe = useMemo(() => ({
-    urlaubstageProJahr: parseInt(urlaubstageProJahr, 10) || 0,
+    urlaubstageProJahr: parseDeutscheZahl(urlaubstageProJahr) || 0,
     arbeitstageProWoche: restArbeitstage,
     kuendigungsDatum,
-    bereitsGenommen: parseInt(bereitsGenommen, 10) || 0,
+    bereitsGenommen: parseDeutscheZahl(bereitsGenommen) || 0,
   }), [urlaubstageProJahr, restArbeitstage, kuendigungsDatum, bereitsGenommen]);
 
   const anspruchErgebnis = useMemo(() => berechneUrlaubsanspruch(anspruchEingabe), [anspruchEingabe]);
@@ -95,16 +96,14 @@ export default function UrlaubstageRechner() {
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div>
               <label htmlFor="urlaubstage-vertragliche-urlaubstage-jahr" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">Vertragliche Urlaubstage/Jahr</label>
-              <input
+              <NummerEingabe
                 id="urlaubstage-vertragliche-urlaubstage-jahr"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                max="365"
                 value={vertraglicheTage}
-                onChange={e => setVertraglicheTage(clampInputValue(e.target.value, 0, 365))}
-                onBlur={e => setVertraglicheTage(clampInputValueOnBlur(e.target.value, 0, 365))}
-                className="input-field w-full"
+                onChange={w => setVertraglicheTage(clampInputValue(w, 0, 365))}
+                onBlur={w => setVertraglicheTage(clampInputValueOnBlur(w, 0, 365))}
+                min={0}
+                max={365}
+                einheit="Tage"
               />
             </div>
             <div>
@@ -281,7 +280,7 @@ export default function UrlaubstageRechner() {
 
               <AiExplain
                 rechnerName="Urlaubstage-Rechner"
-                eingaben={{ vertraglicheTage: parseInt(vertraglicheTage, 10) || 0, arbeitstageProWoche, teilzeit, schwerbehindert }}
+                eingaben={{ vertraglicheTage: parseDeutscheZahl(vertraglicheTage) || 0, arbeitstageProWoche, teilzeit, schwerbehindert }}
                 ergebnis={{ gesamt: anspruchErgebnis.gesamt, wochen: anspruchErgebnis.wochen, gesetzlichMinimum: anspruchErgebnis.gesetzlichMinimum, ueberMinimum: anspruchErgebnis.ueberMinimum }}
               />
 
@@ -307,16 +306,14 @@ export default function UrlaubstageRechner() {
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div>
               <label htmlFor="urlaubstage-urlaubstage-pro-jahr" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">Urlaubstage pro Jahr</label>
-              <input
+              <NummerEingabe
                 id="urlaubstage-urlaubstage-pro-jahr"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                max="365"
                 value={urlaubstageProJahr}
-                onChange={e => setUrlaubstageProJahr(clampInputValue(e.target.value, 0, 365))}
-                onBlur={e => setUrlaubstageProJahr(clampInputValueOnBlur(e.target.value, 0, 365))}
-                className="input-field w-full"
+                onChange={w => setUrlaubstageProJahr(clampInputValue(w, 0, 365))}
+                onBlur={w => setUrlaubstageProJahr(clampInputValueOnBlur(w, 0, 365))}
+                min={0}
+                max={365}
+                einheit="Tage"
               />
             </div>
             <div>
@@ -345,16 +342,14 @@ export default function UrlaubstageRechner() {
             </div>
             <div>
               <label htmlFor="urlaubstage-bereits-genommene-tage" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">Bereits genommene Tage</label>
-              <input
+              <NummerEingabe
                 id="urlaubstage-bereits-genommene-tage"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                max="365"
                 value={bereitsGenommen}
-                onChange={e => setBereitsGenommen(clampInputValue(e.target.value, 0, 365))}
-                onBlur={e => setBereitsGenommen(clampInputValueOnBlur(e.target.value, 0, 365))}
-                className="input-field w-full"
+                onChange={w => setBereitsGenommen(clampInputValue(w, 0, 365))}
+                onBlur={w => setBereitsGenommen(clampInputValueOnBlur(w, 0, 365))}
+                min={0}
+                max={365}
+                einheit="Tage"
               />
             </div>
           </div>
@@ -388,7 +383,7 @@ export default function UrlaubstageRechner() {
                 <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 text-center">
                   <p className="text-xs text-gray-600 dark:text-gray-400 mb-1">Genommen</p>
                   <p className="text-lg font-bold text-gray-800 dark:text-gray-100">
-                    {resturlaubErgebnis.bereitsGenommen}
+                    {fmtZahl(resturlaubErgebnis.bereitsGenommen)}
                   </p>
                 </div>
                 <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 text-center">
@@ -419,7 +414,7 @@ export default function UrlaubstageRechner() {
               </div>
 
               <ErgebnisAktionen
-                ergebnisText={`Resturlaub: ${fmtZahl(resturlaubErgebnis.resturlaub)} Tage (Anspruch: ${fmtZahl(resturlaubErgebnis.anspruchBisKuendigung)}, genommen: ${resturlaubErgebnis.bereitsGenommen})`}
+                ergebnisText={`Resturlaub: ${fmtZahl(resturlaubErgebnis.resturlaub)} Tage (Anspruch: ${fmtZahl(resturlaubErgebnis.anspruchBisKuendigung)}, genommen: ${fmtZahl(resturlaubErgebnis.bereitsGenommen)})`}
                 seitenTitel="Urlaubstage berechnen"
               />
 

@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { berechneZinsen } from '@/lib/berechnungen/zinsen';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import VolleJahreHinweis from '@/components/ui/VolleJahreHinweis';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -96,6 +97,7 @@ export default function ZinsRechner() {
             placeholder="z.B. 10"
             einheit="Jahre"
           />
+          <VolleJahreHinweis wert={laufzeit} />
         </div>
         <div>
           <label htmlFor="zins-monatliche-sparrate" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Monatliche Sparrate (optional)</label>

@@ -3,7 +3,7 @@ import type { RechnerConfig } from './types';
 export const kochenRechner: RechnerConfig[] = [
   {
     slug: 'rezept-umrechner',
-    letzteAktualisierung: '2026-06-21',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Rezept-Umrechner',
     beschreibung: 'Rezept auf beliebige Portionen umrechnen: Zutatenmengen automatisch skalieren mit intelligenter Rundung.',
     kategorie: 'Kochen & Ernährung',
@@ -39,7 +39,7 @@ export const kochenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Wozu Portionen umrechnen — und wie der Faktor entsteht',
-        html: `<p>Fast jedes Rezept ist für eine feste Portionenzahl geschrieben — vier Portionen etwa. Wer für zwei Personen kocht oder für ein Buffet das Dreifache braucht, muss alle Zutatenmengen anpassen. Genau das macht dieser Rechner: Er <strong>skaliert eine ganze Zutatenliste proportional</strong> auf die gewünschte Portionenzahl. Der Kern ist ein einziger <strong>Umrechnungsfaktor</strong> — gewünschte Portionen geteilt durch Originalportionen.</p><p>Aus 4 Originalportionen auf 6 gewünschte wird so der Faktor 6 ÷ 4 = 1,5; jede Zutat wird mit 1,5 multipliziert. Der Rechner nimmt eine Zutatenliste mit Menge, Einheit (g, kg, ml, l, EL, TL, Stück, Prise, Bund, Dose, Becher) und Namen und gibt die neuen Mengen für 1 bis 50 Portionen aus. Für andere Küchenaufgaben gibt es eigene Werkzeuge: <strong>Cups in Gramm</strong> erledigt der Cups-Umrechner, runde gegen eckige <strong>Backformen</strong> der Backform-Umrechner, <strong>Zuckerersatz</strong> der Zucker-Umrechner und <strong>Frisch- gegen Trockenhefe</strong> der Hefe-Umrechner. Dieser hier ist allein fürs Hoch- und Runterrechnen von Portionen da.</p>`,
+        html: `<p>Fast jedes Rezept ist für eine feste Portionenzahl geschrieben — vier Portionen etwa. Wer für zwei Personen kocht oder für ein Buffet das Dreifache braucht, muss alle Zutatenmengen anpassen. Genau das macht dieser Rechner: Er <strong>skaliert eine ganze Zutatenliste proportional</strong> auf die gewünschte Portionenzahl. Der Kern ist ein einziger <strong>Umrechnungsfaktor</strong> — gewünschte Portionen geteilt durch Originalportionen.</p><p>Aus 4 Originalportionen auf 6 gewünschte wird so der Faktor 6 ÷ 4 = 1,5; jede Zutat wird mit 1,5 multipliziert. Der Rechner nimmt eine Zutatenliste mit Menge, Einheit (g, kg, ml, l, EL, TL, Stück, Prise, Bund, Dose, Becher) und Namen und gibt die neuen Mengen für 1 bis 50 Portionen aus. Mengen dürfen Sie so eintippen, wie sie im Rezept stehen: 1.500, 2,5, 1/2 oder 1 1/2. Für andere Küchenaufgaben gibt es eigene Werkzeuge: <strong>Cups in Gramm</strong> erledigt der Cups-Umrechner, runde gegen eckige <strong>Backformen</strong> der Backform-Umrechner, <strong>Zuckerersatz</strong> der Zucker-Umrechner und <strong>Frisch- gegen Trockenhefe</strong> der Hefe-Umrechner. Dieser hier ist allein fürs Hoch- und Runterrechnen von Portionen da.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -58,7 +58,7 @@ export const kochenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Mit verschiedenen Einheiten skalieren',
-        html: `<p>Der Faktor wirkt auf alle Mengen gleich — egal in welcher Einheit. 200 Gramm Mehl, 3 Esslöffel Öl, 2 Stück Paprika und 1 Teelöffel Salz werden bei Faktor 2 zu 400 Gramm, 6 Esslöffeln, 4 Stück und 2 Teelöffeln. Die <strong>Einheit bleibt erhalten</strong>, nur die Zahl verdoppelt sich. Das macht das Umrechnen unabhängig davon, ob ein Rezept metrisch in Gramm oder haushaltsüblich in Löffeln misst.</p><p>Damit das Ergebnis praxistauglich ist, <strong>rundet der Rechner je nach Einheit sinnvoll</strong>: Gramm und Milliliter werden bei größeren Mengen auf 5er-Schritte gerundet (375 statt 374,8), Esslöffel und Teelöffel auf halbe Löffel, Stückzahlen wie Eier oder Paprika auf ganze Zahlen. So entstehen Mengen, die man tatsächlich abwiegen oder abzählen kann, statt krummer Nachkommawerte. Bei sehr kleinen Gramm-Mengen unter 10 wird feiner auf halbe Gramm gerundet, bei Kilogramm und Liter auf zwei Nachkommastellen. Diese Rundung ist Absicht — sie macht die umgerechnete Liste direkt verwendbar.</p>`,
+        html: `<p>Der Faktor wirkt auf alle Mengen gleich — egal in welcher Einheit. 200 Gramm Mehl, 3 Esslöffel Öl, 2 Stück Paprika und 1 Teelöffel Salz werden bei Faktor 2 zu 400 Gramm, 6 Esslöffeln, 4 Stück und 2 Teelöffeln. Die <strong>Einheit bleibt erhalten</strong>, nur die Zahl verdoppelt sich. Das macht das Umrechnen unabhängig davon, ob ein Rezept metrisch in Gramm oder haushaltsüblich in Löffeln misst.</p><p>Damit das Ergebnis praxistauglich ist, <strong>rundet der Rechner je nach Einheit sinnvoll</strong>: Gramm und Milliliter werden bei größeren Mengen auf 5er-Schritte gerundet (375 statt 374,8), Esslöffel und Teelöffel auf halbe Löffel (unter einem Löffel auf Viertel), Stückzahlen wie Eier oder Paprika auf ganze Zahlen. So entstehen Mengen, die man tatsächlich abwiegen oder abzählen kann, statt krummer Nachkommawerte. Bei sehr kleinen Gramm-Mengen unter 10 wird feiner auf halbe Gramm gerundet, bei Kilogramm und Liter auf zwei Nachkommastellen. Läge eine Menge durch das Runden mehr als 20 % daneben, etwa bei 0,2 Gramm Safran, bleibt sie genauer stehen. Diese Rundung ist Absicht — sie macht die umgerechnete Liste direkt verwendbar.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -141,7 +141,7 @@ export const kochenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'tipp',
         titel: 'Stückzutaten lieber aufrunden',
-        text: 'Beim Verkleinern eines Rezepts entstehen bei Stückzutaten oft krumme Werte — 1,5 Eier oder 0,4 Dosen. Runden Sie hier im Zweifel auf: Ein Ei mehr schadet einem Teig selten, ein fehlendes kann die Bindung kosten. Der Rechner rundet Stück, Bund, Dose und Becher automatisch auf ganze Zahlen und nie unter 1. Gewürze und Salz dagegen gehören nicht strikt mit dem Faktor multipliziert, sondern nach Geschmack dosiert — gerade beim Vergrößern lieber etwas sparsamer ansetzen und am Ende abschmecken. So bleibt das Verhältnis stimmig, auch wenn die reine Mathematik krumme Zahlen liefert. Die umgerechnete Liste ist ein Vorschlag, kein starres Gesetz.',
+        text: 'Beim Verkleinern eines Rezepts entstehen bei Stückzutaten oft krumme Werte — 1,5 Eier oder 0,4 Dosen. Runden Sie hier im Zweifel auf: Ein Ei mehr schadet einem Teig selten, ein fehlendes kann die Bindung kosten. Der Rechner rundet Stück, Bund, Dose und Becher automatisch auf ganze Zahlen und nie unter 1. Steht im Rezept schon eine halbe Zwiebel, rechnet er in halben Stücken. Gewürze und Salz dagegen gehören nicht strikt mit dem Faktor multipliziert, sondern nach Geschmack dosiert — gerade beim Vergrößern lieber etwas sparsamer ansetzen und am Ende abschmecken. So bleibt das Verhältnis stimmig, auch wenn die reine Mathematik krumme Zahlen liefert. Die umgerechnete Liste ist ein Vorschlag, kein starres Gesetz.',
       },
       {
         typ: 'infobox',

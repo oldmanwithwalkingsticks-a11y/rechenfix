@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { leseZahl, parseDeutscheZahl } from '@/lib/zahlenformat';
 import {
   berechneNote,
   erstelleSchluessel,
@@ -43,7 +43,7 @@ function farbKlasse(farbe: 'gruen' | 'gelb' | 'rot') {
 }
 
 function notenFarbe(note: string): string {
-  const n = parseFloat(note.replace(',', '.').replace('+', '').replace('-', ''));
+  const n = leseZahl(note.replace(/[+-]/g, '')) ?? NaN;
   if (isNaN(n)) return 'text-gray-800 dark:text-gray-200';
   if (n <= 2) return 'text-green-700 dark:text-green-400';
   if (n <= 3.5) return 'text-yellow-800 dark:text-yellow-400';

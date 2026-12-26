@@ -2,9 +2,10 @@
 
 import { useState, useMemo } from 'react';
 import { berechneEtfSparplan } from '@/lib/berechnungen/etf-sparplan';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { parseDeutscheZahl, parseGanzeZahl } from '@/lib/zahlenformat';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import VolleJahreHinweis from '@/components/ui/VolleJahreHinweis';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -25,7 +26,7 @@ export default function EtfSparplanRechner() {
 
   const nSparrate = parseDeutscheZahl(sparrate);
   const nEinmalanlage = parseDeutscheZahl(einmalanlage);
-  const nAnlagedauer = parseInt(anlagedauer) || 0;
+  const nAnlagedauer = parseGanzeZahl(anlagedauer);
   const nRendite = parseDeutscheZahl(rendite);
   const nDynamikProzent = parseDeutscheZahl(dynamikProzent);
   const freibetrag = familienstand === 'verheiratet' ? 2000 : 1000;
@@ -80,6 +81,7 @@ export default function EtfSparplanRechner() {
         <div>
           <label htmlFor="etf-sparplan-anlagedauer" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Anlagedauer</label>
           <NummerEingabe id="etf-sparplan-anlagedauer" value={anlagedauer} onChange={setAnlagedauer} placeholder="z.B. 20" einheit="Jahre" />
+          <VolleJahreHinweis wert={anlagedauer} />
           <input
             type="range"
             min={1}

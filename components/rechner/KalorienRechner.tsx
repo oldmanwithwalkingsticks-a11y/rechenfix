@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { berechneKalorien } from '@/lib/berechnungen/kalorien';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { parseDeutscheZahl, parseGanzeZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -28,7 +28,7 @@ export default function KalorienRechner() {
   const [aktivitaet, setAktivitaet] = useState('1.375');
   const [ziel, setZiel] = useState<'abnehmen' | 'halten' | 'zunehmen'>('halten');
 
-  const nAlter = parseInt(alter) || 0;
+  const nAlter = parseGanzeZahl(alter);
   const nGroesse = parseDeutscheZahl(groesse);
   const nGewicht = parseDeutscheZahl(gewicht);
   const nAktivitaet = parseFloat(aktivitaet);

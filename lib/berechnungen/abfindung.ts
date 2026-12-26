@@ -62,6 +62,17 @@ function kistBerechnen(est: number, option: KirchensteuerOption): number {
   return berechneKiStZentral(est, true, satz);
 }
 
+/**
+ * § 1a Abs. 2 Satz 3 KSchG: Bei der Dauer des Arbeitsverhältnisses wird ein Zeitraum von mehr als sechs Monaten auf ein
+ * volles Jahr aufgerundet. 7,6 Jahre zählen als 8, 7,5 Jahre als 7. Stand: 26.12.2026.
+ * Quelle: https://www.gesetze-im-internet.de/kschg/__1a.html
+ */
+export function zaehlendeBetriebsjahre(jahre: number): number {
+  if (!(jahre > 0)) return 0;
+  const volle = Math.floor(jahre);
+  return jahre - volle > 0.5 ? volle + 1 : volle;
+}
+
 export function berechneAbfindung(eingabe: AbfindungEingabe): AbfindungErgebnis | null {
   const {
     monatsBrutto, betriebsjahre, eigeneAbfindung, eigeneAbfindungBetrag, faktor,

@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { berechneSparplan, type Zinsintervall } from '@/lib/berechnungen/sparplan';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import VolleJahreHinweis from '@/components/ui/VolleJahreHinweis';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -62,6 +63,7 @@ export default function SparRechner() {
         <div>
           <label htmlFor="spar-sparzeit" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Sparzeit</label>
           <NummerEingabe id="spar-sparzeit" value={sparzeit} onChange={setSparzeit} placeholder="10" einheit="Jahre" />
+          <VolleJahreHinweis wert={sparzeit} />
         </div>
       </div>
 

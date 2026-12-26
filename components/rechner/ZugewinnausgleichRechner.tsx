@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { parseDeutscheZahl, parseGanzeZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -34,10 +34,10 @@ export default function ZugewinnausgleichRechner() {
     const aP2 = parseDeutscheZahl(anfangP2);
     const eP2 = parseDeutscheZahl(endP2);
     const prP2 = parseDeutscheZahl(privilegP2);
-    const heirat = parseInt(heiratsjahr, 10);
-    const ende = parseInt(endstichtagJahr, 10);
-    const prJP1 = parseInt(privilegJahrP1, 10) || heirat;
-    const prJP2 = parseInt(privilegJahrP2, 10) || heirat;
+    const heirat = parseGanzeZahl(heiratsjahr);
+    const ende = parseGanzeZahl(endstichtagJahr);
+    const prJP1 = parseGanzeZahl(privilegJahrP1) || heirat;
+    const prJP2 = parseGanzeZahl(privilegJahrP2) || heirat;
 
     // VPI-Range-Validierung — bei Out-of-Range fallen wir auf "keine
     // Indexierung" zurück, damit der Rechner noch funktioniert; Hinweis

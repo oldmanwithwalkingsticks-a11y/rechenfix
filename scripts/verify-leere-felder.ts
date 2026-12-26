@@ -36,6 +36,7 @@ const FREIWILLIG: Record<string, Record<string, string>> = {
     EautoVerbrenner: 'wallbox',
     FreelancerStundensatz: 'krankenversicherung rentenvorsorge betriebsausgaben',
     Grunderwerbsteuer: 'makler',
+    Lieferservice: 'liefergebuehr trinkgeld',
     Nebenkosten: 'heizkosten warmwasser wasser muell grundsteuer versicherung hauswart',
     Reisekosten: 'maut unterkunft aktivitaeten',
     Waermepumpe: 'wartungWp foerderung wartung.gas wartung.oel wartung.fernwaerme',

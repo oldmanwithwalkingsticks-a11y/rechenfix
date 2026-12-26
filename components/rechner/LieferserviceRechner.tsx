@@ -2,6 +2,11 @@
 
 import { useState, useMemo } from 'react';
 import { berechneLieferservice } from '@/lib/berechnungen/lieferservice';
+import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
+import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 
@@ -13,17 +18,21 @@ export default function LieferserviceRechner() {
   const [liefergebuehr, setLiefergebuehr] = useState('3');
   const [trinkgeld, setTrinkgeld] = useState('2');
 
-  const parse = (v: string) => parseFloat(v.replace(',', '.')) || 0;
+  const nBestellwert = parseDeutscheZahl(bestellwert);
+  const nLiefergebuehr = parseDeutscheZahl(liefergebuehr) || 0;
+  const nTrinkgeld = parseDeutscheZahl(trinkgeld) || 0;
 
   const ergebnis = useMemo(() => {
     if (bestellungenProWoche <= 0) return null;
     return berechneLieferservice({
       bestellungenProWoche,
-      bestellwert: parse(bestellwert),
-      liefergebuehr: parse(liefergebuehr),
-      trinkgeld: parse(trinkgeld),
+      bestellwert: nBestellwert,
+      liefergebuehr: nLiefergebuehr,
+      trinkgeld: nTrinkgeld,
     });
-  }, [bestellungenProWoche, bestellwert, liefergebuehr, trinkgeld]);
+  }, [bestellungenProWoche, nBestellwert, nLiefergebuehr, nTrinkgeld]);
+
+  const fehlend = fehlendeFelder(['Ø Bestellwert', bestellwert, '>0']);
 
   return (
     <div>
@@ -52,53 +61,24 @@ export default function LieferserviceRechner() {
         {/* Durchschnittliche Bestellung */}
         <div>
           <label htmlFor="lieferservice-bestellwert" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Ø Bestellwert</label>
-          <div className="relative">
-            <input
-              id="lieferservice-bestellwert"
-              type="text"
-              value={bestellwert}
-              onChange={e => setBestellwert(e.target.value)}
-              className="input-field pr-8"
-              placeholder="z.B. 25,50"
-            />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 dark:text-gray-400 text-sm">€</span>
-          </div>
+          <NummerEingabe id="lieferservice-bestellwert" value={bestellwert} onChange={setBestellwert} placeholder="25,50" einheit="€" />
         </div>
 
         {/* Liefergebühr */}
         <div>
           <label htmlFor="lieferservice-liefergebuehr" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Liefergebühr</label>
-          <div className="relative">
-            <input
-              id="lieferservice-liefergebuehr"
-              type="text"
-              value={liefergebuehr}
-              onChange={e => setLiefergebuehr(e.target.value)}
-              className="input-field pr-8"
-              placeholder="z.B. 2,99"
-            />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 dark:text-gray-400 text-sm">€</span>
-          </div>
+          <NummerEingabe id="lieferservice-liefergebuehr" value={liefergebuehr} onChange={setLiefergebuehr} placeholder="2,99" einheit="€" />
         </div>
 
         {/* Trinkgeld */}
         <div>
           <label htmlFor="lieferservice-trinkgeld" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Trinkgeld</label>
-          <div className="relative">
-            <input
-              id="lieferservice-trinkgeld"
-              type="text"
-              value={trinkgeld}
-              onChange={e => setTrinkgeld(e.target.value)}
-              className="input-field pr-8"
-              placeholder="z.B. 1,50"
-            />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 dark:text-gray-400 text-sm">€</span>
-          </div>
+          <NummerEingabe id="lieferservice-trinkgeld" value={trinkgeld} onChange={setTrinkgeld} placeholder="1,50" einheit="€" />
         </div>
       </div>
 
       {/* Ergebnis */}
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -221,12 +201,16 @@ export default function LieferserviceRechner() {
           <div className="bg-orange-50/50 dark:bg-orange-900/10 rounded-xl p-4 mb-6">
             <h2 className="font-bold text-sm text-orange-800 dark:text-orange-300 mb-2">🛵 Wussten Sie schon?</h2>
             <ul className="space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
-              <li>• Deutsche geben durchschnittlich 58 € pro Monat für Lieferdienste aus</li>
-              <li>• Die Liefergebühr macht oft 10–15 % der Gesamtkosten aus</li>
-              <li>• Selberkochen ist im Schnitt 3–5× günstiger als Bestellen</li>
+              <li>• Von jeder Bestellung gehen bei Ihnen {fmt(nLiefergebuehr + nTrinkgeld)} € an Liefergebühr und Trinkgeld ab, das sind {Math.round((nLiefergebuehr + nTrinkgeld) / ergebnis.kostenProBestellung * 100)} %</li>
+              <li>• Wer selbst abholt, spart die Liefergebühr</li>
               <li>• Meal-Prep am Sonntag spart unter der Woche Zeit und Geld</li>
             </ul>
           </div>
+
+          <ErgebnisAktionen
+            ergebnisText={`Lieferservice: ${bestellungenProWoche}× pro Woche zu ${fmt(ergebnis.kostenProBestellung)} € kosten ${fmt(ergebnis.kostenProMonat)} € im Monat und ${fmt(ergebnis.kostenProJahr)} € im Jahr. Selbst gekocht wären es ${fmt(ergebnis.selbstKochenProJahr)} € im Jahr.`}
+            seitenTitel="Lieferservice-Rechner"
+          />
 
           {/* AI Explain */}
           <div className="flex flex-wrap gap-3">
@@ -234,9 +218,9 @@ export default function LieferserviceRechner() {
               rechnerName="Lieferservice-Rechner"
               eingaben={{
                 bestellungenProWoche,
-                bestellwert: parse(bestellwert),
-                liefergebuehr: parse(liefergebuehr),
-                trinkgeld: parse(trinkgeld),
+                bestellwert: nBestellwert,
+                liefergebuehr: nLiefergebuehr,
+                trinkgeld: nTrinkgeld,
               }}
               ergebnis={{
                 kostenProJahr: ergebnis.kostenProJahr,
@@ -248,6 +232,7 @@ export default function LieferserviceRechner() {
           </div>
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

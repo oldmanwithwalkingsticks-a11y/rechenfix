@@ -5,8 +5,7 @@ import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import { clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
-
-type Einheit = 'g' | 'kg' | 'ml' | 'l' | 'EL' | 'TL' | 'Stück' | 'Prise' | 'Bund' | 'Dose' | 'Becher';
+import { EINHEITEN, formatEinheit, rechneMenge, type Einheit } from '@/lib/berechnungen/rezept';
 
 interface Zutat {
   id: number;
@@ -14,8 +13,6 @@ interface Zutat {
   einheit: Einheit;
   name: string;
 }
-
-const EINHEITEN: Einheit[] = ['g', 'kg', 'ml', 'l', 'EL', 'TL', 'Stück', 'Prise', 'Bund', 'Dose', 'Becher'];
 
 /** Standard-Zutaten: Quelle für Initial-State UND Reset-Button */
 const DEFAULT_INGREDIENTS: Zutat[] = [
@@ -30,59 +27,9 @@ const DEFAULT_INGREDIENTS: Zutat[] = [
 const MIN_PORTIONEN = 1;
 const MAX_PORTIONEN = 50;
 
-/** Pluralisierungs-Map für Einheiten, deren Plural sich vom Singular unterscheidet */
-const PLURAL_MAP: Record<string, string> = {
-  'Prise': 'Prisen',
-  'Dose': 'Dosen',
-};
-
-/** Liefert die grammatikalisch korrekte Einheit für eine Menge (1 Prise vs. 2 Prisen). */
-function formatEinheit(menge: number, einheit: string): string {
-  if (menge === 1) return einheit;
-  return PLURAL_MAP[einheit] ?? einheit;
-}
-
 function clampPortionen(raw: number): number {
   if (isNaN(raw)) return MIN_PORTIONEN;
   return Math.min(MAX_PORTIONEN, Math.max(MIN_PORTIONEN, raw));
-}
-
-function parseZahl(s: string): number {
-  const n = parseFloat(s.replace(',', '.'));
-  return isNaN(n) ? 0 : n;
-}
-
-function fmtMenge(n: number, einheit: Einheit): string {
-  if (n === 0) return '0';
-
-  switch (einheit) {
-    case 'Stück':
-    case 'Bund':
-    case 'Dose':
-    case 'Becher':
-      return String(Math.max(1, Math.round(n)));
-    case 'Prise':
-      return String(Math.max(1, Math.round(n)));
-    case 'EL':
-    case 'TL': {
-      const gerundet = Math.round(n * 2) / 2;
-      return gerundet.toString().replace('.', ',');
-    }
-    case 'g':
-    case 'ml': {
-      if (n < 10) {
-        return (Math.round(n * 2) / 2).toString().replace('.', ',');
-      }
-      const gerundet = Math.round(n / 5) * 5;
-      return gerundet.toLocaleString('de-DE');
-    }
-    case 'kg':
-    case 'l': {
-      return (Math.round(n * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-    default:
-      return n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
-  }
 }
 
 export default function RezeptUmrechner() {
@@ -102,24 +49,11 @@ export default function RezeptUmrechner() {
     return gewuenschtZahl / originalZahl;
   }, [originalZahl, gewuenschtZahl, portionenValide]);
 
-  const neuesZutatenliste = useMemo(() => {
-    return zutaten.map(z => {
-      // Prisen-Cap: Einheit „Prise" wird nie skaliert
-      if (z.einheit === 'Prise') {
-        const originalMenge = parseZahl(z.menge);
-        return {
-          ...z,
-          neueMenge: originalMenge,
-          neueMengeFormatiert: fmtMenge(originalMenge, 'Prise'),
-        };
-      }
-      return {
-        ...z,
-        neueMenge: parseZahl(z.menge) * faktor,
-        neueMengeFormatiert: fmtMenge(parseZahl(z.menge) * faktor, z.einheit),
-      };
-    });
-  }, [zutaten, faktor]);
+  const neuesZutatenliste = useMemo(
+    () => zutaten.map(z => ({ ...z, neu: rechneMenge(z.menge, z.einheit, faktor) })),
+    [zutaten, faktor],
+  );
+  const ungelesen = neuesZutatenliste.filter(z => z.name.trim() && z.neu.art === 'ungelesen');
 
   const fmtFaktor = faktor.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
@@ -150,7 +84,9 @@ export default function RezeptUmrechner() {
 
   const zutatenListeText = neuesZutatenliste
     .filter(z => z.name.trim())
-    .map(z => `- ${z.neueMengeFormatiert} ${formatEinheit(z.neueMenge, z.einheit)} ${z.name}`)
+    .map(z => z.neu.art === 'ok' ? `- ${z.neu.text} ${z.name}`
+      : z.neu.art === 'leer' ? `- ${z.name}`
+      : `- ${z.menge} ${z.einheit} ${z.name} (nicht umgerechnet)`)
     .join('\n');
 
   return (
@@ -312,10 +248,10 @@ export default function RezeptUmrechner() {
                 <tr key={z.id}>
                   <td className="px-4 py-2.5 text-gray-700 dark:text-gray-300 whitespace-nowrap">{z.name || '—'}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                    {z.menge} {formatEinheit(parseZahl(z.menge), z.einheit)}
+                    {z.neu.art === 'leer' ? '—' : `${z.menge} ${z.neu.art === 'ok' ? formatEinheit(z.neu.original, z.einheit) : z.einheit}`}
                   </td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-primary-700 dark:text-primary-300 font-semibold whitespace-nowrap">
-                    {z.neueMengeFormatiert} {formatEinheit(z.neueMenge, z.einheit)}
+                    {z.neu.art === 'ok' ? z.neu.text : '—'}
                   </td>
                 </tr>
               ))}
@@ -329,6 +265,11 @@ export default function RezeptUmrechner() {
             </tbody>
           </table>
         </div>
+        {ungelesen.length > 0 && (
+          <p className="px-4 py-3 text-sm text-amber-800 dark:text-amber-300 border-t border-gray-100 dark:border-gray-700">
+            Nicht umgerechnet: {ungelesen.map(z => `${z.name} („${z.menge}“)`).join(', ')}. Bitte eine Zahl oder einen Bruch eingeben, zum Beispiel 1.500, 2,5 oder 1/2.
+          </p>
+        )}
       </div>
       )}
 

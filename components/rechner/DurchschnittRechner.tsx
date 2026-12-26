@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import {
   berechneArithmetisch,
   berechneGewichtet,
   berechneMedianModus,
-  parseWerteListe,
+  leseWerteListe,
   type GewichtetEintrag,
 } from '@/lib/berechnungen/durchschnitt';
 import NummerEingabe from '@/components/ui/NummerEingabe';
@@ -47,17 +47,8 @@ export default function DurchschnittRechner() {
   ]);
   const [nextGId, setNextGId] = useState(4);
 
-  // Werte parsen
-  const werte = useMemo((): number[] => {
-    if (eingabeArt === 'text') {
-      return parseWerteListe(werteText);
-    }
-    return einzelWerte
-      .map(e => parseDeutscheZahl(e.wert))
-      .filter(v => !isNaN(v) && v !== 0 || einzelWerte.some(e => e.wert === '0'));
-  }, [eingabeArt, werteText, einzelWerte]);
+  const liste = useMemo(() => leseWerteListe(werteText), [werteText]);
 
-  // Werte korrekt für Felder-Modus
   const werteAusFelder = useMemo((): number[] => {
     return einzelWerte
       .map(e => {
@@ -67,7 +58,7 @@ export default function DurchschnittRechner() {
       .filter(v => !isNaN(v));
   }, [einzelWerte]);
 
-  const aktuelleWerte = eingabeArt === 'text' ? werte : werteAusFelder;
+  const aktuelleWerte = eingabeArt === 'text' ? liste.werte : werteAusFelder;
 
   // Ergebnis Modus 1
   const arithmErgebnis = useMemo(() => {
@@ -137,17 +128,29 @@ export default function DurchschnittRechner() {
       {eingabeArt === 'text' ? (
         <div>
           <label htmlFor="durchschnitt-werte" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Werte (durch Semikolon oder Komma getrennt)
+            Werte (mit Semikolon getrennt)
           </label>
           <input
             id="durchschnitt-werte"
             type="text"
             value={werteText}
             onChange={e => setWerteText(e.target.value)}
-            placeholder="4; 7; 2; 9; 5"
+            placeholder="1,7; 2,3; 3,0"
+            aria-describedby="durchschnitt-werte-hinweis"
             className="input-field w-full"
           />
-          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{aktuelleWerte.length} Werte erkannt</p>
+          <div id="durchschnitt-werte-hinweis" className="text-xs text-gray-600 dark:text-gray-400 mt-1 space-y-1">
+            <p>
+              {liste.werte.length === 1 ? '1 Wert' : `${liste.werte.length} Werte`} erkannt
+              {liste.werte.length > 0 && `: ${liste.werte.slice(0, 30).map(w => formatEingabe(w)).join(' · ')}${liste.werte.length > 30 ? ' …' : ''}`}
+            </p>
+            {liste.kommaTrennt && <p>Die Kommas trennen hier die Werte. Kommazahlen bitte mit Semikolon trennen: 1,7; 2,3; 3,0</p>}
+            {liste.ungelesen.length > 0 && (
+              <p className="text-amber-800 dark:text-amber-300">
+                Keine Zahl und deshalb nicht mitgerechnet: {liste.ungelesen.map(t => `„${t}“`).join(', ')}
+              </p>
+            )}
+          </div>
         </div>
       ) : (
         <div>

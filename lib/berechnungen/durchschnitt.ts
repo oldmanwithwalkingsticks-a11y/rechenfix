@@ -1,3 +1,5 @@
+import { leseZahl } from '@/lib/zahlenformat';
+
 // --- Modus 1: Arithmetisches Mittel ---
 
 export interface StatistikErgebnis {
@@ -137,10 +139,37 @@ function formatZ(n: number): string {
   return runde(n).toLocaleString('de-DE', { maximumFractionDigits: 4 });
 }
 
-export function parseWerteListe(text: string): number[] {
-  return text
-    .split(/[,;]+/)
-    .map(s => s.trim().replace(',', '.'))
-    .filter(s => s !== '' && !isNaN(Number(s)))
-    .map(Number);
+export interface WerteListe {
+  werte: number[];
+  /** Teile, die keine Zahl sind, zum Beispiel „2+“. Der Rechner nennt sie, statt sie still wegzulassen. */
+  ungelesen: string[];
+  /** Kommas haben die Werte getrennt („4,7,2“). */
+  kommaTrennt: boolean;
+}
+
+/**
+ * Liest eine Liste von Werten aus einem Textfeld. Das Komma ist im Deutschen Dezimalzeichen und zugleich ein gebräuchliches
+ * Trennzeichen; bis zum 26.12.2026 galt es hier immer als Trennzeichen, und aus „1,7; 2,3; 3,0“ wurden sechs Werte.
+ *
+ *  - Semikolon, Tabulator, Zeilenumbruch und ein Komma mit Leerzeichen dahinter trennen immer.
+ *  - Leerzeichen trennen auch („1,7 2,3 3,0“), außer in einer Zahl mit Tausenderlücke zwischen anderen Trennzeichen.
+ *  - Jedes übrige Komma ist ein Dezimalkomma. Nur wenn das keine Zahl ergibt („4,7,2“) und nirgends ein Semikolon steht,
+ *    trennen die Kommas.
+ */
+export function leseWerteListe(text: string): WerteListe {
+  const eindeutig = /[;\n\t]/.test(text);
+  const abschnitte = text.split(/[;\n\t]+|,\s+/).map(s => s.trim().replace(/,+$/, '')).filter(s => s !== '');
+  let teile = abschnitte.flatMap(a =>
+    abschnitte.length > 1 && /^-?\d{1,3}(?: \d{3})+(?:,\d+)?$/.test(a) ? [a.replace(/ /g, '')] : a.split(/\s+/),
+  ).map(t => t.replace(/,+$/, '')).filter(t => t !== '');
+  const kommaTrennt = !eindeutig && teile.some(t => /^[\d.,+-]*,[\d.,+-]*$/.test(t) && leseZahl(t) === null);
+  if (kommaTrennt) teile = teile.flatMap(t => t.split(',')).filter(t => t !== '');
+  const werte: number[] = [];
+  const ungelesen: string[] = [];
+  for (const teil of teile) {
+    const zahl = leseZahl(teil);
+    if (zahl === null) ungelesen.push(teil);
+    else werte.push(zahl);
+  }
+  return { werte, ungelesen, kommaTrennt };
 }

@@ -1505,7 +1505,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'reichweiten-rechner',
-    letzteAktualisierung: '2026-12-22',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Reichweiten-Rechner (E-Auto)',
     beschreibung: 'Realistische E-Auto-Reichweite berechnen — abhängig von Temperatur, Fahrprofil und Verbrauch.',
     kategorie: 'Auto & Verkehr',
@@ -2212,7 +2212,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'bremsweg-rechner',
-    letzteAktualisierung: '2026-07-02',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Bremsweg-Rechner',
     beschreibung: 'Reaktionsweg, Bremsweg und Anhalteweg berechnen — wahlweise nach den Fahrschul-Faustformeln oder physikalisch mit Fahrbahnzustand und Reaktionszeit.',
     kategorie: 'Auto & Verkehr',
@@ -2524,7 +2524,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'leasingfaktor-rechner',
-    letzteAktualisierung: '2026-07-02',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Leasingfaktor-Rechner',
     beschreibung: 'Leasingfaktor aus Rate und Bruttolistenpreis berechnen und Angebote unabhängig vom Fahrzeugpreis vergleichen — inklusive Gesamtkostenfaktor.',
     kategorie: 'Auto & Verkehr',

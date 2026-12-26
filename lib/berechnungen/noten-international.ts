@@ -1,3 +1,5 @@
+import { leseZahl } from '@/lib/zahlenformat';
+
 export type NotenSystem = 'deutsch' | 'gpa' | 'uk' | 'ects';
 
 export interface NotenErgebnis {
@@ -98,13 +100,13 @@ function ergebnisAusDeutsch(nd: number): NotenErgebnis {
 
 export function rechneNotenUm(system: string, wert: number | string): NotenErgebnis | null {
   if (system === 'deutsch') {
-    const nd = typeof wert === 'string' ? parseFloat(wert.replace(',', '.')) : wert;
+    const nd = typeof wert === 'string' ? leseZahl(wert) ?? NaN : wert;
     if (isNaN(nd) || nd < 1.0 || nd > 5.0) return null;
     return ergebnisAusDeutsch(nd);
   }
 
   if (system === 'gpa') {
-    const gpa = typeof wert === 'string' ? parseFloat(wert.replace(',', '.')) : wert;
+    const gpa = typeof wert === 'string' ? leseZahl(wert) ?? NaN : wert;
     if (isNaN(gpa) || gpa < 0.0 || gpa > 4.0) return null;
     const nd = gpaZuDeutsch(gpa);
     const ergebnis = ergebnisAusDeutsch(nd);

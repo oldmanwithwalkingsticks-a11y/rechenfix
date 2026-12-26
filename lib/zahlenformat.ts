@@ -69,6 +69,27 @@ export function parseDeutscheZahl(wert: string): number {
 }
 
 /**
+ * Zahl aus einem freien Textfeld (Wertelisten, Rezeptmengen), in dem auch anderes stehen kann. Anders als
+ * parseDeutscheZahl liest diese Funktion nur, wenn die ganze Eingabe eine Zahl ist: „1.500“ → 1500, „1,7“ und „1.7“ → 1.7,
+ * aber „2+“, „1/2“, „12 g“ und leer → null. Was null ergibt, nennt der Rechner dem Nutzer; still weglassen oder als 0
+ * rechnen ist falsch.
+ */
+export function leseZahl(text: string): number | null {
+  const t = text.trim().replace(/^[−–]/, '-').replace(/^\+/, '');
+  if (!/\d/.test(t) || !/^-?(?:(?:\d{1,3}(?:\.\d{3})+|\d*)(?:,\d*)?|\d+\.\d*|\.\d+)$/.test(t)) return null;
+  return parseDeutscheZahl(t);
+}
+
+/**
+ * Ganze Zahl aus einem Feld für Anzahl, Alter oder Jahre: „1.000“ → 1000, „7,9“ → 7, leer oder „-“ → 0. Nie `parseInt`
+ * nehmen: `parseInt('1.000')` ist 1.
+ */
+export function parseGanzeZahl(wert: string): number {
+  const zahl = parseDeutscheZahl(wert);
+  return Number.isFinite(zahl) ? Math.trunc(zahl) : 0;
+}
+
+/**
  * Prüft, ob die Eingabe ein gültiges deutsches Zahlenformat ist.
  * Erlaubt: Ziffern, beliebige Anzahl Tausenderpunkte, max. 1 Komma als
  * Dezimaltrenner, optionales Minus am Anfang.

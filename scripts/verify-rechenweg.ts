@@ -9,6 +9,10 @@
  * 2. In components/rechner/ läuft auf keiner Zeile mit × oder ÷ eine Eingabe (const nX = … parseDeutscheZahl …)
  *    durch einen eigenen Formatierer der Komponente (fmt0, f0, eur …) oder durch Math.round und toFixed.
  *    Dafür gibt es formatEingabe. Der Seitenverhältnis-Rechner machte so aus 2,35:1 „1.920 × 1 ÷ 2“.
+ *    Seit 26.12.2026 gilt das auch, wenn die Eingabe erst durch das Ergebnis läuft: Der Leasingfaktor-Rechner gab
+ *    `{ r, b, … }` zurück und zeigte bei 249,99 € „(250 ÷ 40.000) × 100 = 0,62“.
+ * 3. Eine Eingabe mit Maßeinheit (m², kWh, km, kg …) steht nirgends auf ganze Zahlen gerundet, auch nicht in einer
+ *    Beschriftung oder für „Fix erklärt“. Der Mietpreisbremse-Rechner schrieb bei 72,5 m² „73 m²“.
  *
  * Zwischenergebnisse dürfen gerundet sein; ob eine Kette mit ihnen aufgeht, prüft Karola im Browser.
  *
@@ -39,14 +43,27 @@ function ohneKommentare(s: string): string {
 /** Fundstellen „Zeile: Aufruf“ in einem Quelltext. */
 function gerundeteEingaben(quelle: string): string[] {
   const s = ohneKommentare(quelle);
-  const formatierer = new Set([...s.matchAll(/const (\w+) = \(\w+[^)]*\)[^=\n]*=>[^;]*?(?:FractionDigits|Math\.round|toFixed)/g)].map(m => m[1]));
+  const formatierer = new Set([...s.matchAll(/const (\w+) = \(\w+[^)]*\)[^=\n]*=>[^;]*?(?:FractionDigits|Math\.round|toFixed)/g)]
+    // vier und mehr Nachkommastellen rundet auch formatEingabe
+    .filter(m => !/^[^;]*maximumFractionDigits: (?:[4-9]|\d\d)/.test(s.slice(m.index!))).map(m => m[1]));
   const eingaben = new Set([...s.matchAll(/const (n[A-Z]\w*)\s*=[^;\n]*parseDeutscheZahl/g)].map(m => m[1]));
+  // Eingaben, die ein useMemo als Teil des Ergebnisses zurückgibt: const r = parseDeutscheZahl(rate); … return { r, b, … }
+  const zurueck = new Set([...s.matchAll(/return \{([^{}]*)\}/g)].flatMap(m => m[1].split(',').map(t => t.trim())));
+  for (const m of s.matchAll(/const (\w+)\s*=\s*parseDeutscheZahl\(/g)) if (zurueck.has(m[1])) eingaben.add(`.${m[1]}`);
+  // Regel 3: Zustand → Eingabe, nur Felder mit Maßeinheit
+  const ganz = new Set([...s.matchAll(/const (\w+) = \(\w+[^)]*\)[^=\n]*=>[^;]*?(?:maximumFractionDigits: 0\b[^;]*|Math\.round\(\w+\)[^;*/]*);/g)].map(m => m[1]));
+  const mitEinheit = new Set([...s.matchAll(/<NummerEingabe\b[^>]*?\bvalue=\{(\w+)\}[\s\S]*?\/>/g)]
+    .filter(m => /einheit="(?!€|%|Jahre|Monate|Tage|Personen|kcal)[^"]+"/.test(m[0])).map(m => m[1]));
+  const massEingaben = new Set([...s.matchAll(/const (\w+)\s*=\s*parseDeutscheZahl\((\w+)\)/g)].filter(m => mitEinheit.has(m[2])).map(m => m[1]));
   const funde: string[] = [];
   s.split('\n').forEach((zeile, i) => {
+    for (const m of zeile.matchAll(/\b(\w+)\((\w+)\)/g)) {
+      if (ganz.has(m[1]) && massEingaben.has(m[2]) && !/[×÷]/.test(zeile)) funde.push(`${i + 1}: ${m[0]}`);
+    }
     if (!/[×÷]/.test(zeile)) return;
     for (const m of zeile.matchAll(/\b(\w+)\(([^()]*)\)/g)) {
       if (!formatierer.has(m[1]) && m[1] !== 'round') continue;
-      const namen = m[2].split(',')[0].match(/[A-Za-z_]\w*/g) ?? [];
+      const namen = (m[2].split(',')[0].match(/[A-Za-z_][\w.]*/g) ?? []).map(n => n.replace(/^\w+(?=\.\w+$)/, ''));
       if (namen.length > 0 && namen.every(n => eingaben.has(n))) funde.push(`${i + 1}: ${m[0]}`);
     }
     for (const m of zeile.matchAll(/\b(\w+)\.toFixed\(\d*\)/g)) {
@@ -64,8 +81,15 @@ const PROBE = [
   '<p>{fmt0(nKwh)} kWh</p>',
   'formel: `${Math.round(nKwh)} × 2`,',
   'formel: `${nKwh.toFixed(1)} ÷ 2`,',
+  'const r = parseDeutscheZahl(rate);',
+  'return { r, faktor };',
+  '<p>({fmt0(ergebnis.r)} ÷ 2) = {fmt0(ergebnis.faktor)}</p>',
+  'const nFlaeche = parseDeutscheZahl(flaeche);',
+  '<NummerEingabe value={flaeche} onChange={setFlaeche} einheit="m²" />',
+  '<NummerEingabe value={kwh} onChange={setKwh} einheit="€" />',
+  '<td>Miete ({fmt0(nFlaeche)} m²)</td>',
 ].join('\n');
-faelle.push({ name: 'Selbsttest: die Suche findet genau die drei gerundeten Eingaben', ist: gerundeteEingaben(PROBE).join(' | '), soll: '3: fmt0(nKwh) | 6: round(nKwh) | 7: nKwh.toFixed(1)' });
+faelle.push({ name: 'Selbsttest: die Suche findet genau die fünf gerundeten Eingaben', ist: gerundeteEingaben(PROBE).join(' | '), soll: '3: fmt0(nKwh) | 6: round(nKwh) | 7: nKwh.toFixed(1) | 10: fmt0(ergebnis.r) | 14: fmt0(nFlaeche)' });
 
 const ordner = 'components/rechner';
 const dateien = readdirSync(ordner).filter(f => f.endsWith('.tsx')).sort();

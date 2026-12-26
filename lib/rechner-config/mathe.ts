@@ -2921,7 +2921,7 @@ export const matheRechner: RechnerConfig[] = [
   },
   {
     slug: 'zufallszahl-generator',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Zufallszahl-Generator',
     beschreibung: 'Zufallszahlen generieren: Zahlen, Würfel, Münzwurf, Losziehung und Passwort-Generator.',
     kategorie: 'Mathe & Schule',

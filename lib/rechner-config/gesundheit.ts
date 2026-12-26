@@ -1947,7 +1947,7 @@ export const gesundheitRechner: RechnerConfig[] = [
   },
   {
     slug: 'protein-rechner',
-    letzteAktualisierung: '2026-06-21',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Protein-Rechner',
     beschreibung: 'Täglichen Proteinbedarf berechnen: Empfohlene Eiweißmenge nach Gewicht, Aktivität und Trainingsziel.',
     kategorie: 'Gesundheit',

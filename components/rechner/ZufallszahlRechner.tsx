@@ -13,6 +13,7 @@ import {
   type LosziehungErgebnis,
   type PasswortErgebnis,
 } from '@/lib/berechnungen/zufallszahl';
+import { parseGanzeZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import TabGroup from '@/components/ui/TabGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -37,6 +38,10 @@ const SEITENOPTIONEN = [
 ];
 
 const fmt = (n: number) => n.toLocaleString('de-DE');
+
+/** Ganze Zahl aus dem Feld; leer gilt die Zahl, die als Platzhalter dort steht. „0“ bleibt 0, „1.000“ wird 1000. */
+const ganz = (wert: string, standard: number): number =>
+  wert.trim() === '' || wert.trim() === '-' ? standard : parseGanzeZahl(wert);
 
 export default function ZufallszahlRechner() {
   const [tab, setTab] = useState('zufallszahl');
@@ -69,35 +74,31 @@ export default function ZufallszahlRechner() {
   const [pSonder, setPSonder] = useState(true);
   const [pErgebnis, setPErgebnis] = useState<PasswortErgebnis | null>(null);
 
+  const min = ganz(zMin, 1);
+  const max = ganz(zMax, 100);
+  const aus = ganz(lAus, 49);
+  const ziehen = ganz(lAnzahl, 6);
+
   const genZufallszahl = useCallback(() => {
-    const min = parseInt(zMin) || 1;
-    const max = parseInt(zMax) || 100;
-    const anz = parseInt(zAnzahl) || 1;
     if (min > max) return;
-    setZErgebnis(generiereZufallszahlen(min, max, anz));
-  }, [zMin, zMax, zAnzahl]);
+    setZErgebnis(generiereZufallszahlen(min, max, ganz(zAnzahl, 1)));
+  }, [min, max, zAnzahl]);
 
   const genWuerfel = useCallback(() => {
-    const anz = parseInt(wAnzahl) || 2;
-    const s = parseInt(wSeiten) || 6;
-    setWErgebnis(wuerfeln(anz, s));
+    setWErgebnis(wuerfeln(ganz(wAnzahl, 2), ganz(wSeiten, 6)));
   }, [wAnzahl, wSeiten]);
 
   const genMuenzwurf = useCallback(() => {
-    const anz = parseInt(mAnzahl) || 1;
-    setMErgebnis(muenzwurf(anz));
+    setMErgebnis(muenzwurf(ganz(mAnzahl, 1)));
   }, [mAnzahl]);
 
   const genLosziehung = useCallback(() => {
-    const aus = parseInt(lAus) || 49;
-    const anz = parseInt(lAnzahl) || 6;
-    if (anz > aus) return;
-    setLErgebnis(losziehung(aus, anz));
-  }, [lAus, lAnzahl]);
+    if (ziehen > aus) return;
+    setLErgebnis(losziehung(aus, ziehen));
+  }, [aus, ziehen]);
 
   const genPasswort = useCallback(() => {
-    const len = parseInt(pLaenge) || 16;
-    setPErgebnis(generierePasswort(len, { gross: pGross, klein: pKlein, zahlen: pZahlen, sonder: pSonder }));
+    setPErgebnis(generierePasswort(ganz(pLaenge, 16), { gross: pGross, klein: pKlein, zahlen: pZahlen, sonder: pSonder }));
   }, [pLaenge, pGross, pKlein, pZahlen, pSonder]);
 
   const hatErgebnis = (tab === 'zufallszahl' && zErgebnis) ||
@@ -135,6 +136,9 @@ export default function ZufallszahlRechner() {
                 <NummerEingabe id="zufallszahl-anzahl" value={zAnzahl} onChange={setZAnzahl} placeholder="1" />
               </div>
             </div>
+            {min > max && (
+              <p className="text-sm text-amber-800 dark:text-amber-300">Das Minimum ist größer als das Maximum. Bitte ändern Sie eine der beiden Zahlen.</p>
+            )}
             <button onClick={genZufallszahl} className="w-full py-3 px-4 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition-colors">
               🎲 Generieren
             </button>
@@ -278,6 +282,9 @@ export default function ZufallszahlRechner() {
                 <NummerEingabe id="zufallszahl-aus-1-bis" value={lAus} onChange={setLAus} placeholder="49" />
               </div>
             </div>
+            {ziehen > aus && (
+              <p className="text-sm text-amber-800 dark:text-amber-300">Aus {fmt(aus)} Zahlen lassen sich nicht {fmt(ziehen)} ziehen.</p>
+            )}
             <button onClick={genLosziehung} className="w-full py-3 px-4 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition-colors">
               🎰 Ziehen
             </button>
@@ -359,11 +366,11 @@ export default function ZufallszahlRechner() {
             rechnerName="Zufallszahl-Generator"
             eingaben={{
               modus: tab,
-              ...(tab === 'zufallszahl' ? { min: parseInt(zMin), max: parseInt(zMax), anzahl: parseInt(zAnzahl) } : {}),
-              ...(tab === 'wuerfel' ? { anzahl: parseInt(wAnzahl), seiten: parseInt(wSeiten) } : {}),
-              ...(tab === 'muenzwurf' ? { anzahl: parseInt(mAnzahl) } : {}),
-              ...(tab === 'losziehung' ? { aus: parseInt(lAus), ziehen: parseInt(lAnzahl) } : {}),
-              ...(tab === 'passwort' ? { laenge: parseInt(pLaenge) } : {}),
+              ...(tab === 'zufallszahl' ? { min, max, anzahl: ganz(zAnzahl, 1) } : {}),
+              ...(tab === 'wuerfel' ? { anzahl: ganz(wAnzahl, 2), seiten: ganz(wSeiten, 6) } : {}),
+              ...(tab === 'muenzwurf' ? { anzahl: ganz(mAnzahl, 1) } : {}),
+              ...(tab === 'losziehung' ? { aus, ziehen } : {}),
+              ...(tab === 'passwort' ? { laenge: ganz(pLaenge, 16) } : {}),
             }}
             ergebnis={{
               ...(tab === 'zufallszahl' && zErgebnis ? { zahlen: zErgebnis.zahlen } : {}),

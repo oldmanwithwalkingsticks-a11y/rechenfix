@@ -1,11 +1,19 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { berechneAbos, VORDEFINIERTE_ABOS, type Abo } from '@/lib/berechnungen/abo';
+import { berechneAbos, VORDEFINIERTE_ABOS } from '@/lib/berechnungen/abo';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
+import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
+import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 
 const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Der Betrag steht als Text im Zustand, sonst lässt sich „9,99“ nicht tippen: Als Zahl wurde daraus 999. */
+type AboZeile = { id: string; name: string; betrag: string; aktiv: boolean };
 
 let nextId = 1;
 function makeId() {
@@ -13,7 +21,7 @@ function makeId() {
 }
 
 export default function AboRechner() {
-  const [abos, setAbos] = useState<Abo[]>([]);
+  const [abos, setAbos] = useState<AboZeile[]>([]);
   const [eigenName, setEigenName] = useState('');
   const [eigenBetrag, setEigenBetrag] = useState('');
 
@@ -23,7 +31,7 @@ export default function AboRechner() {
       if (existing) {
         return prev.map(a => a.name === name ? { ...a, aktiv: !a.aktiv } : a);
       }
-      return [...prev, { id: makeId(), name, betrag, aktiv: true }];
+      return [...prev, { id: makeId(), name, betrag: formatEingabe(betrag), aktiv: true }];
     });
   }, []);
 
@@ -31,19 +39,20 @@ export default function AboRechner() {
     setAbos(prev => prev.filter(a => a.id !== id));
   }, []);
 
-  const updateBetrag = useCallback((id: string, betrag: number) => {
+  const updateBetrag = useCallback((id: string, betrag: string) => {
     setAbos(prev => prev.map(a => a.id === id ? { ...a, betrag } : a));
   }, []);
 
   const addEigenesAbo = useCallback(() => {
-    const betrag = parseFloat(eigenBetrag.replace(',', '.'));
-    if (!eigenName.trim() || !betrag || betrag <= 0) return;
-    setAbos(prev => [...prev, { id: makeId(), name: eigenName.trim(), betrag, aktiv: true }]);
+    if (!eigenName.trim() || !(parseDeutscheZahl(eigenBetrag) > 0)) return;
+    setAbos(prev => [...prev, { id: makeId(), name: eigenName.trim(), betrag: eigenBetrag, aktiv: true }]);
     setEigenName('');
     setEigenBetrag('');
   }, [eigenName, eigenBetrag]);
 
-  const ergebnis = useMemo(() => berechneAbos(abos), [abos]);
+  const ergebnis = useMemo(() => berechneAbos(abos.map(a => ({ ...a, betrag: parseDeutscheZahl(a.betrag) }))), [abos]);
+  const aktive = abos.filter(a => a.aktiv);
+  const fehlend = fehlendeFelder(...aktive.map(a => [`Betrag für ${a.name}`, a.betrag, '>0'] as const));
 
   const isActive = (name: string) => abos.find(a => a.name === name)?.aktiv === true;
 
@@ -116,62 +125,51 @@ export default function AboRechner() {
       {/* Eigenes Abo hinzufügen */}
       <div className="bg-gray-50 dark:bg-gray-700/30 rounded-xl p-4 mb-6">
         <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Eigenes Abo hinzufügen</p>
-        <div className="flex gap-2">
+        <form className="flex flex-wrap sm:flex-nowrap gap-2" onSubmit={e => { e.preventDefault(); addEigenesAbo(); }}>
           <input
             type="text"
             aria-label="Name des eigenen Abos"
             value={eigenName}
             onChange={e => setEigenName(e.target.value)}
-            className="input-field flex-1"
+            className="input-field w-full sm:w-auto sm:flex-1"
             placeholder="Name (z. B. DAZN)"
           />
-          <div className="relative w-28">
-            <input
-              type="text"
-              aria-label="Monatlicher Betrag des eigenen Abos in Euro"
-              value={eigenBetrag}
-              onChange={e => setEigenBetrag(e.target.value)}
-              className="input-field pr-8"
-              placeholder="€/Mon."
-              onKeyDown={e => e.key === 'Enter' && addEigenesAbo()}
-            />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 dark:text-gray-400 text-sm">€</span>
+          <div className="flex-1 sm:flex-none sm:w-32">
+            <NummerEingabe aria-label="Monatlicher Betrag des eigenen Abos in Euro" value={eigenBetrag} onChange={setEigenBetrag} placeholder="9,99" einheit="€" />
           </div>
           <button
-            onClick={addEigenesAbo}
+            type="submit"
+            aria-label="Eigenes Abo hinzufügen"
             className="px-4 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors text-sm whitespace-nowrap"
           >
             +
           </button>
-        </div>
+        </form>
       </div>
 
       {/* Aktive Abos Liste mit editierbaren Beträgen */}
-      {abos.filter(a => a.aktiv).length > 0 && (
+      {aktive.length > 0 && (
         <div className="mb-6">
           <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Ihre aktiven Abos</p>
           <div className="space-y-1.5">
-            {abos.filter(a => a.aktiv).map(a => (
+            {aktive.map(a => (
               <div key={a.id} className="flex items-center gap-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2">
                 <span className="flex-1 text-sm text-gray-700 dark:text-gray-300">{a.name}</span>
-                <div className="relative w-24">
-                  <input
-                    type="text"
+                <div className="w-32">
+                  <NummerEingabe
                     aria-label={`Monatlicher Betrag für ${a.name} in Euro`}
                     value={a.betrag}
-                    onChange={e => {
-                      const v = parseFloat(e.target.value.replace(',', '.'));
-                      if (!isNaN(v)) updateBetrag(a.id, v);
-                    }}
-                    className="input-field text-sm py-1 pr-7 text-right"
+                    onChange={v => updateBetrag(a.id, v)}
+                    einheit="€"
+                    className="text-right"
                   />
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-600 dark:text-gray-400 text-xs">€</span>
                 </div>
                 <button
+                  aria-label={`${a.name} entfernen`}
                   onClick={() => {
                     const vordefiniert = VORDEFINIERTE_ABOS.find(v => v.name === a.name);
                     if (vordefiniert) {
-                      toggleAbo(a.name, a.betrag);
+                      toggleAbo(a.name, vordefiniert.betrag);
                     } else {
                       removeAbo(a.id);
                     }
@@ -187,6 +185,7 @@ export default function AboRechner() {
       )}
 
       {/* Ergebnis */}
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -194,7 +193,7 @@ export default function AboRechner() {
             <p className="text-white/80 text-sm mb-1">Ihre monatlichen Abo-Kosten</p>
             <p className="text-4xl font-bold">{fmt(ergebnis.gesamtMonatlich)} €</p>
             <p className="text-white/70 text-sm mt-1">
-              {abos.filter(a => a.aktiv).length} aktive Abos
+              {aktive.length === 1 ? '1 aktives Abo' : `${aktive.length} aktive Abos`}
             </p>
           </div>
 
@@ -304,23 +303,27 @@ export default function AboRechner() {
           <div className="bg-blue-50/50 dark:bg-blue-900/10 rounded-xl p-4 mb-6">
             <h2 className="font-bold text-sm text-blue-800 dark:text-blue-300 mb-2">📋 Wussten Sie schon?</h2>
             <ul className="space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
-              <li>• Deutsche haben im Schnitt 8–10 laufende Abos gleichzeitig</li>
-              <li>• 40 % aller Abos werden selten oder nie genutzt</li>
-              <li>• Der durchschnittliche Haushalt gibt 150–200 € monatlich für Abos aus</li>
-              <li>• Viele vergessen kostenlose Testphasen zu kündigen — das kostet Millionen</li>
+              <li>• Für digitale Abos zahlt ein Haushalt im Schnitt 62 € im Monat, im Vorjahr waren es 55 € (BearingPoint 2026)</li>
+              <li>• 19 % der Haushalte geben dafür mehr als 100 € im Monat aus (BearingPoint 2026)</li>
+              <li>• 26 % sagen, dass sie mehr Streaming-Dienste nutzen als nötig (Simon-Kucher 2025)</li>
             </ul>
           </div>
 
           <CrossLink href="/alltag/handykosten-rechner" emoji="📱" text="Handykosten berechnen und Tarif optimieren" />
           <CrossLink href="/alltag/streaming-kosten-rechner" emoji="📺" text="Streaming-Kosten vergleichen" />
 
+          <ErgebnisAktionen
+            ergebnisText={`Meine Abos: ${ergebnis.ranking.map(a => `${a.name} ${fmt(a.betrag)} €`).join(', ')}. Zusammen ${fmt(ergebnis.gesamtMonatlich)} € im Monat, ${fmt(ergebnis.gesamtJaehrlich)} € im Jahr, ${fmt(ergebnis.gesamtIn10Jahren)} € in 10 Jahren.`}
+            seitenTitel="Abo-Rechner"
+          />
+
           {/* AI Explain */}
           <div className="flex flex-wrap gap-3">
             <AiExplain
               rechnerName="Abo-Rechner"
               eingaben={{
-                anzahlAbos: abos.filter(a => a.aktiv).length,
-                abos: abos.filter(a => a.aktiv).map(a => `${a.name}: ${fmt(a.betrag)} €`).join(', '),
+                anzahlAbos: aktive.length,
+                abos: ergebnis.ranking.map(a => `${a.name}: ${fmt(a.betrag)} €`).join(', '),
               }}
               ergebnis={{
                 gesamtMonatlich: ergebnis.gesamtMonatlich,
@@ -332,6 +335,7 @@ export default function AboRechner() {
           </div>
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

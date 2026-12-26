@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -152,7 +152,7 @@ export default function BremswegRechner() {
               >
                 <span aria-hidden="true">{f.emoji}</span>
                 <span className="block text-xs mt-0.5">{f.name}</span>
-                <span className="block text-xs opacity-75">{fmt(f.a)} m/s²</span>
+                <span className="block text-xs">{fmt(f.a)} m/s²</span>
               </button>
             ))}
           </div>
@@ -180,7 +180,7 @@ export default function BremswegRechner() {
           {/* === ERGEBNIS === */}
           <div className="result-box mb-4 text-center">
             <p className="text-white/80 text-sm mb-1">
-              Anhalteweg bei {fmt(ergebnis.v)} km/h
+              Anhalteweg bei {formatEingabe(ergebnis.v)} km/h
             </p>
             <p className="text-5xl font-bold">{fmt(ergebnis.anhalteNormal)} m</p>
             <p className="text-white/90 text-sm mt-2">
@@ -221,7 +221,7 @@ export default function BremswegRechner() {
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-4">
             <p className="text-sm text-gray-700 dark:text-gray-300">
               <strong>Rechenweg:</strong>{' '}
-              ({fmt(ergebnis.v)}÷10)×3 = {fmt(ergebnis.reaktion)} m Reaktion + ({fmt(ergebnis.v)}÷10)² ={' '}
+              ({formatEingabe(ergebnis.v)}÷10)×3 = {fmt(ergebnis.reaktion)} m Reaktion + ({formatEingabe(ergebnis.v)}÷10)² ={' '}
               {fmt(ergebnis.bremsNormal)} m Bremsweg → {fmt(ergebnis.anhalteNormal)} m Anhalteweg
             </p>
           </div>
@@ -245,11 +245,11 @@ export default function BremswegRechner() {
               </div>
               <div className="divide-y divide-gray-100 dark:divide-gray-700">
                 <div className="flex justify-between px-4 py-3 text-sm">
-                  <span className="text-gray-600 dark:text-gray-400">Reaktionsweg bei {fmt(physik.sekunden)} s</span>
+                  <span className="text-gray-600 dark:text-gray-400">Reaktionsweg bei {formatEingabe(physik.sekunden)} s</span>
                   <span className="font-medium text-gray-800 dark:text-gray-200">{fmt(physik.reaktion)} m</span>
                 </div>
                 <div className="flex justify-between px-4 py-3 text-sm">
-                  <span className="text-gray-600 dark:text-gray-400">Bremsweg bei {fmt(physik.a)} m/s²</span>
+                  <span className="text-gray-600 dark:text-gray-400">Bremsweg bei {formatEingabe(physik.a)} m/s²</span>
                   <span className="font-medium text-gray-800 dark:text-gray-200">{fmt(physik.brems)} m</span>
                 </div>
                 <div className="flex justify-between px-4 py-3 text-sm bg-gray-50 dark:bg-gray-700/30">
@@ -262,8 +262,8 @@ export default function BremswegRechner() {
             <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-4">
               <p className="text-sm text-gray-700 dark:text-gray-300">
                 <strong>Rechenweg:</strong>{' '}
-                ({fmt(physik.v)}÷3,6)×{fmt(physik.sekunden)} = {fmt(physik.reaktion)} m Reaktion +
-                ({fmt(physik.v)}÷3,6)²÷(2×{fmt(physik.a)}) = {fmt(physik.brems)} m Bremsweg →{' '}
+                ({formatEingabe(physik.v)}÷3,6)×{formatEingabe(physik.sekunden)} = {fmt(physik.reaktion)} m Reaktion +
+                ({formatEingabe(physik.v)}÷3,6)²÷(2×{formatEingabe(physik.a)}) = {fmt(physik.brems)} m Bremsweg →{' '}
                 {fmt(physik.anhalte)} m Anhalteweg
               </p>
             </div>
@@ -335,8 +335,8 @@ export default function BremswegRechner() {
           <ErgebnisAktionen
             ergebnisText={
               ansicht === 'physik' && physik
-                ? `Bremsweg-Rechner (physikalisch): bei ${fmt(physik.v)} km/h auf ${physik.name} mit ${fmt(physik.a)} m/s² Verzögerung und ${fmt(physik.sekunden)} s Reaktionszeit: Reaktionsweg ${fmt(physik.reaktion)} m + Bremsweg ${fmt(physik.brems)} m = Anhalteweg ${fmt(physik.anhalte)} m.`
-                : `Bremsweg-Rechner: bei ${fmt(ergebnis.v)} km/h Reaktionsweg ${fmt(ergebnis.reaktion)} m + Bremsweg ${fmt(ergebnis.bremsNormal)} m = Anhalteweg ${fmt(ergebnis.anhalteNormal)} m (Gefahrenbremsung ${fmt(ergebnis.anhalteGefahr)} m). Faustformel — bei Nässe/Schnee deutlich länger.`
+                ? `Bremsweg-Rechner (physikalisch): bei ${formatEingabe(physik.v)} km/h auf ${physik.name} mit ${formatEingabe(physik.a)} m/s² Verzögerung und ${formatEingabe(physik.sekunden)} s Reaktionszeit: Reaktionsweg ${fmt(physik.reaktion)} m + Bremsweg ${fmt(physik.brems)} m = Anhalteweg ${fmt(physik.anhalte)} m.`
+                : `Bremsweg-Rechner: bei ${formatEingabe(ergebnis.v)} km/h Reaktionsweg ${fmt(ergebnis.reaktion)} m + Bremsweg ${fmt(ergebnis.bremsNormal)} m = Anhalteweg ${fmt(ergebnis.anhalteNormal)} m (Gefahrenbremsung ${fmt(ergebnis.anhalteGefahr)} m). Faustformel — bei Nässe/Schnee deutlich länger.`
             }
             seitenTitel="Bremsweg-Rechner"
           />
@@ -344,12 +344,12 @@ export default function BremswegRechner() {
           <AiExplain
             rechnerName="Bremsweg-Rechner"
             eingaben={{
-              geschwindigkeit: `${fmt(ergebnis.v)} km/h`,
+              geschwindigkeit: `${formatEingabe(ergebnis.v)} km/h`,
               rechenweg: ansicht === 'physik' ? 'physikalisch' : 'Faustformel',
               ...(ansicht === 'physik' && physik
                 ? {
-                    fahrbahn: `${physik.name} (${fmt(physik.a)} m/s²)`,
-                    reaktionszeit: `${fmt(physik.sekunden)} s`,
+                    fahrbahn: `${physik.name} (${formatEingabe(physik.a)} m/s²)`,
+                    reaktionszeit: `${formatEingabe(physik.sekunden)} s`,
                   }
                 : {}),
             }}

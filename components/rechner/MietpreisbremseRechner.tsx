@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import { berechneMietpreisbremse } from '@/lib/berechnungen/mietpreisbremse';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
@@ -120,7 +120,7 @@ export default function MietpreisbremseRechner() {
       {!ergebnis.greiftBremse ? (
         <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-5 mb-6">
           <h2 className="font-bold text-amber-800 dark:text-amber-300 mb-1">Mietpreisbremse greift nicht</h2>
-          <p className="text-amber-800 dark:text-amber-300 text-sm">{giltBremse ? aktAusnahme.text : 'An Ihrem Ort gilt die Mietpreisbremse nach Angabe nicht. Der Vermieter darf grundsätzlich frei vereinbaren — Grenze bildet die Wuchermiete (> 20 % Überhöhung strafbar).'}</p>
+          <p className="text-amber-800 dark:text-amber-300 text-sm">{giltBremse ? aktAusnahme.text : 'An Ihrem Ort gilt die Mietpreisbremse nach Angabe nicht. Die Miete ist dort grundsätzlich frei verhandelbar. Liegt sie mehr als 20 % über den üblichen Entgelten und nutzt der Vermieter ein geringes Angebot aus, ist das eine Ordnungswidrigkeit (Mietpreisüberhöhung, § 5 WiStG). Mietwucher ist strafbar (§ 291 StGB).'}</p>
         </div>
       ) : zuHoch ? (
         <div className="result-box mb-6" style={{ background: 'linear-gradient(135deg, #dc2626, #ef4444)' }}>
@@ -152,7 +152,7 @@ export default function MietpreisbremseRechner() {
               <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(ergebnis.maxProM2)} €/m²</td>
             </tr>
             <tr className="text-gray-600 dark:text-gray-400">
-              <td className="py-2">Max. Kaltmiete/Monat ({fmt0(nFlaeche)} m²)</td>
+              <td className="py-2">Max. Kaltmiete/Monat ({formatEingabe(nFlaeche)} m²)</td>
               <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(ergebnis.maxMonat)} €</td>
             </tr>
             <tr className="text-gray-600 dark:text-gray-400">
@@ -199,7 +199,7 @@ export default function MietpreisbremseRechner() {
         eingaben={{
           vergleichsmieteEuroProM2: fmt(nVergleich),
           aktuelleMieteEuroProM2: fmt(nMiete),
-          wohnflaecheM2: fmt0(nFlaeche),
+          wohnflaecheM2: formatEingabe(nFlaeche),
           mietpreisbremseGilt: giltBremse ? 'Ja' : 'Nein',
           ausnahme: aktAusnahme.label,
         }}

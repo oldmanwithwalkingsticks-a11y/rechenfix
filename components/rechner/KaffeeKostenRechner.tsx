@@ -2,6 +2,11 @@
 
 import { useState, useMemo } from 'react';
 import { berechneKaffee, getKaffeePreise } from '@/lib/berechnungen/kaffee';
+import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
+import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 
@@ -12,15 +17,17 @@ const fmtInt = (n: number) => Math.round(n).toLocaleString('de-DE');
 export default function KaffeeKostenRechner() {
   const [kaffeeProTag, setKaffeeProTag] = useState(2);
   const [art, setArt] = useState<'filter' | 'kapsel' | 'cafe' | 'starbucks' | 'custom'>('cafe');
-  const [customPreis, setCustomPreis] = useState('2.50');
+  const [customPreis, setCustomPreis] = useState('2,50');
   const [jahre, setJahre] = useState(5);
 
-  const customPreisNum = parseFloat(customPreis.replace(',', '.')) || 0;
+  const customPreisNum = parseDeutscheZahl(customPreis);
 
   const ergebnis = useMemo(() => {
     if (kaffeeProTag <= 0) return null;
     return berechneKaffee({ kaffeeProTag, art, customPreis: customPreisNum, jahre });
   }, [kaffeeProTag, art, customPreisNum, jahre]);
+
+  const fehlend = fehlendeFelder(art === 'custom' && ['Eigener Preis', customPreis, '>0']);
 
   return (
     <div>
@@ -97,22 +104,13 @@ export default function KaffeeKostenRechner() {
         </button>
         {art === 'custom' && (
           <div className="mt-2">
-            <div className="relative">
-              <input
-                type="text"
-                aria-label="Eigener Preis in Euro"
-                value={customPreis}
-                onChange={e => setCustomPreis(e.target.value)}
-                className="input-field pr-8"
-                placeholder="z.B. 2,50"
-              />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 dark:text-gray-400 text-sm">€</span>
-            </div>
+            <NummerEingabe aria-label="Eigener Preis in Euro" value={customPreis} onChange={setCustomPreis} placeholder="2,50" einheit="€" />
           </div>
         )}
       </div>
 
       {/* Ergebnis */}
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -215,12 +213,16 @@ export default function KaffeeKostenRechner() {
           <div className="bg-amber-50/50 dark:bg-amber-900/10 rounded-xl p-4 mb-6">
             <h2 className="font-bold text-sm text-amber-800 dark:text-amber-300 mb-2">☕ Wussten Sie schon?</h2>
             <ul className="space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
-              <li>• Deutschland ist Europas größter Kaffeemarkt — 164 Liter pro Kopf/Jahr</li>
-              <li>• Der durchschnittliche Deutsche trinkt 3,4 Tassen Kaffee pro Tag</li>
-              <li>• Filterkaffee ist am günstigsten — und laut Studien auch am gesündesten</li>
-              <li>• Die teuerste Tasse Kaffee der Welt kostet über 100 $</li>
+              <li>• In Deutschland waren es 2025 im Schnitt rund 161 Liter Kaffee pro Kopf (Deutscher Kaffeeverband)</li>
+              <li>• Das sind etwa 3,5 Tassen zu 125 ml am Tag</li>
+              <li>• Filterkaffee zu Hause ist die günstigste Art, Kaffee zu trinken</li>
             </ul>
           </div>
+
+          <ErgebnisAktionen
+            ergebnisText={`Kaffeekosten: ${kaffeeProTag} Tassen am Tag zu ${fmt(ergebnis.preisProStueck)} € kosten ${fmt(ergebnis.kostenProJahr)} € im Jahr und ${fmt(ergebnis.kostenIn30Jahren)} € in 30 Jahren.`}
+            seitenTitel="Kaffee-Kosten-Rechner"
+          />
 
           {/* AI Explain */}
           <div className="flex flex-wrap gap-3">
@@ -243,6 +245,7 @@ export default function KaffeeKostenRechner() {
           </div>
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

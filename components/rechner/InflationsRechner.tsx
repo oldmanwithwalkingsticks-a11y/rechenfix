@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { berechneInflation, type InflationsModus } from '@/lib/berechnungen/inflation';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import VolleJahreHinweis from '@/components/ui/VolleJahreHinweis';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
@@ -90,6 +91,7 @@ export default function InflationsRechner() {
       <div className="mb-6">
         <label htmlFor="inflations-zeitraum" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Zeitraum</label>
         <NummerEingabe id="inflations-zeitraum" value={zeitraum} onChange={setZeitraum} placeholder="10" einheit="Jahre" />
+        <VolleJahreHinweis wert={zeitraum} />
       </div>
 
       <ErgebnisBereich fehlend={fehlend}>

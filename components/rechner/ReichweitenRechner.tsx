@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import { getStrompreis } from '@/lib/berechnungen/strompreis';
 import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
 import NummerEingabe from '@/components/ui/NummerEingabe';
@@ -231,12 +231,12 @@ export default function ReichweitenRechner() {
                   <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(ergebnis.ladekosten100)} €</td>
                 </tr>
                 <tr className="text-gray-600 dark:text-gray-400">
-                  <td className="py-2">Volle Ladung ({fmt0(nAkku)} kWh)</td>
+                  <td className="py-2">Volle Ladung ({formatEingabe(nAkku)} kWh)</td>
                   <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(ergebnis.ladekostenVoll)} €</td>
                 </tr>
                 <tr className="border-t-2 border-primary-200 dark:border-primary-500/40 font-bold">
                   <td className="py-2 text-primary-700 dark:text-primary-300">WLTP vs. Real</td>
-                  <td className="py-2 text-right text-primary-700 dark:text-primary-300 tabular-nums">{fmt0(nWltp)} km → {fmt0(ergebnis.realReichweite)} km</td>
+                  <td className="py-2 text-right text-primary-700 dark:text-primary-300 tabular-nums">{formatEingabe(nWltp)} km → {fmt0(ergebnis.realReichweite)} km</td>
                 </tr>
               </tbody>
             </table>
@@ -251,7 +251,7 @@ export default function ReichweitenRechner() {
       <ErgebnisAktionen
         ergebnisText={
           ergebnis
-            ? `E-Auto-Reichweite: ${fmt0(ergebnis.realReichweite)} km real (WLTP ${fmt0(nWltp)} km) bei ${fmt(ergebnis.realVerbrauch)} kWh/100 km — Ladekosten ${fmt(ergebnis.ladekosten100)} €/100 km`
+            ? `E-Auto-Reichweite: ${fmt0(ergebnis.realReichweite)} km real (WLTP ${formatEingabe(nWltp)} km) bei ${fmt(ergebnis.realVerbrauch)} kWh/100 km — Ladekosten ${fmt(ergebnis.ladekosten100)} €/100 km`
             : 'Bitte Akkukapazität und WLTP-Reichweite angeben.'
         }
         seitenTitel="Reichweiten-Rechner E-Auto"
@@ -262,8 +262,8 @@ export default function ReichweitenRechner() {
       <AiExplain
         rechnerName="Reichweiten-Rechner E-Auto"
         eingaben={{
-          akkukapazitaetKwh: fmt0(nAkku),
-          wltpKm: fmt0(nWltp),
+          akkukapazitaetKwh: formatEingabe(nAkku),
+          wltpKm: formatEingabe(nWltp),
           fahrprofil: profil,
           temperatur: TEMP_LABEL[temp],
           klimaHeizung: klima ? 'An' : 'Aus',

@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { berechneAbfindung, type KirchensteuerOption } from '@/lib/berechnungen/abfindung';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { berechneAbfindung, zaehlendeBetriebsjahre, type KirchensteuerOption } from '@/lib/berechnungen/abfindung';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -21,7 +21,8 @@ export default function AbfindungsRechner() {
   const [kirchensteuer, setKirchensteuer] = useState<KirchensteuerOption>('nein');
 
   const nMonatsBrutto = parseDeutscheZahl(monatsBrutto);
-  const nBetriebsjahre = parseInt(betriebsjahre) || 0;
+  const eingegebeneJahre = parseDeutscheZahl(betriebsjahre);
+  const nBetriebsjahre = zaehlendeBetriebsjahre(eingegebeneJahre);
   const nEigeneAbfindung = parseDeutscheZahl(eigeneAbfindungBetrag);
   const nFaktor = parseDeutscheZahl(faktor);
   const nJahresBrutto = parseDeutscheZahl(jahresBrutto);
@@ -46,6 +47,7 @@ export default function AbfindungsRechner() {
   const fehlend = fehlendeFelder(
     ['Monatsbruttoeinkommen', monatsBrutto, '>0'],
     ['Betriebszugehörigkeit', betriebsjahre, '>0'],
+    eingegebeneJahre > 0 && nBetriebsjahre === 0 && ['Betriebszugehörigkeit über sechs Monate', ''],
     eigeneAbfindung && ['Abfindungsbetrag', eigeneAbfindungBetrag, '>0'],
     !(eigeneAbfindung) && ['Faktor', faktor, '>0'],
     ['Zu versteuerndes Einkommen', jahresBrutto, '>0'],
@@ -63,7 +65,9 @@ export default function AbfindungsRechner() {
           <label htmlFor="abfindungs-betriebszugehoerigkeit" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Betriebszugehörigkeit</label>
           <NummerEingabe id="abfindungs-betriebszugehoerigkeit" value={betriebsjahre} onChange={setBetriebsjahre} placeholder="z.B. 8" einheit="Jahre" />
           <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
-            Angefangene Jahre über 6 Monate zählen als volles Jahr
+            {nBetriebsjahre > 0 && !Number.isInteger(eingegebeneJahre)
+              ? `${formatEingabe(eingegebeneJahre)} Jahre zählen als ${nBetriebsjahre} (§ 1a Abs. 2 KSchG: mehr als sechs Monate sind ein volles Jahr)`
+              : 'Angefangene Jahre über 6 Monate zählen als volles Jahr'}
           </p>
         </div>
       </div>

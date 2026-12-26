@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -10,7 +10,6 @@ import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 
 const f2 = (n: number): string => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const euro = (n: number): string => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
 
 type Bewertung = { label: string; farbe: string };
 
@@ -144,10 +143,10 @@ export default function LeasingfaktorRechner() {
           <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-4">
             <p className="text-sm text-gray-700 dark:text-gray-300">
               <strong>Rechenweg:</strong>{' '}
-              ({euro(ergebnis.r)} ÷ {euro(ergebnis.b)}) × 100 = {f2(ergebnis.leasingfaktor)}
+              ({formatEingabe(ergebnis.r)} ÷ {formatEingabe(ergebnis.b)}) × 100 = {f2(ergebnis.leasingfaktor)}
               {ergebnis.mitAnzahlung && (
                 <>
-                  {' '}· mit Anzahlung: (({euro(ergebnis.r)} + {euro(ergebnis.a)} ÷ {euro(ergebnis.lz)}) ÷ {euro(ergebnis.b)}) × 100 = {f2(ergebnis.gesamtkostenfaktor)}
+                  {' '}· mit Anzahlung: (({formatEingabe(ergebnis.r)} + {formatEingabe(ergebnis.a)} ÷ {formatEingabe(ergebnis.lz)}) ÷ {formatEingabe(ergebnis.b)}) × 100 = {f2(ergebnis.gesamtkostenfaktor)}
                 </>
               )}
             </p>
@@ -197,15 +196,15 @@ export default function LeasingfaktorRechner() {
           <CrossLink href="/auto/autokosten-rechner" emoji="💶" text="Autokosten gesamt" />
 
           <ErgebnisAktionen
-            ergebnisText={`Leasingfaktor-Rechner: ${euro(ergebnis.r)} € Rate bei ${euro(ergebnis.b)} € BLP = Leasingfaktor ${f2(ergebnis.leasingfaktor)}${ergebnis.mitAnzahlung ? ` (Gesamtkostenfaktor ${f2(ergebnis.gesamtkostenfaktor)})` : ''} — ${ergebnis.bewertung.label}. Branchenschnitt ~0,63.`}
+            ergebnisText={`Leasingfaktor-Rechner: ${formatEingabe(ergebnis.r)} € Rate bei ${formatEingabe(ergebnis.b)} € BLP = Leasingfaktor ${f2(ergebnis.leasingfaktor)}${ergebnis.mitAnzahlung ? ` (Gesamtkostenfaktor ${f2(ergebnis.gesamtkostenfaktor)})` : ''} — ${ergebnis.bewertung.label}. Branchenschnitt ~0,63.`}
             seitenTitel="Leasingfaktor-Rechner"
             pdfDaten={[
               {
                 titel: 'Leasingfaktor-Bewertung',
                 wertSpalte: 'Wert',
                 zeilen: [
-                  { label: 'Monatsrate', wert: `${euro(ergebnis.r)} €` },
-                  { label: 'Bruttolistenpreis (BLP)', wert: `${euro(ergebnis.b)} €` },
+                  { label: 'Monatsrate', wert: `${formatEingabe(ergebnis.r)} €` },
+                  { label: 'Bruttolistenpreis (BLP)', wert: `${formatEingabe(ergebnis.b)} €` },
                   { label: 'Leasingfaktor', wert: `${f2(ergebnis.leasingfaktor)}` },
                   { label: 'Maßgeblicher Faktor', wert: `${f2(ergebnis.massgeblich)}`, highlight: true },
                   { label: 'Einordnung', wert: `${ergebnis.bewertung.label}` },
@@ -217,10 +216,10 @@ export default function LeasingfaktorRechner() {
           <AiExplain
             rechnerName="Leasingfaktor-Rechner"
             eingaben={{
-              rate: `${euro(ergebnis.r)} €`,
-              bruttolistenpreis: `${euro(ergebnis.b)} €`,
-              anzahlung: ergebnis.mitAnzahlung ? `${euro(ergebnis.a)} €` : '—',
-              laufzeit: ergebnis.mitAnzahlung ? `${euro(ergebnis.lz)} Monate` : '—',
+              rate: `${formatEingabe(ergebnis.r)} €`,
+              bruttolistenpreis: `${formatEingabe(ergebnis.b)} €`,
+              anzahlung: ergebnis.mitAnzahlung ? `${formatEingabe(ergebnis.a)} €` : '—',
+              laufzeit: ergebnis.mitAnzahlung ? `${formatEingabe(ergebnis.lz)} Monate` : '—',
             }}
             ergebnis={{
               leasingfaktor: f2(ergebnis.leasingfaktor),

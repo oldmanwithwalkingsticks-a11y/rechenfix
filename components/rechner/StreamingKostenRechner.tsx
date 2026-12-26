@@ -2,6 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import { streamingDienste, berechneStreamingKosten, type StreamingErgebnis } from '@/lib/berechnungen/streaming-kosten';
+import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -31,7 +33,7 @@ export default function StreamingKostenRechner() {
     setAuswahl(prev => ({ ...prev, [id]: index }));
   }
 
-  const sonstigeBetrag = parseFloat(sonstige.replace(',', '.')) || 0;
+  const sonstigeBetrag = Math.max(0, parseDeutscheZahl(sonstige)) || 0;
 
   const ergebnis: StreamingErgebnis | null = useMemo(() => {
     if (Object.keys(auswahl).length === 0 && sonstigeBetrag === 0) return null;
@@ -115,15 +117,9 @@ export default function StreamingKostenRechner() {
               Sonstige Abos
             </label>
             <div className="flex items-center gap-2">
-              <input
-                id="streaming-kosten-sonstige-abos"
-                type="text"
-                inputMode="decimal"
-                placeholder="0,00"
-                value={sonstige}
-                onChange={e => setSonstige(e.target.value)}
-                className="w-28 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-              />
+              <div className="w-32">
+                <NummerEingabe id="streaming-kosten-sonstige-abos" value={sonstige} onChange={setSonstige} placeholder="0,00" />
+              </div>
               <span className="text-gray-600 dark:text-gray-400">€ / Monat</span>
             </div>
           </div>

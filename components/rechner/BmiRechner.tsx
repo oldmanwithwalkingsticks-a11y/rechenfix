@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { berechneBmi, bmiKategorien, BMI_ADULT_MIN_AGE } from '@/lib/berechnungen/bmi';
-import { parseDeutscheZahl } from '@/lib/zahlenformat';
+import { parseDeutscheZahl, parseGanzeZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -20,7 +20,7 @@ export default function BmiRechner() {
 
   const nGewicht = parseDeutscheZahl(gewicht);
   const nGroesse = parseDeutscheZahl(groesse);
-  const nAlter = parseInt(alter) || undefined;
+  const nAlter = parseGanzeZahl(alter) || undefined;
 
   const ergebnis = useMemo(
     () => berechneBmi({ gewicht: nGewicht, groesse: nGroesse, geschlecht, alter: nAlter }),
