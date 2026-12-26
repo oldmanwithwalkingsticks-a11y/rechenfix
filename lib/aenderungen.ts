@@ -43,6 +43,36 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-26',
     art: 'korrektur',
+    titel: 'Zwölf Rechner: Urlaub, Miete, Preise und Vergleiche berichtigt',
+    text:
+      'Bei einer eigenen Prüfung sind falsche Aussagen und veraltete Beträge aufgefallen. Betroffen waren vor allem die Rundung ' +
+      'von Urlaubstagen und die Ausnahmen von der Mietpreisbremse. Beispiele in den Texten kommen jetzt aus derselben Rechnung ' +
+      'wie das Ergebnis.',
+    punkte: [
+      { rechner: ['urlaubstage-rechner', 'teilzeit-rechner'], text: 'Halbe Urlaubstage wurden immer aufgerundet. Das gilt nur im Eintritts- oder Austrittsjahr, wenn es Zwölftel gibt. 28 Urlaubstage bei einer 3-Tage-Woche sind 16,8 Tage, nicht 17.' },
+      { rechner: ['teilzeit-rechner'], text: 'Sechs Arbeitstage in Teilzeit bei fünf in Vollzeit lassen sich jetzt berechnen, vorher verschwand das Ergebnis ohne Hinweis. Brückenteilzeit gibt es erst bei mehr als 45 Beschäftigten, nicht ab 45.' },
+      { rechner: ['mietpreisbremse-rechner', 'mietrechner'], text: 'Möblierte Wohnungen fallen unter die Mietpreisbremse, dort stand das Gegenteil. War die Vormiete schon höher, rechnet der Mietpreisbremse-Rechner jetzt mit ihr als Obergrenze.' },
+      { rechner: ['mietpreisbremse-rechner', 'mietrechner', 'indexmiete-rechner'], text: 'Die Mietrechtsreform hat der Bundestag am 17. Dezember 2026 beschlossen, in Kraft ist sie noch nicht. Die Seiten sagen, was sich ändern soll.' },
+      { rechner: ['indexmiete-rechner'], text: 'Für eine neue Heizung nach dem Gebäudeenergiegesetz darf eine Indexmiete nicht zusätzlich steigen, das fehlte im Text.' },
+      { rechner: ['mietrechner'], text: 'Die Mieten je Quadratmeter haben jetzt eine Quelle. Für das Wohngeld zählt nicht die Vergleichsmiete, dort gelten Höchstbeträge nach der Mietenstufe der Gemeinde.' },
+      { rechner: ['abo-rechner'], text: 'Netflix stand mit 14 statt 15,99 €, Spotify mit 12 statt 12,99 € und ChatGPT Plus mit 20 statt 22,99 € in der Auswahl.' },
+      { rechner: ['kaffee-kosten-rechner'], text: 'Ein Vollautomat für 300 € ist gegenüber zwei Tassen Café to go am Tag nach etwa 1,5 Monaten bezahlt, nicht nach 2 bis 3.' },
+      { rechner: ['lieferservice-rechner'], text: 'Ein Lieferpass für 4,99 € im Monat lohnt sich schon ab zwei Bestellungen im Monat, nicht erst ab 4 bis 5. Die Angabe „50–70 € im Monat laut Studien“ hatte keine Quelle und ist weg.' },
+      { rechner: ['protein-rechner'], text: 'Der Rechner nannte bis zu 2,3 g je kg Körpergewicht und hielt 2,5 g für unbedenklich. Jetzt endet er bei 2,0 g, dem oberen Wert der Deutschen Gesellschaft für Ernährung für Sport.' },
+      { rechner: ['reichweiten-rechner'], text: 'Auf der Autobahn rechnet er mit 50 % mehr Verbrauch als in der Stadt. Im Text standen 25 %.' },
+      { rechner: ['bremsweg-rechner'], text: 'Der Abstand „halber Tacho“ entspricht 1,8 Sekunden Fahrzeit, nicht 1,5. Auf Eis ist der Bremsweg gut fünfmal so lang wie auf trockener Straße, im Text stand das Dreifache.' },
+      { rechner: ['leasingfaktor-rechner'], text: 'Statt eines „Branchenschnitts“ ohne Quelle stehen dort die Durchschnitte von LeasingMarkt.de für 2025: 0,62 insgesamt, 0,61 bei privaten Anfragen.' },
+    ],
+    quellen: [
+      { titel: '§ 5 BUrlG: Teilurlaub', url: `${GII}/burlg/__5.html` },
+      { titel: 'Bundesarbeitsgericht, 08.05.2018, 9 AZR 578/17', url: 'https://www.bundesarbeitsgericht.de/entscheidung/9-azr-578-17/' },
+      { titel: '§ 549 BGB: Ausnahmen für Wohnraum', url: `${GII}/bgb/__549.html` },
+      { titel: 'Bundestag: Mietrechtsreform (BT-Drs. 21/9936)', url: 'https://dserver.bundestag.de/btd/21/099/2109936.pdf' },
+    ],
+  },
+  {
+    datum: '2026-12-26',
+    art: 'korrektur',
     titel: 'Eingaben mit Komma, Tausenderpunkt und Bruch richtig gelesen',
     text:
       'Einige Rechner haben Zahlen falsch gelesen oder in der Anzeige gerundet. Jetzt rechnet und zeigt jeder Rechner die ' +
@@ -1229,6 +1259,11 @@ export const AUSBLICK: Ausblick[] = [
     titel: 'Heizungsförderung sinkt',
     text: 'Förderfähig sind dann 27.250 statt 28.000 €, der Bonus für schnellen Umstieg beträgt 12 statt 16 Prozent.',
     rechner: ['waermepumpen-rechner'],
+  },
+  {
+    titel: 'Mietrechtsreform: Indexmiete, Möbelzuschlag, Kurzzeitmiete',
+    text: 'Der Bundestag hat zugestimmt, der Bundesrat berät frühestens am 29. Januar 2027. Sobald das Gesetz gilt, stellen wir die Rechner um.',
+    rechner: ['indexmiete-rechner', 'mietpreisbremse-rechner'],
   },
   {
     titel: 'Reform der Einkommensteuer',

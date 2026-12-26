@@ -38,6 +38,9 @@ import {
   type EautoVerbrennerErgebnis,
 } from '@/lib/berechnungen/eauto-verbrenner';
 import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
+import { berechneEautoReichweite, FAHRPROFIL_FAKTOR, KLIMA_FAKTOR, TEMP_FAKTOR } from '@/lib/berechnungen/eauto-reichweite';
+import { LEASINGFAKTOR_MARKT, LEASINGFAKTOR_SKALA } from '@/lib/berechnungen/leasingfaktor';
+import { bremswegPhysik, FAHRBAHNEN, FAUSTFORMEL_A_NORMAL, faustformelWege, type FahrbahnId } from '@/lib/berechnungen/bremsweg';
 import {
   berechneTaxi, getAktivePhase, getNaechstePhase, taxiSpannen, TARIFE_STAND, TAXI_STAEDTE, type TaxiTarifPhase,
 } from '@/lib/berechnungen/taxi';
@@ -46,6 +49,23 @@ import {
 // (Komma als Dezimaltrenner). Nur in diesem Modul verwendet.
 const eur = (n: number, dezimal = 2) => n.toFixed(dezimal).replace('.', ',');
 const datumDe = (iso: string) => iso.split('-').reverse().join('.');
+
+// Reichweiten-Rechner: Beispiel Winter, Autobahn, Heizung aus dem Rechenkern (vorher „≈ 215 km“, der Rechner zeigt 214).
+const RW = berechneEautoReichweite({ akku: 60, wltp: 400, profil: 'autobahn', temp: '0bis10', klima: true, fahrstil: 'normal', strompreis: 0 })!;
+const RW_KM = Math.round(RW.realReichweite);
+const rwMinus = (faktor: number) => Math.round((1 - faktor) * 100); // Reichweite, die der Faktor kostet, in Prozent
+const RW_AUTOBAHN_PLUS = Math.round((FAHRPROFIL_FAKTOR.stadt / FAHRPROFIL_FAKTOR.autobahn - 1) * 100); // Mehrverbrauch gegenüber der Stadt
+
+// Bremsweg-Rechner: „halber Tacho“ sind v ÷ 2 Meter bei v ÷ 3,6 Metern pro Sekunde, also bei jedem Tempo 1,8 Sekunden.
+const HALBER_TACHO_SEKUNDEN = eur(3.6 / 2, 1);
+// Nässe, Schnee, Eis: Bremsweg bei 50 km/h und Vielfaches gegenüber trockener Fahrbahn, wie der Rechner physikalisch rechnet.
+const bwA = (id: FahrbahnId) => FAHRBAHNEN.find((f) => f.id === id)!.a;
+const bw50 = (id: FahrbahnId) => eur(bremswegPhysik(50, bwA(id)), 1);
+const bwMal = (id: FahrbahnId) => eur(bwA('trocken') / bwA(id), 1);
+
+// Leasingfaktor-Rechner: Durchschnitte und Skala von LeasingMarkt.de
+const LF = LEASINGFAKTOR_MARKT;
+const [LF_TOP, LF_SEHR_GUT, LF_GUT, LF_OKAY, LF_TEUER] = LEASINGFAKTOR_SKALA;
 
 // Spritpreise: ADAC-Bundesschnitt, Stand laut SPRITPREISE_REFERENZ.stand
 const STAND_DE = datumDe(SPRITPREISE_REFERENZ.stand);
@@ -1514,13 +1534,13 @@ export const autoRechner: RechnerConfig[] = [
     metaDescription: 'E-Auto-Reichweite realistisch berechnen: Winter, Autobahn und Heizung mindern die WLTP-Reichweite. Mit Verbrauch & Ladekosten.',
     keywords: ['e-auto reichweite rechner', 'wltp reichweite real', 'elektroauto verbrauch', 'e-auto winter reichweite', 'kwh pro 100 km', 'ladekosten rechner', 'e-auto autobahn reichweite', 'reichweite tesla', 'e-auto stromverbrauch'],
     icon: '🔋',
-    beispiel: 'Beispiel: 60 kWh Akku, 400 km WLTP → 15 kWh/100 km WLTP. Autobahn × 0,70, Winter 0–10 °C × 0,85, Heizung an × 0,90 → Realverbrauch 28 kWh/100 km, Realreichweite ~215 km.',
+    beispiel: `Beispiel: 60 kWh Akku, 400 km WLTP → 15 kWh/100 km WLTP. Autobahn × 0,70, Winter 0–10 °C × 0,85, Heizung an × 0,90 → Realverbrauch 28 kWh/100 km, Realreichweite ${RW_KM} km.`,
     // W19-Goldstandard: reichweiten-rechner auf volle Tiefe (15 Bausteine, ~1.560 W), Leitformat
     // „vergleich" 3× dominant. Fokus REICHWEITE/Energie — disjunkt zu autokosten/spritkosten/
     // kfz-steuer. Rechner ist E-Auto-spezialisiert (WLTP-Korrektur nach Fahrprofil/Temperatur/
     // Klima); Verbrenner-Seite nur als allgemeines Rechenprinzip/Vergleich (universelle Arithmetik
     // Tank ÷ Verbrauch × 100), NICHT als Rechner-Output. E-Auto-Beispiel lib-konsistent: 60 kWh,
-    // WLTP 15 kWh/100km, Faktoren 0,70×0,85×0,90 → Realverbrauch 28 → ~215 km (= beispiel-Feld).
+    // WLTP 15 kWh/100km, Faktoren 0,70×0,85×0,90 → Realverbrauch 28 → 214 km (= beispiel-Feld, aus RW).
     // KEINE festen Modell-/Akkudaten — nur Segment-Spannen. erklaerung bleibt Fallback.
     contentBloecke: [
       {
@@ -1632,9 +1652,9 @@ export const autoRechner: RechnerConfig[] = [
           { label: 'WLTP-Verbrauch (60 kWh, 400 km WLTP)', formel: '60 ÷ 400 × 100', ergebnis: '15 kWh/100 km' },
           { label: 'Autobahn × Winter × Heizung', formel: '× 0,70 × 0,85 × 0,90', ergebnis: 'Faktor 0,54' },
           { label: 'Realverbrauch', formel: '15 ÷ 0,54', ergebnis: '≈ 28 kWh/100 km' },
-          { label: 'Realreichweite', formel: '60 ÷ 28 × 100', ergebnis: '≈ 215 km' },
+          { label: 'Realreichweite', formel: '60 ÷ 28 × 100', ergebnis: `≈ ${RW_KM} km` },
         ],
-        fazit: 'Aus 400 km WLTP werden unter Winter-Autobahn-Bedingungen real nur rund 215 km — fast die Hälfte. Die Faktoren wirken auf den Verbrauch und multiplizieren sich. Genau so rechnet dieser Rechner aus Ihrem WLTP-Wert die Alltagsreichweite.',
+        fazit: `Aus 400 km WLTP werden unter Winter-Autobahn-Bedingungen real nur rund ${RW_KM} km — knapp die Hälfte geht verloren. Die Faktoren wirken auf den Verbrauch und multiplizieren sich. Genau so rechnet dieser Rechner aus Ihrem WLTP-Wert die Alltagsreichweite.`,
       },
       {
         typ: 'statistik',
@@ -1690,7 +1710,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie stark sinkt die Reichweite im Winter?',
-        antwort: 'Bei Temperaturen um 0 °C müssen Sie mit etwa 85 % der sommerlichen Reichweite rechnen, bei −10 °C mit 70 % oder weniger. Die Hauptursachen: langsamere Akkuchemie bei Kälte, höherer Heizbedarf, Rollwiderstand durch Winterreifen. Fahrzeuge mit Wärmepumpe kommen deutlich besser durch den Winter als Modelle mit reiner Widerstandsheizung.',
+        antwort: `Der Rechner setzt zwischen 0 und 10 °C ${Math.round(TEMP_FAKTOR['0bis10'] * 100)} % der Reichweite bei mildem Wetter an, unter 0 °C ${Math.round(TEMP_FAKTOR.unter0 * 100)} %. Eine eingeschaltete Heizung kostet weitere ${rwMinus(KLIMA_FAKTOR)} %. Die Hauptursachen: langsamere Akkuchemie bei Kälte, höherer Heizbedarf, Rollwiderstand durch Winterreifen. Fahrzeuge mit Wärmepumpe kommen deutlich besser durch den Winter als Modelle mit reiner Widerstandsheizung.`,
       },
       {
         frage: 'Was ist die Rekuperation?',
@@ -1718,7 +1738,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Welche Faktoren wirken am stärksten auf die reale Reichweite?',
-        antwort: 'Den größten Einfluss haben Fahrprofil und Außentemperatur. Auf der Autobahn bei 130 km/h liegt der Verbrauch rund 25 Prozent über dem Stadtwert, bei minus zehn Grad kosten Heizung und langsamere Batteriechemie weitere etwa 25 Prozent. Klimaanlage und Fahrstil verändern die Reichweite jeweils um rund 10 bis 15 Prozent. Mitfahrer-Gewicht und Straßenbelag wirken dagegen nur im einstelligen Prozentbereich und sind deshalb keine eigenen Eingaben.',
+        antwort: `Den größten Einfluss haben Fahrprofil und Außentemperatur. Auf der Autobahn rechnet der Rechner mit ${RW_AUTOBAHN_PLUS} Prozent mehr Verbrauch als in der Stadt. Unter 0 °C sinkt die Reichweite um ${rwMinus(TEMP_FAKTOR.unter0)} Prozent, die Heizung kostet weitere ${rwMinus(KLIMA_FAKTOR)}. Klimaanlage und Fahrstil verändern die Reichweite jeweils um rund 10 bis 15 Prozent. Mitfahrer-Gewicht und Straßenbelag wirken dagegen nur im einstelligen Prozentbereich und sind deshalb keine eigenen Eingaben.`,
       },
     ],
     quellen: [
@@ -2237,11 +2257,11 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie lang ist der Bremsweg bei Nässe oder Schnee?',
-        antwort: 'Deutlich länger als die Faustformel angibt. Bei Nässe verlängert sich der Bremsweg je nach Reifen und Fahrbahn spürbar, bei Schnee und Eis etwa auf das Dreifache. Die Faustformeln gelten für trockene Straße und gute Reifen — bei schlechten Bedingungen entsprechend mehr Abstand halten und langsamer fahren.',
+        antwort: `Der Rechner setzt bei Nässe das ${bwMal('nass')}-Fache des Bremswegs auf trockener Straße an, auf Schnee das ${bwMal('schnee')}-Fache und auf Eis das ${bwMal('eis')}-Fache. Bei 50 km/h und voller Bremsung sind das ${bw50('nass')} m bei Nässe, ${bw50('schnee')} m auf Schnee und ${bw50('eis')} m auf Eis, gegenüber ${bw50('trocken')} m auf trockener Fahrbahn. Die Faustformel für normales Bremsen ergibt ${faustformelWege(50).bremsNormal} m, für Schnee und Eis ist sie also zu kurz. Mit der Auswahl „Physikalisch“ rechnen Sie jedes Tempo nach. Wie stark ein Auto wirklich bremst, hängt auch von Reifen und Belag ab.`,
       },
       {
         frage: 'Was bedeutet die Regel „halber Tacho"?',
-        antwort: 'Der Sicherheitsabstand außerorts sollte in Metern etwa dem halben Tachowert entsprechen: bei 100 km/h also rund 50 Meter. Diese Faustregel orientiert sich am Reaktionsweg von etwa 1,5 Sekunden. Innerorts gilt als grober Richtwert mindestens der Reaktionsweg als Abstand zum Vordermann.',
+        antwort: `Der Sicherheitsabstand außerorts sollte in Metern etwa dem halben Tachowert entsprechen: bei 100 km/h also rund 50 Meter. Das sind bei jedem Tempo ${HALBER_TACHO_SEKUNDEN} Sekunden Fahrzeit, denn bei 100 km/h legt das Auto 27,8 Meter pro Sekunde zurück. Der Abstand reicht damit für den Reaktionsweg von etwa einer Sekunde und lässt eine Reserve, falls der Vordermann stärker bremst. Innerorts gilt als grober Richtwert mindestens der Reaktionsweg als Abstand zum Vordermann.`,
       },
       {
         frage: 'Sind die Faustformeln exakt?',
@@ -2263,7 +2283,7 @@ export const autoRechner: RechnerConfig[] = [
           { label: 'Anhalteweg (normal)', formel: '15 m + 25 m', ergebnis: '40 m' },
           { label: 'Anhalteweg (Gefahrenbremsung)', formel: '15 m + 12,5 m', ergebnis: '27,5 m' },
         ],
-        fazit: 'Bei Tempo 50 innerorts braucht ein Auto rund 40 Meter, bis es steht — bei einer Vollbremsung immer noch 27,5 Meter. Das sind gut zwei bis drei Pkw-Längen mehr, als die meisten schätzen. Allein der Reaktionsweg von 15 Metern zeigt, warum schon eine Sekunde Unaufmerksamkeit über einen Unfall entscheiden kann. Wer innerorts 60 statt 50 fährt, verlängert den Anhalteweg bereits deutlich, weil der Bremsweg im Quadrat mitwächst. Umgekehrt zeigt die Rechnung, warum Tempo-30-Zonen vor Schulen und Kindergärten so wirksam sind: Bei 30 km/h steht das Auto schon nach 18 Metern, während es bei 50 km/h an derselben Stelle noch mit voller Wucht unterwegs wäre. Genau in diesem Bereich zwischen Reaktion und Stillstand entscheidet sich, ob eine Situation glimpflich ausgeht.',
+        fazit: 'Bei Tempo 50 innerorts braucht ein Auto rund 40 Meter, bis es steht — bei einer Vollbremsung immer noch 27,5 Meter. Der volle Anhalteweg entspricht rund zehn Pkw-Längen. Allein der Reaktionsweg von 15 Metern zeigt, warum schon eine Sekunde Unaufmerksamkeit über einen Unfall entscheiden kann. Wer innerorts 60 statt 50 fährt, verlängert den Anhalteweg bereits deutlich, weil der Bremsweg im Quadrat mitwächst. Umgekehrt zeigt die Rechnung, warum Tempo-30-Zonen vor Schulen und Kindergärten so wirksam sind: Bei 30 km/h steht das Auto schon nach 18 Metern, während es bei 50 km/h an derselben Stelle noch mit voller Wucht unterwegs wäre. Genau in diesem Bereich zwischen Reaktion und Stillstand entscheidet sich, ob eine Situation glimpflich ausgeht.',
       },
       {
         typ: 'tabelle',
@@ -2277,7 +2297,7 @@ export const autoRechner: RechnerConfig[] = [
           ['120 km/h', '36 m', '144 m', '180 m'],
           ['200 km/h', '60 m', '400 m', '460 m'],
         ],
-        fussnote: 'Berechnet mit den Faustformeln für trockene Fahrbahn und gute Reifen. Man erkennt gut, wie der Bremsweg im Vergleich zum Reaktionsweg davonzieht: Bei 30 km/h sind beide noch gleich (9 m), bei 200 km/h ist der Bremsweg (400 m) fast siebenmal so lang wie der Reaktionsweg (60 m). Ein Blick auf die Sprünge lohnt sich: Von 100 auf 120 km/h wächst der Anhalteweg um 50 Meter, von 120 auf 200 km/h sogar um 280 Meter. Bei Nässe oder Schnee sind alle Bremswege noch einmal deutlich länger — auf verschneiter Fahrbahn kann sich der Bremswert leicht verdreifachen.',
+        fussnote: `Berechnet mit den Faustformeln für trockene Fahrbahn und gute Reifen. Man erkennt gut, wie der Bremsweg im Vergleich zum Reaktionsweg davonzieht: Bei 30 km/h sind beide noch gleich (9 m), bei 200 km/h ist der Bremsweg (400 m) fast siebenmal so lang wie der Reaktionsweg (60 m). Ein Blick auf die Sprünge lohnt sich: Von 100 auf 120 km/h wächst der Anhalteweg um 50 Meter, von 120 auf 200 km/h sogar um 280 Meter. Auf Schnee und Eis reichen diese Werte nicht: Dort ist der Bremsweg rund ${bwMal('schnee')}- bis ${bwMal('eis')}-mal so lang wie bei voller Bremsung auf trockener Straße.`,
       },
       {
         typ: 'text',
@@ -2313,10 +2333,10 @@ export const autoRechner: RechnerConfig[] = [
         titel: 'Geschwindigkeit & Abstand in Zahlen',
         werte: [
           { label: 'Reaktionszeit (aufmerksam)', wert: '≈ 1 Sek', hinweis: 'entspricht bei 50 km/h rund 15 m Reaktionsweg' },
-          { label: 'Sicherheitsabstand außerorts', wert: 'halber Tacho', hinweis: 'bei 100 km/h rund 50 m — orientiert am Reaktionsweg' },
+          { label: 'Sicherheitsabstand außerorts', wert: 'halber Tacho', hinweis: `bei 100 km/h rund 50 m, bei jedem Tempo ${HALBER_TACHO_SEKUNDEN} Sekunden Fahrzeit` },
           { label: 'Anhalteweg bei 50 km/h', wert: '40 m', hinweis: 'rund zehn Pkw-Längen' },
           { label: 'Bremsweg-Faktor bei 2× Tempo', wert: '4×', hinweis: 'der Bremsweg wächst im Quadrat, der Reaktionsweg nur linear' },
-          { label: 'Bremsweg bei Schnee/Eis', wert: 'bis 3×', hinweis: 'gegenüber trockener Fahrbahn, bei Glätte noch mehr' },
+          { label: 'Bremsweg auf Schnee und Eis', wert: `${bwMal('schnee')}× und ${bwMal('eis')}×`, hinweis: 'gegenüber trockener Fahrbahn bei voller Bremsung, wie im Rechner angesetzt' },
           { label: 'Ungebremste Strecke pro Extra-Sekunde bei 100 km/h', wert: '≈ 28 m', hinweis: 'so viel legt das Auto pro Sekunde Reaktionsverzögerung zurück' },
         ],
       },
@@ -2324,12 +2344,12 @@ export const autoRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'warnung',
         titel: 'Nässe, Schnee und schlechte Reifen',
-        text: 'Die Faustformeln gelten für eine trockene Fahrbahn und gute Reifen — beides ist längst nicht immer gegeben. Bei nasser Straße verlängert sich der Bremsweg spürbar, weil die Reifen weniger Grip haben und Aquaplaning drohen kann. Bei Schnee und Eis wird es dramatisch: Der Bremsweg steigt auf etwa das Dreifache, unter Umständen noch mehr. Auch abgefahrene Reifen mit zu geringer Profiltiefe, eine hohe Beladung, ein Gefälle, verschlissene Bremsen und eine verlängerte Reaktionszeit durch Müdigkeit, Ablenkung oder Alkohol verschlechtern die Werte erheblich — oft mehrere Faktoren gleichzeitig. Deshalb sind die berechneten Wege eine Untergrenze für ideale Bedingungen, nicht der reale Wert bei schlechtem Wetter. Passen Sie Geschwindigkeit und Sicherheitsabstand an die tatsächlichen Verhältnisse an; im Zweifel gilt: langsamer fahren und mehr Abstand halten.',
+        text: `Die Faustformeln gelten für eine trockene Fahrbahn und gute Reifen — beides ist längst nicht immer gegeben. Bei nasser Straße verlängert sich der Bremsweg spürbar, weil die Reifen weniger Grip haben und Aquaplaning drohen kann. Bei Schnee und Eis wird es dramatisch: Der Rechner setzt auf Schnee das ${bwMal('schnee')}-Fache und auf Eis das ${bwMal('eis')}-Fache des Bremswegs auf trockener Straße an. Auch abgefahrene Reifen mit zu geringer Profiltiefe, eine hohe Beladung, ein Gefälle, verschlissene Bremsen und eine verlängerte Reaktionszeit durch Müdigkeit, Ablenkung oder Alkohol verschlechtern die Werte erheblich — oft mehrere Faktoren gleichzeitig. Die Faustformeln bilden das nicht ab. Für Nässe, Schnee und Eis wählen Sie im Rechner die Ansicht „Physikalisch“. Passen Sie Geschwindigkeit und Sicherheitsabstand an die tatsächlichen Verhältnisse an; im Zweifel gilt: langsamer fahren und mehr Abstand halten.`,
       },
       {
         typ: 'text',
         titel: 'Die Reaktionszeit im Detail',
-        html: `<p>Der Reaktionsweg beruht auf der Annahme einer <strong>Reaktionszeit von rund einer Sekunde</strong>. Das ist ein guter Wert für einen ausgeruhten, aufmerksamen Fahrer bei Tag. Tatsächlich setzt sich diese Sekunde aus mehreren Phasen zusammen: die Gefahr wahrnehmen, sie als gefährlich erkennen, die Entscheidung zum Bremsen treffen und schließlich den Fuß vom Gas auf die Bremse bewegen. Studien nennen für aufmerksame Fahrer meist <strong>0,8 bis 1,2 Sekunden</strong>.</p><p>Unter schlechteren Bedingungen wird diese Zeit deutlich länger — und mit ihr der Reaktionsweg. <strong>Müdigkeit</strong>, <strong>Ablenkung</strong> (etwa durch das Handy), <strong>Alkohol</strong> oder bestimmte <strong>Medikamente</strong> können die Reaktionszeit auf zwei Sekunden und mehr verlängern. Bei 100 km/h bedeutet jede zusätzliche Sekunde weitere rund 28 Meter ungebremste Fahrt. Das zeigt, warum Ablenkung am Steuer so gefährlich ist: Sie verlängert nicht den Bremsweg, sondern den Reaktionsweg — und der beginnt, bevor überhaupt gebremst wird. Wer die Bußgeldfolgen von Handy am Steuer oder Tempoverstößen wissen will, findet sie im <a href="/auto/bussgeldrechner">Bußgeldrechner</a>.</p>`,
+        html: `<p>Der Reaktionsweg beruht auf der Annahme einer <strong>Reaktionszeit von rund einer Sekunde</strong>. Das ist ein guter Wert für einen ausgeruhten, aufmerksamen Fahrer bei Tag. Tatsächlich setzt sich diese Sekunde aus mehreren Phasen zusammen: die Gefahr wahrnehmen, sie als gefährlich erkennen, die Entscheidung zum Bremsen treffen und schließlich den Fuß vom Gas auf die Bremse bewegen. Im Rechner können Sie sie unter „Physikalisch“ selbst einstellen.</p><p>Unter schlechteren Bedingungen wird diese Zeit deutlich länger — und mit ihr der Reaktionsweg. <strong>Müdigkeit</strong>, <strong>Ablenkung</strong> (etwa durch das Handy), <strong>Alkohol</strong> oder bestimmte <strong>Medikamente</strong> können die Reaktionszeit auf zwei Sekunden und mehr verlängern. Bei 100 km/h bedeutet jede zusätzliche Sekunde weitere rund 28 Meter ungebremste Fahrt. Das zeigt, warum Ablenkung am Steuer so gefährlich ist: Sie verlängert nicht den Bremsweg, sondern den Reaktionsweg — und der beginnt, bevor überhaupt gebremst wird. Wer die Bußgeldfolgen von Handy am Steuer oder Tempoverstößen wissen will, findet sie im <a href="/auto/bussgeldrechner">Bußgeldrechner</a>.</p>`,
       },
       {
         typ: 'checkliste',
@@ -2346,7 +2366,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Grenzen der Faustformel',
-        html: `<p>So praktisch die Faustformeln für die Theorieprüfung sind — sie bleiben <strong>vereinfachte Merkhilfen</strong>, keine exakte Physik. Sie unterstellen eine feste Reaktionszeit von einer Sekunde und eine mittlere Bremsverzögerung, wie sie ein durchschnittliches Auto auf trockener Fahrbahn erreicht. Die Realität weicht in beide Richtungen ab: Ein modernes Auto mit guten Reifen und Bremsen kann kürzer zum Stehen kommen, ein beladener Transporter auf nasser Straße deutlich länger brauchen.</p><p>Faktoren wie <strong>Fahrbahnbelag</strong>, <strong>Reifenmischung und Profiltiefe</strong>, <strong>Gefälle</strong>, <strong>Beladung</strong>, <strong>Bremsentemperatur</strong> und der individuelle Fahrer erfasst die Formel nicht. Deshalb sollte man die berechneten Werte nie als Garantie lesen, sondern als groben Rahmen — und im Zweifel großzügiger kalkulieren. Der eigentliche Wert der Formeln liegt nicht in der Nachkomma-Genauigkeit, sondern im Verständnis für die Größenordnungen.</p>`,
+        html: `<p>So praktisch die Faustformeln für die Theorieprüfung sind — sie bleiben <strong>vereinfachte Merkhilfen</strong>, keine exakte Physik. Sie unterstellen eine feste Reaktionszeit von einer Sekunde und eine eher sanfte Bremsung mit ${eur(FAUSTFORMEL_A_NORMAL, 1)} m/s². Eine Vollbremsung auf trockener Straße ist mit rund ${bwA('trocken')} m/s² etwa doppelt so stark. Die Realität weicht in beide Richtungen ab: Ein modernes Auto mit guten Reifen und Bremsen kann kürzer zum Stehen kommen, auf Schnee oder Eis braucht jedes Auto deutlich länger.</p><p>Faktoren wie <strong>Fahrbahnbelag</strong>, <strong>Reifenmischung und Profiltiefe</strong>, <strong>Gefälle</strong>, <strong>Beladung</strong>, <strong>Bremsentemperatur</strong> und der individuelle Fahrer erfasst die Formel nicht. Deshalb sollte man die berechneten Werte nie als Garantie lesen, sondern als groben Rahmen — und im Zweifel großzügiger kalkulieren. Der eigentliche Wert der Formeln liegt nicht in der Nachkomma-Genauigkeit, sondern im Verständnis für die Größenordnungen.</p>`,
       },
       {
         typ: 'text',
@@ -2356,7 +2376,7 @@ export const autoRechner: RechnerConfig[] = [
     ],
     quellen: [
       { titel: 'ADAC / TÜV NORD — Brems- und Anhalteweg (Faustformeln)', hinweis: 'Reaktionsweg = (v÷10)×3; Bremsweg = (v÷10)²; Gefahrenbremsung halbiert den Bremsweg; Anhalteweg = Reaktions- + Bremsweg. Vereinfachte Merkhilfen, keine exakten Werte.' },
-      { titel: 'Einflussfaktoren auf den realen Bremsweg', hinweis: 'Fahrbahnzustand, Reifen, Bremsen, Beladung und Reaktionszeit bestimmen den tatsächlichen Weg. Bei Schnee ca. dreifache Länge gegenüber trockener Fahrbahn.' },
+      { titel: 'Bremsverzögerung nach Fahrbahnzustand', url: 'https://www.rechner.club/weg-zeit-geschwindigkeit/bremsweg-berechnen', hinweis: `Übliche Bereiche: 7 bis 9 m/s² trocken, 5 bis 7 bei Regen, 1 bis 3 auf Schnee und Eis. Der Rechner nimmt ${FAHRBAHNEN.map((f) => eur(f.a, 1)).join(' / ')} m/s² für trocken, nass, Schnee und Eis.` },
     ],
   },
   {
@@ -2537,7 +2557,7 @@ export const autoRechner: RechnerConfig[] = [
     faq: [
       {
         frage: 'Was ist ein guter Leasingfaktor?',
-        antwort: 'Als Markt-Faustregel gilt: unter 0,5 ist ein Top-Angebot, 0,5 bis 0,7 sehr gut, 0,7 bis 0,9 gut, 0,9 bis 1,0 noch okay und über 1,0 eher teuer. Der Branchenschnitt liegt bei rund 0,63. Diese Schwellen sind keine festen Grenzen, sondern Orientierungswerte für private Brutto-Angebote.',
+        antwort: `Nach der Skala von LeasingMarkt.de ist ein Faktor ${LF_TOP.bereich} ein Top-Angebot, 0,50 bis 0,69 sehr gut, 0,70 bis 0,89 gut und 0,90 bis 1,00 okay. Über 1,00 wird es eher teuer. Zum Vergleich: ${LF.jahr} lag der Durchschnitt dort bei ${eur(LF.gesamt)}, bei privaten Anfragen bei ${eur(LF.privat)}. Die Grenzen sind Faustregeln für private Brutto-Angebote. Der ADAC zieht sie großzügiger und nennt einen Faktor bis 1,2 noch gut.`,
       },
       {
         frage: 'Wie berechnet man den Leasingfaktor?',
@@ -2570,7 +2590,7 @@ export const autoRechner: RechnerConfig[] = [
         typ: 'statistik',
         titel: 'Leasingfaktor in Zahlen',
         werte: [
-          { label: 'Branchenschnitt', wert: '≈ 0,63', hinweis: 'typischer Wert über alle Klassen hinweg' },
+          { label: `Durchschnitt ${LF.jahr}`, wert: eur(LF.gesamt), hinweis: `LeasingMarkt.de ${LF.jahr}; privat ${eur(LF.privat)}, gewerblich ${eur(LF.gewerbe)}` },
           { label: 'Top-Angebot', wert: 'unter 0,5', hinweis: 'oft Aktions- oder Auslaufmodelle' },
           { label: 'Grenze „eher teuer"', wert: 'über 1,0', hinweis: 'Rate übersteigt 1 % des Listenpreises pro Monat' },
           { label: 'Übliche Laufzeit', wert: '24–48 Mon', hinweis: 'kürzere Laufzeit = meist höherer Faktor' },
@@ -2584,22 +2604,22 @@ export const autoRechner: RechnerConfig[] = [
           { label: 'Monatliche Rate', formel: 'Angebot', ergebnis: '250 €' },
           { label: 'Bruttolistenpreis', formel: 'Listenpreis inkl. Ausstattung', ergebnis: '40.000 €' },
           { label: 'Leasingfaktor', formel: '(250 ÷ 40.000) × 100', ergebnis: '0,63' },
-          { label: 'Einordnung', formel: 'Bewertungsskala', ergebnis: 'sehr gut / Schnitt' },
+          { label: 'Einordnung', formel: 'Bewertungsskala', ergebnis: 'sehr gut, etwa Durchschnitt' },
         ],
-        fazit: 'Bei 250 € Rate und 40.000 € Listenpreis ergibt sich ein Leasingfaktor von 0,63 — exakt der Branchenschnitt und damit ein solides Angebot. Zum Vergleich: Eine Rate von 400 € beim selben Preis führt zu einem Faktor von 1,0 (eher teuer), eine Rate von 179 € bei 34.500 € zu 0,52 (sehr gut). Die Faustregel: Alles unter 0,5 ist ein Top-Angebot, über 1,0 wird es teuer. So lässt sich in wenigen Sekunden einschätzen, ob ein Angebot marktüblich, günstig oder überteuert ist. Praktisch ist das vor allem beim Durchforsten vieler Angebote: Statt jede Rate einzeln zum jeweiligen Fahrzeugpreis ins Verhältnis zu setzen, reicht ein Blick auf die eine Zahl. Wer mehrere Fahrzeuge in die engere Wahl genommen hat, sortiert sie mit dem Faktor in Sekunden nach ihrer relativen Attraktivität und spart sich das mühsame Kopfrechnen.',
+        fazit: 'Bei 250 € Rate und 40.000 € Listenpreis ergibt sich ein Leasingfaktor von 0,63 — etwa der Durchschnitt auf LeasingMarkt.de und damit ein solides Angebot. Zum Vergleich: Eine Rate von 400 € beim selben Preis führt zu einem Faktor von 1,00 (okay, die Grenze zu „eher teuer“), eine Rate von 179 € bei 34.500 € zu 0,52 (sehr gut). Die Faustregel: Alles unter 0,5 ist ein Top-Angebot, über 1,0 wird es teuer. So lässt sich in wenigen Sekunden einschätzen, ob ein Angebot marktüblich, günstig oder überteuert ist. Praktisch ist das vor allem beim Durchforsten vieler Angebote: Statt jede Rate einzeln zum jeweiligen Fahrzeugpreis ins Verhältnis zu setzen, reicht ein Blick auf die eine Zahl. Wer mehrere Fahrzeuge in die engere Wahl genommen hat, sortiert sie mit dem Faktor in Sekunden nach ihrer relativen Attraktivität und spart sich das mühsame Kopfrechnen.',
       },
       {
         typ: 'tabelle',
         titel: 'Bewertungsskala (Privat, brutto)',
         kopf: ['Leasingfaktor', 'Einordnung', 'Bedeutung'],
         zeilen: [
-          ['unter 0,5', 'Top-Angebot', 'sehr selten, oft Aktion'],
-          ['0,5 – 0,7', 'sehr gut', 'attraktiver Deal'],
-          ['0,7 – 0,9', 'gut', 'marktüblich bis fair'],
-          ['0,9 – 1,0', 'okay', 'akzeptabel, aber kein Schnäppchen'],
-          ['über 1,0', 'eher teuer', 'genauer hinschauen'],
+          [LF_TOP.bereich, 'Top-Angebot', 'selten, oft Aktion'],
+          [LF_SEHR_GUT.bereich, 'sehr gut', 'hier liegt der Durchschnitt'],
+          [LF_GUT.bereich, 'gut', 'über dem Durchschnitt, aber noch fair'],
+          [LF_OKAY.bereich, 'okay', 'akzeptabel, aber kein Schnäppchen'],
+          [LF_TEUER.bereich, 'eher teuer', 'genauer hinschauen'],
         ],
-        fussnote: 'Markt-Faustregeln für private Brutto-Angebote; der Branchenschnitt liegt bei rund 0,63. Die Schwellen sind keine festen Grenzen — ein leicht höherer Faktor kann durch besonders viele Freikilometer oder eine kurze Laufzeit gerechtfertigt sein. Für Gewerbekunden mit Vorsteuerabzug gelten Netto-Werte, die nicht direkt mit privaten Brutto-Faktoren vergleichbar sind. Ein Netto-Faktor fällt rechnerisch niedriger aus als der Brutto-Faktor desselben Angebots, weil sowohl die Rate als auch der Preis ohne Mehrwertsteuer angesetzt werden — wer Brutto- und Netto-Angebote nebeneinanderlegt, muss sie also zuerst auf dieselbe Basis bringen.',
+        fussnote: `Skala von LeasingMarkt.de für private Brutto-Angebote; der Durchschnitt lag dort ${LF.jahr} bei ${eur(LF.gesamt)}. Die Schwellen sind keine festen Grenzen — ein leicht höherer Faktor kann durch besonders viele Freikilometer oder eine kurze Laufzeit gerechtfertigt sein. Für Gewerbekunden mit Vorsteuerabzug gelten Netto-Werte: Rate und Listenpreis müssen beide ohne Mehrwertsteuer angesetzt werden. Wer Brutto- und Netto-Angebote nebeneinanderlegt, bringt sie zuerst auf dieselbe Basis.`,
       },
       {
         typ: 'text',
@@ -2619,16 +2639,15 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         typ: 'tabelle',
-        titel: 'Typische Faktoren nach Fahrzeugklasse (grobe Orientierung)',
-        kopf: ['Klasse', 'Typischer Faktor', 'Hintergrund'],
+        titel: `Durchschnittliche Faktoren nach Antrieb (${LF.jahr})`,
+        kopf: ['Antrieb', 'Durchschnitt', 'Einordnung nach der Skala'],
         zeilen: [
-          ['Kleinwagen', '0,45 – 0,55', 'oft Aktionsmodelle mit niedrigen Raten'],
-          ['Kompakt-/Mittelklasse', '0,55 – 0,70', 'der breite Marktschnitt'],
-          ['Oberklasse / Premium', '0,60 – 0,80', 'wertstabil, aber höheres Preisniveau'],
-          ['E-Autos', 'stark schwankend', 'Förderungen und Restwertrisiko verzerren'],
-          ['SUV / Vans', '0,65 – 0,85', 'tendenziell höher, je nach Modell'],
+          ['Benziner', eur(LF.antrieb.benzin), 'sehr gut'],
+          ['Elektro', eur(LF.antrieb.elektro), 'sehr gut'],
+          ['Diesel', eur(LF.antrieb.diesel), 'sehr gut'],
+          ['Hybrid', eur(LF.antrieb.hybrid), 'sehr gut, knapp unter der Grenze zu „gut“'],
         ],
-        fussnote: 'Nur grobe Orientierungswerte — die tatsächlichen Faktoren hängen stark von Laufzeit, Kilometerleistung, Anzahlung und laufenden Herstelleraktionen ab. Gerade bei Elektroautos schwanken die Faktoren wegen unsicherer Restwerte und wechselnder Förderungen besonders. Ein Faktor außerhalb der Spanne ist kein Fehler, sondern ein Anlass, genauer hinzusehen: Sind Freikilometer, Laufzeit und Anzahlung wirklich vergleichbar? Auch die Marke spielt eine Rolle: Hersteller mit eigener Leasingbank und aggressiver Absatzpolitik zeigen im selben Segment oft niedrigere Faktoren als Marken, die über Restwerte kalkulieren. Die Tabelle ersetzt daher keinen konkreten Angebotsvergleich, sondern hilft nur beim ersten Einordnen.',
+        fussnote: `Durchschnitte der angefragten Fahrzeuge auf LeasingMarkt.de im Jahr ${LF.jahr}. Der einzelne Faktor hängt stark von Laufzeit, Kilometerleistung, Anzahlung und laufenden Herstelleraktionen ab. Liegt Ihr Angebot deutlich über dem Durchschnitt, sehen Sie genauer hin: Sind Freikilometer, Laufzeit und Anzahlung wirklich vergleichbar? Auch die Marke spielt eine Rolle: Hersteller mit eigener Leasingbank und starken Rabatten zeigen im selben Segment oft niedrigere Faktoren. Die Tabelle ersetzt keinen Angebotsvergleich, sie hilft beim Einordnen.`,
       },
       {
         typ: 'vergleich',
@@ -2641,7 +2660,7 @@ export const autoRechner: RechnerConfig[] = [
           { kriterium: 'Reiner Leasingfaktor', a: '0,74', b: '0,74' },
           { kriterium: 'Effektive Belastung/Monat', a: '250 €', b: '≈ 389 €' },
           { kriterium: 'Gesamtkostenfaktor', a: '0,74', b: '1,15' },
-          { kriterium: 'Ergebnis', a: 'wirklich günstig', b: 'teuer trotz gleicher Rate' },
+          { kriterium: 'Ergebnis', a: 'gut, etwas über dem Durchschnitt', b: 'teuer trotz gleicher Rate' },
         ],
       },
       {
@@ -2676,11 +2695,13 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Ein starker erster Filter — mehr nicht',
-        html: `<p>Der Leasingfaktor ist das beste Werkzeug, um Angebote schnell zu sortieren: Er macht Fahrzeuge unterschiedlicher Preisklassen vergleichbar, entlarvt überteuerte Raten und zeigt mit einer einzigen Zahl, wo ein Angebot im Markt steht. Als <strong>erster Filter</strong> ist er kaum zu schlagen — wer mehrere Angebote vor sich hat, findet damit in Sekunden die aussichtsreichen Kandidaten.</p><p>Er ersetzt aber nicht die <strong>Gesamtkostenrechnung</strong>. Zwei Angebote mit gleichem Faktor können sich in Kilometerleistung, Nebenkosten und Vertragsbedingungen stark unterscheiden. Als Merkregeln bleiben: <strong>Branchenschnitt 0,63</strong>, unter 0,5 ist top, über 1,0 wird teuer, und <strong>bei Anzahlung immer den Gesamtkostenfaktor</strong> nehmen. Nutzen Sie den Faktor, um die Spreu vom Weizen zu trennen — und rechnen Sie beim Favoriten dann die vollständigen Kosten durch, etwa mit dem <a href="/auto/autokosten-rechner">Autokosten-Rechner</a>. So wird aus einer schnellen Kennzahl eine fundierte Entscheidung.</p>`,
+        html: `<p>Der Leasingfaktor ist das beste Werkzeug, um Angebote schnell zu sortieren: Er macht Fahrzeuge unterschiedlicher Preisklassen vergleichbar, entlarvt überteuerte Raten und zeigt mit einer einzigen Zahl, wo ein Angebot im Markt steht. Als <strong>erster Filter</strong> ist er kaum zu schlagen — wer mehrere Angebote vor sich hat, findet damit in Sekunden die aussichtsreichen Kandidaten.</p><p>Er ersetzt aber nicht die <strong>Gesamtkostenrechnung</strong>. Zwei Angebote mit gleichem Faktor können sich in Kilometerleistung, Nebenkosten und Vertragsbedingungen stark unterscheiden. Als Merkregeln bleiben: <strong>im Durchschnitt rund ${eur(LF.gesamt, 1)}</strong>, unter 0,5 ist top, über 1,0 wird teuer, und <strong>bei Anzahlung immer den Gesamtkostenfaktor</strong> nehmen. Nutzen Sie den Faktor, um die Spreu vom Weizen zu trennen — und rechnen Sie beim Favoriten dann die vollständigen Kosten durch, etwa mit dem <a href="/auto/autokosten-rechner">Autokosten-Rechner</a>. So wird aus einer schnellen Kennzahl eine fundierte Entscheidung.</p>`,
       },
     ],
     quellen: [
-      { titel: 'Leasingfaktor-Formel (ADAC/Verivox-Standard)', hinweis: 'Leasingfaktor = (monatliche Rate ÷ Bruttolistenpreis) × 100. Branchenschnitt rund 0,63. Bewertungsschwellen sind Markt-Faustregeln.' },
+      { titel: 'Leasingfaktor-Formel', hinweis: 'Leasingfaktor = (monatliche Rate ÷ Bruttolistenpreis) × 100.' },
+      { titel: `LeasingMarkt.de: Leasing-Rückspiegel ${LF.jahr}`, url: LF.quelle, hinweis: 'Durchschnittliche Leasingfaktoren gesamt, privat, gewerblich und nach Antrieb (angefragte Fahrzeuge).' },
+      { titel: 'LeasingMarkt.de: Was ist ein guter Leasingfaktor?', url: LF.quelleSkala, hinweis: 'Bewertungsskala. Andere Anbieter und der ADAC ziehen die Grenzen anders.' },
       { titel: 'Gesamtkostenfaktor bei Anzahlung', hinweis: '((Rate + Sonderzahlung ÷ Laufzeit) ÷ Bruttolistenpreis) × 100. Nur so sind Angebote mit Anzahlung fair vergleichbar. Nebenkosten und Kilometer bleiben außen vor.' },
     ],
   },

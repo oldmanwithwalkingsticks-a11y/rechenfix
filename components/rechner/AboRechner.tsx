@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { berechneAbos, VORDEFINIERTE_ABOS } from '@/lib/berechnungen/abo';
+import { berechneAbos, CHATGPT_PLUS, VORDEFINIERTE_ABOS } from '@/lib/berechnungen/abo';
+import { STREAMING_PREISE_STAND } from '@/lib/berechnungen/streaming-kosten';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
@@ -11,6 +12,7 @@ import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 
 const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const datumDe = (iso: string) => iso.split('-').reverse().join('.');
 
 /** Der Betrag steht als Text im Zustand, sonst lässt sich „9,99“ nicht tippen: Als Zahl wurde daraus 999. */
 type AboZeile = { id: string; name: string; betrag: string; aktiv: boolean };
@@ -120,6 +122,9 @@ export default function AboRechner() {
             </button>
           ))}
         </div>
+        <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+          Listenpreise: Netflix Standard, Spotify Premium und Amazon Prime (Stand {datumDe(STREAMING_PREISE_STAND)}), ChatGPT Plus ({datumDe(CHATGPT_PLUS.stand)}). Die übrigen Beträge sind Beispielwerte. In der Liste der gewählten Abos tragen Sie ein, was Sie zahlen.
+        </p>
       </div>
 
       {/* Eigenes Abo hinzufügen */}

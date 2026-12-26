@@ -1,3 +1,8 @@
+import { streamingPreis } from './streaming-kosten';
+
+/** Ein Jahr Netflix Standard, aus der Preisliste des Streaming-Rechners (vorher fest 156 €). */
+const NETFLIX_JAHR = Math.round(streamingPreis('netflix', 'Standard') * 1200) / 100;
+
 export interface KaffeeEingabe {
   kaffeeProTag: number;
   art: 'filter' | 'kapsel' | 'cafe' | 'starbucks' | 'custom';
@@ -58,7 +63,7 @@ export function berechneKaffee(eingabe: KaffeeEingabe): KaffeeErgebnis {
       const ersparnis = (preisProStueck - guenstigererPreis) * kaffeeProTag * 365;
       if (ersparnis > 0) {
         sparVergleiche.push({
-          von: PREISE[art]?.label ?? 'Ihr Kaffee',
+          von: PREISE[art]?.label ?? 'Ihrem Kaffee',
           nach: PREISE[guenstigereArt].label,
           ersparnis,
         });
@@ -67,7 +72,7 @@ export function berechneKaffee(eingabe: KaffeeEingabe): KaffeeErgebnis {
   } else if (art === 'custom' && customPreis > 0.15) {
     const ersparnis = (customPreis - 0.15) * kaffeeProTag * 365;
     sparVergleiche.push({
-      von: 'Ihr Kaffee',
+      von: 'Ihrem Kaffee', // „Umstieg von Ihrem Kaffee auf Filterkaffee“
       nach: 'Filterkaffee',
       ersparnis,
     });
@@ -79,7 +84,7 @@ export function berechneKaffee(eingabe: KaffeeEingabe): KaffeeErgebnis {
     { label: 'iPhones (à 1.200 €)', icon: '📱', anzahl: Math.floor(kostenIn30Jahren / 1200) },
     { label: 'E-Bike (à 3.000 €)', icon: '🚴', anzahl: Math.floor(kostenIn30Jahren / 3000) },
     { label: 'Monatsmieten (à 800 €)', icon: '🏠', anzahl: Math.floor(kostenIn30Jahren / 800) },
-    { label: 'Netflix-Jahre (à 156 €)', icon: '📺', anzahl: Math.floor(kostenIn30Jahren / 156) },
+    { label: `Netflix-Jahre (à ${NETFLIX_JAHR.toLocaleString('de-DE', { minimumFractionDigits: 2 })} €)`, icon: '📺', anzahl: Math.floor(kostenIn30Jahren / NETFLIX_JAHR) },
   ].filter(v => v.anzahl > 0);
 
   return {

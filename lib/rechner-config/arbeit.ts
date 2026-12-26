@@ -232,7 +232,7 @@ export const arbeitRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wird der Urlaub auf halbe Tage gerundet?',
-        antwort: 'Nein. Bruchteile ab einem halben Tag werden auf den nächsten ganzen Tag aufgerundet (§ 5 Abs. 2 BUrlG), etwa 7,5 → 8 Tage. Kleinere Bruchteile dürfen nicht abgerundet werden — sie bleiben als Bruchteil bestehen und werden zum Beispiel stundenweise gewährt (BAG, 23.01.2018, 9 AZR 200/17). Der Rechner zeigt sie deshalb mit Nachkommastellen an. Eine Rundung auf halbe Tage ist eine vertragliche Kulanzregelung mancher Arbeitgeber, gesetzlich nicht vorgeschrieben.',
+        antwort: 'Nein. Aufgerundet wird nach dem Gesetz nur der Teilurlaub, also wenn Sie im Eintritts- oder Austrittsjahr Zwölftel bekommen: Bruchteile ab einem halben Tag werden dann ein voller Tag, etwa 7,5 → 8 Tage (§ 5 Abs. 2 BUrlG). Beim vollen Jahresurlaub bleibt jeder Bruchteil stehen. Bei 28 Urlaubstagen und einer 3-Tage-Woche sind es zum Beispiel 16,8 Tage, nicht 17 (BAG, 23.01.2018, 9 AZR 200/17, und 08.05.2018, 9 AZR 578/17). Der Bruchteil wird zum Beispiel stundenweise gewährt; der Rechner zeigt ihn deshalb mit Nachkommastellen an. Arbeits- oder Tarifvertrag können eine Rundung zu Ihren Gunsten vorsehen.',
       },
     ],
     contentBloecke: [
@@ -277,7 +277,7 @@ export const arbeitRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Anteiliger Urlaub bei Ein- und Austritt unterm Jahr',
-        html: `<p>Wer nicht das ganze Kalenderjahr beschäftigt ist, hat nicht automatisch nur einen anteiligen Urlaubsanspruch. Entscheidend ist die <strong>Wartezeit</strong>: Der volle Jahresurlaub entsteht, sobald das Arbeitsverhältnis länger als <strong>sechs Monate</strong> besteht (§ 4 BUrlG). Wer bis zum 30. Juni eintritt, erfüllt sie noch im selben Jahr und bekommt den vollen Jahresurlaub. Nur in drei Fällen gilt die <strong>Zwölftelung</strong> nach § 5 Abs. 1 BUrlG — ein Zwölftel des Jahresurlaubs je vollem Beschäftigungsmonat: bei Eintritt ab dem 1. Juli für das Eintrittsjahr, bei Austritt vor erfüllter Wartezeit und bei Austritt in der <strong>ersten Jahreshälfte</strong> (bis 30. Juni). Wer in der <strong>zweiten Jahreshälfte</strong> ausscheidet und die Wartezeit erfüllt hat, behält den vollen Jahresurlaub.</p><p>Bruchteile von mindestens einem halben Tag werden zugunsten des Arbeitnehmers auf volle Tage aufgerundet (§ 5 Abs. 2 BUrlG); kleinere Bruchteile bleiben bestehen und dürfen nicht abgerundet werden (BAG, 23.01.2018, 9 AZR 200/17). Als voller Monat zählt jeder Monatszeitraum, der vollständig im Arbeitsverhältnis liegt — bei Eintritt am 15. April also 15. April bis 14. Mai usw.; angebrochene Monate bleiben außer Betracht. Vertraglicher Mehrurlaub folgt denselben Regeln, sofern der Arbeitsvertrag ihn nicht ausdrücklich anteilig kürzt (Zwölftelungsklausel) — auch das bildet der Rechner ab. Sonderfälle der Rechtsprechung kann er nicht ersetzen.</p>`,
+        html: `<p>Wer nicht das ganze Kalenderjahr beschäftigt ist, hat nicht automatisch nur einen anteiligen Urlaubsanspruch. Entscheidend ist die <strong>Wartezeit</strong>: Der volle Jahresurlaub entsteht, sobald das Arbeitsverhältnis länger als <strong>sechs Monate</strong> besteht (§ 4 BUrlG). Wer bis zum 30. Juni eintritt, erfüllt sie noch im selben Jahr und bekommt den vollen Jahresurlaub. Nur in drei Fällen gilt die <strong>Zwölftelung</strong> nach § 5 Abs. 1 BUrlG — ein Zwölftel des Jahresurlaubs je vollem Beschäftigungsmonat: bei Eintritt ab dem 1. Juli für das Eintrittsjahr, bei Austritt vor erfüllter Wartezeit und bei Austritt in der <strong>ersten Jahreshälfte</strong> (bis 30. Juni). Wer in der <strong>zweiten Jahreshälfte</strong> ausscheidet und die Wartezeit erfüllt hat, behält den vollen Jahresurlaub.</p><p>Beim Teilurlaub werden Bruchteile von mindestens einem halben Tag auf volle Tage aufgerundet (§ 5 Abs. 2 BUrlG). Kleinere Bruchteile bleiben stehen. Beim vollen Jahresurlaub und beim vertraglichen Mehrurlaub wird gar nicht gerundet, solange Arbeits- oder Tarifvertrag nichts anderes vorsehen (BAG, 23.01.2018, 9 AZR 200/17). Als voller Monat zählt jeder Monatszeitraum, der vollständig im Arbeitsverhältnis liegt — bei Eintritt am 15. April also 15. April bis 14. Mai usw.; angebrochene Monate bleiben außer Betracht. Vertraglicher Mehrurlaub folgt denselben Regeln, sofern der Arbeitsvertrag ihn nicht ausdrücklich anteilig kürzt (Zwölftelungsklausel) — auch das bildet der Rechner ab. Sonderfälle der Rechtsprechung kann er nicht ersetzen.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -286,9 +286,9 @@ export const arbeitRechner: RechnerConfig[] = [
           { label: 'Jahresurlaub bei Vollzeit', formel: '30 Tage', ergebnis: '30 Tage' },
           { label: 'Eintritt 01.05.: Wartezeit endet 31.10.', formel: '§ 4 BUrlG', ergebnis: 'voller Anspruch 30 Tage' },
           { label: 'Eintritt 01.08.: Wartezeit endet erst im Folgejahr', formel: '30 ÷ 12 × 5 volle Monate', ergebnis: '12,5 → 13 Tage' },
-          { label: 'Eintritt 01.05., Vertrag zwölftelt den Mehrurlaub', formel: '20 + 10 ÷ 12 × 8', ergebnis: '26,67 → 27 Tage' },
+          { label: 'Eintritt 01.05., Vertrag zwölftelt den Mehrurlaub', formel: '20 + 10 ÷ 12 × 8', ergebnis: '26,67 Tage' },
         ],
-        fazit: 'Bei Eintritt am 1. Mai ist die sechsmonatige Wartezeit am 31. Oktober erfüllt; danach entsteht der volle Jahresurlaub von 30 Tagen — eine Zwölftelung gibt es nicht. Bei Eintritt am 1. August endet die Wartezeit erst im Folgejahr, deshalb gilt § 5 Abs. 1 a BUrlG: fünf volle Monate ergeben 30 ÷ 12 × 5 = 12,5 Tage, aufgerundet 13. Sieht der Arbeitsvertrag ausdrücklich vor, dass der Mehrurlaub über den gesetzlichen 20 Tagen im Eintrittsjahr anteilig gekürzt wird, bleiben bei Eintritt im Mai 20 + 10 × 8/12 = 26,67, aufgerundet 27 Tage. So rechnet der Rechner. Dies ist keine Rechtsberatung.',
+        fazit: 'Bei Eintritt am 1. Mai ist die sechsmonatige Wartezeit am 31. Oktober erfüllt; danach entsteht der volle Jahresurlaub von 30 Tagen — eine Zwölftelung gibt es nicht. Bei Eintritt am 1. August endet die Wartezeit erst im Folgejahr, deshalb gilt § 5 Abs. 1 a BUrlG: fünf volle Monate ergeben 30 ÷ 12 × 5 = 12,5 Tage, aufgerundet 13. Sieht der Arbeitsvertrag ausdrücklich vor, dass der Mehrurlaub über den gesetzlichen 20 Tagen im Eintrittsjahr anteilig gekürzt wird, bleiben bei Eintritt im Mai 20 + 10 × 8/12 = 26,67 Tage. Aufgerundet wird hier nicht, denn das ist kein Teilurlaub nach § 5 Abs. 1 BUrlG. So rechnet der Rechner. Dies ist keine Rechtsberatung.',
       },
       {
         typ: 'beispielrechnung',
@@ -345,7 +345,7 @@ export const arbeitRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Schwerbehinderung: 5 Tage Zusatzurlaub (§ 208 SGB IX)',
-        text: 'Schwerbehinderte Menschen mit einem Grad der Behinderung von mindestens 50 haben nach § 208 SGB IX Anspruch auf eine Arbeitswoche zusätzlichen Urlaub — bei einer 5-Tage-Woche also 5 Tage, bei abweichender Verteilung anteilig (z. B. 3 Tage bei einer 3-Tage-Woche). Der Zusatzurlaub kommt zum gesetzlichen und vertraglichen Urlaub hinzu. Gleichgestellte Menschen (Grad der Behinderung 30 bis 49 mit Gleichstellung) haben diesen Anspruch nicht. Besteht die Schwerbehinderung nicht das ganze Jahr, wird auch der Zusatzurlaub anteilig berechnet. Der Rechner berücksichtigt ihn auf Wunsch automatisch.',
+        text: 'Schwerbehinderte Menschen mit einem Grad der Behinderung von mindestens 50 haben nach § 208 SGB IX Anspruch auf eine Arbeitswoche zusätzlichen Urlaub — bei einer 5-Tage-Woche also 5 Tage, bei abweichender Verteilung anteilig (z. B. 3 Tage bei einer 3-Tage-Woche). Der Zusatzurlaub kommt zum gesetzlichen und vertraglichen Urlaub hinzu. Gleichgestellte Menschen (Grad der Behinderung 30 bis 49 mit Gleichstellung) haben diesen Anspruch nicht. Besteht die Schwerbehinderung nicht das ganze Jahr, gibt es ein Zwölftel des Zusatzurlaubs je vollem Monat, Bruchteile ab einem halben Tag werden aufgerundet (§ 208 Abs. 2 SGB IX). Diesen Fall rechnet der Rechner nicht. Der Rechner berücksichtigt ihn auf Wunsch automatisch.',
       },
     ],
     quellen: [
@@ -353,6 +353,16 @@ export const arbeitRechner: RechnerConfig[] = [
         titel: '§ 3 BUrlG: Dauer des Urlaubs',
         url: 'https://www.gesetze-im-internet.de/burlg/__3.html',
         hinweis: 'Mindesturlaub 24 Werktage (= 4 Wochen).',
+      },
+      {
+        titel: '§ 5 BUrlG: Teilurlaub',
+        url: 'https://www.gesetze-im-internet.de/burlg/__5.html',
+        hinweis: 'Ein Zwölftel je vollem Monat; Bruchteile ab einem halben Tag werden aufgerundet (Abs. 2).',
+      },
+      {
+        titel: 'BAG, 08.05.2018, 9 AZR 578/17: Rundung von Urlaubstagen',
+        url: 'https://www.bundesarbeitsgericht.de/entscheidung/9-azr-578-17/',
+        hinweis: 'Ohne Rundungsvorschrift bleiben Bruchteile stehen (Rn. 11, mit Verweis auf 9 AZR 200/17, Rn. 30 ff.).',
       },
       {
         titel: '§ 7 BUrlG: Zeitpunkt, Übertragbarkeit und Abgeltung',
@@ -1528,14 +1538,14 @@ export const arbeitRechner: RechnerConfig[] = [
       },
       {
         frage: 'Was ist Brückenteilzeit?',
-        antwort: 'Brückenteilzeit (seit 2019, § 9a TzBfG) ist eine befristete Teilzeit von 1 bis 5 Jahren, nach der Sie automatisch zu Ihrer vorherigen Arbeitszeit zurückkehren. Sie ist in Betrieben ab 45 Beschäftigten verfügbar und schützt vor der „Teilzeitfalle" — der Situation, dass man nach einer Reduzierung nicht mehr auf Vollzeit zurückkommt.',
+        antwort: 'Brückenteilzeit (seit 2019, § 9a TzBfG) ist eine befristete Teilzeit von 1 bis 5 Jahren, nach der Sie automatisch zu Ihrer vorherigen Arbeitszeit zurückkehren. Den Anspruch gibt es nur bei Arbeitgebern mit mehr als 45 Beschäftigten. Er schützt vor der „Teilzeitfalle", also davor, dass man nach einer Reduzierung nicht mehr auf Vollzeit zurückkommt.',
       },
     ],
     contentBloecke: [
       {
         typ: 'text',
         titel: 'Teilzeit — Gehalt und Stunden anteilig',
-        html: `<p>Teilzeit bedeutet im Kern eine einfache Rechnung: <strong>Wer weniger arbeitet, verdient anteilig weniger</strong> — aber pro Stunde genauso viel. Das Brutto-Gehalt sinkt exakt im Verhältnis der Stunden. Von 40 auf 30 Wochenstunden zu reduzieren heißt, 75 % des bisherigen Brutto-Gehalts zu beziehen.</p><p>Die Grundformel lautet: <strong>Teilzeit-Brutto = Vollzeit-Brutto × (Teilzeitstunden ÷ Vollzeitstunden)</strong>. Beim <strong>Netto</strong> ist es etwas anders: Es sinkt prozentual meist <strong>weniger stark</strong> als das Brutto, weil das niedrigere Einkommen in eine geringere Steuerprogression fällt und der durchschnittliche Steuersatz mitsinkt. Dieser Rechner zeigt beide Werte — Brutto und Netto — sowie den anteiligen Urlaub und den gleichbleibenden Stundenlohn. So lässt sich vor einer Entscheidung realistisch abschätzen, was am Monatsende übrig bleibt und wie viele freie Tage die neue Stundenzahl bringt. Teilzeit ist dabei nicht auf einen festen Wert festgelegt: Vom geringfügigen Minijob über die klassische Halbtagsstelle bis zur leichten Reduzierung auf 35 oder 32 Wochenstunden ist jede Stundenzahl unterhalb der Vollzeit möglich. Entscheidend ist allein das Verhältnis zur betrieblichen Vollzeit — diese kann je nach Branche und Tarifvertrag zwischen 37 und 40 Wochenstunden liegen.</p>`,
+        html: `<p>Teilzeit bedeutet im Kern eine einfache Rechnung: <strong>Wer weniger arbeitet, verdient anteilig weniger</strong> — aber pro Stunde genauso viel. Das Brutto-Gehalt sinkt exakt im Verhältnis der Stunden. Von 40 auf 30 Wochenstunden zu reduzieren heißt, 75 % des bisherigen Brutto-Gehalts zu beziehen.</p><p>Die Grundformel lautet: <strong>Teilzeit-Brutto = Vollzeit-Brutto × (Teilzeitstunden ÷ Vollzeitstunden)</strong>. Beim <strong>Netto</strong> ist es etwas anders: Es sinkt prozentual meist <strong>weniger stark</strong> als das Brutto, weil das niedrigere Einkommen in eine geringere Steuerprogression fällt und der durchschnittliche Steuersatz mitsinkt. Dieser Rechner zeigt beide Werte — Brutto und Netto — sowie den anteiligen Urlaub und den gleichbleibenden Stundenlohn. So lässt sich vor einer Entscheidung realistisch abschätzen, was am Monatsende übrig bleibt und wie viele freie Tage die neue Stundenzahl bringt. Teilzeit ist dabei nicht auf einen festen Wert festgelegt: Vom geringfügigen Minijob über die klassische Halbtagsstelle bis zur leichten Reduzierung auf 35 oder 32 Wochenstunden ist jede Stundenzahl unterhalb der Vollzeit möglich. Entscheidend ist allein das Verhältnis zur betrieblichen Vollzeit — nach Tarifvertrag reicht sie von 35 Wochenstunden in der Eisen- und Stahlindustrie bis 40 im Bauhauptgewerbe.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -1587,7 +1597,7 @@ export const arbeitRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Urlaub bei Teilzeit — anteilig nach Arbeitstagen',
-        html: `<p>Ein häufiges Missverständnis: Teilzeitkräfte haben <strong>nicht</strong> automatisch weniger Urlaub. Entscheidend ist nicht, wie viele Stunden, sondern an wie vielen <strong>Tagen pro Woche</strong> gearbeitet wird. Wer an allen fünf Tagen arbeitet — nur kürzer — hat Anspruch auf die <strong>vollen</strong> Urlaubstage.</p><p>Die Umrechnung erfolgt über die Arbeitstage: <strong>Urlaubstage Teilzeit = Urlaubstage Vollzeit × (Arbeitstage Teilzeit ÷ Arbeitstage Vollzeit)</strong>. Wer bei 30 Urlaubstagen (5-Tage-Woche) auf eine 3-Tage-Woche reduziert, hat Anspruch auf 30 × 3/5 = 18 Tage. Der <strong>Erholungswert bleibt gleich</strong>: 18 Urlaubstage bei 3 Arbeitstagen pro Woche entsprechen genau sechs freien Wochen — exakt so viel wie 30 Tage bei einer 5-Tage-Woche. Nach § 5 Abs. 2 BUrlG werden Bruchteile von mindestens einem halben Tag aufgerundet. Dieselbe Logik gilt umgekehrt: Wer aus der Vollzeit kommend an mehr Tagen arbeitet als der bisherige Teilzeitvertrag vorsah, baut anteilig mehr Urlaub auf. Wechselt die Verteilung der Arbeitstage unterjährig, wird der Jahresurlaub für die einzelnen Zeiträume getrennt berechnet — ein Punkt, den der Europäische Gerichtshof ausdrücklich bestätigt hat, damit bereits erworbene Urlaubsansprüche nicht durch eine spätere Stundenreduzierung gekürzt werden.</p>`,
+        html: `<p>Ein häufiges Missverständnis: Teilzeitkräfte haben <strong>nicht</strong> automatisch weniger Urlaub. Entscheidend ist nicht, wie viele Stunden, sondern an wie vielen <strong>Tagen pro Woche</strong> gearbeitet wird. Wer an allen fünf Tagen arbeitet — nur kürzer — hat Anspruch auf die <strong>vollen</strong> Urlaubstage.</p><p>Die Umrechnung erfolgt über die Arbeitstage: <strong>Urlaubstage Teilzeit = Urlaubstage Vollzeit × (Arbeitstage Teilzeit ÷ Arbeitstage Vollzeit)</strong>. Wer bei 30 Urlaubstagen (5-Tage-Woche) auf eine 3-Tage-Woche reduziert, hat Anspruch auf 30 × 3/5 = 18 Tage. Der <strong>Erholungswert bleibt gleich</strong>: 18 Urlaubstage bei 3 Arbeitstagen pro Woche entsprechen genau sechs freien Wochen — exakt so viel wie 30 Tage bei einer 5-Tage-Woche. Geht die Rechnung nicht auf, bleibt der Bruchteil stehen: 28 Urlaubstage ergeben bei einer 3-Tage-Woche 16,8 Tage. Aufgerundet wird nur der Teilurlaub im Eintritts- oder Austrittsjahr (§ 5 Abs. 2 BUrlG). Dieselbe Logik gilt umgekehrt: Wer aus der Vollzeit kommend an mehr Tagen arbeitet als der bisherige Teilzeitvertrag vorsah, baut anteilig mehr Urlaub auf. Wechselt die Verteilung der Arbeitstage unterjährig, wird der Jahresurlaub für die einzelnen Zeiträume getrennt berechnet — ein Punkt, den der Europäische Gerichtshof ausdrücklich bestätigt hat, damit bereits erworbene Urlaubsansprüche nicht durch eine spätere Stundenreduzierung gekürzt werden.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -1690,6 +1700,11 @@ export const arbeitRechner: RechnerConfig[] = [
         titel: '§ 9a TzBfG: Zeitlich begrenzte Verringerung (Brückenteilzeit)',
         url: 'https://www.gesetze-im-internet.de/tzbfg/__9a.html',
         hinweis: 'Befristete Teilzeit mit Rückkehrrecht; Betriebe mit mehr als 45 Arbeitnehmern.',
+      },
+      {
+        titel: 'Hans-Böckler-Stiftung: Tarifliche Wochenarbeitszeit in 25 Branchen',
+        url: 'https://www.boeckler.de/de/boeckler-impuls-flexibel-dank-tarif-73864.htm',
+        hinweis: 'WSI-Tarifarchiv, Dezember 2025: von 35 Stunden (Eisen und Stahl) bis 40 Stunden (Bauhauptgewerbe, Landwirtschaft).',
       },
     ],
   },

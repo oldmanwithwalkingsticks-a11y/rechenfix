@@ -4,15 +4,16 @@
  *
  * Externe Quellen (E6, nicht-zirkulär):
  *   - § 556d BGB: https://www.gesetze-im-internet.de/bgb/__556d.html
- *   - § 556e BGB (Vor-Mietzins-Schutz, hier nur als boolean-Ausnahme)
- *   - § 556f BGB (Ausnahmen Erstbezug + umfassende Modernisierung)
+ *   - § 556e Abs. 1 BGB: höhere Vormiete zulässig bis zu ihrer Höhe
+ *   - § 556f BGB (Ausnahmen Erstbezug + erste Vermietung nach umfassender Modernisierung)
+ *   - § 549 Abs. 2 und 3 BGB (Zimmer beim Vermieter, vorübergehender Gebrauch, Wohnheime)
  *
  * **Welle-2-refactor-only-Akzeptanz:** C1 ist Lib-Extraktion aus Component-
  * Inline-`useMemo`-Block, keine fachliche Wert-Änderung. Alle Cases prüfen
  * die mathematische Tarif-Definition aus § 556d direkt (Vergleichsmiete × 1,10),
  * nicht gegen Pre-Refactor-Snapshot.
  *
- * **L-35-Disziplin:** Lib modelliert §§ 556e/f nur als boolean-Ausnahmen
+ * **L-35-Disziplin:** Lib modelliert §§ 556f, 549 nur als boolean-Ausnahmen
  * (`greiftBremse=false`), nicht als Wert-Vergleich oder Datums-Check. Tests
  * verifizieren die boolean-Logik, nicht die Tatbestand-Werte.
  *
@@ -62,20 +63,28 @@ cases.push(
   { name: 'B-04 Dezimal-Vergleichsmiete 12,5 → maxProM2 = 13,75',       actual: b4.maxProM2, expected: 13.75, tolerance: 0.01 },
 );
 
-// === Cluster C: § 556e/f Ausnahmen — boolean-Toggle-Logik ===
-// L-35: nur boolean-Ausnahmen, keine Wert-Vergleichs-Logik
+// === Cluster C: Ausnahmen §§ 549, 556f (Schalter) und § 556e (Vormiete als Wert) ===
 
 const c1 = berechneMietpreisbremse({ vergleichsmiete: 10, aktuelleMiete: 12, wohnflaeche: 65, giltBremse: true, ausnahme: 'keine' });
 const c2 = berechneMietpreisbremse({ vergleichsmiete: 10, aktuelleMiete: 12, wohnflaeche: 65, giltBremse: true, ausnahme: 'neubau' });
 const c3 = berechneMietpreisbremse({ vergleichsmiete: 10, aktuelleMiete: 12, wohnflaeche: 65, giltBremse: true, ausnahme: 'modernisierung' });
-const c4 = berechneMietpreisbremse({ vergleichsmiete: 10, aktuelleMiete: 12, wohnflaeche: 65, giltBremse: true, ausnahme: 'vormiete' });
+// § 556e Abs. 1 BGB: Vormiete 11,50 ist die Grenze, 12 €/m² sind 0,50 €/m² zu viel = 32,50 € im Monat.
+const c4 = berechneMietpreisbremse({ vergleichsmiete: 10, aktuelleMiete: 12, wohnflaeche: 65, giltBremse: true, ausnahme: 'vormiete', vormiete: 11.5 });
+const c6 = berechneMietpreisbremse({ vergleichsmiete: 10, aktuelleMiete: 12, wohnflaeche: 65, giltBremse: true, ausnahme: 'vormiete', vormiete: 10.5 });
+const c7 = berechneMietpreisbremse({ vergleichsmiete: 10, aktuelleMiete: 12, wohnflaeche: 65, giltBremse: true, ausnahme: 'par549' });
+const c8 = berechneMietpreisbremse({ vergleichsmiete: 10, aktuelleMiete: 12, wohnflaeche: 65, giltBremse: true, ausnahme: 'keine', vormiete: 11.5 });
 const c5 = berechneMietpreisbremse({ vergleichsmiete: 10, aktuelleMiete: 12, wohnflaeche: 65, giltBremse: false, ausnahme: 'keine' });
 
 cases.push(
   { name: 'C-01 ausnahme=keine, giltBremse=true → greiftBremse=true',           actual: bool(c1.greiftBremse), expected: 1 },
   { name: 'C-02 ausnahme=neubau (§ 556f Erstbezug) → greiftBremse=false',       actual: bool(c2.greiftBremse), expected: 0 },
   { name: 'C-03 ausnahme=modernisierung (§ 556f umfassend) → greiftBremse=false', actual: bool(c3.greiftBremse), expected: 0 },
-  { name: 'C-04 ausnahme=vormiete (§ 556e) → greiftBremse=false',               actual: bool(c4.greiftBremse), expected: 0 },
+  { name: 'C-04 ausnahme=vormiete (§ 556e): Bremse greift mit der Vormiete',    actual: bool(c4.greiftBremse), expected: 1 },
+  { name: 'C-04 Grenze ist die Vormiete 11,50',                                 actual: c4.maxProM2, expected: 11.5, tolerance: 0.001 },
+  { name: 'C-04 12 €/m² auf 65 m² sind 32,50 € zu viel',                        actual: c4.ueberhoehungMonat, expected: 32.5, tolerance: 0.001 },
+  { name: 'C-06 Vormiete 10,50 unter 110 %: es bleibt bei 11,00',               actual: c6.maxProM2, expected: 11, tolerance: 0.001 },
+  { name: 'C-07 ausnahme=par549 → greiftBremse=false',                          actual: bool(c7.greiftBremse), expected: 0 },
+  { name: 'C-08 Vormiete zählt nur mit der Auswahl',                            actual: c8.maxProM2, expected: 11, tolerance: 0.001 },
   { name: 'C-05 giltBremse=false (kein angesp. Wohnungsmarkt) → greiftBremse=false', actual: bool(c5.greiftBremse), expected: 0 },
 );
 

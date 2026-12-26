@@ -32,6 +32,12 @@ const BUNDESLAENDER = [
 
 const SCHNELLWAHL = [20, 25, 30, 32, 35];
 
+/** Differenz Teilzeit minus Vollzeit mit Vorzeichen aus dem Wert; „−“ fest davor ergab „−-0,5“. */
+const mitVorzeichen = (differenz: number, format: (n: number) => string) => {
+  const betrag = format(Math.abs(differenz));
+  return `${/[1-9]/.test(betrag) ? (differenz > 0 ? '+' : '−') : '±'}${betrag}`;
+};
+
 export default function TeilzeitRechner() {
   const [vollzeitBrutto, setVollzeitBrutto] = useState('3500');
   const [vollzeitStunden, setVollzeitStunden] = useState('40');
@@ -68,6 +74,9 @@ export default function TeilzeitRechner() {
   const fmtDez = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // W184: Stunden-Eingaben vorher roh („38.5 Std.“), jetzt de-DE („38,5 Std.“)
   const fmtStd = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+
+  const fmtTage = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  const zuVieleStunden = nTeilzeitStunden > nVollzeitStunden;
 
   const fehlend = fehlendeFelder(
     ['Vollzeit-Bruttogehalt', vollzeitBrutto, '>0'],
@@ -193,6 +202,14 @@ export default function TeilzeitRechner() {
       </div>
 
       <ErgebnisBereich fehlend={fehlend}>
+      {zuVieleStunden && (
+        <div role="status" className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
+          <p className="font-semibold text-amber-800 dark:text-amber-300 text-sm mb-1">Noch kein Ergebnis</p>
+          <p className="text-amber-800 dark:text-amber-300 text-sm">
+            Die Teilzeit hat mit {fmtStd(nTeilzeitStunden)} Stunden mehr Wochenstunden als die Vollzeit mit {fmtStd(nVollzeitStunden)}. Bitte prüfen Sie beide Felder.
+          </p>
+        </div>
+      )}
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -222,7 +239,7 @@ export default function TeilzeitRechner() {
                   <td className="py-3 px-3 text-right text-gray-800 dark:text-gray-200">{fmtStd(nVollzeitStunden)} Std.</td>
                   <td className="py-3 px-3 text-right text-gray-800 dark:text-gray-200">{fmtStd(nTeilzeitStunden)} Std.</td>
                   <td className="py-3 pl-3 text-right font-semibold text-orange-700 dark:text-orange-400">
-                    −{fmtDez(nVollzeitStunden - nTeilzeitStunden)} Std.
+                    {mitVorzeichen(nTeilzeitStunden - nVollzeitStunden, fmtDez)} Std.
                   </td>
                 </tr>
                 <tr className="border-b border-gray-100 dark:border-gray-700">
@@ -230,7 +247,7 @@ export default function TeilzeitRechner() {
                   <td className="py-3 px-3 text-right text-gray-800 dark:text-gray-200">{fmt(ergebnis.vollzeitBrutto)} €</td>
                   <td className="py-3 px-3 text-right text-gray-800 dark:text-gray-200">{fmt(ergebnis.teilzeitBrutto)} €</td>
                   <td className="py-3 pl-3 text-right font-semibold text-orange-700 dark:text-orange-400">
-                    −{fmt(ergebnis.bruttoDifferenz)} €
+                    {mitVorzeichen(-ergebnis.bruttoDifferenz, fmt)} €
                   </td>
                 </tr>
                 <tr className="border-b border-gray-100 dark:border-gray-700">
@@ -238,7 +255,7 @@ export default function TeilzeitRechner() {
                   <td className="py-3 px-3 text-right text-gray-800 dark:text-gray-200">{fmt(ergebnis.vollzeitNetto)} €</td>
                   <td className="py-3 px-3 text-right text-gray-800 dark:text-gray-200">{fmt(ergebnis.teilzeitNetto)} €</td>
                   <td className="py-3 pl-3 text-right font-semibold text-orange-700 dark:text-orange-400">
-                    −{fmt(ergebnis.nettoDifferenz)} €
+                    {mitVorzeichen(-ergebnis.nettoDifferenz, fmt)} €
                   </td>
                 </tr>
                 <tr className="border-b border-gray-100 dark:border-gray-700">
@@ -250,13 +267,18 @@ export default function TeilzeitRechner() {
                 <tr>
                   <td className="py-3 pr-3 text-gray-700 dark:text-gray-300 font-medium">Urlaubstage</td>
                   <td className="py-3 px-3 text-right text-gray-800 dark:text-gray-200">{formatEingabe(nUrlaubstage)}</td>
-                  <td className="py-3 px-3 text-right text-gray-800 dark:text-gray-200">{ergebnis.urlaubstageTeilzeit.toLocaleString('de-DE', { maximumFractionDigits: 2 })}</td>
+                  <td className="py-3 px-3 text-right text-gray-800 dark:text-gray-200">{fmtTage(ergebnis.urlaubstageTeilzeit)}</td>
                   <td className="py-3 pl-3 text-right font-semibold text-gray-600 dark:text-gray-400">
-                    {ergebnis.urlaubstageTeilzeit === nUrlaubstage ? '—' : `−${(nUrlaubstage - ergebnis.urlaubstageTeilzeit).toLocaleString('de-DE', { maximumFractionDigits: 2 })}`}
+                    {mitVorzeichen(ergebnis.urlaubstageTeilzeit - nUrlaubstage, fmtTage)}
                   </td>
                 </tr>
               </tbody>
             </table>
+            {!Number.isInteger(ergebnis.urlaubstageTeilzeit) && (
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-3">
+                Der Bruchteil bei den Urlaubstagen bleibt stehen. Aufgerundet wird nach dem Gesetz nur der Teilurlaub im Eintritts- oder Austrittsjahr (§ 5 Abs. 2 BUrlG). Ihr Arbeits- oder Tarifvertrag kann eine Rundung zu Ihren Gunsten vorsehen.
+              </p>
+            )}
           </div>
 
           {/* Progressions-Highlight */}
@@ -305,7 +327,7 @@ export default function TeilzeitRechner() {
               {/* Differenz */}
               <div className="pt-2 border-t border-gray-200 dark:border-gray-600 flex justify-between text-sm">
                 <span className="text-gray-600 dark:text-gray-400">Monatliche Netto-Differenz</span>
-                <span className="font-bold text-orange-700 dark:text-orange-400">−{fmt(ergebnis.nettoDifferenz)} €</span>
+                <span className="font-bold text-orange-700 dark:text-orange-400">{mitVorzeichen(-ergebnis.nettoDifferenz, fmt)} €</span>
               </div>
             </div>
           </div>
@@ -324,7 +346,7 @@ export default function TeilzeitRechner() {
               </div>
               <div className="flex justify-between text-sm pt-2 border-t border-gray-200 dark:border-gray-600">
                 <span className="text-gray-600 dark:text-gray-400">Netto-Differenz pro Jahr</span>
-                <span className="font-bold text-orange-700 dark:text-orange-400">−{fmt(ergebnis.jahresNettoDifferenz)} €</span>
+                <span className="font-bold text-orange-700 dark:text-orange-400">{mitVorzeichen(-ergebnis.jahresNettoDifferenz, fmt)} €</span>
               </div>
             </div>
           </div>
@@ -342,7 +364,7 @@ export default function TeilzeitRechner() {
           <AffiliateBox programId="wiso" context="teilzeit" />
 
           <ErgebnisAktionen
-            ergebnisText={`Teilzeit (${fmtStd(nTeilzeitStunden)} von ${fmtStd(nVollzeitStunden)} Std.): Brutto ${fmt(ergebnis.teilzeitBrutto)} € → Netto ca. ${fmt(ergebnis.teilzeitNetto)} €/Monat | Differenz zu Vollzeit: −${fmt(ergebnis.nettoDifferenz)} €/Monat (−${fmt(ergebnis.jahresNettoDifferenz)} €/Jahr)`}
+            ergebnisText={`Teilzeit (${fmtStd(nTeilzeitStunden)} von ${fmtStd(nVollzeitStunden)} Std.): Brutto ${fmt(ergebnis.teilzeitBrutto)} € → Netto ca. ${fmt(ergebnis.teilzeitNetto)} €/Monat | Differenz zu Vollzeit: ${mitVorzeichen(-ergebnis.nettoDifferenz, fmt)} €/Monat (${mitVorzeichen(-ergebnis.jahresNettoDifferenz, fmt)} €/Jahr)`}
             seitenTitel="Teilzeit-Rechner"
           />
 
@@ -357,6 +379,7 @@ export default function TeilzeitRechner() {
               kirchensteuer: kirchensteuer ? 'Ja' : 'Nein',
               urlaubstage: nUrlaubstage,
               arbeitstageProWoche: arbeitstage,
+              arbeitstageProWocheVollzeit: arbeitstageVollzeit,
             }}
             ergebnis={{
               teilzeitBrutto: ergebnis.teilzeitBrutto,

@@ -6,16 +6,24 @@
  */
 
 /**
- * § 5 Abs. 2 BUrlG-konforme Rundung von Urlaubstagen.
- * Bruchteile ≥ 0,5 Tag werden auf den nächsten ganzen Tag aufgerundet,
- * kleinere Bruchteile bleiben stehen (auf zwei Nachkommastellen): Abrunden
- * ist ohne Rechtsgrundlage unzulässig (BAG, 23.01.2018, 9 AZR 200/17).
- * W179: vorher wurden Bruchteile < 0,5 abgerundet.
+ * Urlaubstage auf zwei Nachkommastellen, ohne Auf- oder Abrunden auf ganze Tage. Für den vollen Jahresurlaub,
+ * die Umrechnung auf andere Arbeitstage (Teilzeit) und den vertraglichen Mehrurlaub: Ohne Rundungsvorschrift
+ * bleibt der Bruchteil stehen (BAG, 23.01.2018, 9 AZR 200/17, Rn. 30 ff.; BAG, 08.05.2018, 9 AZR 578/17, Rn. 11).
+ * Stand: 26.12.2026. Vorher wurde auch hier ab 0,5 aufgerundet (27,5 → 28, 28 × 3/5 = 16,8 → 17).
+ */
+export function urlaubstageGenau(tage: number): number {
+  return Math.round(tage * 100) / 100;
+}
+
+/**
+ * Teilurlaub nach § 5 Abs. 1 a–c BUrlG, und nur der: Bruchteile von mindestens einem halben Tag werden auf volle
+ * Tage aufgerundet (§ 5 Abs. 2 BUrlG), kleinere bleiben auf zwei Nachkommastellen stehen, weil Abrunden ohne
+ * Rechtsgrundlage unzulässig ist (BAG, 23.01.2018, 9 AZR 200/17). Stand: 26.12.2026.
  *
  * Gesetzestext: „Bruchteile von Urlaubstagen, die mindestens einen halben
  * Tag ergeben, sind auf volle Urlaubstage aufzurunden."
  */
-export function rundeBuRlGKonform(tage: number): number {
+export function rundeTeilurlaub(tage: number): number {
   const t = Math.round(tage * 1e6) / 1e6; // Gleitkomma-Reste (z. B. 13,4999999) glätten
   const ganz = Math.floor(t);
   const rest = t - ganz;

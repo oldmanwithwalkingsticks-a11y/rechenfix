@@ -113,7 +113,7 @@ export default function LieferserviceRechner() {
           {/* Selberkochen Vergleich */}
           <div className="bg-green-50 dark:bg-green-900/15 border border-green-200 dark:border-green-700/30 rounded-xl p-4 mb-4">
             <p className="text-sm text-green-800 dark:text-green-300">
-              🍳 Hätten Sie stattdessen <strong>selbst gekocht</strong> (ca. {fmt(ergebnis.selbstKochenProMahlzeit)} € pro Mahlzeit), hätten Sie:
+              🍳 Hätten Sie stattdessen <strong>selbst gekocht</strong> (angenommen {fmt(ergebnis.selbstKochenProMahlzeit)} € je Mahlzeit, eine Bestellung zählt als eine Mahlzeit), hätten Sie:
             </p>
             <p className="text-2xl font-bold text-green-700 dark:text-green-400 mt-2">
               {fmt(ergebnis.ersparnisProJahr)} € pro Jahr gespart

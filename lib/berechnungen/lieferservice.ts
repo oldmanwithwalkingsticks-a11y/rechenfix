@@ -1,3 +1,8 @@
+import { streamingPreis } from './streaming-kosten';
+
+/** Ein Jahr Netflix Standard, aus der Preisliste des Streaming-Rechners (vorher fest 156 €). */
+const NETFLIX_JAHR = Math.round(streamingPreis('netflix', 'Standard') * 1200) / 100;
+
 export interface LieferserviceEingabe {
   bestellungenProWoche: number;
   bestellwert: number;
@@ -24,7 +29,11 @@ export interface LieferserviceErgebnis {
   kochenAnteilProzent: number;
 }
 
-const SELBST_KOCHEN_PRO_MAHLZEIT = 4;
+/** Annahme für eine selbst gekochte Mahlzeit; eine Bestellung zählt als eine Mahlzeit. */
+export const SELBST_KOCHEN_PRO_MAHLZEIT = 4;
+
+/** Beispiel für einen Lieferpass: Uber One, 4,99 € im Monat. Stand: 26.12.2026. Quelle: https://www.uber.com/de/de/u/uber-one/ */
+export const LIEFERPASS = { anbieter: 'Uber One', preisMonat: 4.99, stand: '2026-12-26' };
 
 export function berechneLieferservice(eingabe: LieferserviceEingabe): LieferserviceErgebnis {
   const { bestellungenProWoche, bestellwert, liefergebuehr, trinkgeld } = eingabe;
@@ -57,7 +66,7 @@ export function berechneLieferservice(eingabe: LieferserviceEingabe): Lieferserv
     { label: 'iPhones (à 1.200 €)', icon: '📱', anzahl: Math.floor(ersparnisIn10Jahren / 1200) },
     { label: 'E-Bikes (à 3.000 €)', icon: '🚴', anzahl: Math.floor(ersparnisIn10Jahren / 3000) },
     { label: 'Monatsmieten (à 800 €)', icon: '🏠', anzahl: Math.floor(ersparnisIn10Jahren / 800) },
-    { label: 'Netflix-Jahre (à 156 €)', icon: '📺', anzahl: Math.floor(ersparnisIn10Jahren / 156) },
+    { label: `Netflix-Jahre (à ${NETFLIX_JAHR.toLocaleString('de-DE', { minimumFractionDigits: 2 })} €)`, icon: '📺', anzahl: Math.floor(ersparnisIn10Jahren / NETFLIX_JAHR) },
   ].filter(v => v.anzahl > 0);
 
   return {

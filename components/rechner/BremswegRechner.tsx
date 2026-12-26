@@ -8,50 +8,18 @@ import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
+import {
+  bremswegPhysik, FAHRBAHNEN, FAUSTFORMEL_A_GEFAHR, FAUSTFORMEL_A_NORMAL, faustformelWege, reaktionswegPhysik, type FahrbahnId,
+} from '@/lib/berechnungen/bremsweg';
 
 const fmt = (n: number): string =>
   n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 
-function wege(v: number) {
-  const reaktion = (v / 10) * 3;
-  const bremsNormal = (v / 10) * (v / 10);
-  const bremsGefahr = bremsNormal / 2;
-  const anhalteNormal = reaktion + bremsNormal;
-  const anhalteGefahr = reaktion + bremsGefahr;
-  return { reaktion, bremsNormal, bremsGefahr, anhalteNormal, anhalteGefahr };
-}
+/** Ergeben die gerundet angezeigten Teilwege eine andere Summe als der angezeigte Anhalteweg (15,8 + 27,6 gegen 43,3)? */
+const summeWeichtAb = (reaktion: number, brems: number, anhalte: number) =>
+  Math.round(reaktion * 10) + Math.round(brems * 10) !== Math.round(anhalte * 10);
 
 const TABELLEN_TEMPI = [30, 50, 70, 100, 120, 200];
-
-/**
- * Physikalische Bremswegformel: s = v² / (2a), v in m/s.
- * Die Faustformeln oben entsprechen a = 3,858 m/s² (normal) beziehungsweise
- * a = 7,716 m/s² (Gefahrenbremsung) — hergeleitet daraus, dass 3,6² × 2a
- * genau 100 ergeben muss, damit aus km/h ohne Umrechnung Meter werden.
- */
-const FAUSTFORMEL_A_NORMAL = 3.858;
-const FAUSTFORMEL_A_GEFAHR = 7.716;
-
-/** Verzögerungswerte nach Fahrbahnzustand, Mittelwerte der üblichen Bereiche. */
-const FAHRBAHNEN = [
-  { id: 'trocken', name: 'trockener Asphalt', a: 8.0, emoji: '☀️' },
-  { id: 'nass', name: 'nasse Fahrbahn', a: 6.0, emoji: '🌧️' },
-  { id: 'schnee', name: 'Schnee', a: 3.0, emoji: '❄️' },
-  { id: 'eis', name: 'Eis', a: 1.5, emoji: '🧊' },
-] as const;
-
-type FahrbahnId = (typeof FAHRBAHNEN)[number]['id'];
-
-/** Bremsweg in Metern nach s = v²/(2a), v in km/h. */
-function bremswegPhysik(vKmh: number, a: number) {
-  const vMs = vKmh / 3.6;
-  return (vMs * vMs) / (2 * a);
-}
-
-/** Reaktionsweg in Metern bei frei wählbarer Reaktionszeit. */
-function reaktionswegPhysik(vKmh: number, sekunden: number) {
-  return (vKmh / 3.6) * sekunden;
-}
 
 export default function BremswegRechner() {
   const [tempo, setTempo] = useState('50');
@@ -62,7 +30,7 @@ export default function BremswegRechner() {
   const ergebnis = useMemo(() => {
     const v = parseDeutscheZahl(tempo);
     if (v <= 0) return null;
-    return { v, ...wege(v) };
+    return { v, ...faustformelWege(v) };
   }, [tempo]);
 
   const physik = useMemo(() => {
@@ -224,6 +192,11 @@ export default function BremswegRechner() {
               ({formatEingabe(ergebnis.v)}÷10)×3 = {fmt(ergebnis.reaktion)} m Reaktion + ({formatEingabe(ergebnis.v)}÷10)² ={' '}
               {fmt(ergebnis.bremsNormal)} m Bremsweg → {fmt(ergebnis.anhalteNormal)} m Anhalteweg
             </p>
+            {summeWeichtAb(ergebnis.reaktion, ergebnis.bremsNormal, ergebnis.anhalteNormal) && (
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+                Angezeigt auf eine Nachkommastelle, gerechnet mit den genauen Werten. Deshalb weicht die Summe hier um 0,1 m ab.
+              </p>
+            )}
           </div>
 
           </>
@@ -266,6 +239,11 @@ export default function BremswegRechner() {
                 ({formatEingabe(physik.v)}÷3,6)²÷(2×{formatEingabe(physik.a)}) = {fmt(physik.brems)} m Bremsweg →{' '}
                 {fmt(physik.anhalte)} m Anhalteweg
               </p>
+              {summeWeichtAb(physik.reaktion, physik.brems, physik.anhalte) && (
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+                  Angezeigt auf eine Nachkommastelle, gerechnet mit den genauen Werten. Deshalb weicht die Summe hier um 0,1 m ab.
+                </p>
+              )}
             </div>
 
             <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-4">
@@ -308,7 +286,7 @@ export default function BremswegRechner() {
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                   {TABELLEN_TEMPI.map(v => {
-                    const w = wege(v);
+                    const w = faustformelWege(v);
                     const aktiv = Math.abs(v - ergebnis.v) < 0.001;
                     return (
                       <tr key={v} className={aktiv ? 'bg-primary-50 dark:bg-primary-500/10' : ''}>

@@ -42,13 +42,13 @@
       "eingaben": {
         "emoji": "🔄",
         "eyebrow": "Abo-Bilanz",
-        "headline": "972 € / Jahr",
+        "headline": "1.008 € / Jahr",
         "layout": "hochformat-2",
         "zeilen": [
           "Abo-Rechner"
         ]
       },
-      "sha256": "625eff62a6471bc02c21a35eca9d3f8206dcea6fd5a4d95e90158b8c433c9beb"
+      "sha256": "cdaf85789c587c7336350279c92455698da96a826763dbe7e46abdd9a94ee8c7"
     },
     "afa-rechner": {
       "eingaben": {
@@ -2608,7 +2608,7 @@
         ],
         "emoji": "🔄",
         "eyebrow": "Abo-Bilanz",
-        "headline": "972 € / Jahr",
+        "headline": "1.008 € / Jahr",
         "hintergrund": [
           255,
           248,
@@ -2619,7 +2619,7 @@
           "Abo-Rechner"
         ]
       },
-      "sha256": "fdae1142e76389de08d235626ef0a87ad1a4ae080514d1e3ac21ee98d5870c67"
+      "sha256": "32b36abe491b90126caf180b3d07ef5976d800fccbe409e43c34c576b1ce771c"
     },
     "afa-rechner": {
       "eingaben": {
@@ -7141,8 +7141,8 @@
     },
     "abo-rechner": {
       "fassung": "zoom-2",
-      "quelleSha256": "625eff62a6471bc02c21a35eca9d3f8206dcea6fd5a4d95e90158b8c433c9beb",
-      "sha256": "b00f0f3451202e3ddb002622c1a9bf6904317871a673090d7bc97f34c09164f0"
+      "quelleSha256": "cdaf85789c587c7336350279c92455698da96a826763dbe7e46abdd9a94ee8c7",
+      "sha256": "38983557720fe9ca19430a7279b3fe6d7eb6ccafa4e5942238e8d51dc1807b15"
     },
     "afa-rechner": {
       "fassung": "zoom-2",

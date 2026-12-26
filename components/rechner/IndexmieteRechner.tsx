@@ -13,6 +13,7 @@ import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import { VPI_AKTUELL } from '@/lib/berechnungen/vpi';
+import { MIETREFORM_INDEX } from '@/lib/mietrechtsreform';
 import { parseIsoLokal } from '@/lib/datum-lokal';
 
 // VPI-Default aus zentraler SSOT (Destatis, monatlich aktualisiert).
@@ -180,6 +181,13 @@ export default function IndexmieteRechner() {
       <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
         <p className="text-amber-800 dark:text-amber-300 text-xs">
           <strong>⚠️ Hinweis:</strong> Die Mieterhöhung muss vom Vermieter in Textform (z. B. per E-Mail) erklärt und begründet werden (§ 557b Abs. 3 BGB). Die Erhöhung greift frühestens im übernächsten Monat nach Zugang der Erklärung.
+        </p>
+      </div>
+
+      {/* Mietrechtsreform: nach dem Termin mietrechtsreform-2027 (lib/termine.ts) anpassen oder in die Rechnung übernehmen */}
+      <div className="bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-6">
+        <p className="text-gray-700 dark:text-gray-300 text-sm">
+          <strong>Geplante Bremse:</strong> {MIETREFORM_INDEX} Bis dahin gilt die Rechnung oben.
         </p>
       </div>
 

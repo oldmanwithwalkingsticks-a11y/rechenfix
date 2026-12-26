@@ -2,7 +2,10 @@ import type { RechnerConfig } from './types';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import { ADAC_AUTOKOSTEN } from '@/lib/berechnungen/adac-autokosten';
 import { STEUERERMAESSIGUNG_35A } from '@/lib/berechnungen/steuererstattung';
-import { streamingDienste } from '@/lib/berechnungen/streaming-kosten';
+import { streamingDienste, streamingPreis as stPreis } from '@/lib/berechnungen/streaming-kosten';
+import { berechneAbos, VORDEFINIERTE_ABOS } from '@/lib/berechnungen/abo';
+import { getKaffeePreise } from '@/lib/berechnungen/kaffee';
+import { berechneLieferservice, LIEFERPASS } from '@/lib/berechnungen/lieferservice';
 import {
   berechneUmzugskosten, FIRMA_PREISE, HAFTUNG_JE_M3, KFZ_UMMELDUNG, MAUT_JE_KM, NACHSENDEAUFTRAG, SAISONZUSCHLAG, STREICHEN_JE_QM,
   UMZUG_FAHRZEUGE, UMZUG_QUELLEN, UMZUG_VERGLEICH, UMZUGSPAUSCHALE, ZUSATZ_PREISE,
@@ -14,7 +17,6 @@ const UMZUG_35A = `${STEUERERMAESSIGUNG_35A.dienstleistungMax.toLocaleString('de
 const HANDWERKER_35A = `${STEUERERMAESSIGUNG_35A.handwerkerMax.toLocaleString('de-DE')} €`;
 
 // Streaming-Beispiel (W182): Preise aus der Rechner-Lib, damit Beispiel und Rechner übereinstimmen.
-const stPreis = (id: string, label: string) => streamingDienste.find((d) => d.id === id)!.varianten.find((v) => v.label === label)!.preis;
 const ST_NF = stPreis('netflix', 'Standard');
 const ST_SP = stPreis('spotify', 'Premium');
 const ST_DI = stPreis('disney', 'Standard');
@@ -38,6 +40,33 @@ const RK_GESAMT = RK_ANREISE + RK_UNTERKUNFT + RK_VERPFLEGUNG + RK_AKTIVITAETEN;
 
 // Umzugskosten: Beispiel und Tabellen aus der Rechner-Lib. Ohne Angabe Erdgeschoss, ohne Zusatzleistungen, Klasse B.
 const ganz = (n: number) => n.toLocaleString('de-DE');
+
+// Abo-Rechner: Beispiel aus den Vorgaben des Rechners, Streaming-Spannen aus der Preisliste.
+const aboPreis = (name: string) => VORDEFINIERTE_ABOS.find((a) => a.name === name)!.betrag;
+const AB_NAMEN = ['Netflix', 'Spotify', 'Fitnessstudio', 'Handy-Vertrag'];
+const AB = berechneAbos(AB_NAMEN.map((name) => ({ id: name, name, betrag: aboPreis(name), aktiv: true })))!;
+const AB_STUNDENLOHN = 20;
+const AB_STUNDEN = Math.round(AB.gesamtJaehrlich / AB_STUNDENLOHN);
+const stSpanne = (ids: string[]) => {
+  const preise = streamingDienste.filter((d) => ids.includes(d.id)).flatMap((d) => d.varianten.map((v) => v.preis));
+  return `${Math.round(Math.min(...preise))}–${Math.round(Math.max(...preise))} €`;
+};
+
+// Kaffee-Rechner: Vollautomat gegen Café to go bei zwei Tassen am Tag. Tassenpreis = Mitte von 15 bis 25 Cent.
+const KA_VOLLAUTOMAT = { anschaffung: 300, tasse: 0.2 };
+const KA_CAFE = getKaffeePreise().cafe.preis;
+const KA_SPART_MONAT = (2 * (KA_CAFE - KA_VOLLAUTOMAT.tasse) * 365) / 12;
+
+// Lieferservice-Rechner: alle Zahlen aus dem Rechenkern, damit Text und Ergebnis nicht auseinanderlaufen.
+const LS_EINGABE = { bestellungenProWoche: 3, bestellwert: 25, liefergebuehr: 3, trinkgeld: 2 };
+const LS = berechneLieferservice(LS_EINGABE);
+const lsMonat = (proWoche: number) => ganz(Math.round(berechneLieferservice({ ...LS_EINGABE, bestellungenProWoche: proWoche }).kostenProMonat));
+const LS_VIELFACHES = LS.kostenProBestellung / LS.selbstKochenProMahlzeit;
+const LP_GLEICH = LIEFERPASS.preisMonat / LS_EINGABE.liefergebuehr;
+const LP_AB = Math.floor(LP_GLEICH) + 1;
+const lpSaldo = (bestellungen: number) => bestellungen * LS_EINGABE.liefergebuehr - LIEFERPASS.preisMonat;
+const LP_GEBUEHREN = (LS_EINGABE.bestellungenProWoche * LS_EINGABE.liefergebuehr * 52) / 12;
+const LP_STAND = LIEFERPASS.stand.split('-').reverse().join('.');
 const umzug = (wohnflaeche: number, entfernung: number, e: Partial<UmzugskostenEingabe> = {}) => berechneUmzugskosten({
   wohnflaeche, entfernung, etageAlt: 'eg', etageNeu: 'eg', einpackservice: false, moebelmontage: false, halteverbotszone: false,
   klaviertransport: false, fuehrerschein: 'b', ...e,
@@ -1304,7 +1333,7 @@ export const alltagRechner: RechnerConfig[] = [
       },
       {
         frage: 'Lohnt sich eine Kaffeemaschine mit Mahlwerk?',
-        antwort: 'Ja — eine Kaffeemaschine mit integriertem Mahlwerk (Vollautomaten ab ca. 300 €) produziert Kaffee für etwa 15–25 Cent pro Tasse bei deutlich besserem Geschmack als Kapseln. Ab 2 Tassen täglich amortisiert sich die Anschaffung gegenüber Café-to-go bereits nach 2–3 Monaten.',
+        antwort: `Gegenüber dem Café schnell. Ein Vollautomat mit Mahlwerk kostet ab etwa ${KA_VOLLAUTOMAT.anschaffung} €, die Tasse daraus rund 15 bis 25 Cent. Wer zwei Tassen am Tag statt für ${eur(KA_CAFE)} € im Café zu Hause trinkt, spart rund ${ganz(Math.round(KA_SPART_MONAT))} € im Monat. Die Anschaffung ist dann nach etwa ${eur(KA_VOLLAUTOMAT.anschaffung / KA_SPART_MONAT, 1)} Monaten bezahlt. Teurere Geräte brauchen entsprechend länger, Strom und Entkalker kommen dazu.`,
       },
     ],
     contentBloecke: [
@@ -1442,31 +1471,31 @@ export const alltagRechner: RechnerConfig[] = [
     beispiel: 'Beispiel: 3× pro Woche à 25 € + 3 € Liefergebühr + 2 € Trinkgeld = 3 × 30 × 52 = 4.680 € pro Jahr.',
     faq: [
       {
-        frage: 'Wie viel geben Deutsche durchschnittlich für Lieferdienste aus?',
-        antwort: 'Laut Studien geben regelmäßige Lieferdienst-Nutzer in Deutschland durchschnittlich 50–70 € pro Monat für Essenslieferungen aus. Bei häufigen Bestellern (3× pro Woche oder mehr) können es leicht 300–500 € monatlich werden.',
+        frage: 'Wie viel kostet der Lieferdienst im Monat?',
+        antwort: `Das hängt vor allem davon ab, wie oft Sie bestellen. Bei ${ganz(LS.kostenProBestellung)} € je Bestellung (${LS_EINGABE.bestellwert} € Essen, ${LS_EINGABE.liefergebuehr} € Liefergebühr, ${LS_EINGABE.trinkgeld} € Trinkgeld) sind es mit einer Bestellung pro Woche ${lsMonat(1)} € im Monat, mit zwei ${lsMonat(2)} € und mit drei ${lsMonat(3)} €. Tragen Sie oben Ihre eigenen Beträge ein.`,
       },
       {
         frage: 'Wie viel kostet Selberkochen pro Mahlzeit?',
-        antwort: 'Eine selbstgekochte Mahlzeit kostet im Durchschnitt 3–5 € pro Person, je nach Rezept und Zutatenqualität. Einfache Gerichte wie Pasta, Reis mit Gemüse oder Suppen kosten sogar nur 1,50–3 €. Im Vergleich dazu liegt eine Lieferbestellung bei 20–35 €.',
+        antwort: `Der Rechner nimmt ${LS.selbstKochenProMahlzeit} € je Mahlzeit an. Das ist ein Richtwert: Je nach Rezept und Zutaten sind es etwa 3–5 € pro Person, bei einfachen Gerichten wie Pasta, Reis mit Gemüse oder Suppe 1,50–3 €. Eine Lieferbestellung liegt mit Gebühr und Trinkgeld oft bei 20–35 €.`,
       },
       {
-        frage: 'Lohnt sich ein Lieferpass (z. B. Lieferando Plus)?',
-        antwort: 'Ein Lieferpass lohnt sich ab etwa 4–5 Bestellungen pro Monat, wenn die eingesparten Liefergebühren die monatliche Gebühr übersteigen. Bei 3 Bestellungen pro Woche sparen Sie mit einem Pass rund 30–50 € pro Monat an Liefergebühren.',
+        frage: `Lohnt sich ein Lieferpass (z. B. ${LIEFERPASS.anbieter})?`,
+        antwort: `Sobald die gesparten Liefergebühren die Monatsgebühr übersteigen. ${LIEFERPASS.anbieter} kostet ${eur(LIEFERPASS.preisMonat)} € im Monat (Stand ${LP_STAND}). Bei ${LS_EINGABE.liefergebuehr} € Liefergebühr lohnt sich das ab ${LP_AB} Bestellungen im Monat. Bei drei Bestellungen pro Woche sparen Sie rund ${ganz(Math.round(LP_GEBUEHREN))} € Liefergebühr im Monat, nach Abzug des Passes rund ${ganz(Math.round(LP_GEBUEHREN - LIEFERPASS.preisMonat))} €. Solche Pässe gelten meist erst ab einem Mindestbestellwert, und eine Servicegebühr kann trotzdem anfallen.`,
       },
       {
         frage: 'Wie kann ich beim Bestellen am meisten sparen?',
-        antwort: 'Die größten Hebel sind: Selbstabholung statt Lieferung (spart 3–7 € pro Bestellung), Gutscheine und Aktionen nutzen, größere Mengen bestellen und am nächsten Tag aufwärmen, und generell seltener bestellen — schon eine Bestellung weniger pro Woche spart über 1.500 € im Jahr.',
+        antwort: `Die größten Hebel sind: Selbstabholung statt Lieferung (spart Liefergebühr und Trinkgeld, im Beispiel ${LS_EINGABE.liefergebuehr + LS_EINGABE.trinkgeld} € je Bestellung), Gutscheine und Aktionen nutzen, größere Mengen bestellen und am nächsten Tag aufwärmen, und generell seltener bestellen — schon eine Bestellung weniger pro Woche spart über 1.500 € im Jahr.`,
       },
       {
         frage: 'Ist Selberkochen wirklich immer günstiger?',
-        antwort: 'In fast allen Fällen ja. Selbst aufwendige Gerichte mit hochwertigen Zutaten kosten selten mehr als 8–10 € pro Person. Eine Ausnahme können Gerichte sein, die spezielle Geräte oder exotische Zutaten erfordern (z. B. Sushi). Aber im Durchschnitt ist Selberkochen 3–5× günstiger als Bestellen.',
+        antwort: `Fast immer. Im Beispiel dieses Rechners kostet eine Bestellung ${ganz(LS.kostenProBestellung)} €, eine selbst gekochte Mahlzeit ${LS.selbstKochenProMahlzeit} €. Bestellen ist damit das ${eur(LS_VIELFACHES, 1)}-Fache. Selbst aufwendige Gerichte mit hochwertigen Zutaten kosten selten mehr als 8–10 € pro Person. Eine Ausnahme können Gerichte sein, für die Sie besondere Geräte oder seltene Zutaten kaufen müssten, zum Beispiel Sushi.`,
       },
     ],
     contentBloecke: [
       {
         typ: 'text',
         titel: 'Was Bestellen wirklich kostet',
-        html: `<p>Ein paar Klicks auf dem Smartphone, und kurze Zeit später steht das Essen vor der Tür. Lieferdienste sind bequem — doch was sie übers Jahr kosten, bleibt oft unsichtbar, weil jede einzelne Bestellung für sich harmlos wirkt. Dieser Rechner macht die Summe sichtbar: Er multipliziert die <strong>Kosten je Bestellung</strong> (Bestellwert plus Liefergebühr plus Trinkgeld) mit der wöchentlichen Bestellfrequenz und rechnet auf Monat und Jahr hoch.</p><p>Spannend wird der Blick erst im Jahresmaßstab. Eine 30-Euro-Bestellung dreimal pro Woche sind schnell mehrere Tausend Euro im Jahr — Geld, das im Alltag kaum auffällt, weil es in kleinen Häppchen abfließt. Es geht dabei nicht um ein Verbot: Bestellen darf seinen Platz haben. Der Rechner liefert nur die Zahl, mit der sich bewusster entscheiden lässt. Wer die Lieferkosten ins gesamte Monatsbudget einordnen möchte, nutzt ergänzend den <a href="/alltag/budget-rechner">Budget-Rechner</a>. So zeigt sich, welchen Anteil das Bestellen an den gesamten Lebenshaltungskosten hat — bei häufigen Bestellern ist es oft mehr, als die Miete für ein Zimmer kosten würde.</p>`,
+        html: `<p>Ein paar Klicks auf dem Smartphone, und kurze Zeit später steht das Essen vor der Tür. Lieferdienste sind bequem — doch was sie übers Jahr kosten, bleibt oft unsichtbar, weil jede einzelne Bestellung für sich harmlos wirkt. Dieser Rechner macht die Summe sichtbar: Er multipliziert die <strong>Kosten je Bestellung</strong> (Bestellwert plus Liefergebühr plus Trinkgeld) mit der wöchentlichen Bestellfrequenz und rechnet auf Monat und Jahr hoch.</p><p>Spannend wird der Blick erst im Jahresmaßstab. Eine 30-Euro-Bestellung dreimal pro Woche sind schnell mehrere Tausend Euro im Jahr — Geld, das im Alltag kaum auffällt, weil es in kleinen Häppchen abfließt. Es geht dabei nicht um ein Verbot: Bestellen darf seinen Platz haben. Der Rechner liefert nur die Zahl, mit der sich bewusster entscheiden lässt. Wer die Lieferkosten ins gesamte Monatsbudget einordnen möchte, nutzt ergänzend den <a href="/alltag/budget-rechner">Budget-Rechner</a>. So zeigt sich, welchen Anteil das Bestellen an den gesamten Lebenshaltungskosten hat. Bei drei Bestellungen pro Woche sind es im Beispiel ${lsMonat(3)} € im Monat.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -1503,9 +1532,9 @@ export const alltagRechner: RechnerConfig[] = [
           { kriterium: 'Kosten je Mahlzeit/Person', a: '20–35 €', b: '3–5 € (einfach 1,50–3 €)' },
           { kriterium: 'Zusatzkosten', a: 'Liefergebühr, Servicepauschale, Trinkgeld', b: 'einmalige Grundausstattung in der Küche' },
           { kriterium: 'Zeitaufwand', a: 'gering, 30–45 Min Wartezeit', b: 'Einkauf, Kochen und Aufräumen' },
-          { kriterium: 'Jahreskosten bei 3×/Woche', a: '≈ 4.680 €', b: '≈ 780 € (5 € × 3 × 52)' },
+          { kriterium: 'Jahreskosten bei 3×/Woche', a: '≈ 4.680 €', b: `≈ ${ganz(LS.selbstKochenProJahr)} € (${LS.selbstKochenProMahlzeit} € × ${LS_EINGABE.bestellungenProWoche} × 52)` },
           { kriterium: 'Kontrolle über Zutaten', a: 'gering, festes Gericht', b: 'voll: Menge, Frische und Würzung selbst bestimmt' },
-          { kriterium: 'Differenz pro Jahr', a: 'Referenz', b: 'rund 3.900 € weniger' },
+          { kriterium: 'Differenz pro Jahr', a: 'Referenz', b: `rund ${ganz(LS.ersparnisProJahr)} € weniger` },
         ],
       },
       {
@@ -1530,9 +1559,9 @@ export const alltagRechner: RechnerConfig[] = [
         titel: 'Spar-Hebel mit typischer Ersparnis',
         kopf: ['Strategie', 'So funktioniert es', 'Ersparnis'],
         zeilen: [
-          ['Selbstabholung', 'Bestellung selbst im Restaurant abholen', '10–15 % plus Liefergebühr und Trinkgeld'],
-          ['Meal-Prep', 'Sonntags für mehrere Tage vorkochen', 'je Mahlzeit rund 20–30 € statt einer Bestellung'],
-          ['Lieferpass', 'Monatsgebühr ab etwa 4–5 Bestellungen/Monat', 'Liefergebühren entfallen'],
+          ['Selbstabholung', 'Bestellung selbst im Restaurant abholen', `Liefergebühr und Trinkgeld, im Beispiel ${LS_EINGABE.liefergebuehr + LS_EINGABE.trinkgeld} € je Bestellung`],
+          ['Meal-Prep', 'Sonntags für mehrere Tage vorkochen', `rund ${ganz(LS.kostenProBestellung - LS.selbstKochenProMahlzeit)} € je ersetzter Bestellung`],
+          ['Lieferpass', `Monatsgebühr, lohnt sich bei ${LS_EINGABE.liefergebuehr} € Liefergebühr ab ${LP_AB} Bestellungen im Monat`, 'Liefergebühren entfallen'],
           ['Aktionen/Gutscheine', 'Neukunden- und Treuerabatte nutzen', '5–15 % je Bestellung'],
           ['Frequenz senken', 'Eine Bestellung pro Woche weniger', '≈ 1.560 € pro Jahr'],
         ],
@@ -1542,13 +1571,13 @@ export const alltagRechner: RechnerConfig[] = [
         typ: 'beispielrechnung',
         titel: 'Lohnt sich ein Lieferpass? Der Break-even',
         schritte: [
-          { label: 'Monatsgebühr Lieferpass', formel: '', ergebnis: 'z. B. 6,99 €' },
+          { label: 'Monatsgebühr Lieferpass', formel: '', ergebnis: `${eur(LIEFERPASS.preisMonat)} € (${LIEFERPASS.anbieter})` },
           { label: 'Gesparte Liefergebühr je Bestellung', formel: '', ergebnis: '≈ 3 €' },
-          { label: 'Break-even', formel: '6,99 ÷ 3', ergebnis: '≈ 2,3 Bestellungen/Monat' },
-          { label: 'Bei 4 Bestellungen/Monat', formel: '4 × 3 − 6,99', ergebnis: '+ 5,01 € Ersparnis' },
-          { label: 'Bei 1 Bestellung/Monat', formel: '1 × 3 − 6,99', ergebnis: '− 3,99 € Verlust' },
+          { label: 'Break-even', formel: `${eur(LIEFERPASS.preisMonat)} ÷ ${LS_EINGABE.liefergebuehr}`, ergebnis: `≈ ${eur(LP_GLEICH, 1)} Bestellungen/Monat` },
+          { label: 'Bei 4 Bestellungen/Monat', formel: `4 × ${LS_EINGABE.liefergebuehr} − ${eur(LIEFERPASS.preisMonat)}`, ergebnis: `+ ${eur(lpSaldo(4))} € Ersparnis` },
+          { label: 'Bei 1 Bestellung/Monat', formel: `1 × ${LS_EINGABE.liefergebuehr} − ${eur(LIEFERPASS.preisMonat)}`, ergebnis: `− ${eur(-lpSaldo(1))} € Verlust` },
         ],
-        fazit: 'Ein Lieferpass wie Lieferando Plus rechnet sich nur ab einer bestimmten Bestellhäufigkeit. Die Logik ist einfach: Man teilt die Monatsgebühr durch die je Bestellung gesparte Liefergebühr. Bei 6,99 € Gebühr und 3 € gesparter Liefergebühr liegt der Break-even bei rund 2,3 Bestellungen im Monat. Wer viermal im Monat bestellt, spart bereits gut 5 € monatlich; wer nur einmal bestellt, zahlt mit dem Pass rund 4 € drauf. Entscheidend ist die ehrliche Einschätzung der eigenen Frequenz — und der Hinweis, dass ein Pass auch dazu verleiten kann, häufiger zu bestellen, nur um ihn auszunutzen. Genau dann kehrt sich der vermeintliche Spareffekt ins Gegenteil.',
+        fazit: `Ein Lieferpass wie ${LIEFERPASS.anbieter} rechnet sich nur ab einer bestimmten Bestellhäufigkeit. Die Logik ist einfach: Man teilt die Monatsgebühr durch die je Bestellung gesparte Liefergebühr. Bei ${eur(LIEFERPASS.preisMonat)} € Gebühr (Stand ${LP_STAND}) und ${LS_EINGABE.liefergebuehr} € gesparter Liefergebühr liegt der Break-even bei rund ${eur(LP_GLEICH, 1)} Bestellungen im Monat, der Pass lohnt sich also ab ${LP_AB}. Wer viermal im Monat bestellt, spart rund ${ganz(Math.round(lpSaldo(4)))} € monatlich; wer nur einmal bestellt, zahlt mit dem Pass rund ${ganz(Math.round(-lpSaldo(1)))} € drauf. Entscheidend ist die ehrliche Einschätzung der eigenen Frequenz — und der Hinweis, dass ein Pass auch dazu verleiten kann, häufiger zu bestellen, nur um ihn auszunutzen. Genau dann kehrt sich der vermeintliche Spareffekt ins Gegenteil.`,
       },
       {
         typ: 'text',
@@ -1584,7 +1613,7 @@ export const alltagRechner: RechnerConfig[] = [
       { titel: 'Lieferando Report 2024/25 (Just Eat Takeaway)', hinweis: 'Datenbasis 16 Mio. Bestellprofile bei ~38.000 Partner-Gastronomien in über 2.000 Städten; Civey-Umfrage 2.500 Befragte.' },
       { titel: 'Statista: Lieferdienst-Provisionen', hinweis: 'Lieferdienste behalten 13–30 % des Bestellwerts als Gastro-Provision ein; beeinflusst Endpreise und macht Selbstabholung günstiger.' },
       { titel: 'Just Eat Takeaway: durchschnittlicher Bestellwert', hinweis: 'Ø Bestellwert Nordeuropa ~25,80 €; stützt den typischen 25–30-€-Korridor.' },
-      { titel: 'Lieferservice-Methodik', hinweis: 'Jahreskosten = Bestellungen/Woche × (Bestellwert + Liefergebühr + Trinkgeld) × 52. Selberkochen Ø 3–5 €/Person. Marktdurchschnitte, keine Anbieterempfehlung.' },
+      { titel: 'Lieferservice-Methodik', hinweis: `Jahreskosten = Bestellungen/Woche × (Bestellwert + Liefergebühr + Trinkgeld) × 52. Selberkochen mit ${LS.selbstKochenProMahlzeit} € je Mahlzeit angenommen, eine Bestellung zählt als eine Mahlzeit. Keine Anbieterempfehlung.` },
     ],
   },
   {
@@ -1598,7 +1627,7 @@ export const alltagRechner: RechnerConfig[] = [
     metaDescription: 'Abo-Rechner: Berechnen Sie die Gesamtkosten aller Abos pro Monat, Jahr und Jahrzehnt. Mit Tortendiagramm, Ranking und Kündigungstipps. ✓ Mit KI-Erklärung.',
     keywords: ['abo rechner', 'abo kosten', 'abonnement kosten', 'monatliche abos', 'streaming abos kosten', 'abo übersicht', 'abo kündigen sparen', 'fixkosten rechner', 'abos berechnen', 'abo vergleich'],
     icon: '🔄',
-    beispiel: 'Beispiel: Netflix (14 €) + Spotify (12 €) + Fitnessstudio (30 €) + Handy (25 €) = 81 €/Monat = 972 €/Jahr.',
+    beispiel: `Beispiel: Netflix (${eur(aboPreis('Netflix'))} €) + Spotify (${eur(aboPreis('Spotify'))} €) + Fitnessstudio (${aboPreis('Fitnessstudio')} €) + Handy (${aboPreis('Handy-Vertrag')} €) = ${eur(AB.gesamtMonatlich)} €/Monat = ${eurP(AB.gesamtJaehrlich)} €/Jahr.`,
     faq: [
       {
         frage: 'Wie viel geben Deutsche durchschnittlich für Abos aus?',
@@ -1625,7 +1654,7 @@ export const alltagRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Abos — die Fixkosten des digitalen Alltags',
-        html: `<p><strong>Abonnements</strong> sind zu festen Kosten des digitalen Alltags geworden: Streaming, Musik, Cloud-Speicher, Fitnessstudio, Software und Mobilfunk werden Monat für Monat automatisch abgebucht. Jeder einzelne Betrag wirkt klein — in der Summe entsteht aber ein fester Kostenblock, der oft unbemerkt mitläuft. Dieser Rechner trägt alle laufenden Abos zusammen, bildet die <strong>Monats-, Jahres- und Jahrzehnt-Kosten</strong> und zeigt mit Tortendiagramm und Ranking, welches Abo den größten Anteil ausmacht.</p><p>Die Rechnung selbst ist denkbar einfach: Alle monatlichen Beträge werden addiert und mit zwölf multipliziert. Aufschlussreich ist erst der Gesamtblick — denn wenn alle Posten nebeneinanderstehen, fällt auf, was sich tatsächlich summiert. Wer wissen möchte, wie viele <strong>Arbeitsstunden</strong> hinter den Abo-Kosten stecken, kann das mit dem <a href="/finanzen/stundenlohn-rechner">Stundenlohn-Rechner</a> nachsehen — 972 € im Jahr entsprechen bei 20 € Netto-Stundenlohn fast einer ganzen Arbeitswoche. Es geht dabei nicht um Verzicht, sondern um Transparenz: Wer seine Abos kennt, entscheidet bewusster, wofür das Geld läuft, und behält ohne schlechtes Gewissen, was ihm wirklich etwas wert ist.</p>`,
+        html: `<p><strong>Abonnements</strong> sind zu festen Kosten des digitalen Alltags geworden: Streaming, Musik, Cloud-Speicher, Fitnessstudio, Software und Mobilfunk werden Monat für Monat automatisch abgebucht. Jeder einzelne Betrag wirkt klein — in der Summe entsteht aber ein fester Kostenblock, der oft unbemerkt mitläuft. Dieser Rechner trägt alle laufenden Abos zusammen, bildet die <strong>Monats-, Jahres- und Jahrzehnt-Kosten</strong> und zeigt mit Tortendiagramm und Ranking, welches Abo den größten Anteil ausmacht.</p><p>Die Rechnung selbst ist denkbar einfach: Alle monatlichen Beträge werden addiert und mit zwölf multipliziert. Aufschlussreich ist erst der Gesamtblick — denn wenn alle Posten nebeneinanderstehen, fällt auf, was sich tatsächlich summiert. Wer wissen möchte, wie viele <strong>Arbeitsstunden</strong> hinter den Abo-Kosten stecken, kann das mit dem <a href="/finanzen/stundenlohn-rechner">Stundenlohn-Rechner</a> nachsehen — ${eurP(AB.gesamtJaehrlich)} € im Jahr entsprechen bei ${AB_STUNDENLOHN} € Netto-Stundenlohn rund ${AB_STUNDEN} Arbeitsstunden, also mehr als einer ganzen Arbeitswoche. Es geht dabei nicht um Verzicht, sondern um Transparenz: Wer seine Abos kennt, entscheidet bewusster, wofür das Geld läuft, und behält ohne schlechtes Gewissen, was ihm wirklich etwas wert ist.</p>`,
       },
       {
         typ: 'statistik',
@@ -1643,23 +1672,23 @@ export const alltagRechner: RechnerConfig[] = [
         typ: 'beispielrechnung',
         titel: 'Beispiel: vier Abos über Monat, Jahr und Jahrzehnt',
         schritte: [
-          { label: 'Netflix (Video-Streaming)', formel: '', ergebnis: '14 €' },
-          { label: 'Spotify (Musik)', formel: '', ergebnis: '12 €' },
-          { label: 'Fitnessstudio', formel: '', ergebnis: '30 €' },
-          { label: 'Handytarif', formel: '', ergebnis: '25 €' },
-          { label: 'Summe pro Monat', formel: '14 + 12 + 30 + 25', ergebnis: '81 €' },
-          { label: 'Pro Jahr', formel: '81 × 12', ergebnis: '972 €' },
-          { label: 'In zehn Jahren', formel: '81 × 120', ergebnis: '9.720 €' },
+          { label: 'Netflix (Video-Streaming, Tarif Standard)', formel: '', ergebnis: `${eur(aboPreis('Netflix'))} €` },
+          { label: 'Spotify (Musik, Tarif Premium)', formel: '', ergebnis: `${eur(aboPreis('Spotify'))} €` },
+          { label: 'Fitnessstudio (Beispielwert)', formel: '', ergebnis: `${aboPreis('Fitnessstudio')} €` },
+          { label: 'Handytarif (Beispielwert)', formel: '', ergebnis: `${aboPreis('Handy-Vertrag')} €` },
+          { label: 'Summe pro Monat', formel: `${eur(aboPreis('Netflix'))} + ${eur(aboPreis('Spotify'))} + ${aboPreis('Fitnessstudio')} + ${aboPreis('Handy-Vertrag')}`, ergebnis: `${eur(AB.gesamtMonatlich)} €` },
+          { label: 'Pro Jahr', formel: `${eur(AB.gesamtMonatlich)} × 12`, ergebnis: `${eurP(AB.gesamtJaehrlich)} €` },
+          { label: 'In zehn Jahren', formel: `${eur(AB.gesamtMonatlich)} × 120`, ergebnis: `${eurP(AB.gesamtIn10Jahren)} €` },
         ],
-        fazit: 'Vier alltägliche Abos — Streaming, Musik, Fitnessstudio und Handytarif — kommen zusammen auf 81 € im Monat. Das wirkt überschaubar, ergibt über das Jahr aber bereits 972 € und über ein Jahrzehnt 9.720 €. Genau diese Hochrechnung macht den Unterschied sichtbar: Einzeln betrachtet entscheidet man bei jedem Abo locker, in der Summe geht es um vierstellige Jahresbeträge. Der Rechner addiert beliebig viele Posten, multipliziert mit zwölf für die Jahreskosten und mit 120 für die Zehn-Jahres-Sicht. Wichtig ist dabei kein Spar-Zwang: Wer ein Abo bewusst und gern nutzt, behält es. Sichtbar wird vor allem, welche Posten man fast vergessen hatte — und genau dort lohnt der zweite Blick.',
+        fazit: `Vier alltägliche Abos — Streaming, Musik, Fitnessstudio und Handytarif — kommen zusammen auf ${eur(AB.gesamtMonatlich)} € im Monat. Das wirkt überschaubar, ergibt über das Jahr aber ${eurP(AB.gesamtJaehrlich)} € und über ein Jahrzehnt ${eurP(AB.gesamtIn10Jahren)} €. Genau diese Hochrechnung macht den Unterschied sichtbar: Einzeln betrachtet entscheidet man bei jedem Abo locker, in der Summe geht es um einen vierstelligen Jahresbetrag. Der Rechner addiert beliebig viele Posten, multipliziert mit zwölf für die Jahreskosten und mit 120 für die Zehn-Jahres-Sicht. Wichtig ist dabei kein Spar-Zwang: Wer ein Abo bewusst und gern nutzt, behält es. Sichtbar wird vor allem, welche Posten man fast vergessen hatte — und genau dort lohnt der zweite Blick.`,
       },
       {
         typ: 'tabelle',
         titel: 'Typische Abo-Kategorien und Preisspannen',
         kopf: ['Kategorie', 'Beispiele', 'Preis pro Monat'],
         zeilen: [
-          ['Video-Streaming', 'Netflix, Disney+, Prime, DAZN', '8–45 €'],
-          ['Musik-Streaming', 'Spotify, Apple Music, Deezer', '5–18 €'],
+          ['Video-Streaming', 'Netflix, Disney+, Prime, DAZN', stSpanne(['netflix', 'disney', 'prime', 'dazn'])],
+          ['Musik-Streaming', 'Spotify, Apple Music', stSpanne(['spotify', 'apple-music'])],
           ['Fitness & Sport', 'Fitnessstudio, Sport-Apps', '10–60 €'],
           ['Cloud & Software', 'Cloud-Speicher, Office, VPN', '3–20 €'],
           ['Mobilfunk', 'SIM-only- und Smartphone-Tarife', '10–65 €'],

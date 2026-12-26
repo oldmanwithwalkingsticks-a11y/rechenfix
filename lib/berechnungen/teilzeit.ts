@@ -1,6 +1,6 @@
 import { berechneBruttoNetto, type BruttoNettoEingabe, type BruttoNettoErgebnis } from './brutto-netto';
 import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from './sv-parameter';
-import { rundeBuRlGKonform, WOCHEN_PRO_MONAT } from './_helpers';
+import { urlaubstageGenau, WOCHEN_PRO_MONAT } from './_helpers';
 
 export interface TeilzeitEingabe {
   vollzeitBrutto: number;
@@ -10,7 +10,7 @@ export interface TeilzeitEingabe {
   bundesland: string;
   kirchensteuer: boolean;
   urlaubstageVollzeit: number;
-  arbeitstageProWocheTeilzeit: number; // 3, 4 oder 5
+  arbeitstageProWocheTeilzeit: number; // 2 bis 6, auch mehr als in Vollzeit (sechs kurze Tage)
   /** Arbeitstage/Woche in Vollzeit (Default 5; 6 bei Einzelhandel / Gastronomie). */
   arbeitstageProWocheVollzeit?: number;
 }
@@ -64,7 +64,6 @@ export function berechneTeilzeit(eingabe: TeilzeitEingabe): TeilzeitErgebnis | n
   if (vollzeitBrutto <= 0 || vollzeitStunden <= 0 || teilzeitStunden <= 0) return null;
   if (teilzeitStunden > vollzeitStunden) return null;
   if (arbeitstageProWocheVollzeit < 1 || arbeitstageProWocheVollzeit > 7) return null;
-  if (arbeitstageProWocheTeilzeit > arbeitstageProWocheVollzeit) return null;
 
   const teilzeitFaktor = teilzeitStunden / vollzeitStunden;
   const teilzeitBrutto = Math.round(vollzeitBrutto * teilzeitFaktor * 100) / 100;
@@ -88,9 +87,9 @@ export function berechneTeilzeit(eingabe: TeilzeitEingabe): TeilzeitErgebnis | n
   // Stundenlohn (gleich für Voll- und Teilzeit)
   const stundenlohn = Math.round((vollzeitBrutto / (vollzeitStunden * WOCHEN_PRO_MONAT)) * 100) / 100;
 
-  // Urlaubstage: BAG-konforme Umrechnung mit tatsächlicher Vollzeit-Arbeitstagesanzahl
-  // (häufig 5, im Einzelhandel/Gastronomie auch 6). § 5 Abs. 2 BUrlG-Rundung.
-  const urlaubstageTeilzeit = rundeBuRlGKonform(
+  // Urlaubstage: Umrechnung auf die Arbeitstage je Woche (häufig 5, im Einzelhandel/Gastronomie auch 6).
+  // Kein Teilurlaub, deshalb kein Aufrunden: 28 × 3/5 = 16,8 (BAG, 23.01.2018, 9 AZR 200/17, Rn. 30 ff.).
+  const urlaubstageTeilzeit = urlaubstageGenau(
     urlaubstageVollzeit * (arbeitstageProWocheTeilzeit / arbeitstageProWocheVollzeit),
   );
 

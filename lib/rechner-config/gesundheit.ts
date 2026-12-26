@@ -1,4 +1,8 @@
 import type { RechnerConfig } from './types';
+import { DGE_PROTEIN, DGE_SPORT, EFSA_SICHER, PROTEIN_OBERGRENZE } from '@/lib/berechnungen/protein';
+
+// Protein-Rechner: Referenzwerte und Spannen aus dem Rechenkern, mit einer Nachkommastelle
+const gkg = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export const gesundheitRechner: RechnerConfig[] = [
   {
@@ -1960,11 +1964,11 @@ export const gesundheitRechner: RechnerConfig[] = [
     faq: [
       {
         frage: 'Wie viel Protein brauche ich pro Tag?',
-        antwort: 'Die DGE empfiehlt Erwachsenen mindestens 0,8 g Protein pro kg Körpergewicht. Wer Sport treibt, sollte deutlich mehr essen: 1,2 g/kg bei Hobbysport, 1,6 g/kg bei regelmäßigem Krafttraining und bis 2,0 g/kg bei intensivem Bodybuilding. In der Diät sind 1,8–2,2 g/kg sinnvoll, um Muskeln zu erhalten. Der Protein-Rechner berechnet Ihren individuellen Bedarf nach Gewicht, Aktivität und Ziel.',
+        antwort: `Die Deutsche Gesellschaft für Ernährung (DGE) empfiehlt Erwachsenen unter 65 Jahren ${gkg(DGE_PROTEIN.bis64)} g Protein pro kg Körpergewicht am Tag, ab 65 Jahren ${gkg(DGE_PROTEIN.ab65)} g. Bis etwa fünf Stunden Sport in der Woche reicht das aus. Wer mehr trainiert, liegt nach der DGE je nach Sportart und Ziel bei ${gkg(DGE_SPORT.von)} bis ${gkg(DGE_SPORT.bis)} g/kg. Der Rechner setzt für Hobbysport ${gkg(DGE_SPORT.von)} g/kg an, für regelmäßiges Krafttraining 1,6 g/kg und für Bodybuilding ${gkg(DGE_SPORT.bis)} g/kg. Mehr als ${gkg(PROTEIN_OBERGRENZE)} g/kg gibt er nicht aus.`,
       },
       {
         frage: 'Kann ich zu viel Eiweiß essen?',
-        antwort: 'Bei gesunden Nieren ist selbst ein Konsum von 2,5 g/kg unbedenklich. Die früher verbreitete Warnung, zu viel Protein schade den Nieren, gilt nur für Menschen mit bereits bestehender Nierenerkrankung. Studien an gesunden Sportlern über Jahre hinweg zeigen keine negativen Effekte. Bei Nierenproblemen sprechen Sie die Proteinzufuhr aber mit Ihrem Arzt ab.',
+        antwort: `Eine feste Obergrenze gibt es nicht, einen Freibrief aber auch nicht. Die europäische Behörde EFSA hält das Doppelte des Referenzwerts bei Erwachsenen für sicher, das sind ${gkg(EFSA_SICHER)} g/kg. Bei dauerhaft 2 g/kg und mehr kann die DGE Schäden an den Nieren nicht ausschließen; so große Mengen sieht sie nur in besonderen Trainingsphasen und für begrenzte Zeit. Wer eine Nierenerkrankung hat, klärt die Menge vorher ärztlich. Trinken Sie bei viel Eiweiß genug, damit die Nieren den Harnstoff ausscheiden können.`,
       },
       {
         frage: 'Welche Lebensmittel haben am meisten Protein?',
@@ -1972,15 +1976,15 @@ export const gesundheitRechner: RechnerConfig[] = [
       },
       {
         frage: 'Brauchen Senioren mehr oder weniger Protein?',
-        antwort: 'Mehr. Ab 65 Jahren wird eine Zufuhr von 1,0 bis 1,2 g/kg empfohlen, da die Muskulatur älterer Menschen schwächer auf Proteinreize reagiert (anabole Resistenz). Ohne ausreichend Eiweiß droht Sarkopenie — altersbedingter Muskelabbau, der zu Stürzen und Pflegebedürftigkeit führen kann. Wichtig ist zusätzlich Krafttraining, um das Protein auch wirksam zu nutzen.',
+        antwort: `Mehr. Ab 65 Jahren nennt die DGE ${gkg(DGE_PROTEIN.ab65)} g/kg statt ${gkg(DGE_PROTEIN.bis64)} g/kg, da die Muskulatur älterer Menschen schwächer auf Proteinreize reagiert (anabole Resistenz). Ohne ausreichend Eiweiß droht Sarkopenie — altersbedingter Muskelabbau, der zu Stürzen und Pflegebedürftigkeit führen kann. Wichtig ist zusätzlich Krafttraining, um das Protein auch wirksam zu nutzen.`,
       },
       {
         frage: 'Muss ich Protein auf mehrere Mahlzeiten verteilen?',
-        antwort: 'Ja, das ist sinnvoll. Der Körper kann pro Mahlzeit etwa 20 bis 40 g Protein optimal zum Muskelaufbau verwerten. Größere Mengen werden nicht verschwendet, führen aber nicht zu stärkerer Muskelproteinsynthese. Die Tagesmenge auf 3 bis 5 Mahlzeiten zu verteilen ist daher besser, als alles zum Abendessen zu konsumieren. Unser Rechner zeigt Ihnen die ideale Menge pro Mahlzeit.',
+        antwort: 'Ja, das ist sinnvoll. Die internationale Fachgesellschaft für Sporternährung (ISSN) nennt für den Muskelaufbau 20 bis 40 g Protein pro Portion. Größere Mengen werden nicht verschwendet, führen aber nicht zu stärkerer Muskelproteinsynthese. Die Tagesmenge auf 3 bis 5 Mahlzeiten zu verteilen ist daher besser, als alles zum Abendessen zu konsumieren. Unser Rechner zeigt Ihnen die Menge pro Mahlzeit.',
       },
       {
         frage: 'Wie viel Protein brauche ich beim Abnehmen?',
-        antwort: 'Bei einer Gewichtsabnahme kann der Körper im Kaloriendefizit neben Fett auch Muskulatur abbauen; eine ausreichende Proteinzufuhr hilft, die Muskulatur zu erhalten. Aus diesem Grund setzt der Rechner für das Ziel „Abnehmen" einen Zuschlag von 0,3 g/kg an. Das ist ein rechnerischer Parameter und keine Diät-Empfehlung. Für konkrete Abnehm- oder Ernährungsziele wenden Sie sich an eine ärztliche oder ernährungsmedizinische Beratung.',
+        antwort: 'Bei einer Gewichtsabnahme kann der Körper im Kaloriendefizit neben Fett auch Muskulatur abbauen; eine ausreichende Proteinzufuhr hilft, die Muskulatur zu erhalten. Aus diesem Grund setzt der Rechner für das Ziel „Abnehmen" einen Zuschlag von 0,3 g/kg an, zusammen höchstens 2,0 g/kg. Das ist ein rechnerischer Parameter und keine Diät-Empfehlung. Für konkrete Abnehm- oder Ernährungsziele wenden Sie sich an eine ärztliche oder ernährungsmedizinische Beratung.',
       },
     ],
     contentBloecke: [
@@ -2000,7 +2004,7 @@ export const gesundheitRechner: RechnerConfig[] = [
           ['Regelmäßiges Krafttraining', '1,6'],
           ['Intensives Kraft-/Bodybuilding', '2,0'],
         ],
-        fussnote: 'Richtwerte in Gramm Protein je Kilogramm Körpergewicht, wie im Rechner hinterlegt. Der Grundwert von 0,8 g/kg entspricht dem DGE-Referenzwert für Erwachsene (ab 65 Jahren 1,0 g/kg); die höheren Werte bilden den gesteigerten Bedarf bei Sport ab. Optional rechnet der Rechner für die Ziele Muskelaufbau (+0,2) und Abnehmen (+0,3) einen Zuschlag auf den Faktor — das ist ein reiner Rechenparameter, keine Diätempfehlung. Der Hintergrund des Abnehmen-Zuschlags ist sachlich: In einer Phase mit weniger Energie hilft etwas mehr Protein, Muskulatur zu erhalten; daraus folgt aber keine Anleitung zum Abnehmen. Werte bis 2,0 g/kg gelten bei gesunden Nieren als unbedenklich.',
+        fussnote: `Richtwerte in Gramm Protein je Kilogramm Körpergewicht, wie im Rechner hinterlegt. Der Grundwert von ${gkg(DGE_PROTEIN.bis64)} g/kg ist der DGE-Referenzwert für Erwachsene unter 65 Jahren (ab 65 Jahren ${gkg(DGE_PROTEIN.ab65)} g/kg). Die DGE sieht erst ab etwa fünf Stunden Sport in der Woche einen höheren Bedarf, dann ${gkg(DGE_SPORT.von)} bis ${gkg(DGE_SPORT.bis)} g/kg; wie sich diese Spanne auf die Sportarten verteilt, ist eine Annahme des Rechners. Optional kommt für die Ziele Muskelaufbau (+0,2) und Abnehmen (+0,3) ein Zuschlag dazu — das ist ein reiner Rechenparameter, keine Diätempfehlung. Der Hintergrund des Abnehmen-Zuschlags ist sachlich: In einer Phase mit weniger Energie hilft etwas mehr Protein, Muskulatur zu erhalten; daraus folgt aber keine Anleitung zum Abnehmen. Auch mit Zuschlag gibt der Rechner höchstens ${gkg(PROTEIN_OBERGRENZE)} g/kg aus.`,
       },
       {
         typ: 'beispielrechnung',
@@ -2089,9 +2093,10 @@ export const gesundheitRechner: RechnerConfig[] = [
       },
     ],
     quellen: [
-      { titel: 'DGE — Referenzwert Protein', url: 'https://www.dge.de', hinweis: '0,8 g/kg Körpergewicht für Erwachsene (19–65 Jahre), 1,0 g/kg ab 65 Jahren.' },
-      { titel: 'DGE — Positionspapier Proteinzufuhr im Sport', url: 'https://www.dge.de', hinweis: 'Erhöhter Bedarf bei sportlicher Aktivität als Orientierung.' },
-      { titel: 'Methodik der Berechnung', hinweis: 'Bedarf (g) = Körpergewicht (kg) × (Aktivitätsfaktor + optionaler Ziel-Zuschlag); Faktoren 0,8–2,0 g/kg. Orientierung, keine Ernährungstherapie.' },
+      { titel: 'DGE — Referenzwerte Protein, Fragen und Antworten', url: 'https://www.dge.de/fileadmin/dok/gesunde-ernaehrung/faq/DGE-FAQ-Protein-2021.pdf', hinweis: '0,8 g/kg Körpergewicht für Erwachsene (19–65 Jahre), 1,0 g/kg ab 65 Jahren.' },
+      { titel: 'DGE — Positionspapier Proteinzufuhr im Sport', url: 'https://www.ernaehrungs-umschau.de/fileadmin/Ernaehrungs-Umschau/pdfs/pdf_2020/07_20/EU07_2020_PR_DGE_Sport_eng.pdf', hinweis: 'Ab etwa fünf Stunden Training in der Woche 1,2 bis 2,0 g/kg; ab 2 g/kg auf Dauer sind Nierenschäden nicht auszuschließen. Ernährungs Umschau 7/2020.' },
+      { titel: 'ISSN — Position Stand: protein and exercise (2017)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153/', hinweis: '1,4 bis 2,0 g/kg genügen den meisten Sporttreibenden; 20 bis 40 g je Portion.' },
+      { titel: 'Methodik der Berechnung', hinweis: `Bedarf (g) = Körpergewicht (kg) × (Aktivitätsfaktor + optionaler Ziel-Zuschlag), höchstens ${gkg(PROTEIN_OBERGRENZE)} g/kg. Orientierung, keine Ernährungstherapie.` },
     ],
   },
   {

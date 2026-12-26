@@ -10,23 +10,10 @@ import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import { AffiliateBox } from '@/components/AffiliateBox';
-
-type Aktivitaet = 'kaum' | 'leicht' | 'kraft' | 'intensiv' | 'ausdauer';
-type Ziel = 'halten' | 'aufbau' | 'abnehmen';
-
-const AKTIVITAETEN: { key: Aktivitaet; label: string; faktor: number }[] = [
-  { key: 'kaum',     label: 'Kaum aktiv / kein Sport',            faktor: 0.8 },
-  { key: 'leicht',   label: 'Leicht aktiv / Hobbysport',          faktor: 1.2 },
-  { key: 'kraft',    label: 'Regelmäßiges Krafttraining',         faktor: 1.6 },
-  { key: 'intensiv', label: 'Intensives Krafttraining / Bodybuilding', faktor: 2.0 },
-  { key: 'ausdauer', label: 'Ausdauersport intensiv',             faktor: 1.4 },
-];
-
-const ZIELE: { key: Ziel; label: string; zuschlag: number }[] = [
-  { key: 'halten',   label: 'Gewicht halten', zuschlag: 0 },
-  { key: 'aufbau',   label: 'Muskelaufbau',   zuschlag: 0.2 },
-  { key: 'abnehmen', label: 'Abnehmen',       zuschlag: 0.3 },
-];
+import {
+  AKTIVITAETEN, berechneProtein, DGE_PROTEIN, DGE_SPORT, PROTEIN_OBERGRENZE, PROTEIN_ZIELE,
+  type Aktivitaet, type ProteinZiel,
+} from '@/lib/berechnungen/protein';
 
 // Lebensmittel — Protein pro 100 g (außer Ei: pro Stück)
 const LEBENSMITTEL = [
@@ -42,20 +29,16 @@ const LEBENSMITTEL = [
 export default function ProteinRechner() {
   const [gewicht, setGewicht] = useState('75');
   const [aktivitaet, setAktivitaet] = useState<Aktivitaet>('leicht');
-  const [ziel, setZiel] = useState<Ziel>('halten');
+  const [ziel, setZiel] = useState<ProteinZiel>('halten');
   const [mahlzeiten, setMahlzeiten] = useState('4');
 
   const g = parseDeutscheZahl(gewicht);
   const m = Math.max(3, Math.min(5, parseInt(mahlzeiten, 10) || 4));
 
   const ergebnis = useMemo(() => {
-    if (g <= 0) return null;
-    const aktObj = AKTIVITAETEN.find(a => a.key === aktivitaet)!;
-    const zielObj = ZIELE.find(z => z.key === ziel)!;
-    const faktor = aktObj.faktor + zielObj.zuschlag;
-    const bedarf = g * faktor;
-    const proMahlzeit = bedarf / m;
-    return { faktor, bedarf, proMahlzeit, aktObj, zielObj };
+    const e = berechneProtein(g, aktivitaet, ziel, m);
+    if (!e) return null;
+    return { ...e, aktObj: AKTIVITAETEN.find(a => a.key === aktivitaet)!, zielObj: PROTEIN_ZIELE.find(z => z.key === ziel)! };
   }, [g, aktivitaet, ziel, m]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -85,6 +68,9 @@ export default function ProteinRechner() {
             <option key={a.key} value={a.key}>{a.label} ({fmt1(a.faktor)} g/kg)</option>
           ))}
         </select>
+        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+          Bis etwa {DGE_SPORT.abStundenProWoche} Stunden Sport in der Woche reicht nach der Deutschen Gesellschaft für Ernährung (DGE) der Grundwert von {fmt1(DGE_PROTEIN.bis64)} g/kg.
+        </p>
       </div>
 
       {/* Ziel */}
@@ -92,13 +78,13 @@ export default function ProteinRechner() {
         <RadioToggleGroup
           name="protein-ziel"
           legend="Trainingsziel"
-          options={ZIELE.map(z => ({
+          options={PROTEIN_ZIELE.map(z => ({
             value: z.key,
             label: z.label,
             ...(z.zuschlag > 0 ? { description: `+${fmt1(z.zuschlag)} g/kg` } : {}),
           }))}
           value={ziel}
-          onChange={(v) => setZiel(v as Ziel)}
+          onChange={(v) => setZiel(v as ProteinZiel)}
           fullWidth
         />
       </div>
@@ -130,6 +116,11 @@ export default function ProteinRechner() {
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
               = {fmt1(ergebnis.faktor)} g pro kg Körpergewicht
             </p>
+            {ergebnis.begrenzt && (
+              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                Der Zuschlag für das Ziel ist hier gekappt: Mehr als {fmt1(PROTEIN_OBERGRENZE)} g/kg gibt der Rechner nicht aus.
+              </p>
+            )}
           </div>
 
           {/* Verteilung */}
@@ -179,7 +170,7 @@ export default function ProteinRechner() {
           {/* DGE-Hinweis */}
           <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-3">
             <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-              <strong>Hinweis:</strong> Die DGE empfiehlt für Erwachsene mindestens <strong>0,8 g Protein pro kg Körpergewicht</strong>. Sportler, Senioren (ab 65) und Personen in der Abnehmphase benötigen deutlich mehr — bis zu 2,0 g/kg sind unbedenklich, sofern keine Nierenerkrankung vorliegt.
+              <strong>Hinweis:</strong> Die DGE empfiehlt Erwachsenen unter 65 Jahren <strong>{fmt1(DGE_PROTEIN.bis64)} g Protein pro kg Körpergewicht</strong>, ab 65 Jahren {fmt1(DGE_PROTEIN.ab65)} g, bei Ihrem Gewicht also {fmt(g * DGE_PROTEIN.ab65)} g am Tag. Für mehr als etwa {DGE_SPORT.abStundenProWoche} Stunden Training in der Woche nennt sie {fmt1(DGE_SPORT.von)} bis {fmt1(DGE_SPORT.bis)} g/kg.{ergebnis.faktor >= PROTEIN_OBERGRENZE && ` Bei dauerhaft ${fmt1(PROTEIN_OBERGRENZE)} g/kg und mehr kann sie Schäden an den Nieren nicht ausschließen.`} Mit einer Nierenerkrankung klären Sie die Menge vorher ärztlich.
             </p>
           </div>
 
@@ -204,6 +195,7 @@ export default function ProteinRechner() {
             ergebnis={{
               bedarfGramm: Math.round(ergebnis.bedarf),
               gProKg: ergebnis.faktor,
+              ...(ergebnis.begrenzt ? { hinweis: `auf ${fmt1(PROTEIN_OBERGRENZE)} g/kg begrenzt, obere Grenze der DGE-Spanne für Sport` } : {}),
               proMahlzeit: Math.round(ergebnis.proMahlzeit),
             }}
           />

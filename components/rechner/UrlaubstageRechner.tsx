@@ -251,6 +251,12 @@ export default function UrlaubstageRechner() {
                 </div>
               </div>
 
+              {!anspruchErgebnis.teilurlaub && !Number.isInteger(anspruchErgebnis.gesamt) && (
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Der Bruchteil bleibt stehen. Aufgerundet wird nach dem Gesetz nur der Teilurlaub im Eintritts- oder Austrittsjahr (§ 5 Abs. 2 BUrlG). Ihr Arbeits- oder Tarifvertrag kann eine Rundung zu Ihren Gunsten vorsehen.
+                </p>
+              )}
+
               {/* Aufschlüsselung */}
               <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl overflow-hidden">
                 <div className="px-4 py-3 bg-gray-50 dark:bg-gray-700/50">

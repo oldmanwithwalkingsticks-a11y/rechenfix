@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import { getStrompreis } from '@/lib/berechnungen/strompreis';
 import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
+import { berechneEautoReichweite, KLIMA_FAKTOR, type Fahrprofil, type Fahrstil, type TempBereich } from '@/lib/berechnungen/eauto-reichweite';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -15,48 +16,12 @@ import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 
 const STROMPREIS_DEFAULT = String(getStrompreis('neukunden_festpreis'));
 
-type Fahrprofil = 'stadt' | 'gemischt' | 'autobahn';
-type TempBereich = 'unter0' | '0bis10' | '10bis25' | 'ueber25';
-
-const FAHRPROFIL_FAKTOR: Record<Fahrprofil, number> = {
-  stadt: 1.05,
-  gemischt: 0.85,
-  autobahn: 0.70,
-};
-
-const TEMP_FAKTOR: Record<TempBereich, number> = {
-  unter0: 0.70,
-  '0bis10': 0.85,
-  '10bis25': 1.00,
-  ueber25: 0.90,
-};
-
 const TEMP_LABEL: Record<TempBereich, string> = {
   unter0: 'Unter 0 °C',
   '0bis10': '0 – 10 °C',
   '10bis25': '10 – 25 °C',
   ueber25: 'Über 25 °C (mit Klima)',
 };
-
-/**
- * Fahrstil-Faktoren (Divisor-Logik analog FAHRPROFIL_FAKTOR).
- * Quellen: ADAC E-Auto-Reichweiten-Tests, AutoScout24-
- * Reichweiten-Doku, enivio Reichweitenrechner.
- * Stichtag: 26.05.2026.
- *
- * sparsam:   vorausschauend, konsequente Rekuperation
- *            → ~12 % weniger Verbrauch → Divisor 1/0,88 ≈ 1,14
- * normal:    Referenz
- * sportlich: häufige Beschleunigung, späte Bremsmanöver
- *            → ~15 % mehr Verbrauch → Divisor 1/1,15 ≈ 0,87
- */
-const FAHRSTIL_FAKTOR = {
-  sparsam: 1.14,
-  normal: 1.00,
-  sportlich: 0.87,
-} as const;
-
-type Fahrstil = keyof typeof FAHRSTIL_FAKTOR;
 
 export default function ReichweitenRechner() {
   const [akku, setAkku] = useState('60');
@@ -71,32 +36,10 @@ export default function ReichweitenRechner() {
   const nWltp = parseDeutscheZahl(wltp);
   const nPreis = parseDeutscheZahl(strompreis);
 
-  const ergebnis = useMemo(() => {
-    if (nAkku <= 0 || nWltp <= 0) {
-      return null;
-    }
-    const wltpVerbrauch = (nAkku / nWltp) * 100; // kWh/100km WLTP
-    const gesamtFaktor =
-        FAHRPROFIL_FAKTOR[profil]
-      * TEMP_FAKTOR[temp]
-      * (klima ? 0.90 : 1.00)
-      * FAHRSTIL_FAKTOR[fahrstil];
-    const realVerbrauch = wltpVerbrauch / gesamtFaktor;
-    const realReichweite = (nAkku / realVerbrauch) * 100;
-    const ladekosten100 = (realVerbrauch * nPreis) / 100;
-    const ladekostenVoll = (nAkku * nPreis) / 100;
-    const verlust = nWltp - realReichweite;
-    const verlustProzent = (verlust / nWltp) * 100;
-    return {
-      wltpVerbrauch,
-      realVerbrauch,
-      realReichweite,
-      ladekosten100,
-      ladekostenVoll,
-      verlust,
-      verlustProzent,
-    };
-  }, [nAkku, nWltp, profil, temp, klima, fahrstil, nPreis]);
+  const ergebnis = useMemo(
+    () => berechneEautoReichweite({ akku: nAkku, wltp: nWltp, profil, temp, klima, fahrstil, strompreis: nPreis }),
+    [nAkku, nWltp, profil, temp, klima, fahrstil, nPreis],
+  );
 
   const fmt = (n: number) =>
     n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -171,7 +114,7 @@ export default function ReichweitenRechner() {
           legend="Heizung / Klimaanlage"
           options={[
             { value: 'aus', label: 'Aus' },
-            { value: 'an', label: 'An (−10 %)' },
+            { value: 'an', label: `An (−${Math.round((1 - KLIMA_FAKTOR) * 100)} %)` },
           ]}
           value={klima ? 'an' : 'aus'}
           onChange={(v) => setKlima(v === 'an')}

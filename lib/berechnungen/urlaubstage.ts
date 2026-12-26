@@ -1,4 +1,4 @@
-import { rundeBuRlGKonform } from './_helpers';
+import { rundeTeilurlaub, urlaubstageGenau } from './_helpers';
 
 // --- Modus 1: Urlaubsanspruch ---
 //
@@ -8,6 +8,8 @@ import { rundeBuRlGKonform } from './_helpers';
 // jetzt nach §§ 187, 188 BGB gezählt (Eintritt 15.04. bis 31.12. = 8, nicht 9 Monate), der
 // Schwerbehinderten-Zusatzurlaub richtet sich nach den Arbeitstagen pro Woche (§ 208 SGB IX), und
 // Bruchteile unter einem halben Tag bleiben stehen (BAG, 23.01.2018, 9 AZR 200/17).
+// Karolas Nachprüfung vom 26.12.2026: Aufgerundet wird nur der Teilurlaub (§ 5 Abs. 2 BUrlG). Voller Jahresurlaub, Teilzeit und
+// anteiliger Mehrurlaub behalten jeden Bruchteil (BAG, 9 AZR 200/17, Rn. 30 ff.; 9 AZR 578/17, Rn. 11).
 
 export interface UrlaubsanspruchEingabe {
   vertraglicheTage: number;
@@ -171,9 +173,10 @@ export function berechneUrlaubsanspruch(e: UrlaubsanspruchEingabe): Urlaubsanspr
     gesetzlich = gesetzlichGesamtJahr;
   }
 
-  // § 5 Abs. 2 BUrlG: Bruchteile ab einem halben Tag aufrunden; kleinere bleiben stehen.
-  const gesamt = rundeBuRlGKonform(basis);
-  const gesetzlichMinimum = rundeBuRlGKonform(gesetzlich);
+  // Aufrunden ab einem halben Tag nur beim Teilurlaub (§ 5 Abs. 2 BUrlG); sonst bleibt der Bruchteil stehen.
+  const runde = teilurlaub ? rundeTeilurlaub : urlaubstageGenau;
+  const gesamt = runde(basis);
+  const gesetzlichMinimum = runde(gesetzlich);
   const ueberMinimum = Math.round((gesamt - gesetzlichMinimum) * 100) / 100;
   const wochen = Math.round((gesamt / tageProWoche) * 10) / 10;
 
@@ -235,7 +238,7 @@ export function berechneResturlaub(e: ResturlaubEingabe): ResturlaubErgebnis | n
     // § 5 Abs. 1 c BUrlG: ein Zwölftel je vollem Beschäftigungsmonat im Austrittsjahr.
     // W179: vorher zählte der angefangene Austrittsmonat mit (Austritt 15.03. → 3 statt 2 Monate).
     const monate = volleMonate(new Date(datum.getFullYear(), 0, 1), datum);
-    anspruch = rundeBuRlGKonform((e.urlaubstageProJahr / 12) * monate); // § 5 Abs. 2 BUrlG
+    anspruch = rundeTeilurlaub((e.urlaubstageProJahr / 12) * monate); // § 5 Abs. 2 BUrlG
     vollerAnspruch = false;
     aufschluesselung.push({ label: 'Jahresurlaub', wert: tage(e.urlaubstageProJahr) });
     aufschluesselung.push({ label: `Anteilig (${monate} volle Monate)`, wert: tage(anspruch) });

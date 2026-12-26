@@ -1,4 +1,5 @@
 import type { RechnerConfig } from './types';
+import { MIETREFORM_INDEX, MIETREFORM_QUELLE, MIETREFORM_STAND } from '@/lib/mietrechtsreform';
 import { ARBEITSPREIS_DURCHSCHNITT, ARBEITSPREIS_NEUKUNDEN, typischeJahreskosten, arbeitspreisAusMischpreis } from '@/lib/berechnungen/stromvergleich';
 import { getStrompreis, STROMPREIS_META, STROMSTEUER, STROMWECHSEL_BNETZA, OEKOSTROM_BNETZA, STROMMIX_CO2 } from '@/lib/berechnungen/strompreis';
 import { HAUSHALTSVERBRAUCH, HAUSHALTSVERBRAUCH_ALLE, VERBRAUCHSANTEILE, VERBRAUCH_WOHNFORM, BDEW_VERBRAUCH_QUELLE, BDEW_WOHNFORM_QUELLE } from '@/lib/berechnungen/stromverbrauch';
@@ -60,6 +61,8 @@ const HZE = (n: number) => SV_FMT(n, 0);
 const HZP = (anteil: number) => `${Math.round(anteil * 100)} %`;
 /** Ein € je m² oder Monat mit zwei Nachkommastellen, wie im Rechner. */
 const HZ2 = (n: number) => SV_FMT(n, 2);
+/** Beschlossene Indexbremse (§ 557b Abs. 4 BGB in der Fassung der BT-Drs. 21/9936): über 3 % im Jahr zählt nur die Hälfte. */
+const mietreformAnstieg = (prozent: number) => (prozent <= 3 ? prozent : 3 + (prozent - 3) / 2);
 const HK100 = Object.fromEntries(
   vergleicheHeizkosten(100, VERBRAUCH_GAS, 'gas').map((zeile) => [zeile.key, zeile]),
 ) as Record<Energietraeger, HeizvergleichZeile>;
@@ -462,7 +465,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'mietrechner',
-    letzteAktualisierung: '2026-06-20',
+    letzteAktualisierung: '2026-12-26',
     zeigtAuthorBio: true,
     titel: 'Mietrechner',
     beschreibung: 'Warmmiete berechnen und Mietbelastung prüfen: Kaltmiete, Nebenkosten und Mietbelastungsquote.',
@@ -480,7 +483,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Was ist ein normaler Mietpreis pro m²?',
-        antwort: 'In Deutschland liegt der Durchschnitt bei 8–10 €/m² kalt. In Großstädten wie München (18–22 €), Hamburg (13–17 €) oder Berlin (12–16 €) deutlich darüber. Auf dem Land sind 5–7 €/m² üblich. Die Nebenkosten addieren ca. 2,50–3,50 €/m².',
+        antwort: 'Bestandswohnungen wurden im 3. Quartal 2026 im Schnitt für 9,01 €/m² kalt angeboten, so die Auswertung der Inserate von ImmoScout24. In München waren es 20,20 €, in Hamburg 13,41 € und in Berlin 13,23 €. Neubauwohnungen kosteten im Schnitt 13,42 €. Bestehende Mietverträge liegen oft darunter. Für Nebenkosten samt Heizung kommen grob 2,50–3,50 €/m² dazu. Was in Ihrer Stadt üblich ist, zeigt der Mietspiegel.',
       },
       {
         frage: 'Was passiert wenn die Miete über 30% liegt?',
@@ -496,15 +499,15 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Was ist der Unterschied zwischen Mietspiegel und ortsüblicher Vergleichsmiete?',
-        antwort: 'Die ortsübliche Vergleichsmiete ist der gesetzliche Begriff aus § 558 BGB — der durchschnittliche Mietzins für Wohnungen vergleichbarer Art, Größe, Ausstattung, Beschaffenheit und Lage in den letzten sechs Jahren. Der Mietspiegel ist eines von mehreren Werkzeugen, um die ortsübliche Vergleichsmiete praktisch zu ermitteln; daneben gibt es Sachverständigen-Gutachten und den Verweis auf drei konkrete Vergleichswohnungen. Ein qualifizierter Mietspiegel (wissenschaftlich erstellt, mindestens alle zwei Jahre fortgeschrieben) gilt vor Gericht als verlässliche Beweisgrundlage für die ortsübliche Vergleichsmiete; ein einfacher Mietspiegel ist nur Orientierung. Bei Mieterhöhungen, Mietpreisbremse-Klagen und Wohngeld-Berechnungen ist die ortsübliche Vergleichsmiete die maßgebliche Bezugsgröße.',
+        antwort: 'Die ortsübliche Vergleichsmiete ist der gesetzliche Begriff aus § 558 BGB — die übliche Miete für Wohnungen vergleichbarer Art, Größe, Ausstattung, Beschaffenheit und Lage, soweit sie in den letzten sechs Jahren vereinbart oder geändert wurde. Der Mietspiegel ist eines von mehreren Werkzeugen, um die ortsübliche Vergleichsmiete praktisch zu ermitteln; daneben gibt es Sachverständigen-Gutachten und den Verweis auf drei konkrete Vergleichswohnungen. Ein qualifizierter Mietspiegel (wissenschaftlich erstellt, mindestens alle zwei Jahre fortgeschrieben) gilt vor Gericht als verlässliche Beweisgrundlage für die ortsübliche Vergleichsmiete; ein einfacher Mietspiegel ist nur Orientierung. Bei Mieterhöhungen und bei der Mietpreisbremse ist die ortsübliche Vergleichsmiete die maßgebliche Bezugsgröße. Für das Wohngeld zählt sie nicht, dort gelten Höchstbeträge nach der Mietenstufe Ihrer Gemeinde.',
       },
       {
         frage: 'Mietpreisbremse — wann gilt sie und welche Ausnahmen gibt es?',
-        antwort: 'Die Mietpreisbremse (§§ 556d ff. BGB) gilt bei Neuvermietung in Gebieten mit angespanntem Wohnungsmarkt — die Bundesländer benennen einzeln, welche Gemeinden darunterfallen (in vielen Großstädten und Ballungsräumen). Die Miete bei Neuvermietung darf höchstens 10 % über der ortsüblichen Vergleichsmiete liegen. Die Regelung wurde 2025 bis 31.12.2029 verlängert. Ausnahmen: (1) Neubauten mit Erstvermietung ab 01.10.2014, (2) umfassend modernisierte Wohnungen (Modernisierung über ein Drittel des Neubauwerts), (3) möblierte Kurzzeit-Vermietung, (4) Vormiete war legal höher (sogenannte Bestandsmiete-Ausnahme). Wichtig: Der Mieter muss den Verstoß nach Vertragsabschluss förmlich rügen — nur dann besteht Anspruch auf Rückforderung der Überzahlung ab Rüge-Datum.',
+        antwort: `Die Mietpreisbremse (§§ 556d ff. BGB) gilt bei Neuvermietung in Gebieten mit angespanntem Wohnungsmarkt — die Bundesländer benennen einzeln, welche Gemeinden darunterfallen (in vielen Großstädten und Ballungsräumen). Die Miete bei Neuvermietung darf höchstens 10 % über der ortsüblichen Vergleichsmiete liegen. Die Regelung wurde 2025 bis 31.12.2029 verlängert. Ausgenommen sind (1) Wohnungen, die nach dem 01.10.2014 erstmals genutzt und vermietet wurden, (2) die erste Vermietung nach einer umfassenden Modernisierung (Kosten ab etwa einem Drittel eines Neubaus) und (3) Wohnraum zum vorübergehenden Gebrauch sowie möblierte Zimmer in der Wohnung des Vermieters (§ 549 BGB). Eine möblierte Wohnung allein ist keine Ausnahme. War die Vormiete schon höher, darf der Vermieter sie weiter verlangen, aber nicht mehr. Wichtig: Der Mieter muss den Verstoß in Textform rügen. Rügt er innerhalb von 30 Monaten nach Mietbeginn und läuft der Vertrag noch, gibt es die Überzahlung seit Mietbeginn zurück, sonst erst ab der Rüge (§ 556g Abs. 2 BGB). ${MIETREFORM_STAND} Die Reform regelt unter anderem den Möbelzuschlag und die Kurzzeitmiete neu.`,
       },
       {
         frage: 'Indexmiete vs. Staffelmiete — wo liegen die Unterschiede?',
-        antwort: 'Bei der Indexmiete (§ 557b BGB) steigt die Miete mit dem Verbraucherpreisindex (VPI) — der Vermieter kann die Miete frühestens nach 12 Monaten mit dem aktuellen Index erhöhen, indem er den Anstieg in Prozent ausweist und schriftlich verlangt. Bei der Staffelmiete (§ 557a BGB) sind die Erhöhungen schon im Vertrag fest vereinbart (z. B. +20 €/Jahr oder +3 % alle zwei Jahre) und werden ohne weitere Zustimmung wirksam. Beide Varianten schließen reguläre Mieterhöhungen nach § 558 BGB (Anpassung an ortsübliche Vergleichsmiete) aus. Praxis-Vergleich: Indexmiete ist bei niedriger Inflation günstiger für Mieter, bei hoher Inflation ungünstiger; Staffelmiete bietet Planungssicherheit für beide Seiten, kann aber bei moderaterer Inflation deutlich über dem ortsüblichen Niveau enden. Mietpreisbremse gilt bei beiden Varianten für die Anfangsmiete.',
+        antwort: 'Bei der Indexmiete (§ 557b BGB) steigt die Miete mit dem Verbraucherpreisindex (VPI) — der Vermieter kann die Miete frühestens nach 12 Monaten mit dem aktuellen Index erhöhen, indem er den Anstieg und die neue Miete in Textform mitteilt (eine E-Mail genügt). Bei der Staffelmiete (§ 557a BGB) sind die Erhöhungen schon im Vertrag fest vereinbart (z. B. +20 €/Jahr oder +3 % alle zwei Jahre) und werden ohne weitere Zustimmung wirksam. Beide Varianten schließen reguläre Mieterhöhungen nach § 558 BGB (Anpassung an ortsübliche Vergleichsmiete) aus. Praxis-Vergleich: Indexmiete ist bei niedriger Inflation günstiger für Mieter, bei hoher Inflation ungünstiger; Staffelmiete bietet Planungssicherheit für beide Seiten, kann aber bei moderaterer Inflation deutlich über dem ortsüblichen Niveau enden. Mietpreisbremse gilt bei beiden Varianten für die Anfangsmiete.',
       },
     ],
     contentBloecke: [
@@ -641,6 +644,7 @@ export const wohnenRechner: RechnerConfig[] = [
       { titel: '§ 556 BGB: Vereinbarungen über Betriebskosten', url: 'https://www.gesetze-im-internet.de/bgb/__556.html', hinweis: 'Grundlage für umlagefähige Nebenkosten und die Betriebskostenabrechnung' },
       { titel: 'Betriebskostenverordnung (BetrKV)', url: 'https://www.gesetze-im-internet.de/betrkv/', hinweis: 'Welche Betriebskosten auf Mieter umgelegt werden dürfen (§ 2 BetrKV)' },
       { titel: '§ 556d BGB: Mietpreisbremse — zulässige Miethöhe bei Mietbeginn', url: 'https://www.gesetze-im-internet.de/bgb/__556d.html', hinweis: 'Verlängert bis 31.12.2029 (BT-Drs. 21/322 i.d.F. 21/631)' },
+      { titel: 'ImmoScout24 WohnBarometer: Angebotsmieten im 3. Quartal 2026', url: 'https://www.immobilienscout24.de/unternehmen/news-medien/news/default-title/die-stadt-zieht-mietnachfrage-in-metropolen-und-grossstaedten-steigt-deutlich-die-mieten-bleiben-stabil/', hinweis: 'Bestand und Neubau, bundesweit und für die acht größten Städte (01.10.2026)' },
       { titel: '§ 558d BGB: Qualifizierter Mietspiegel', url: 'https://www.gesetze-im-internet.de/bgb/__558d.html', hinweis: 'wissenschaftlich erstellt, mind. alle zwei Jahre fortgeschrieben' },
     ],
   },
@@ -1900,7 +1904,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Kann die Indexmiete auch sinken?',
-        antwort: 'Ja, theoretisch. Wenn der VPI zwischen zwei Anpassungen sinkt, muss die Miete ebenfalls entsprechend reduziert werden — das sieht § 557b BGB ausdrücklich vor. In der Praxis kommt das allerdings nur sehr selten vor, da der VPI in den letzten Jahrzehnten fast ausschließlich gestiegen ist. Als Mieter können Sie in einem solchen Fall eine Mietminderung vom Vermieter verlangen und sollten sich bei Weigerung an den Mieterbund oder einen Anwalt wenden.',
+        antwort: 'Ja, theoretisch. Wenn der VPI zwischen zwei Anpassungen sinkt, muss die Miete ebenfalls entsprechend reduziert werden — das sieht § 557b BGB ausdrücklich vor. In der Praxis kommt das allerdings nur sehr selten vor, da der VPI in den letzten Jahrzehnten fast ausschließlich gestiegen ist. Als Mieter können Sie in einem solchen Fall vom Vermieter eine niedrigere Miete verlangen und sollten sich bei Weigerung an den Mieterbund oder einen Anwalt wenden.',
       },
     ],
     contentBloecke: [
@@ -1963,13 +1967,19 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Die Anpassungsregeln nach § 557b Abs. 2 BGB',
-        html: `<p>Eine Indexmiete darf <strong>frühestens alle zwölf Monate</strong> angepasst werden — zwischen zwei Erhöhungen muss mindestens ein Jahr liegen. Die Anpassung wirkt nicht automatisch: Der Vermieter muss sie in Textform erklären und dabei den alten und den neuen VPI-Wert sowie die daraus folgende Mieterhöhung angeben. Eine fehlerhafte oder unvollständige Erklärung ist unwirksam. Die neue Miete gilt dann ab dem übernächsten Monat nach Zugang der Erklärung.</p><p>Während der Indexbindung sind andere Erhöhungswege gesperrt: Weder eine Anhebung auf die ortsübliche Vergleichsmiete (§ 558 BGB) noch eine Modernisierungsumlage (§ 559 BGB) ist zulässig — Ausnahme sind gesetzlich erzwungene Maßnahmen wie energetische Pflichtsanierungen. Anders als bei der Mietpreisbremse, deren Grenzen der <a href="/wohnen/mietpreisbremse-rechner">Mietpreisbremse-Rechner</a> abbildet, begrenzt bei der Indexmiete allein die Entwicklung des Preisindex die Miethöhe.</p>`,
+        html: `<p>Eine Indexmiete darf <strong>frühestens alle zwölf Monate</strong> angepasst werden — zwischen zwei Erhöhungen muss mindestens ein Jahr liegen. Die Anpassung wirkt nicht automatisch: Der Vermieter muss sie in Textform erklären und dabei den alten und den neuen VPI-Wert sowie die daraus folgende Mieterhöhung angeben. Eine fehlerhafte oder unvollständige Erklärung ist unwirksam. Die neue Miete gilt dann ab dem übernächsten Monat nach Zugang der Erklärung.</p><p>Während der Indexbindung sind andere Erhöhungswege gesperrt: Weder eine Anhebung auf die ortsübliche Vergleichsmiete (§ 558 BGB) noch eine Modernisierungsumlage (§ 559 BGB) ist zulässig. Eine Ausnahme gilt für bauliche Maßnahmen, die der Vermieter nicht zu vertreten hat, etwa weil ein Gesetz sie vorschreibt. Der Einbau einer neuen Heizung nach dem Gebäudeenergiegesetz gehört nicht dazu: Dafür darf eine Indexmiete nicht erhöht werden (§ 557b Abs. 2 BGB). Anders als bei der Mietpreisbremse, deren Grenzen der <a href="/wohnen/mietpreisbremse-rechner">Mietpreisbremse-Rechner</a> abbildet, begrenzt bei der Indexmiete allein die Entwicklung des Preisindex die Miethöhe.</p>`,
       },
       {
         typ: 'infobox',
         variante: 'warnung',
         titel: 'Keine Kappungsgrenze bei der Indexmiete',
         text: 'Ein zentraler Unterschied zur normalen Mieterhöhung: Die gesetzliche Kappungsgrenze von 20 % in drei Jahren (in angespannten Wohnungsmärkten 15 %) nach § 558 Abs. 3 BGB gilt für Indexmieten ausdrücklich nicht. Die Höhe der Erhöhung wird allein durch die Entwicklung des Verbraucherpreisindex begrenzt. In Phasen niedriger Inflation ist das für Mieter günstig — die Miete steigt dann nur geringfügig. In Hochinflationsphasen kann es dagegen deutlich teurer werden als eine vergleichsmietenbasierte Erhöhung: 2022 und 2023 lag die jährliche Inflation zeitweise über 7 %, was bei 800 € Kaltmiete schon in einem einzigen Jahr über 55 € mehr im Monat bedeuten konnte. Wer einen Indexmietvertrag unterschreibt, sollte sich dieser fehlenden Deckelung bewusst sein und die mögliche Belastung in inflationären Zeiten einkalkulieren. Umgekehrt ist die Indexmiete in Phasen sehr niedriger Inflation für Mieter sogar günstiger als eine Vergleichsmietenerhöhung, weil die Miete dann kaum steigt — der Mechanismus wirkt also in beide Richtungen.',
+      },
+      {
+        typ: 'infobox',
+        variante: 'hinweis',
+        titel: 'Mietrechtsreform: Bremse für hohe Indexsteigerungen beschlossen',
+        text: `${MIETREFORM_INDEX} Ein Beispiel: Steigen die Preise in einem Jahr um 5 %, zählen die ersten 3 % voll und von den übrigen 2 % nur die Hälfte. Statt 5 % wären 4 % erlaubt, bei 800 € Kaltmiete also ${HZ2(800 * (1 + mietreformAnstieg(5) / 100))} statt ${HZ2(800 * 1.05)} €. Bis das Gesetz in Kraft ist, folgt die Miete dem Index in voller Höhe. So rechnet auch dieser Rechner.`,
       },
       {
         typ: 'beispielrechnung',
@@ -2013,7 +2023,7 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Indexmiete aus Vermietersicht',
-        html: `<p>Für Vermieter ist die Indexmiete vor allem ein <strong>automatischer Inflationsausgleich</strong>: Die Miete folgt dem Preisindex, ohne dass ein Mietspiegel herangezogen oder eine Modernisierung begründet werden muss. Das spart Aufwand und vermeidet Streit über die ortsübliche Vergleichsmiete. Im Gegenzug bindet sich der Vermieter aber: Während der Indexbindung sind Erhöhungen nach § 558 und § 559 BGB ausgeschlossen, und bei einem sinkenden Index muss die Miete sogar gesenkt werden.</p><p>Pflicht ist die formgerechte Erklärung — in Textform, mit altem und neuem VPI-Wert und unter Wahrung der zwölfmonatigen Mindestfrist. Fehlerhafte Erklärungen sind unwirksam und kosten bares Geld. Wer eine Wohnung als Kapitalanlage betrachtet, sollte die Indexmiete in die Renditebetrachtung einbeziehen; eine erste Einschätzung liefert der <a href="/wohnen/mietrendite-rechner">Mietrendite-Rechner</a>.</p>`,
+        html: `<p>Für Vermieter ist die Indexmiete vor allem ein <strong>automatischer Inflationsausgleich</strong>: Die Miete folgt dem Preisindex, ohne dass ein Mietspiegel herangezogen oder eine Modernisierung begründet werden muss. Das spart Aufwand und vermeidet Streit über die ortsübliche Vergleichsmiete. Im Gegenzug bindet sich der Vermieter aber: Während der Indexbindung ist eine Erhöhung nach § 558 BGB ausgeschlossen und eine nach § 559 BGB nur für Maßnahmen möglich, die er nicht zu vertreten hat. Bei einem sinkenden Index muss die Miete sogar gesenkt werden.</p><p>Pflicht ist die formgerechte Erklärung — in Textform, mit altem und neuem VPI-Wert und unter Wahrung der zwölfmonatigen Mindestfrist. Fehlerhafte Erklärungen sind unwirksam und kosten bares Geld. Wer eine Wohnung als Kapitalanlage betrachtet, sollte die Indexmiete in die Renditebetrachtung einbeziehen; eine erste Einschätzung liefert der <a href="/wohnen/mietrendite-rechner">Mietrendite-Rechner</a>.</p>`,
       },
       {
         typ: 'checkliste',
@@ -2040,6 +2050,7 @@ export const wohnenRechner: RechnerConfig[] = [
       { titel: 'Statistisches Bundesamt (Destatis) – Verbraucherpreisindex (VPI)', url: 'https://www.destatis.de/DE/Themen/Wirtschaft/Preise/Verbraucherpreisindex/_inhalt.html' },
       { titel: 'Destatis – Rechenhilfe zur Anpassung von Verträgen (Wertsicherung)', url: 'https://www.destatis.de/DE/Themen/Wirtschaft/Preise/Verbraucherpreisindex/Methoden/Erlaeuterungen/preisindizes-vertraege.html' },
       { titel: 'Deutscher Mieterbund – Indexmiete', url: 'https://www.mieterbund.de/' },
+      MIETREFORM_QUELLE,
     ],
   },
   {
@@ -2915,7 +2926,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wann greift die Mietpreisbremse nicht?',
-        antwort: 'Die Mietpreisbremse greift nicht bei Neubauten mit Erstbezug nach dem 01.10.2014, nach einer umfassenden Modernisierung (Investition ≥ 1/3 eines Neubaus), wenn die Vormiete bereits höher war (Bestandsschutz) und bei möblierten Zimmern oder Wohnungen auf Zeit. In all diesen Fällen darf der Vermieter die Miete frei festsetzen.',
+        antwort: 'Frei ist die Miete bei Wohnungen, die nach dem 01.10.2014 erstmals genutzt und vermietet wurden, und bei der ersten Vermietung nach einer umfassenden Modernisierung (Investition ≥ 1/3 eines Neubaus, § 556f BGB). War die Vormiete schon höher als erlaubt, darf der Vermieter sie weiter verlangen, aber nicht mehr (§ 556e BGB). Möblierte Wohnungen fallen unter die Bremse. Ausgenommen sind nur möblierte Zimmer in der Wohnung, die der Vermieter selbst bewohnt, Wohnraum zum vorübergehenden Gebrauch sowie Studenten- und Jugendwohnheime (§ 549 Abs. 2 und 3 BGB). Ein befristeter Vertrag allein genügt nicht.',
       },
       {
         frage: 'Wo finde ich die ortsübliche Vergleichsmiete?',
@@ -2923,7 +2934,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie formuliere ich eine Rüge an den Vermieter?',
-        antwort: 'Die Rüge muss schriftlich erfolgen (am besten per Einschreiben), den konkreten Verstoß gegen § 556d BGB benennen, die ortsübliche Vergleichsmiete angeben und die geforderte Herabsetzung beziffern. Mustervorlagen gibt es kostenlos beim Deutschen Mieterbund. Eine Beratung beim Mieterverein ist dringend empfehlenswert.',
+        antwort: 'Die Rüge braucht Textform, eine E-Mail genügt also (§ 556g Abs. 2 BGB). Sicherer ist ein Weg, den Sie nachweisen können, etwa ein Einschreiben. Benennen Sie den Verstoß gegen § 556d BGB, die ortsübliche Vergleichsmiete und den Betrag, um den die Miete sinken soll. Mustervorlagen gibt es kostenlos beim Deutschen Mieterbund. Eine Beratung beim Mieterverein ist empfehlenswert.',
       },
       {
         frage: 'Was kostet ein Verfahren gegen den Vermieter?',
@@ -2953,7 +2964,7 @@ export const wohnenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Verlängert bis Ende 2029 — aber nur mit Landesverordnung',
-        text: 'Die Mietpreisbremse wurde durch das Gesetz zur Änderung der Regelungen über die zulässige Miethöhe bei Mietbeginn bis zum 31.12.2029 verlängert. Der Bundestag beschloss es am 26.06.2025, der Bundesrat billigte es am 11.07.2025; in Kraft ist die Verlängerung seit dem 23.07.2025. Die bisherige Fünfjahresfrist für Landesverordnungen wurde gestrichen, das Außerkrafttreten vom 31.12.2025 auf den 31.12.2029 verschoben. Entscheidend bleibt aber: Die Bremse wirkt nur dort, wo das Bundesland ein Gebiet per Rechtsverordnung als angespannten Wohnungsmarkt ausgewiesen hat. Diese Verordnungen gelten jeweils für höchstens fünf Jahre, und die Länder müssen sie ab 2026 teils neu erlassen. Prüfen Sie daher zuerst, ob Ihr Wohnort aktuell von einer gültigen Verordnung erfasst ist — andernfalls gilt die 10-%-Grenze für Ihren Vertrag nicht. Eine Übersicht der ausgewiesenen Gebiete führen die Justiz- oder Bauministerien der Länder sowie die örtlichen Mietervereine.',
+        text: 'Die Mietpreisbremse wurde durch das Gesetz zur Änderung der Regelungen über die zulässige Miethöhe bei Mietbeginn bis zum 31.12.2029 verlängert. Der Bundestag beschloss es am 26.06.2025, der Bundesrat billigte es am 11.07.2025; in Kraft ist die Verlängerung seit dem 23.07.2025. Die bisherige Fünfjahresfrist für Landesverordnungen wurde gestrichen, das Außerkrafttreten vom 31.12.2025 auf den 31.12.2029 verschoben. Entscheidend bleibt aber: Die Bremse wirkt nur dort, wo das Bundesland ein Gebiet per Rechtsverordnung als angespannten Wohnungsmarkt ausgewiesen hat. Viele Verordnungen sind befristet und müssen verlängert oder neu erlassen werden. Spätestens am 31.12.2029 treten sie außer Kraft. Prüfen Sie daher zuerst, ob Ihr Wohnort aktuell von einer gültigen Verordnung erfasst ist — andernfalls gilt die 10-%-Grenze für Ihren Vertrag nicht. Eine Übersicht der ausgewiesenen Gebiete führen die Justiz- oder Bauministerien der Länder sowie die örtlichen Mietervereine.',
       },
       {
         typ: 'text',
@@ -2966,13 +2977,14 @@ export const wohnenRechner: RechnerConfig[] = [
         kopf: ['Ausnahme', 'Bedingung', 'Rechtsgrundlage'],
         zeilen: [
           ['Neubau', 'Erstbezug nach dem 01.10.2014', '§ 556f BGB'],
-          ['Umfassende Modernisierung', 'Investition ≥ 1/3 der Neubaukosten', '§ 556f BGB'],
-          ['Höhere Vormiete', 'Vormiete lag schon über Vergleichsmiete + 10 %', '§ 556e BGB'],
-          ['Möbliert / auf Zeit', 'oft ausgenommen, Einzelfall', '§§ 556d ff. BGB'],
-          ['Vorübergehender Gebrauch', 'z. B. Ferienwohnung', '§ 549 Abs. 2 BGB'],
+          ['Umfassende Modernisierung', 'nur die erste Vermietung danach; Investition ≥ 1/3 der Neubaukosten', '§ 556f BGB'],
+          ['Höhere Vormiete', 'Vormiete lag schon über Vergleichsmiete + 10 %; zulässig bis zu ihrer Höhe', '§ 556e BGB'],
+          ['Zimmer beim Vermieter', 'in der Wohnung, die er selbst bewohnt, überwiegend von ihm möbliert', '§ 549 Abs. 2 Nr. 2 BGB'],
+          ['Vorübergehender Gebrauch', 'kurze Miete für einen besonderen Zweck, z. B. Ferienwohnung', '§ 549 Abs. 2 Nr. 1 BGB'],
+          ['Studenten- und Jugendwohnheim', 'Zimmer oder Wohnung im Heim', '§ 549 Abs. 3 BGB'],
           ['Kein ausgewiesenes Gebiet', 'keine gültige Landesverordnung', '§ 556d Abs. 2 BGB'],
         ],
-        fussnote: 'Greift eine dieser Ausnahmen, darf der Vermieter die Miete frei oder erhöht festsetzen. In diesem Rechner werden die Ausnahmen als einfache Auswahl behandelt — er prüft, ob ein Ausnahmegrund vorliegt, berechnet aber keine modernisierungsbedingten Zuschläge nach § 559 BGB und keine genaue Vormieten-Historie. Ob eine umfassende Modernisierung oder ein wirksamer Vormieten-Bestandsschutz tatsächlich vorliegt, ist im Streitfall eine juristische Frage. Besonders der Bestandsschutz nach § 556e setzt voraus, dass der Vermieter den neuen Mieter vor Vertragsschluss in Textform über die höhere Vormiete informiert hat. Im Zweifel hilft der Mieterverein bei der Einordnung.',
+        fussnote: 'Bei höherer Vormiete ist die Vormiete die Grenze, in allen anderen Zeilen gilt die 10-%-Grenze nicht. Eine möblierte Wohnung steht nicht in der Liste, weil sie unter die Mietpreisbremse fällt. Der Rechner fragt die Ausnahme ab und rechnet bei höherer Vormiete mit ihr; ob ein Ausnahmegrund wirklich vorliegt, prüft er nicht. Einen Zuschlag für eine Modernisierung in den letzten drei Jahren (§ 556e Abs. 2 BGB) berechnet er nicht. Ob eine umfassende Modernisierung oder eine höhere Vormiete tatsächlich vorliegt, ist im Streitfall eine juristische Frage. Auf die Vormiete kann sich der Vermieter nur berufen, wenn er den neuen Mieter vor Vertragsschluss in Textform darüber informiert hat. Im Zweifel hilft der Mieterverein bei der Einordnung.',
       },
       {
         typ: 'beispielrechnung',
@@ -2991,7 +3003,7 @@ export const wohnenRechner: RechnerConfig[] = [
         punkte: [
           'Gilt am Wohnort aktuell eine Landesverordnung zur Mietpreisbremse?',
           'Liegt die Kaltmiete pro Quadratmeter über der Vergleichsmiete plus 10 %?',
-          'Greift eine Ausnahme — Neubau, umfassende Modernisierung, höhere Vormiete, möbliert oder auf Zeit?',
+          'Greift eine Ausnahme — Neubau, erste Vermietung nach umfassender Modernisierung, höhere Vormiete, möbliertes Zimmer beim Vermieter oder Miete auf kurze Zeit? Eine möblierte Wohnung allein ist keine.',
           'Stammt die Vergleichsmiete aus dem richtigen Mietspiegel-Feld (Lage, Baujahr, Größe, Ausstattung)?',
           'Eine qualifizierte Rüge nach § 556g BGB in Textform an den Vermieter senden.',
           'Fristen beachten: Innerhalb von 30 Monaten nach Mietbeginn gerügt, gibt es die Überzahlung seit Vertragsbeginn zurück; danach nur ab Zugang der Rüge.',
@@ -3023,8 +3035,8 @@ export const wohnenRechner: RechnerConfig[] = [
       {
         typ: 'infobox',
         variante: 'warnung',
-        titel: 'Geplant, aber noch nicht in Kraft',
-        text: 'Zwei Vorhaben sind angekündigt, aber Stand 2026 noch nicht geltendes Recht. Erstens eine Mietrechtsreform gegen das sogenannte Möblierungs-Schlupfloch: Vermieter sollen den Möbelzuschlag künftig gesondert ausweisen müssen, damit er nicht zur Umgehung der Mietpreisbremse genutzt werden kann (Regierungsentwurf, noch nicht in Kraft). Zweitens ein Bußgeld-Konzept bei Verstößen gegen die Bremse: Eine Expertengruppe der Koalition soll dazu bis Ende 2026 einen Vorschlag vorlegen. Beides ist bislang nicht beschlossen und entfaltet keine rechtliche Wirkung. Planen Sie deshalb mit der aktuell geltenden Rechtslage und verlassen Sie sich nicht auf angekündigte Verschärfungen — was zählt, ist der Gesetzesstand zum Zeitpunkt Ihres Mietvertrags. Wer heute mietet oder vermietet, orientiert sich daher an §§ 556d ff. BGB in der geltenden Fassung und behält Reformpläne nur als mögliche Zukunft im Hinterkopf.',
+        titel: 'Mietrechtsreform: beschlossen, aber noch nicht in Kraft',
+        text: `${MIETREFORM_STAND} Für die Mietpreisbremse sind zwei Punkte wichtig. Erstens der Möbelzuschlag: Der Vermieter muss ihn vor Vertragsschluss von sich aus nennen, sonst gilt die Wohnung als unmöbliert. Er darf im Monat höchstens 1 % des Zeitwerts der Möbel betragen; bei voll möblierten Wohnungen gelten bis zu 10 % der Miete für die leere Wohnung als angemessen. Zweitens die Kurzzeitmiete: Ausgenommen ist sie nur noch bei einem besonderen, vorübergehenden Bedarf und für höchstens sechs Monate, mit Verlängerung zehn. Beides soll am ersten Tag des vierten Monats nach der Verkündung starten und nur für neue Verträge gelten. Ein Bußgeld für Verstöße gegen die Mietpreisbremse enthält das Gesetz nicht. Die vom Justizministerium eingesetzte Expertengruppe Mietrecht hat sich in ihrem Abschlussbericht vom 14.12.2026 darauf nicht einigen können.`,
       },
       {
         typ: 'infobox',
@@ -3036,6 +3048,9 @@ export const wohnenRechner: RechnerConfig[] = [
     quellen: [
       { titel: 'BGB § 556d – Zulässige Miethöhe bei Mietbeginn (gesetze-im-internet.de)', url: 'https://www.gesetze-im-internet.de/bgb/__556d.html' },
       { titel: 'BGB §§ 556e–556g – Ausnahmen, Vor-Mietzins, Auskunft & Rüge', url: 'https://www.gesetze-im-internet.de/bgb/__556g.html' },
+      { titel: 'BGB § 549 – Auf Wohnraummietverhältnisse anwendbare Vorschriften (Ausnahmen)', url: 'https://www.gesetze-im-internet.de/bgb/__549.html' },
+      MIETREFORM_QUELLE,
+      { titel: 'Bundesjustizministerium – Abschlussbericht der Expertengruppe Mietrecht (14.12.2026)', url: 'https://www.bmjv.de/SharedDocs/Pressemitteilungen/DE/2026/1214_Miete.html' },
       { titel: 'Deutscher Bundestag – Mietpreisbremse bis 2029 verlängert (BT-Drs. 21/322 i.d.F. 21/631)', url: 'https://www.bundestag.de/dokumente/textarchiv/2025/kw26-de-mietpreisbremse-1084786' },
       { titel: 'Bundesregierung – Verlängerung der Mietpreisbremse (in Kraft 23.07.2025)', url: 'https://www.bundesregierung.de/breg-de/aktuelles/verlaengerung-mietpreisbremse-2350648' },
     ],

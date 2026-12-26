@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
-import { berechneMietpreisbremse } from '@/lib/berechnungen/mietpreisbremse';
+import { berechneMietpreisbremse, type MietpreisbremseAusnahme } from '@/lib/berechnungen/mietpreisbremse';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -10,13 +10,12 @@ import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 
-type Ausnahme = 'keine' | 'neubau' | 'modernisierung' | 'vormiete';
-
-const AUSNAHMEN: { key: Ausnahme; label: string; text: string }[] = [
+const AUSNAHMEN: { key: MietpreisbremseAusnahme; label: string; text: string }[] = [
   { key: 'keine', label: 'Keine Ausnahme', text: 'Die Mietpreisbremse greift voll.' },
-  { key: 'neubau', label: 'Neubau (Erstbezug nach 01.10.2014)', text: 'Neubauten mit Erstbezug nach dem 01.10.2014 sind von der Mietpreisbremse ausgenommen.' },
-  { key: 'modernisierung', label: 'Umfassende Modernisierung', text: 'Nach einer umfassenden Modernisierung (Investition ≥ 1/3 eines vergleichbaren Neubaus) gilt die Mietpreisbremse nicht.' },
-  { key: 'vormiete', label: 'Vormiete war bereits höher', text: 'Lag die Vormiete bereits über 110 % der Vergleichsmiete, darf der Vermieter diese höhere Miete weiter verlangen (Bestandsschutz).' },
+  { key: 'neubau', label: 'Neubau (Erstbezug nach 01.10.2014)', text: 'Wohnungen, die nach dem 01.10.2014 erstmals genutzt und vermietet wurden, sind von der Mietpreisbremse ausgenommen (§ 556f BGB).' },
+  { key: 'modernisierung', label: 'Erste Vermietung nach umfassender Modernisierung', text: 'Bei der ersten Vermietung nach einer umfassenden Modernisierung (Investition ≥ 1/3 eines vergleichbaren Neubaus) gilt die Mietpreisbremse nicht (§ 556f BGB). Bei jeder weiteren Vermietung gilt sie wieder.' },
+  { key: 'vormiete', label: 'Vormiete war bereits höher', text: 'Lag die Vormiete bereits über 110 % der Vergleichsmiete, darf der Vermieter sie weiter verlangen, aber nicht mehr (§ 556e BGB).' },
+  { key: 'par549', label: 'Zimmer beim Vermieter, Kurzzeitmiete oder Wohnheim', text: 'Die Mietpreisbremse gilt nicht für überwiegend vom Vermieter möblierte Zimmer in seiner eigenen Wohnung, für Wohnraum zum vorübergehenden Gebrauch und für Studenten- und Jugendwohnheime (§ 549 Abs. 2 und 3 BGB). Eine möblierte Wohnung allein ist keine Ausnahme.' },
 ];
 
 export default function MietpreisbremseRechner() {
@@ -24,11 +23,13 @@ export default function MietpreisbremseRechner() {
   const [aktuelleMiete, setAktuelleMiete] = useState('12');
   const [wohnflaeche, setWohnflaeche] = useState('65');
   const [giltBremse, setGiltBremse] = useState(true);
-  const [ausnahme, setAusnahme] = useState<Ausnahme>('keine');
+  const [ausnahme, setAusnahme] = useState<MietpreisbremseAusnahme>('keine');
+  const [vormiete, setVormiete] = useState('11,50');
 
   const nVergleich = parseDeutscheZahl(vergleichsmiete);
   const nMiete = parseDeutscheZahl(aktuelleMiete);
   const nFlaeche = parseDeutscheZahl(wohnflaeche);
+  const nVormiete = parseDeutscheZahl(vormiete);
 
   const ergebnis = useMemo(
     () =>
@@ -38,8 +39,9 @@ export default function MietpreisbremseRechner() {
         wohnflaeche: nFlaeche,
         giltBremse,
         ausnahme,
+        vormiete: nVormiete,
       }),
-    [nVergleich, nMiete, nFlaeche, giltBremse, ausnahme],
+    [nVergleich, nMiete, nFlaeche, giltBremse, ausnahme, nVormiete],
   );
 
   const fmt = (n: number) =>
@@ -48,12 +50,16 @@ export default function MietpreisbremseRechner() {
     n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
   const zuHoch = ergebnis.greiftBremse && ergebnis.ueberhoehungMonat > 0;
+  // Höhere Vormiete als Obergrenze (§ 556e Abs. 1 BGB); liegt sie unter 110 %, bleibt es bei 110 %.
+  const vormieteZaehlt = ausnahme === 'vormiete' && ergebnis.maxProM2 === nVormiete;
+  const grenzeName = vormieteZaehlt ? 'Vormiete' : '110 %';
   const aktAusnahme = AUSNAHMEN.find(a => a.key === ausnahme)!;
 
   const fehlend = fehlendeFelder(
     ['Ortsübliche Vergleichsmiete', vergleichsmiete, '>0'],
     ['Ihre aktuelle Kaltmiete', aktuelleMiete, '>0'],
     ['Wohnfläche', wohnflaeche, '>0'],
+    ausnahme === 'vormiete' && ['Miete des Vormieters', vormiete, '>0'],
   );
 
   return (
@@ -106,13 +112,20 @@ export default function MietpreisbremseRechner() {
         <label htmlFor="mietpreisbremse-select-1" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Ausnahme?</label>
         <select id="mietpreisbremse-select-1"
           value={ausnahme}
-          onChange={e => setAusnahme(e.target.value as Ausnahme)}
+          onChange={e => setAusnahme(e.target.value as MietpreisbremseAusnahme)}
           className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 min-h-[48px] text-sm"
         >
           {AUSNAHMEN.map(a => (
             <option key={a.key} value={a.key}>{a.label}</option>
           ))}
         </select>
+        {ausnahme === 'vormiete' && (
+          <div className="mt-4">
+            <label htmlFor="mietpreisbremse-vormiete" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Miete des Vormieters</label>
+            <NummerEingabe id="mietpreisbremse-vormiete" value={vormiete} onChange={setVormiete} placeholder="11,50" einheit="€/m² kalt" />
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Der Vermieter muss sie Ihnen vor Vertragsschluss nennen. Erhöhungen aus dem letzten Jahr des alten Mietverhältnisses und Mietminderungen zählen nicht mit (§ 556e Abs. 1 BGB).</p>
+          </div>
+        )}
       </div>
 
       <ErgebnisBereich fehlend={fehlend}>
@@ -134,7 +147,7 @@ export default function MietpreisbremseRechner() {
         <div className="result-box mb-6" style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}>
           <p className="text-white/90 text-sm mb-1">Gute Nachricht</p>
           <p className="text-3xl md:text-4xl font-bold">Ihre Miete ist zulässig.</p>
-          <p className="text-white/90 text-sm mt-2">Sie liegen innerhalb der 110 %-Grenze der Mietpreisbremse.</p>
+          <p className="text-white/90 text-sm mt-2">{vormieteZaehlt ? 'Sie liegt nicht über der höheren Vormiete, die hier die Grenze ist.' : 'Sie liegen innerhalb der 110 %-Grenze der Mietpreisbremse.'}</p>
         </div>
       )}
 
@@ -148,7 +161,7 @@ export default function MietpreisbremseRechner() {
               <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(nVergleich)} €/m²</td>
             </tr>
             <tr className="text-gray-600 dark:text-gray-400">
-              <td className="py-2">Max. zulässige Miete (110 %)</td>
+              <td className="py-2">Max. zulässige Miete ({grenzeName})</td>
               <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(ergebnis.maxProM2)} €/m²</td>
             </tr>
             <tr className="text-gray-600 dark:text-gray-400">
@@ -202,6 +215,7 @@ export default function MietpreisbremseRechner() {
           wohnflaecheM2: formatEingabe(nFlaeche),
           mietpreisbremseGilt: giltBremse ? 'Ja' : 'Nein',
           ausnahme: aktAusnahme.label,
+          ...(ausnahme === 'vormiete' ? { vormieteEuroProM2: fmt(nVormiete) } : {}),
         }}
         ergebnis={{
           maxZulaessigEuroProM2: fmt(ergebnis.maxProM2),

@@ -5,29 +5,12 @@ import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
+import { bewerteLeasingfaktor, LEASINGFAKTOR_MARKT, LEASINGFAKTOR_SKALA } from '@/lib/berechnungen/leasingfaktor';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 
 const f2 = (n: number): string => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-type Bewertung = { label: string; farbe: string };
-
-function bewerten(faktor: number): Bewertung {
-  if (faktor < 0.5) return { label: 'Top-Angebot', farbe: 'green' };
-  if (faktor < 0.7) return { label: 'sehr gut', farbe: 'green' };
-  if (faktor < 0.9) return { label: 'gut', farbe: 'lime' };
-  if (faktor <= 1.0) return { label: 'okay', farbe: 'amber' };
-  return { label: 'eher teuer', farbe: 'red' };
-}
-
-const SKALA: Array<{ bereich: string; label: string }> = [
-  { bereich: 'unter 0,5', label: 'Top-Angebot' },
-  { bereich: '0,5 – 0,7', label: 'sehr gut' },
-  { bereich: '0,7 – 0,9', label: 'gut' },
-  { bereich: '0,9 – 1,0', label: 'okay' },
-  { bereich: 'über 1,0', label: 'eher teuer' },
-];
 
 const BOX_FARBE: Record<string, string> = {
   green: 'bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/30 text-green-800 dark:text-green-300',
@@ -54,7 +37,7 @@ export default function LeasingfaktorRechner() {
       ? Math.round(((r + a / lz) / b) * 100 * 100) / 100
       : leasingfaktor;
     const massgeblich = mitAnzahlung ? gesamtkostenfaktor : leasingfaktor;
-    return { r, b, a, lz, leasingfaktor, gesamtkostenfaktor, mitAnzahlung, massgeblich, bewertung: bewerten(massgeblich) };
+    return { r, b, a, lz, leasingfaktor, gesamtkostenfaktor, mitAnzahlung, massgeblich, bewertung: bewerteLeasingfaktor(massgeblich) };
   }, [rate, blp, anzahlung, laufzeit]);
 
   const fehlend = fehlendeFelder(
@@ -134,8 +117,9 @@ export default function LeasingfaktorRechner() {
           <div className={`rounded-xl p-4 mb-4 border ${BOX_FARBE[ergebnis.bewertung.farbe]}`}>
             <p className="text-sm">
               <strong>Einordnung: {ergebnis.bewertung.label}.</strong>{' '}
-              Der Branchenschnitt liegt bei etwa 0,63. Ein niedrigerer Faktor bedeutet ein günstigeres Angebot
-              im Verhältnis zum Fahrzeugpreis. Die Schwellen sind Markt-Faustregeln, keine festen Grenzen.
+              Private Anfragen auf LeasingMarkt.de hatten {LEASINGFAKTOR_MARKT.jahr} im Schnitt einen Leasingfaktor von {f2(LEASINGFAKTOR_MARKT.privat)}
+              (Rate durch Listenpreis). Ein niedrigerer Faktor bedeutet ein günstigeres Angebot im Verhältnis zum
+              Fahrzeugpreis. Die Schwellen sind Faustregeln, keine festen Grenzen.
             </p>
           </div>
 
@@ -175,7 +159,7 @@ export default function LeasingfaktorRechner() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                  {SKALA.map(s => {
+                  {LEASINGFAKTOR_SKALA.map(s => {
                     const aktiv = s.label === ergebnis.bewertung.label;
                     return (
                       <tr key={s.label} className={aktiv ? 'bg-primary-50 dark:bg-primary-500/10' : ''}>
@@ -188,7 +172,7 @@ export default function LeasingfaktorRechner() {
               </table>
             </div>
             <p className="px-4 pb-3 pt-1 text-xs text-gray-600 dark:text-gray-400">
-              Branchenschnitt rund 0,63. Faustregeln für private Brutto-Angebote — Gewerbe-Netto nicht direkt vergleichbar.
+              Durchschnitt {LEASINGFAKTOR_MARKT.jahr} auf LeasingMarkt.de: privat {f2(LEASINGFAKTOR_MARKT.privat)}, gewerblich {f2(LEASINGFAKTOR_MARKT.gewerbe)}. Die Skala ist eine Faustregel für private Brutto-Angebote.
             </p>
           </div>
 
@@ -196,7 +180,7 @@ export default function LeasingfaktorRechner() {
           <CrossLink href="/auto/autokosten-rechner" emoji="💶" text="Autokosten gesamt" />
 
           <ErgebnisAktionen
-            ergebnisText={`Leasingfaktor-Rechner: ${formatEingabe(ergebnis.r)} € Rate bei ${formatEingabe(ergebnis.b)} € BLP = Leasingfaktor ${f2(ergebnis.leasingfaktor)}${ergebnis.mitAnzahlung ? ` (Gesamtkostenfaktor ${f2(ergebnis.gesamtkostenfaktor)})` : ''} — ${ergebnis.bewertung.label}. Branchenschnitt ~0,63.`}
+            ergebnisText={`Leasingfaktor-Rechner: ${formatEingabe(ergebnis.r)} € Rate bei ${formatEingabe(ergebnis.b)} € BLP = Leasingfaktor ${f2(ergebnis.leasingfaktor)}${ergebnis.mitAnzahlung ? ` (Gesamtkostenfaktor ${f2(ergebnis.gesamtkostenfaktor)})` : ''} — ${ergebnis.bewertung.label}. Durchschnitt privat ${LEASINGFAKTOR_MARKT.jahr} auf LeasingMarkt.de: ${f2(LEASINGFAKTOR_MARKT.privat)}.`}
             seitenTitel="Leasingfaktor-Rechner"
             pdfDaten={[
               {

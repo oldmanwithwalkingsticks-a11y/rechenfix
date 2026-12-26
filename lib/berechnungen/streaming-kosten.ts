@@ -112,6 +112,13 @@ export const streamingDienste: StreamingDienst[] = [
   },
 ];
 
+/** Monatspreis eines Tarifs. Ein falscher Name bricht den Build ab, statt still einen alten Preis zu zeigen. */
+export function streamingPreis(id: string, label: string): number {
+  const preis = streamingDienste.find(d => d.id === id)?.varianten.find(v => v.label === label)?.preis;
+  if (preis === undefined) throw new Error(`streamingPreis: ${id} / ${label} fehlt`);
+  return preis;
+}
+
 export interface AktivesAbo {
   dienstId: string;
   name: string;

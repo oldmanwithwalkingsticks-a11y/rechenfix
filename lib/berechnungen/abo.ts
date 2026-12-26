@@ -1,3 +1,5 @@
+import { streamingPreis } from './streaming-kosten';
+
 export interface Abo {
   id: string;
   name: string;
@@ -15,16 +17,23 @@ export interface AboErgebnis {
   kuendigungsErsparnis: number;
 }
 
+/** ChatGPT Plus, Monatspreis in Deutschland mit Mehrwertsteuer: 22,99 €. Stand: 26.12.2026. Quelle: App Store Deutschland; die Preisseite von OpenAI rundet auf 23 €. */
+export const CHATGPT_PLUS = { preis: 22.99, stand: '2026-12-26' };
+
+/**
+ * Vorgaben für die Auswahl. Netflix, Spotify und Prime kommen aus der Preisliste des Streaming-Rechners, vorher standen hier
+ * eigene, veraltete Beträge (14, 12 und 9 €). Alles ohne benannte Quelle ist ein Beispielwert, und so steht es auch auf der Seite.
+ */
 export const VORDEFINIERTE_ABOS: { name: string; betrag: number }[] = [
   { name: 'Fitnessstudio', betrag: 30 },
   { name: 'Handy-Vertrag', betrag: 25 },
-  { name: 'Netflix', betrag: 14 },
-  { name: 'Spotify', betrag: 12 },
-  { name: 'Amazon Prime', betrag: 9 },
+  { name: 'Netflix', betrag: streamingPreis('netflix', 'Standard') },
+  { name: 'Spotify', betrag: streamingPreis('spotify', 'Premium') },
+  { name: 'Amazon Prime', betrag: streamingPreis('prime', 'Prime') },
   { name: 'Zeitung', betrag: 25 },
   { name: 'Cloud-Speicher', betrag: 3 },
   { name: 'Xbox/PS Plus', betrag: 10 },
-  { name: 'ChatGPT Plus', betrag: 20 },
+  { name: 'ChatGPT Plus', betrag: CHATGPT_PLUS.preis },
   { name: 'Zeitschriften', betrag: 10 },
 ];
 
