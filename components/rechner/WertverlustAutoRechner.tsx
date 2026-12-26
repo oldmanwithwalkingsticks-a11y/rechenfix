@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { restwertFaktor, wertverlustRate, type WertverlustTyp } from '@/lib/berechnungen/wertverlust-auto';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -41,6 +43,11 @@ export default function WertverlustAutoRechner() {
     const verlustProzent = (1 - rw / np) * 100;
     return { np, j, rw, verlust, verlustProzent };
   }, [neupreis, alter, typ]);
+
+  const fehlend = fehlendeFelder(
+    ['Neupreis', neupreis, '>0'],
+    ['Fahrzeugalter', alter],
+  );
 
   return (
     <div>
@@ -87,6 +94,7 @@ export default function WertverlustAutoRechner() {
         </select>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* === ERGEBNIS === */}
@@ -190,6 +198,7 @@ export default function WertverlustAutoRechner() {
           <AffiliateBox programId="smava" context="autokredit" />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

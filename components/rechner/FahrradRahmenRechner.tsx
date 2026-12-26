@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneRahmengroesse } from '@/lib/berechnungen/fahrrad-rahmen';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -24,6 +26,10 @@ export default function FahrradRahmenRechner() {
     if (kg <= 0) return null;
     return berechneRahmengroesse(kg, sl, fahrradtyp);
   }, [koerpergroesse, schrittlaenge, fahrradtyp]);
+
+  const fehlend = fehlendeFelder(
+    ['Körpergröße', koerpergroesse, '>0'],
+  );
 
   return (
     <div>
@@ -55,6 +61,7 @@ export default function FahrradRahmenRechner() {
         />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -161,6 +168,7 @@ export default function FahrradRahmenRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

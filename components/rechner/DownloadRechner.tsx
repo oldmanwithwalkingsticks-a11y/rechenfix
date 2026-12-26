@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -56,6 +58,11 @@ export default function DownloadRechner() {
     return { groesseMB, mbit, idealSek, realSek };
   }, [nGroesse, einheit, nBandbreite, nWirkungsgrad]);
 
+  const fehlend = fehlendeFelder(
+    ['Dateigröße', groesse, '>0'],
+    ['Internetgeschwindigkeit', bandbreite, '>0'],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -95,6 +102,7 @@ export default function DownloadRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -173,6 +181,7 @@ export default function DownloadRechner() {
           Geben Sie Dateigröße und Internetgeschwindigkeit ein, um die Downloadzeit zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

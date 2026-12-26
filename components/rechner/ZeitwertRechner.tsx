@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneZeitwert, NUTZUNGSDAUER_OPTIONEN, ZUSTAND_OPTIONEN } from '@/lib/berechnungen/zeitwert';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -36,6 +38,12 @@ export default function ZeitwertRechner() {
     if (np <= 0 || a < 0 || nutzungsdauer < 1) return null;
     return berechneZeitwert(np, a, nutzungsdauer, zf);
   }, [neupreis, alter, nutzungsdauer, zustand]);
+
+  const fehlend = fehlendeFelder(
+    ['Neupreis', neupreis, '>0'],
+    ['Alter', alter],
+    nutzungsdauerModus === 'eigene' && ['Nutzungsdauer', nutzungsdauerEigen, '>0'],
+  );
 
   return (
     <div>
@@ -104,6 +112,7 @@ export default function ZeitwertRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -233,6 +242,7 @@ export default function ZeitwertRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

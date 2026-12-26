@@ -7,6 +7,8 @@ import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
 import CrossLink from '@/components/ui/CrossLink';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 
 function formatEuro(n: number): string {
   return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -56,6 +58,13 @@ export default function RaucherRechner() {
     ];
     return lines.join('\n');
   }
+
+  const fehlend = fehlendeFelder(
+    ['Zigaretten pro Tag', zigarettenProTag, '>0'],
+    ['Zigaretten pro Packung', zigarettenProPackung, '>0'],
+    ['Jahre als Raucher', jahreGeraucht, '>0'],
+    ['Preis pro Packung', preisProPackung, '>0'],
+  );
 
   return (
     <div className="space-y-6">
@@ -121,6 +130,7 @@ export default function RaucherRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-6">
@@ -239,6 +249,7 @@ export default function RaucherRechner() {
           <AffiliateBox programId="burdaZahn" context="raucher" />
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

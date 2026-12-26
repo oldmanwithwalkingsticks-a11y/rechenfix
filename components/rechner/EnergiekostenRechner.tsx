@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -98,6 +100,12 @@ export default function EnergiekostenRechner() {
     `Energiekosten ${geraete.length === 1 ? 'für 1 Gerät' : `für ${geraete.length} Geräte`}: ` +
     `${fmtEuro(result.gesamtJahr)}/Jahr (${fmtEuro(result.gesamtMonat)}/Monat) bei ${fmtKwh(result.gesamtKwhJahr)} und ${strompreis} ct/kWh.`;
 
+  const fehlend = fehlendeFelder(
+    ['Leistung der Geräte', geraete.map(g => g.leistung)],
+    ['Nutzung pro Tag', geraete.map(g => g.stunden)],
+    ['Strompreis', strompreis],
+  );
+
   return (
     <div>
       {/* Geräte-Liste */}
@@ -173,6 +181,7 @@ export default function EnergiekostenRechner() {
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">BDEW-Durchschnitt 2026 in Deutschland: ca. 37 ct/kWh (Festpreis-Neuvertrag günstiger, Grundversorgung höher)</p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Gesamt-Ergebnis */}
       <div className="result-box mb-6" style={{ background: 'linear-gradient(135deg, #f59e0b, #ef4444)' }}>
         <p className="text-white/90 text-sm mb-1">Gesamte Energiekosten pro Jahr</p>
@@ -261,6 +270,7 @@ export default function EnergiekostenRechner() {
           'Kosten/Tag': `${result.gesamtTag.toFixed(2)} €`,
         }}
       />
+      </ErgebnisBereich>
 
       <div className="mt-6">
         <AffiliateBox programId="check24" context="energiekosten" />

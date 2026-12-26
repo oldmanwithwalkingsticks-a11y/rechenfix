@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -41,6 +43,11 @@ export default function EinRmRechner() {
   const f0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
   const f1 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
+  const fehlend = fehlendeFelder(
+    ['Bewegtes Gewicht', gewicht, '>0'],
+    ['Wiederholungen', wdh, '>0'],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -55,6 +62,7 @@ export default function EinRmRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -135,6 +143,7 @@ export default function EinRmRechner() {
           Geben Sie das bewegte Gewicht und die Wiederholungen ein, um das 1RM zu schätzen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import { clampInputValue, clampInputValueOnBlur, formatEingabe, formatEuro, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import { EingabeFehlt } from '@/components/ui/ErgebnisBereich';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -271,12 +272,7 @@ export default function UmzugskostenRechner() {
         </div>
       )}
 
-      {!ergebnis && (
-        <div role="status" className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
-          <p className="font-semibold text-amber-800 dark:text-amber-300 text-sm mb-1">Noch kein Ergebnis</p>
-          <p className="text-amber-800 dark:text-amber-300 text-sm">Bitte ausfüllen: {fehlend.join(', ')}.</p>
-        </div>
-      )}
+      {!ergebnis && <EingabeFehlt fehlend={fehlend} />}
 
       {ergebnis && firma && selbst && wagen && (
         <>

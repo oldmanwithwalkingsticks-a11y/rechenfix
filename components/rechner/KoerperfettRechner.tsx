@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneKoerperfett, type Geschlecht } from '@/lib/berechnungen/koerperfett';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -59,6 +61,13 @@ export default function KoerperfettRechner() {
     const pos = ((kfa - gesamtMin) / (gesamtMax - gesamtMin)) * 100;
     return Math.max(0, Math.min(100, pos));
   }
+
+  const fehlend = fehlendeFelder(
+    ['Körpergröße', groesse, '>0'],
+    ['Bauchumfang', bauchumfang, '>0'],
+    ['Halsumfang', halsumfang, '>0'],
+    geschlecht === 'frau' && ['Hüftumfang', hueftumfang, '>0'],
+  );
 
   return (
     <div>
@@ -126,6 +135,7 @@ export default function KoerperfettRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -339,6 +349,7 @@ export default function KoerperfettRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

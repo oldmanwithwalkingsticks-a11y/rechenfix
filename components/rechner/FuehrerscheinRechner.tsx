@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -79,6 +81,10 @@ export default function FuehrerscheinRechner() {
 
   const maxWert = Math.max(...posten.map(p => p.wert));
 
+  const fehlend = fehlendeFelder(
+    ['Anzahl Übungsfahrstunden', uebungsstunden],
+  );
+
   return (
     <div>
       {/* Region */}
@@ -139,6 +145,7 @@ export default function FuehrerscheinRechner() {
         />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Geschätzte Gesamtkosten Führerschein Klasse B</p>
@@ -225,6 +232,7 @@ export default function FuehrerscheinRechner() {
           praxispruefungEuro: fmt(ergebnis.praxisKosten),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

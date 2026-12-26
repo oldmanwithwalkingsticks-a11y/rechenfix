@@ -11,6 +11,8 @@ import {
   type MesszahlErmaessigung,
 } from '@/lib/berechnungen/grundsteuer';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -66,6 +68,17 @@ export default function GrundsteuerRechner() {
   const fmtEuro2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // W184: Hebesatz vorher roh aus der Eingabe („475.5 %“), jetzt de-DE
   const fmtHebesatz = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Bodenrichtwert', bodenrichtwert, '>0'],
+    ['Grundstücksfläche', grundflaeche, '>0'],
+    istBund && art === 'etw' && ['Miteigentumsanteil, Anteile', meaZaehler, '>0'],
+    istBund && art === 'etw' && ['Miteigentumsanteil, von gesamt', meaNenner, '>0'],
+    istBund && art === 'miet' && ['Anzahl der Wohnungen', anzahlWohnungen, '>0'],
+    art !== 'unbebaut' && ['Wohnfläche', wohnflaeche, '>0'],
+    art !== 'unbebaut' && ['Baujahr', baujahr, '>0'],
+    ['Hebesatz der Gemeinde', hebesatz],
+  );
 
   return (
     <div>
@@ -216,6 +229,7 @@ export default function GrundsteuerRechner() {
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Finden Sie auf der Website Ihrer Gemeinde. Durchschnitt: ca. 500 %.</p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* ERGEBNIS */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Grundsteuer pro Jahr</p>
@@ -318,6 +332,7 @@ export default function GrundsteuerRechner() {
           grundsteuerJahr: `${fmtEuro(ergebnis.grundsteuerJahr)} €`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

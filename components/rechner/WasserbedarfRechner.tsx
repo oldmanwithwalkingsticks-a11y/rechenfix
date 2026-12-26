@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneWasserbedarf, GETRAENKE_ANTEIL, type AktivitaetsLevel, type SchwangerStillend } from '@/lib/berechnungen/wasserbedarf';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -46,6 +48,10 @@ export default function WasserbedarfRechner() {
 
   // W184: Gewicht in „Basisbedarf (… kg ×“ vorher roh („72.5 kg“), jetzt fmt()
   const fmt = (n: number) => n.toLocaleString('de-DE');
+
+  const fehlend = fehlendeFelder(
+    ['Körpergewicht', gewicht, '>0'],
+  );
 
   return (
     <div>
@@ -106,6 +112,7 @@ export default function WasserbedarfRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -269,6 +276,7 @@ export default function WasserbedarfRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

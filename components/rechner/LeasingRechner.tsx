@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -71,6 +73,19 @@ export default function LeasingRechner() {
     n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const fmt2 = (n: number) =>
     n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Listenpreis', listenpreis, '>0'],
+    faktorModus === 'faktor' && ['Leasingfaktor', leasingfaktor],
+    !(faktorModus === 'faktor') && ['Leasingrate', leasingrateDirekt, '>0'],
+    ['Kilometer pro Jahr', kmProJahr, '>0'],
+    ['Mehr-/Minderkilometer-Satz', mehrKmSatz],
+  );
+  const fehlendVergleich = [...fehlend, ...fehlendeFelder(
+    ['Kaufpreis', kaufpreis, '>0'],
+    ['Finanzierungszins', zins],
+    ['Geschätzter Restwert nach Laufzeit', restwert],
+  )];
 
   return (
     <div>
@@ -143,6 +158,7 @@ export default function LeasingRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Monatliche Leasingrate</p>
@@ -160,6 +176,7 @@ export default function LeasingRechner() {
           <div className="flex justify-between"><span>Kosten pro km</span><span className="tabular-nums">{fmt2(ergebnis.kostenProKm * 100)} ct</span></div>
         </div>
       </div>
+      </ErgebnisBereich>
 
       {/* Vergleich */}
       <div className="mb-6">
@@ -188,6 +205,7 @@ export default function LeasingRechner() {
               <NummerEingabe id="leasing-geschaetzter-restwert-nach" value={restwert} onChange={setRestwert} einheit="€" />
             </div>
           </div>
+          <ErgebnisBereich fehlend={fehlendVergleich}>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Leasing und Finanzierung im Vergleich">
             <table className="w-full text-sm">
               <thead>
@@ -208,9 +226,11 @@ export default function LeasingRechner() {
           <p className="text-sm text-gray-700 dark:text-gray-300 mt-3">
             <strong>{ergebnis.differenz > 0 ? 'Leasing' : 'Finanzierung'}</strong> ist {fmt(Math.abs(ergebnis.differenz))} € günstiger.
           </p>
+          </ErgebnisBereich>
         </div>
       )}
 
+      <ErgebnisBereich fehlend={vergleich ? fehlendVergleich : fehlend} ohneHinweis>
       {/* Km-Risiko */}
       <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
         <p className="text-amber-800 dark:text-amber-300 text-xs">
@@ -263,6 +283,7 @@ export default function LeasingRechner() {
           'Kosten pro km': `${fmt2(ergebnis.kostenProKm * 100)} ct`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

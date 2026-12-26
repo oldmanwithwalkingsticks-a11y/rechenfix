@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -67,6 +69,13 @@ export default function DpiDruckRechner() {
     ? (ergebnisA ? `${formatEingabe(nBreitePx)} × ${formatEingabe(nHoehePx)} px @ ${formatEingabe(nDpi)} dpi = ${fmtCm(ergebnisA.bCm)} × ${fmtCm(ergebnisA.hCm)} cm (${qualitaet(nDpi)})` : '')
     : (ergebnisB ? `${formatEingabe(nBreiteCm)} × ${formatEingabe(nHoeheCm)} cm @ ${formatEingabe(nDpi)} dpi = ${fmt0(ergebnisB.bPx)} × ${fmt0(ergebnisB.hPx)} px (${fmtMp(ergebnisB.mp)} MP)` : '');
 
+  const fehlend = fehlendeFelder(
+    modus === 'A' && ['Breite', breitePx, '>0'],
+    modus === 'A' && ['Höhe', hoehePx, '>0'],
+    !(modus === 'A') && ['Breite', breiteCm, '>0'],
+    !(modus === 'A') && ['Höhe', hoeheCm, '>0'],
+  );
+
   return (
     <div>
       {/* Modus */}
@@ -127,6 +136,7 @@ export default function DpiDruckRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {modus === 'A' && ergebnisA ? (
         <>
           <div className="result-box mb-6">
@@ -235,6 +245,7 @@ export default function DpiDruckRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
 
       {!ergebnisA && !ergebnisB && (
         <p className="text-sm text-gray-600 dark:text-gray-400">

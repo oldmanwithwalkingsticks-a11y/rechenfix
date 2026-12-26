@@ -8,6 +8,8 @@ import {
 } from '@/lib/berechnungen/wohngeld';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -38,6 +40,11 @@ export default function WohngeldRechner() {
 
   const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const fmtEuro2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Monatliches Bruttoeinkommen', einkommen],
+    ['Monatliche Miete', miete, '>0'],
+  );
 
   return (
     <div>
@@ -154,6 +161,7 @@ export default function WohngeldRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       {ergebnis && (
         <>
@@ -357,6 +365,7 @@ export default function WohngeldRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

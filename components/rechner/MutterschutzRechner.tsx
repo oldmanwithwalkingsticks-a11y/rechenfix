@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { berechneMutterschutz, type GeburtsArt, type Beschaeftigung, type MinijobVersicherung } from '@/lib/berechnungen/mutterschutz';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -81,6 +83,10 @@ export default function MutterschutzRechner() {
 
   const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
   const fmtDez = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Netto-Monatsgehalt', nettoGehalt],
+  );
 
   return (
     <div>
@@ -168,6 +174,7 @@ export default function MutterschutzRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -339,6 +346,7 @@ export default function MutterschutzRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { pruefePrimzahl, primfaktorzerlegung, primzahlenImBereich } from '@/lib/berechnungen/primzahl';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import TabGroup from '@/components/ui/TabGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -54,6 +56,13 @@ export default function PrimzahlRechner() {
     return '';
   }, [tab, checkErgebnis, zerlegungErgebnis, bereichErgebnis]);
 
+  const fehlend = fehlendeFelder(
+    tab === 'check' && ['Zahl', checkZahl],
+    tab === 'zerlegung' && ['Zahl', zerlegungZahl, '>0'],
+    tab === 'bereich' && ['Von', von, '>0'],
+    tab === 'bereich' && ['Bis', bis, '>0'],
+  );
+
   return (
     <div>
       <TabGroup tabs={TABS} activeId={tab} onChange={setTab} ariaLabel="Primzahl-Modus wählen">
@@ -65,6 +74,7 @@ export default function PrimzahlRechner() {
               <NummerEingabe id="primzahl-zahl-eingeben" value={checkZahl} onChange={setCheckZahl} placeholder="97" />
             </div>
 
+            <ErgebnisBereich fehlend={fehlend}>
             {checkErgebnis && (
               <div className={`${checkErgebnis.istPrim ? 'bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/30' : 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30'} border rounded-xl p-5 text-center`}>
                 <p className="text-4xl font-extrabold mb-2">
@@ -77,6 +87,7 @@ export default function PrimzahlRechner() {
                 <p className="text-sm text-gray-600 dark:text-gray-400">{checkErgebnis.begruendung}</p>
               </div>
             )}
+            </ErgebnisBereich>
           </div>
         )}
 
@@ -88,6 +99,7 @@ export default function PrimzahlRechner() {
               <NummerEingabe id="primzahl-zahl-eingeben-2" value={zerlegungZahl} onChange={setZerlegungZahl} placeholder="360" />
             </div>
 
+            <ErgebnisBereich fehlend={fehlend}>
             {zerlegungErgebnis && (
               <>
                 {/* Hauptergebnis */}
@@ -111,6 +123,7 @@ export default function PrimzahlRechner() {
                 </div>
               </>
             )}
+            </ErgebnisBereich>
           </div>
         )}
 
@@ -128,6 +141,7 @@ export default function PrimzahlRechner() {
               </div>
             </div>
 
+            <ErgebnisBereich fehlend={fehlend}>
             {bereichErgebnis && (
               <>
                 <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 dark:from-primary-500/15 dark:to-primary-600/10 rounded-2xl p-4 text-center">
@@ -157,10 +171,12 @@ export default function PrimzahlRechner() {
                 </div>
               </>
             )}
+            </ErgebnisBereich>
           </div>
         )}
       </TabGroup>
 
+      <ErgebnisBereich fehlend={fehlend} ohneHinweis>
       {/* Ergebnis-Aktionen & AiExplain — nur anzeigen wenn Ergebnis da */}
       {ergebnisText && (
         <div className="mt-4">
@@ -189,6 +205,7 @@ export default function PrimzahlRechner() {
           />
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

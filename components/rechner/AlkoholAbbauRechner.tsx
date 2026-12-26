@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { useMounted } from '@/lib/hooks/useMounted';
 import { parseDeutscheZahl, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -113,6 +115,13 @@ export default function AlkoholAbbauRechner() {
     ergebnis.promilleMax >= 0.3 ? 'bg-yellow-700' :
     'bg-green-700';
 
+  const fehlend = fehlendeFelder(
+    ['Körpergewicht', gewicht, '>0'],
+    ['Anzahl der Getränke', getraenke.map(g => g.anzahl)],
+    ['Menge des eigenen Getränks', getraenke.filter(g => g.art === 'eigen').map(g => g.ml)],
+    ['Alkoholgehalt des eigenen Getränks', getraenke.filter(g => g.art === 'eigen').map(g => g.vol)],
+  );
+
   return (
     <div>
       <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-6">
@@ -180,6 +189,7 @@ export default function AlkoholAbbauRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Geschätzter maximaler BAK</p>
         <p className="text-5xl font-bold">{fmt(ergebnis.promilleMax)} ‰</p>
@@ -256,6 +266,7 @@ export default function AlkoholAbbauRechner() {
           'Unter 0,5 ‰': fmtTime(ergebnis.zeit05),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

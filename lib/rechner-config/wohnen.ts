@@ -1871,7 +1871,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'indexmiete-rechner',
-    letzteAktualisierung: '2026-12-22',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Indexmiete-Rechner',
     beschreibung: 'Indexmiete berechnen: Mieterhöhung bei Indexmietvertrag basierend auf dem Verbraucherpreisindex (VPI).',
     kategorie: 'Wohnen & Energie',
@@ -2890,7 +2890,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'mietpreisbremse-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Mietpreisbremse-Rechner',
     beschreibung: 'Mietpreisbremse prüfen: Ist Ihre Miete zulässig und wie viel können Sie zurückfordern?',
     kategorie: 'Wohnen & Energie',
@@ -3535,7 +3535,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'fliesenbedarf-rechner',
-    letzteAktualisierung: '2026-06-27',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Fliesenbedarf-Rechner',
     beschreibung: 'Fliesenbedarf berechnen: Anzahl Fliesen, Fliesenkleber und Fugenmasse für Boden und Wand.',
     kategorie: 'Wohnen & Energie',
@@ -3698,7 +3698,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'laminat-rechner',
-    letzteAktualisierung: '2026-06-18',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Laminat-Rechner',
     beschreibung: 'Laminat- und Parkettbedarf berechnen: Pakete, Verschnitt und Materialkosten.',
     kategorie: 'Wohnen & Energie',

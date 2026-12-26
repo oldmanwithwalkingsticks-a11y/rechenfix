@@ -128,6 +128,10 @@ type Operand = OperandOk | { ok: false; fehler: string };
 /** Ergebnis eines Tabs: entweder ein sichtbarer Hinweis oder die Werte (W150, nie stumm leer). */
 type Pruefung<T> = { ok: false; fehler: string } | ({ ok: true } & T);
 
+// `ganzzahl('')` ist 0; ein leeres Feld für Zähler oder Nenner ist aber keine Angabe (26.12.2026: „[leer]/3 + 2/5 = 2/5“).
+const HINWEIS_LEER = 'Bitte Zähler und Nenner eingeben.';
+const leer = (...felder: string[]) => felder.some(feld => feld.trim() === '');
+
 /** Liest eine Seite der Rechnung — als Bruch (auch gemischt) oder als Dezimalzahl (W150). */
 function leseOperand(
   name: string, modus: OperandModus, dezimal: string, z: string, n: string, g: string,
@@ -140,6 +144,7 @@ function leseOperand(
     const text = dezimal.trim();
     return { ok: true, bruch: r.bruch, text, quelle: { art: 'dezimal', text, roh: r.roh, bruch: r.bruch } };
   }
+  if (leer(z, n)) return { ok: false, fehler: `${name}: ${HINWEIS_LEER}` };
   const zaehler = ganzzahl(z);
   const nenner = ganzzahl(n);
   const ganz = ganzzahl(g); // leeres Feld = 0
@@ -347,6 +352,7 @@ export default function BruchRechner() {
 
   // Ergebnis Tab 2
   const kuerzen2 = useMemo<Pruefung<{ e: KuerzenErgebnis }>>(() => {
+    if (leer(kz, kn)) return { ok: false, fehler: HINWEIS_LEER };
     const z = ganzzahl(kz);
     const n = ganzzahl(kn);
     if (z === null || n === null) return { ok: false, fehler: HINWEIS_ZN };
@@ -364,6 +370,7 @@ export default function BruchRechner() {
       if (!r) return { ok: false, fehler: 'Bitte eine Dezimalzahl eingeben, zum Beispiel 0,75.' };
       return { ok: true, e: { bruch: r.bruch, anzeige: null, prozent: null, gemischt: zuGemischt(r.bruch), weg: rechenwegDezimalZuBruch(dezWert, r) } };
     } else {
+      if (leer(dz, dn)) return { ok: false, fehler: HINWEIS_LEER };
       const z = ganzzahl(dz);
       const n = ganzzahl(dn);
       if (z === null || n === null) return { ok: false, fehler: HINWEIS_ZN };
@@ -380,6 +387,7 @@ export default function BruchRechner() {
 
   // Ergebnis Tab 4
   const vergleich4 = useMemo<Pruefung<{ e: VergleichErgebnis; b1: Bruch; b2: Bruch }>>(() => {
+    if (leer(vz1, vn1, vz2, vn2)) return { ok: false, fehler: HINWEIS_LEER };
     const z1v = ganzzahl(vz1);
     const n1v = ganzzahl(vn1);
     const z2v = ganzzahl(vz2);
@@ -393,6 +401,7 @@ export default function BruchRechner() {
 
   // Ergebnis Tab 5
   const dazwischen5 = useMemo<Pruefung<{ e: DazwischenErgebnis }>>(() => {
+    if (leer(wz1, wn1, wz2, wn2)) return { ok: false, fehler: HINWEIS_LEER };
     const z1w = ganzzahl(wz1);
     const n1w = ganzzahl(wn1);
     const z2w = ganzzahl(wz2);

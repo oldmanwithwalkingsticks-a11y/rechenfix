@@ -8,6 +8,8 @@ import {
 } from '@/lib/berechnungen/elternzeit';
 import { isoLokal } from '@/lib/datum-lokal';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -58,6 +60,11 @@ export default function ElternzeitRechner() {
     p2Beginn: effP2Beginn || undefined,
     p2Monate: parseDeutscheZahl(p2Monate) || 0,
   }), [geburt, effP1Beginn, effP2Beginn, p1Monate, p2Monate]);
+
+  const fehlend = fehlendeFelder(
+    ['Dauer Partner 1', p1Monate],
+    teilzeit && ['Stunden/Woche', teilzeitStunden],
+  );
 
   return (
     <div>
@@ -141,6 +148,7 @@ export default function ElternzeitRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -272,6 +280,7 @@ export default function ElternzeitRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

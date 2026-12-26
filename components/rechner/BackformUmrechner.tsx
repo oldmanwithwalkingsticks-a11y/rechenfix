@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -85,6 +87,15 @@ export default function BackformUmrechner() {
   const origSkala = Math.sqrt(ergebnis.flaecheOrig / maxFlaeche);
   const zielSkala = Math.sqrt(ergebnis.flaecheZiel / maxFlaeche);
 
+  const fehlend = fehlendeFelder(
+    original.typ === 'rund' && ['Durchmesser der Originalform', original.durchmesser, '>0'],
+    original.typ !== 'rund' && ['Länge und Breite der Originalform', [original.laenge, original.breite], '>0'],
+    original.typ === 'kasten' && ['Höhe der Originalform', original.hoehe, '>0'],
+    ziel.typ === 'rund' && ['Durchmesser der Zielform', ziel.durchmesser, '>0'],
+    ziel.typ !== 'rund' && ['Länge und Breite der Zielform', [ziel.laenge, ziel.breite], '>0'],
+    ziel.typ === 'kasten' && ['Höhe der Zielform', ziel.hoehe, '>0'],
+  );
+
   return (
     <div>
       {/* === ORIGINAL === */}
@@ -105,6 +116,7 @@ export default function BackformUmrechner() {
         <FormEingabe form={ziel} setForm={setZiel} prefix="ziel" />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6 text-center">
         <p className="text-white/80 text-sm mb-1">Umrechnungsfaktor</p>
@@ -227,6 +239,7 @@ export default function BackformUmrechner() {
           abweichung: `${fmt(ergebnis.abweichung)} %`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

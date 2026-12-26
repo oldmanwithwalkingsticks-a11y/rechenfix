@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -80,6 +82,13 @@ export default function ReifengroesseRechner() {
     </div>
   );
 
+  const fehlend = fehlendeFelder(
+    ['Breite', [bAlt, bNeu], '>0'],
+    ['Querschnitt', [qAlt, qNeu], '>0'],
+    ['Zoll', [zAlt, zNeu], '>0'],
+    ['Tacho-Anzeige', tacho, '>0'],
+  );
+
   return (
     <div>
       {feldGruppe('Reifen alt', '1', bAlt, setBAlt, qAlt, setQAlt, zAlt, setZAlt, 'alt')}
@@ -97,6 +106,7 @@ export default function ReifengroesseRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* === ERGEBNIS === */}
@@ -239,6 +249,7 @@ export default function ReifengroesseRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

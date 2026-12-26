@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -67,6 +69,13 @@ export default function MakronaehrstoffeRechner() {
   // W184: eigene Makro-Anteile vorher roh („27.5 %“), jetzt de-DE
   const fmtP = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
+  const fehlend = fehlendeFelder(
+    ['Ziel-Kalorien', kcal, '>0'],
+    preset === 'custom' && ['Protein %', cp],
+    preset === 'custom' && ['Kohlenhydrate %', ck],
+    preset === 'custom' && ['Fett %', cf],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -104,8 +113,9 @@ export default function MakronaehrstoffeRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {preset === 'custom' && !summeOk && (
-        <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
+        <div role="status" className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
           <p className="text-sm text-amber-900 dark:text-amber-200">
             Die drei Anteile müssen zusammen 100 % ergeben (aktuell {fmt0(summe)} %).
           </p>
@@ -208,6 +218,7 @@ export default function MakronaehrstoffeRechner() {
           Geben Sie ein Kalorienziel und eine Verteilung ein, um die Makronährstoffe in Gramm zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -10,6 +10,8 @@ import {
 } from '@/lib/berechnungen/flaeche';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -294,6 +296,25 @@ export default function FlaechenRechner() {
     }
   }
 
+  const dreiSeiten = parseDeutscheZahl(seiteB) > 0 && parseDeutscheZahl(seiteC) > 0; // dann rechnet Heron ohne Höhe
+  const fehlend = fehlendeFelder(
+    form === 'rechteck' && ['Länge', laenge, '>0'],
+    form === 'rechteck' && ['Breite', breite, '>0'],
+    form === 'dreieck' && ['Grundseite', grundseite, '>0'],
+    form === 'dreieck' && !dreiSeiten && ['Höhe oder die Seiten b und c', hoehe, '>0'],
+    form === 'kreis' && [durchmesserModus ? 'Durchmesser' : 'Radius', radius, '>0'],
+    form === 'trapez' && ['Seite a', trapezA, '>0'],
+    form === 'trapez' && ['Seite c', trapezC, '>0'],
+    form === 'trapez' && ['Höhe', trapezH, '>0'],
+    form === 'parallelogramm' && ['Grundseite', paraA, '>0'],
+    form === 'parallelogramm' && ['Höhe', paraH, '>0'],
+    form === 'raute' && ['Diagonale d₁', diag1, '>0'],
+    form === 'raute' && ['Diagonale d₂', diag2, '>0'],
+    form === 'sechseck' && ['Seitenlänge', seitenlaenge, '>0'],
+    form === 'ellipse' && ['Halbachse a', halbA, '>0'],
+    form === 'ellipse' && ['Halbachse b', halbB, '>0'],
+  );
+
   return (
     <div>
       {/* Form auswählen */}
@@ -338,6 +359,7 @@ export default function FlaechenRechner() {
         {renderEingaben()}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -474,6 +496,7 @@ export default function FlaechenRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -4,6 +4,9 @@ import { useState, useMemo } from 'react';
 import { berechneWahrenStundenlohn } from '@/lib/berechnungen/wahrer-stundenlohn';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
+import { parseDeutscheZahl } from '@/lib/zahlenformat';
 
 function formatEuro(n: number): string {
   return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -70,8 +73,9 @@ export default function WahrerStundenlohnRechner() {
   const [urlaub, setUrlaub] = useState('30');
   const [tageWoche, setTageWoche] = useState('5');
 
+  // Vorher parseFloat: aus „3.500“ wurden 3,50 €.
   function parse(v: string): number {
-    return parseFloat(v.replace(',', '.')) || 0;
+    return parseDeutscheZahl(v) || 0;
   }
 
   const ergebnis = useMemo(() => {
@@ -108,6 +112,13 @@ export default function WahrerStundenlohnRechner() {
     ].join('\n');
   }
 
+  const fehlend = fehlendeFelder(
+    ['Bruttogehalt monatlich', brutto, '>0'],
+    ['Arbeitsstunden pro Woche', stunden, '>0'],
+    ['Arbeitstage pro Woche', tageWoche, '>0'],
+    ['Urlaubstage pro Jahr', urlaub],
+  );
+
   return (
     <div className="space-y-6">
       {/* Eingabe */}
@@ -123,6 +134,7 @@ export default function WahrerStundenlohnRechner() {
         <Eingabefeld id="urlaub" label="Urlaubstage pro Jahr" value={urlaub} onChange={setUrlaub} suffix="Tage" />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-6">
@@ -290,6 +302,7 @@ export default function WahrerStundenlohnRechner() {
           />
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

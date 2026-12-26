@@ -2216,7 +2216,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'zugewinnausgleich-rechner',
-    letzteAktualisierung: '2026-12-22',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Zugewinnausgleich-Rechner',
     beschreibung: 'Zugewinnausgleich berechnen: Zugewinn beider Ehepartner und Ausgleichsanspruch bei Scheidung oder Erbfall.',
     kategorie: 'Arbeit & Recht',

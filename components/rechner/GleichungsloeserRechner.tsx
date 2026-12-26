@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -104,6 +106,15 @@ export default function GleichungsloeserRechner() {
     };
   }, [typ, quadErgebnis]);
 
+  const fehlend = fehlendeFelder(
+    typ === 'linear' && ['a', a],
+    typ === 'linear' && ['b', b],
+    typ === 'linear' && ['c', c],
+    !(typ === 'linear') && ['a', qa],
+    !(typ === 'linear') && ['b', qb],
+    !(typ === 'linear') && ['c', qc],
+  );
+
   return (
     <div>
       {/* Typ */}
@@ -139,6 +150,7 @@ export default function GleichungsloeserRechner() {
             </div>
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           <div className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4 mb-6 text-center text-lg font-semibold text-gray-800 dark:text-gray-200 tabular-nums">
             {fmt(linErgebnis.na)}x {fmtSigned(linErgebnis.nb)} = {fmt(linErgebnis.nc)}
           </div>
@@ -171,6 +183,7 @@ export default function GleichungsloeserRechner() {
               </div>
             </>
           )}
+          </ErgebnisBereich>
         </>
       ) : (
         <>
@@ -189,6 +202,7 @@ export default function GleichungsloeserRechner() {
             </div>
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           <div className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4 mb-6 text-center text-lg font-semibold text-gray-800 dark:text-gray-200 tabular-nums">
             {fmt(quadErgebnis.na)}x² {fmtSigned(quadErgebnis.nb)}x {fmtSigned(quadErgebnis.nc)} = 0
           </div>
@@ -294,6 +308,7 @@ export default function GleichungsloeserRechner() {
               )}
             </>
           )}
+          </ErgebnisBereich>
         </>
       )}
 
@@ -301,6 +316,7 @@ export default function GleichungsloeserRechner() {
       <CrossLink href="/mathe/pythagoras-rechner" emoji="📐" text="Pythagoras-Rechner: Rechtwinkliges Dreieck" />
       <CrossLink href="/mathe/wissenschaftlicher-taschenrechner" emoji="🔬" text="Wissenschaftlicher Taschenrechner: sin, cos, log, √" />
 
+      <ErgebnisBereich fehlend={fehlend} ohneHinweis>
       <ErgebnisAktionen
         ergebnisText={
           typ === 'linear'
@@ -351,6 +367,7 @@ export default function GleichungsloeserRechner() {
                 }
         }
       />
+      </ErgebnisBereich>
     </div>
   );
 }

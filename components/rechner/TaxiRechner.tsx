@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneTaxi, TARIFE, TARIFE_STAND } from '@/lib/berechnungen/taxi';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -25,6 +27,10 @@ export default function TaxiRechner() {
     if (s <= 0) return null;
     return berechneTaxi(stadt, s, tageszeit === 'nacht', w);
   }, [stadt, strecke, tageszeit, wartezeit]);
+
+  const fehlend = fehlendeFelder(
+    ['Strecke', strecke, '>0'],
+  );
 
   return (
     <div>
@@ -77,6 +83,7 @@ export default function TaxiRechner() {
         />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -251,6 +258,7 @@ export default function TaxiRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

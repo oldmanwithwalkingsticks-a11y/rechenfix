@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -70,6 +72,11 @@ export default function VideoDateigroesseRechner() {
     return `füllt rund ${Math.round((gb / karte) * 100)} % einer ${karte}-GB-Karte`;
   }, [ergebnis]);
 
+  const fehlend = fehlendeFelder(
+    ['Bitrate', bitrate, '>0'],
+    ['Länge', laenge, '>0'],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -99,6 +106,7 @@ export default function VideoDateigroesseRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -176,6 +184,7 @@ export default function VideoDateigroesseRechner() {
           Geben Sie Bitrate und Länge ein, um die Video-Dateigröße zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

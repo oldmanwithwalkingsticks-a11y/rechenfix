@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -39,6 +41,12 @@ export default function Vo2maxRechner() {
 
   const f0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
   const f1 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+
+  const fehlend = fehlendeFelder(
+    methode === 'cooper' && ['In 12 Minuten gelaufene Distanz', distanz, '>0'],
+    !(methode === 'cooper') && ['Maximalpuls', hfmax, '>0'],
+    !(methode === 'cooper') && ['Ruhepuls', hfruhe, '>0'],
+  );
 
   return (
     <div>
@@ -78,6 +86,7 @@ export default function Vo2maxRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -128,6 +137,7 @@ export default function Vo2maxRechner() {
           Wählen Sie eine Methode und geben Sie die nötigen Werte ein.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

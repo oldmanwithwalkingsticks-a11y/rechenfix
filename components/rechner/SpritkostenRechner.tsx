@@ -5,6 +5,8 @@ import { berechneSpritkosten } from '@/lib/berechnungen/spritkosten';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -31,6 +33,12 @@ export default function SpritkostenRechner() {
   );
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Strecke', strecke, '>0'],
+    ['Verbrauch', verbrauch, '>0'],
+    ['Spritpreis', spritpreis, '>0'],
+  );
 
   return (
     <div>
@@ -83,6 +91,7 @@ export default function SpritkostenRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && nStrecke > 0 && nVerbrauch > 0 && nSpritpreis > 0 && (
         <>
@@ -166,6 +175,7 @@ export default function SpritkostenRechner() {
           <AffiliateBox programId="hansemerkur" context="reisekranken" />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

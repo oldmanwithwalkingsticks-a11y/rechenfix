@@ -6,6 +6,8 @@ import type { BruttoNettoErgebnis } from '@/lib/berechnungen/brutto-netto';
 import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnungen/sv-parameter';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import AiExplain from '@/components/rechner/AiExplain';
 import WasWaereWenn from '@/components/rechner/WasWaereWenn';
 import SchnellCheck from '@/components/rechner/SchnellCheck';
@@ -334,6 +336,11 @@ export default function BruttoNettoRechner() {
     }
   }
 
+  const fehlend = fehlendeFelder(
+    ['Bruttogehalt', brutto, '>0'],
+    kvArt === 'gesetzlich' && ['KV-Zusatzbeitrag', kvZusatzbeitrag],
+  );
+
   return (
     <div>
       {/* Abrechnungszeitraum */}
@@ -504,6 +511,7 @@ export default function BruttoNettoRechner() {
         </div>
       </details>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* KI-Schnellcheck Tipps — W196: Monatsbrutto aus dem Ergebnis, bei „jährlich“ kam vorher der Jahresbetrag an */}
       {bruttoNum > 0 && (
         <SchnellCheck
@@ -943,6 +951,7 @@ export default function BruttoNettoRechner() {
 
         </>
       )}
+      </ErgebnisBereich>
 
       {/* Affiliate-Boxen */}
       {ergebnis && (

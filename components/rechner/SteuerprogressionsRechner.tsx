@@ -5,6 +5,8 @@ import { berechneSteuerprogression, PLOT_MAX_EINKOMMEN } from '@/lib/berechnunge
 import { BUNDESLAENDER, type Bundesland, TARIF_2026 } from '@/lib/berechnungen/einkommensteuer';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -115,6 +117,10 @@ export default function SteuerprogressionsRechner() {
   // Y-Achsen-Labels
   const yLabels = [0, 10, 20, 30, 40, 50];
 
+  const fehlend = fehlendeFelder(
+    ['Zu versteuerndes Einkommen', zveStr],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -201,6 +207,7 @@ export default function SteuerprogressionsRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -551,6 +558,7 @@ export default function SteuerprogressionsRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

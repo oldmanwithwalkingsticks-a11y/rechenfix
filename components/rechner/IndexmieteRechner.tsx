@@ -7,6 +7,8 @@ import {
 } from '@/lib/berechnungen/indexmiete';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -44,6 +46,12 @@ export default function IndexmieteRechner() {
     const d = parseIsoLokal(iso); // W191: vorher new Date(iso), westlich von UTC der Vortag
     return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   };
+
+  const fehlend = fehlendeFelder(
+    ['Aktuelle Kaltmiete', kaltmiete, '>0'],
+    ['VPI bei Vertragsabschluss / letzter Anpassung', vpiAlt, '>0'],
+    ['Aktueller VPI', vpiNeu, '>0'],
+  );
 
   return (
     <div>
@@ -98,6 +106,7 @@ export default function IndexmieteRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Neue Kaltmiete</p>
@@ -145,7 +154,8 @@ export default function IndexmieteRechner() {
       </div>
 
       {/* Anpassung möglich? */}
-      {ergebnis.anpassungMoeglich ? (
+      {/* Ohne Datum keine Frist; vorher stand hier „Invalid Date“, auch im ausgelieferten HTML. */}
+      {datumLetzteAnpassung && (ergebnis.anpassungMoeglich ? (
         <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-xl p-4 mb-6">
           <p className="text-green-800 dark:text-green-300 text-sm">
             <strong>✓ Anpassung möglich:</strong> Eine Anpassung ist ab {fmtDatum(ergebnis.fruehestmoeglicheAnpassung)} möglich.
@@ -157,7 +167,7 @@ export default function IndexmieteRechner() {
             <strong>✗ Noch nicht möglich:</strong> Nächste Anpassung erst ab {fmtDatum(ergebnis.fruehestmoeglicheAnpassung)} möglich (noch {ergebnis.monateBisAnpassung} {ergebnis.monateBisAnpassung === 1 ? 'Monat' : 'Monate'}).
           </p>
         </div>
-      )}
+      ))}
 
       {/* VPI-Info */}
       <div className="bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 rounded-xl p-4 mb-6">
@@ -188,16 +198,17 @@ export default function IndexmieteRechner() {
           kaltmiete: `${fmtEuro(parseDeutscheZahl(kaltmiete))} €/Monat`,
           vpiAlt,
           vpiNeu,
-          datumLetzteAnpassung: fmtDatum(datumLetzteAnpassung),
+          datumLetzteAnpassung: datumLetzteAnpassung ? fmtDatum(datumLetzteAnpassung) : 'keine Angabe',
         }}
         ergebnis={{
           kaltmieteNeu: `${fmtEuro(ergebnis.kaltmieteNeu)} €`,
           erhoehung: `${fmtEuro(ergebnis.erhoehungAbsolut)} € (${fmtProzent(ergebnis.erhoehungProzent)} %)`,
           proJahr: `${fmtEuro(ergebnis.erhoehungProJahr)} €`,
           vpiVeraenderung: `${fmtProzent(ergebnis.vpiVeraenderung)} %`,
-          anpassungMoeglich: ergebnis.anpassungMoeglich ? 'Ja' : `Nein (noch ${ergebnis.monateBisAnpassung} Monate)`,
+          anpassungMoeglich: !datumLetzteAnpassung ? 'keine Angabe' : ergebnis.anpassungMoeglich ? 'Ja' : `Nein (noch ${ergebnis.monateBisAnpassung} Monate)`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

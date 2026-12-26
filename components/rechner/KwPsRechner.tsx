@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneKwPs, KW_ZU_PS, PS_ZU_KW } from '@/lib/berechnungen/kw-ps';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -26,6 +28,10 @@ export default function KwPsRechner() {
   const fmtFaktor = (n: number) => n === PS_ZU_KW
     ? n.toLocaleString('de-DE', { minimumFractionDigits: 8, maximumFractionDigits: 8 })
     : n.toLocaleString('de-DE', { minimumFractionDigits: 5, maximumFractionDigits: 5 });
+
+  const fehlend = fehlendeFelder(
+    ['Leistung', wert, '>0'],
+  );
 
   return (
     <div>
@@ -58,6 +64,7 @@ export default function KwPsRechner() {
         />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && nWert > 0 && (
         <>
@@ -104,6 +111,7 @@ export default function KwPsRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
 
       {/* Umrechnungstabelle */}
       <div className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-5">

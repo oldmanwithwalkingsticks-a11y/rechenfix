@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -48,6 +50,11 @@ export default function InternetgeschwindigkeitRechner() {
   }, [nGroesse, nBandbreite, einheit]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Dateigröße', groesse, '>0'],
+    ['Bandbreite', bandbreite, '>0'],
+  );
 
   return (
     <div>
@@ -96,6 +103,7 @@ export default function InternetgeschwindigkeitRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -141,6 +149,7 @@ export default function InternetgeschwindigkeitRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
 
       {!ergebnis && (
         <p className="text-sm text-gray-600 dark:text-gray-400">

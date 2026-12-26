@@ -11,6 +11,8 @@ import {
 import type { ProzentErgebnis } from '@/lib/berechnungen/prozent';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -145,6 +147,11 @@ export default function Prozentrechner() {
     ? `${ergebnisLabel} = ${fmtDisplay(berechnung.ergebnis)}${ergebnisEinheit} | Modus: ${aktuellerModus.kurz}`
     : '';
 
+  const fehlend = fehlendeFelder(
+    [aktuellerModus.label1, wert1],
+    [aktuellerModus.label2, wert2, modus === 'prozentsatz' || modus === 'grundwert' ? '>0' : undefined], // dort wird durch ihn geteilt
+  );
+
   return (
     <div>
       {/* 1: Modus-Auswahl */}
@@ -208,6 +215,7 @@ export default function Prozentrechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {berechnung && (
         <>
@@ -260,6 +268,7 @@ export default function Prozentrechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
 
       </TabGroup>
 

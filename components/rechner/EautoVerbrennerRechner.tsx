@@ -24,6 +24,7 @@ import { ELEKTRO_BEFREIUNG } from '@/lib/berechnungen/kfz-steuer-parameter';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import { clampInputValue, clampInputValueOnBlur, formatEingabe, formatZahl, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import { EingabeFehlt } from '@/components/ui/ErgebnisBereich';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import CrossLink from '@/components/ui/CrossLink';
@@ -336,12 +337,7 @@ export default function EautoVerbrennerRechner() {
         </section>
       </div>
 
-      {!vollstaendig && (
-        <div role="status" className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
-          <p className="font-semibold text-amber-800 dark:text-amber-300 text-sm mb-1">Noch kein Ergebnis</p>
-          <p className="text-amber-800 dark:text-amber-300 text-sm">Bitte ausfüllen: {fehlend.join(', ')}.</p>
-        </div>
-      )}
+      {!vollstaendig && <EingabeFehlt fehlend={fehlend} />}
 
       {ergebnis && (
         <>

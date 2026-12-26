@@ -10,6 +10,8 @@ import {
   type NotenSystem,
 } from '@/lib/berechnungen/noten-international';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -88,6 +90,11 @@ export default function NotenInternationalRechner() {
   const ergebnisText = ergebnis
     ? `Deutsche Note: ${ergebnis.deutscheNote.toLocaleString('de-DE', { minimumFractionDigits: 1 })} (${ergebnis.bewertung}) | GPA: ${fmtGpa(ergebnis.gpa)} | UK: ${ergebnis.ukClassification} | ECTS: ${ergebnis.ectsGrade}`
     : '';
+
+  const fehlend = fehlendeFelder(
+    system === 'deutsch' && ['Deutsche Note', deutschWert, '>0'],
+    system === 'gpa' && ['GPA', gpaWert],
+  );
 
   return (
     <div>
@@ -179,6 +186,7 @@ export default function NotenInternationalRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-5">
@@ -292,6 +300,7 @@ export default function NotenInternationalRechner() {
           />
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

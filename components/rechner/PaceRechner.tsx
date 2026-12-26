@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -131,6 +133,13 @@ export default function PaceRechner() {
     { event: 'Marathon',     dist: 42.195,  zielzeit: '4:00:00', zielSek: 240*60 },
     { event: 'Marathon',     dist: 42.195,  zielzeit: '4:30:00', zielSek: 270*60 },
   ];
+
+  const fehlend = fehlendeFelder(
+    modus !== 'distanz' && ['Distanz', distanz, '>0'],
+    // Ein leeres Teilfeld zählt als 0; erst eine Zeit ganz ohne Angabe fehlt.
+    modus !== 'zeit' && !(parseInt(stunden, 10) || parseInt(minuten, 10) || parseInt(sekunden, 10)) && ['Zeit', ''],
+    modus !== 'pace' && !(parseInt(paceMin, 10) || parseInt(paceSek, 10)) && ['Pace', ''],
+  );
 
   return (
     <div>
@@ -267,6 +276,7 @@ export default function PaceRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
@@ -392,6 +402,7 @@ export default function PaceRechner() {
           leistung: ergebnis.stufe,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

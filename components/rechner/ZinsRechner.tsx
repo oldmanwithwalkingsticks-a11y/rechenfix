@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneZinsen } from '@/lib/berechnungen/zinsen';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -39,6 +41,12 @@ export default function ZinsRechner() {
   const eigenkapitalAnteil = ergebnis && ergebnis.endkapital > 0
     ? (ergebnis.eigenkapital / ergebnis.endkapital) * 100
     : 0;
+
+  const fehlend = fehlendeFelder(
+    ['Anfangskapital', anfangskapital, nSparrate > 0 ? undefined : '>0'],
+    ['Zinssatz', zinssatz],
+    ['Laufzeit', laufzeit, '>0'],
+  );
 
   return (
     <div>
@@ -101,6 +109,7 @@ export default function ZinsRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -279,6 +288,7 @@ export default function ZinsRechner() {
           </div>
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

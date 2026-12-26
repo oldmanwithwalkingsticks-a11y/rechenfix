@@ -8,6 +8,8 @@ import {
   type RiesterFamilienstand,
 } from '@/lib/berechnungen/riester';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -55,6 +57,10 @@ export default function RiesterRechner() {
       return next;
     });
   };
+
+  const fehlend = fehlendeFelder(
+    ['Jahresbruttoeinkommen', brutto, '>0'],
+  );
 
   return (
     <div>
@@ -157,6 +163,7 @@ export default function RiesterRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -294,6 +301,7 @@ export default function RiesterRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

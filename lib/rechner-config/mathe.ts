@@ -3,7 +3,7 @@ import type { RechnerConfig } from './types';
 export const matheRechner: RechnerConfig[] = [
   {
     slug: 'bruchrechner',
-    letzteAktualisierung: '2026-11-28',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Bruchrechner',
     beschreibung: 'Brüche berechnen: Addieren, subtrahieren, multiplizieren, dividieren. Mit Rechenweg, Kürzen, Umrechnung und Brüchen dazwischen.',
     kategorie: 'Mathe & Schule',
@@ -596,7 +596,7 @@ export const matheRechner: RechnerConfig[] = [
   },
   {
     slug: 'durchschnitt-rechner',
-    letzteAktualisierung: '2026-05-21',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Durchschnittsrechner',
     beschreibung: 'Durchschnitt berechnen: Arithmetisches & gewichtetes Mittel, Median, Modus und Standardabweichung.',
     kategorie: 'Mathe & Schule',

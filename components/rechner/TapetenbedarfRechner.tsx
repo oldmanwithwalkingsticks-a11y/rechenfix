@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneTapetenbedarf } from '@/lib/berechnungen/tapetenbedarf';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -82,6 +84,19 @@ export default function TapetenbedarfRechner() {
   );
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    modus === 'detail' && ['Breite der Wände', [w1b, w2b, w3b, w4b], '>0'],
+    modus === 'detail' && ['Höhe der Wände', [w1h, w2h, w3h, w4h], '>0'],
+    modus === 'schnell' && ['Raumlänge', raumLaenge, '>0'],
+    modus === 'schnell' && ['Raumbreite', raumBreite, '>0'],
+    modus === 'schnell' && ['Raumhöhe', raumHoehe, '>0'],
+    ['Fensterbreite', fensterB],
+    ['Fensterhöhe', fensterH],
+    ['Türbreite', tuerB],
+    ['Türhöhe', tuerH],
+    ['Verschnitt', verschnitt],
+  );
 
   return (
     <div>
@@ -236,6 +251,7 @@ export default function TapetenbedarfRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-4">
@@ -353,6 +369,7 @@ export default function TapetenbedarfRechner() {
           </div>
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

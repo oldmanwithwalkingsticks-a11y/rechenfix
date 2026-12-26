@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneBudget } from '@/lib/berechnungen/budget';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -102,6 +104,10 @@ export default function BudgetRechner() {
   };
 
   const ueberschussPositiv = ergebnis ? ergebnis.ueberschuss >= 0 : true;
+
+  const fehlend = fehlendeFelder(
+    ['Netto-Einkommen', nettoEinkommen, '>0'],
+  );
 
   return (
     <div className="space-y-6">
@@ -207,6 +213,7 @@ export default function BudgetRechner() {
         </div>
       </section>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -469,6 +476,7 @@ export default function BudgetRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

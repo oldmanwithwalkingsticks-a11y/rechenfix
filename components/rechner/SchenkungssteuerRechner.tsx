@@ -10,6 +10,8 @@ import {
 } from '@/lib/berechnungen/schenkungssteuer';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -45,6 +47,10 @@ export default function SchenkungssteuerRechner() {
       hausratFreibetrag,
     }),
     [schenkungswert, verwandtschaft, bereitsGenutzt, hausratFreibetrag],
+  );
+
+  const fehlend = fehlendeFelder(
+    ['Wert der Schenkung', schenkungswert],
   );
 
   return (
@@ -113,6 +119,7 @@ export default function SchenkungssteuerRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       {ergebnis.steuerfrei ? (
         <div className="result-box mb-6" style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}>
@@ -286,6 +293,7 @@ export default function SchenkungssteuerRechner() {
           netto: `${fmtEuro(ergebnis.nettoSchenkung)} €`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

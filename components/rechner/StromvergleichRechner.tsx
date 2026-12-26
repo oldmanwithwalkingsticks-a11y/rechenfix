@@ -5,6 +5,8 @@ import { berechneStromvergleich, ARBEITSPREIS_DURCHSCHNITT, typischeJahreskosten
 import { HAUSHALTSVERBRAUCH } from '@/lib/berechnungen/stromverbrauch';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -35,6 +37,12 @@ export default function StromvergleichRechner() {
   }, [verbrauch, arbeitspreis, grundpreis]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Jahresverbrauch', verbrauch, '>0'],
+    ['Aktueller Arbeitspreis', arbeitspreis],
+    ['Aktueller Grundpreis', grundpreis],
+  );
 
   return (
     <div>
@@ -90,6 +98,7 @@ export default function StromvergleichRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -235,6 +244,7 @@ export default function StromvergleichRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

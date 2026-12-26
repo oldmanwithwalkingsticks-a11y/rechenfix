@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneGgtKgv } from '@/lib/berechnungen/ggt-kgv';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -23,6 +25,11 @@ export default function GgtKgvRechner() {
   }, [zahl1, zahl2, zahl3, zahl4]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE');
+
+  const fehlend = fehlendeFelder(
+    ['Zahl 1', zahl1, '>0'],
+    ['Zahl 2', zahl2, '>0'],
+  );
 
   return (
     <div>
@@ -47,6 +54,7 @@ export default function GgtKgvRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -142,6 +150,7 @@ export default function GgtKgvRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

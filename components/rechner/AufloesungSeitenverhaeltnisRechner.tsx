@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -125,6 +127,14 @@ export default function AufloesungSeitenverhaeltnisRechner() {
     ? (ergebnisA ? `${fmt0(pxBreite)} × ${fmt0(pxHoehe)} px = Seitenverhältnis ${ergebnisA.ratio}${ergebnisA.label ? ` (${ergebnisA.label})` : ` (nächstliegend: ${ergebnisA.naechste})`}` : '')
     : (ergebnisB ? `Verhältnis ${formatEingabe(nVw)}:${formatEingabe(nVh)}, ${bekannteSeite === 'breite' ? 'Breite' : 'Höhe'} ${formatEingabe(nPixel)} px → ${ergebnisB.label} ${fmt1(ergebnisB.wert)} px` : '');
 
+  const fehlend = fehlendeFelder(
+    modus === 'A' && ['Breite', breite, '>0'],
+    modus === 'A' && ['Höhe', hoehe, '>0'],
+    !(modus === 'A') && ['Verhältnis Breite', vw, '>0'],
+    !(modus === 'A') && ['Verhältnis Höhe', vh, '>0'],
+    !(modus === 'A') && ['Pixel', pixelwert, '>0'],
+  );
+
   return (
     <div>
       {/* Modus */}
@@ -181,6 +191,7 @@ export default function AufloesungSeitenverhaeltnisRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {modus === 'A' && ergebnisA ? (
         <>
           <div className="result-box mb-6">
@@ -286,6 +297,7 @@ export default function AufloesungSeitenverhaeltnisRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
 
       {!ergebnisA && !ergebnisB && (
         <p className="text-sm text-gray-600 dark:text-gray-400">

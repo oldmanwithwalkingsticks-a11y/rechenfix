@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -148,6 +150,11 @@ export default function BrotbackRechner() {
 
   const ergebnisText = `Brotback-Rechner (${rezept.name}): ${fmt(ergebnis.mehlHaupt, 0)} g Mehl, ${fmt(ergebnis.wasserHaupt, 0)} g Wasser, ${fmt(ergebnis.salzMenge, 1)} g Salz${ergebnis.asg > 0 ? `, ${fmt(ergebnis.asg, 0)} g Sauerteig-ASG` : ''}${ergebnis.frischHefe > 0 ? `, ${fmt(ergebnis.frischHefe, 1)} g Frischhefe` : ''}`;
 
+  const fehlend = fehlendeFelder(
+    ['Anzahl Brote', anzahl, '>0'],
+    ['Teiggewicht pro Brot', teigGewicht, '>0'],
+  );
+
   return (
     <div>
       {/* === 1: Brottyp === */}
@@ -226,6 +233,7 @@ export default function BrotbackRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1 text-center">
@@ -399,6 +407,7 @@ export default function BrotbackRechner() {
           backempfehlung: `${rezept.backtemp} °C, ca. ${rezept.backzeitMin} Min`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

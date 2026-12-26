@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -146,6 +148,14 @@ export default function GmbhGfRechner() {
 
   const kistSatzProzent = bundesland === 'Bayern' || bundesland === 'Baden-Württemberg' ? 8 : 9;
 
+  const fehlend = fehlendeFelder(
+    ['GF-Bruttogehalt / Monat', brutto],
+    kv === 'gkv' && ['KV-Zusatzbeitrag', kvZusatz],
+    kv === 'pkv' && ['Monatlicher PKV-Beitrag', pkvBeitrag],
+    firmenwagen && ['Listenpreis', listenpreis, '>0'],
+    firmenwagen && ['Entfernung Arbeit', km],
+  );
+
   return (
     <div>
       <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-6">
@@ -262,6 +272,7 @@ export default function GmbhGfRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Ihr Netto / Monat</p>
@@ -345,6 +356,7 @@ export default function GmbhGfRechner() {
           'Abgabenquote': `${ergebnis.quote.toFixed(1)} %`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

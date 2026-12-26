@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -59,6 +61,10 @@ export default function ProteinRechner() {
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const fmt1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+  const fehlend = fehlendeFelder(
+    ['Körpergewicht', gewicht, '>0'],
+  );
+
   return (
     <div>
       {/* Gewicht */}
@@ -111,6 +117,7 @@ export default function ProteinRechner() {
         </select>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -202,6 +209,7 @@ export default function ProteinRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneEstrich, ESTRICH_TYPEN, PUTZ_TYPEN } from '@/lib/berechnungen/estrich';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -36,6 +38,11 @@ export default function EstrichRechner() {
   }, [material, flaeche, dicke, estrichTyp, putzTyp]);
 
   const typen = material === 'estrich' ? ESTRICH_TYPEN : PUTZ_TYPEN;
+
+  const fehlend = fehlendeFelder(
+    ['Fläche', flaeche, '>0'],
+    ['Schichtdicke', dicke, '>0'],
+  );
 
   return (
     <div>
@@ -76,6 +83,7 @@ export default function EstrichRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           <div className="result-box mb-4">
@@ -154,6 +162,7 @@ export default function EstrichRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneBlutdruck, type BlutdruckMessung } from '@/lib/berechnungen/blutdruck';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -73,6 +75,13 @@ export default function BlutdruckRechner() {
     setMessungen(prev => prev.map((m, i) => i === index ? { ...m, [feld]: wert } : m));
   };
 
+  const belegt = messungen.filter(m => m.sys !== '' || m.dia !== '');
+  const fehlend = fehlendeFelder(
+    modus === 'eine' && ['Systolisch', sys1, '>0'],
+    modus === 'eine' && ['Diastolisch', dia1, '>0'],
+    modus !== 'eine' && ['beide Werte je Messung', belegt.length > 0 ? belegt.flatMap(m => [m.sys, m.dia]) : '', '>0'],
+  );
+
   return (
     <div>
       <div className="space-y-4 mb-6">
@@ -116,6 +125,7 @@ export default function BlutdruckRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {hatVertauschteMessung && (
         <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-4">
           <p className="text-sm text-amber-800 dark:text-amber-300">
@@ -217,6 +227,7 @@ export default function BlutdruckRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

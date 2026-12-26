@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -111,6 +113,14 @@ export default function PoolkostenRechner() {
   const fmt0 = (n: number) =>
     n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
+  const fehlend = fehlendeFelder(
+    groesse === 'eigen' && ['Länge', laenge, '>0'],
+    groesse === 'eigen' && ['Breite', breite, '>0'],
+    groesse === 'eigen' && ['Tiefe', tiefe, '>0'],
+    ['Strompreis', strompreis],
+    ['Wasserpreis', wasserpreis],
+  );
+
   return (
     <div>
       {/* Poolgröße */}
@@ -200,6 +210,7 @@ export default function PoolkostenRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       <div className="result-box mb-6" style={{ background: 'linear-gradient(135deg, #0ea5e9, #06b6d4)' }}>
         <p className="text-white/90 text-sm mb-1">Jährliche Poolkosten ({fmt0(ergebnis.volumen)} m³)</p>
@@ -274,6 +285,7 @@ export default function PoolkostenRechner() {
           wartungEuro: fmt0(ergebnis.wartung),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

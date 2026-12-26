@@ -3,6 +3,8 @@
 import { useState, useMemo, useRef } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -187,6 +189,11 @@ export default function NaehrwertRechner() {
 
   const ergebnisText = `Nährwert pro Portion: ${fmt(ergebnis.proP.kcal, 0)} kcal | Protein: ${fmt(ergebnis.proP.protein, 1)} g | KH: ${fmt(ergebnis.proP.kh, 1)} g | Fett: ${fmt(ergebnis.proP.fett, 1)} g (bei ${ergebnis.portionenN} Portionen)`;
 
+  const fehlend = fehlendeFelder(
+    ['Menge der Zutaten', zutaten.map(z => z.menge)],
+    ['Anzahl Portionen', portionen, '>0'],
+  );
+
   return (
     <div>
       {/* === Zutaten-Liste === */}
@@ -255,6 +262,7 @@ export default function NaehrwertRechner() {
         <NummerEingabe aria-label="Anzahl Portionen" value={portionen} onChange={setPortionen} placeholder="4" einheit="Portionen" />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1 text-center">Pro Portion (1 von {ergebnis.portionenN})</p>
@@ -375,6 +383,7 @@ export default function NaehrwertRechner() {
           tagesAnteil: `${fmt(ergebnis.tagesAnteil, 0)} % des Tagesbedarfs`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

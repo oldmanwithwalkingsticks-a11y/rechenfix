@@ -7,6 +7,8 @@ import {
   VFE_BEARBEITUNGSGEBUEHR_EUR,
 } from '@/lib/berechnungen/vorfaelligkeitsentschaedigung';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -49,6 +51,13 @@ export default function VorfaelligkeitsentschaedigungRechner() {
     ? `Keine Vorfälligkeitsentschädigung: Marktzins (${result.markt.toLocaleString('de-DE')} %) liegt über dem Vertragszins (${result.alt.toLocaleString('de-DE')} %) — die Bank hat keinen Zinsnachteil.`
     : `Vorfälligkeitsentschädigung (geschätzt): ${fmtEuro(result.vfe)} + ${fmtEuro(BEARBEITUNG)} Bearbeitung = ${fmtEuro(result.gesamt)}. Basis: Restschuld ${fmtEuro(result.rs)}, Zinsmarge ${result.zinsmarge.toLocaleString('de-DE', { maximumFractionDigits: 2 })} %, Restlaufzeit ${fmtJahre(result.rl)} Jahre.`;
 
+  const fehlend = fehlendeFelder(
+    ['Restschuld', restschuld, '>0'],
+    ['Aktueller Zinssatz', altZins],
+    ['Restlaufzeit der Zinsbindung', restlaufzeit, '>0'],
+    ['Aktueller Marktzins', marktZins],
+  );
+
   return (
     <div>
       <div className="mb-4">
@@ -72,6 +81,7 @@ export default function VorfaelligkeitsentschaedigungRechner() {
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Aktueller Bauzins für die Restlaufzeit</p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       <div className="result-box mb-6" style={{ background: 'linear-gradient(135deg, #1e3a8a, #7c3aed)' }}>
         <p className="text-white/90 text-sm mb-1">Geschätzte Vorfälligkeitsentschädigung</p>
@@ -143,6 +153,7 @@ export default function VorfaelligkeitsentschaedigungRechner() {
           Sonderkuendigung: 'nach 10 Jahren Zinsbindung ohne VFE möglich (§ 489 BGB)',
         }}
       />
+      </ErgebnisBereich>
 
     </div>
   );

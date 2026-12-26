@@ -10,6 +10,7 @@
 7. Input-Felder min. 48px Höhe
 8. Fertig ist ein Rechner erst, wenn Karola Rechner (Skill `karola-rechner`) ihn nach dem Deploy abgenommen hat: Urteil „abnahmefähig“. Ihre Prüfskripte laufen schon vor dem Commit (rechner-builder Step 11b, Teil 2). Dasselbe gilt für jede Welle, die Rechenkern, Texte oder Komponente eines Rechners ändert. Ausgenommen sind Wellen, die an Rechner-Komponenten nur Barrierefreiheits-Attribute (`id`, `htmlFor`, `aria-*`, `role`, `type="button"`, `tabIndex`), Linkklassen, Überschriften-Ebenen, Texte nur für Screenreader (`sr-only`) oder die Tastaturbedienung ändern, ohne Rechenweg und angezeigte Zahlen zu berühren: Dort ersetzt die axe-Messung über alle Seiten die Abnahme, bei Tastaturbedienung zusätzlich eine Funktionsprobe per Tastatur; `verify:alle` läuft wie immer vor dem Commit (Wellen 201 und 202).
 9. **Änderungsprotokoll (seit Dezember 2026):** Wer an einem Rechner etwas ändert, das Nutzer merken — neuer Wert, neues Gesetz, falsches Ergebnis oder falsche Aussage, neue Funktion —, setzt `letzteAktualisierung` auf das Datum der Welle und schreibt mit demselben Datum einen Eintrag in [lib/aenderungen.ts](lib/aenderungen.ts); ein neuer Rechner bekommt einen Eintrag der Art `neu`. Die Einträge stehen öffentlich auf `/aktualisierungen`, jede Rechnerseite verlinkt dorthin („Was wurde geändert?“). Geschrieben für Nutzer: was war falsch oder ist anders, mit einem Beispiel in Zahlen, ohne Wellennummern und interne Namen. Eigene Fehler gehören hinein, wenn ein Ergebnis oder eine Aussage falsch war. Kommende Gesetzesänderungen stehen dort unter `AUSBLICK` und ziehen beim Umstellen ins Protokoll um. Nutzerwünsche bleiben in `lib/feedback-log.ts`. `scripts/verify-aenderungen.ts` ist rot, wenn ein Datum ohne Eintrag dasteht oder ein Eintrag das Datum nicht mitgezogen hat.
+10. **Leere Felder (seit Dezember 2026):** `parseDeutscheZahl('')` ist 0, ein geleertes Feld rechnet also still mit 0 weiter. Deshalb stehen die Pflichtfelder jedes Rechners in `fehlendeFelder(…)` ([lib/pflichtfelder.ts](lib/pflichtfelder.ts)) direkt vor dem `return`, und alles Gerechnete samt Kopieren, Teilen und „Fix erklärt“ steht in `<ErgebnisBereich fehlend={fehlend}>` ([components/ui/ErgebnisBereich.tsx](components/ui/ErgebnisBereich.tsx)). Der zeigt sonst „Noch kein Ergebnis. Bitte ausfüllen: …“. Pflicht ist jedes Feld, ohne das das Ergebnis falsch wäre; ein freiwilliges Feld kommt mit Grund nach `FREIWILLIG` in `scripts/verify-leere-felder.ts`, und eine Zeile, die daraus gerechnet ist, entfällt ohne Angabe (kein „0,00 €“ für einen fehlenden Preis). Das Prüfskript leert jedes vorbelegte Feld jedes Rechners in jeder Betriebsart.
 
 ## Affiliate-System
 - Komponente: `components/AffiliateBox.tsx` (NICHT `src/components/...` — Pfad seit jeher unter `components/`)
@@ -932,7 +933,7 @@ Top-10-Rechner sind nach Welle 13 auf konsistentem Pattern. Bei Updates und neue
 
 ### Calculator-Component-Pattern
 
-Innerhalb des `{ergebnis && (...)}`-Blocks:
+Innerhalb des `{ergebnis && (...)}`-Blocks (der im `<ErgebnisBereich>` steht, siehe Pflicht 10 oben):
 
 1. Result-Box
 2. Custom-UI (rechner-spezifisch)

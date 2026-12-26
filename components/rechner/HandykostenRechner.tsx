@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneHandykosten } from '@/lib/berechnungen/handykosten';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -44,6 +46,10 @@ export default function HandykostenRechner() {
   }, [tarifpreis, laufzeit, geraetepreis, hatRaten, monatlicheRate, zusatzoptionen, datenvolumen, aktuellerAnbieter, anschlussgebuehr]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Monatlicher Tarifpreis', tarifpreis, '>0'],
+  );
 
   return (
     <div>
@@ -158,6 +164,7 @@ export default function HandykostenRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -176,7 +183,7 @@ export default function HandykostenRechner() {
               </div>
               <div className="text-center">
                 <p className="text-white/60 text-xs mb-1">Kosten pro GB</p>
-                <p className="text-lg font-bold">{fmt(ergebnis.kostenProGb)} €</p>
+                <p className="text-lg font-bold">{ergebnis.kostenProGb > 0 ? `${fmt(ergebnis.kostenProGb)} €` : '–'}</p>
               </div>
             </div>
           </div>
@@ -288,7 +295,7 @@ export default function HandykostenRechner() {
           <CrossLink href="/alltag/abo-rechner" emoji="📋" text="Alle Abos im Blick — monatliche Kosten berechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`Handykosten: ${fmt(ergebnis.effektiveMonatskosten)} €/Monat, ${fmt(ergebnis.jahreskosten)} €/Jahr (${fmt(ergebnis.kostenProGb)} €/GB)`}
+            ergebnisText={`Handykosten: ${fmt(ergebnis.effektiveMonatskosten)} €/Monat, ${fmt(ergebnis.jahreskosten)} €/Jahr${ergebnis.kostenProGb > 0 ? ` (${fmt(ergebnis.kostenProGb)} €/GB)` : ''}`}
             seitenTitel="Handykosten-Rechner"
           />
 
@@ -304,17 +311,18 @@ export default function HandykostenRechner() {
               monatlicheRateEuro: hatRaten ? parseDeutscheZahl(monatlicheRate) : 0,
               zusatzoptionenEuro: parseDeutscheZahl(zusatzoptionen),
               anschlussgebuehrEuro: parseDeutscheZahl(anschlussgebuehr) || 0,
-              datenvolumenGb: parseDeutscheZahl(datenvolumen),
+              ...(ergebnis.kostenProGb > 0 ? { datenvolumenGb: parseDeutscheZahl(datenvolumen) } : {}),
             }}
             ergebnis={{
               effektiveMonatskostenEuro: ergebnis.effektiveMonatskosten,
               jahreskostenEuro: ergebnis.jahreskosten,
               gesamtkostenEuro: ergebnis.gesamtkosten,
-              kostenProGbEuro: ergebnis.kostenProGb,
+              ...(ergebnis.kostenProGb > 0 ? { kostenProGbEuro: ergebnis.kostenProGb } : {}),
             }}
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

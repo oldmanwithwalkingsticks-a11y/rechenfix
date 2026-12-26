@@ -7,6 +7,8 @@ import { RENTENWERT_AB_01_07_2026 } from '@/lib/berechnungen/rente';
 import { BBG_RV_MONAT } from '@/lib/berechnungen/brutto-netto';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -51,6 +53,13 @@ export default function RentenRechner() {
 
   const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
   const fmtDez = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Aktuelles Alter', alter, '>0'],
+    ['Aktuelles Monatsbrutto', monatsbrutto, '>0'],
+    ['Bisherige Beitragsjahre', beitragsjahre],
+    ['Gewünschtes Netto-Einkommen im Alter', gewuenschtesNetto],
+  );
 
   return (
     <div>
@@ -118,6 +127,7 @@ export default function RentenRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -400,6 +410,7 @@ export default function RentenRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

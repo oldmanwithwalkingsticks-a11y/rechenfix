@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneAbfindung, type KirchensteuerOption } from '@/lib/berechnungen/abfindung';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -40,6 +42,14 @@ export default function AbfindungsRechner() {
   );
 
   const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
+
+  const fehlend = fehlendeFelder(
+    ['Monatsbruttoeinkommen', monatsBrutto, '>0'],
+    ['Betriebszugehörigkeit', betriebsjahre, '>0'],
+    eigeneAbfindung && ['Abfindungsbetrag', eigeneAbfindungBetrag, '>0'],
+    !(eigeneAbfindung) && ['Faktor', faktor, '>0'],
+    ['Zu versteuerndes Einkommen', jahresBrutto, '>0'],
+  );
 
   return (
     <div>
@@ -135,6 +145,7 @@ export default function AbfindungsRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -302,6 +313,7 @@ export default function AbfindungsRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

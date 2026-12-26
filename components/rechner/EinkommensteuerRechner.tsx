@@ -5,6 +5,8 @@ import { berechneEinkommensteuer, type Steuerjahr } from '@/lib/berechnungen/ein
 import { parseDeutscheZahl, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import { BUNDESLAENDER } from '@/lib/berechnungen/brutto-netto';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -48,6 +50,10 @@ export default function EinkommensteuerRechner() {
     .join(' ');
   const aktuellerX = Math.min((parseDeutscheZahl(zvE) / maxEink) * 100, 100);
   const aktuellerY = 100 - Math.min(ergebnis.einkommensteuer / maxEst, 1) * 100;
+
+  const fehlend = fehlendeFelder(
+    ['Zu versteuerndes Einkommen', zvE],
+  );
 
   return (
     <div>
@@ -158,6 +164,7 @@ export default function EinkommensteuerRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
@@ -368,6 +375,7 @@ export default function EinkommensteuerRechner() {
           durchschnitt: `${fmtProzent(ergebnis.durchschnittssteuersatz)} %`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

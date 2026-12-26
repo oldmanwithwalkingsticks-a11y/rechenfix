@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -66,6 +68,10 @@ export default function FtpRechner() {
   const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
   const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  const fehlend = fehlendeFelder(
+    ['Durchschnittsleistung im Test', leistung, '>0'],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -88,6 +94,7 @@ export default function FtpRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -165,6 +172,7 @@ export default function FtpRechner() {
           Geben Sie Ihre Testleistung ein, um die FTP und die Trainingszonen zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -7,6 +7,8 @@ import {
 } from '@/lib/berechnungen/ueberstunden';
 import { parseDeutscheZahl, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -86,6 +88,15 @@ export default function UeberstundenRechner() {
   const updateTag = (idx: number, val: string) => {
     setTagesStunden(prev => prev.map((v, i) => i === idx ? val : v));
   };
+
+  const fehlend = fehlendeFelder(
+    modus === 'berechnen' && ['Vertragliche Wochenarbeitszeit', vertraglicheStunden, '>0'],
+    modus === 'berechnen' && eingabeArt === 'gesamt' && ['Tatsächliche Wochenarbeitszeit', tatsaechlich],
+    modus === 'berechnen' && zeitraum === 'custom' && ['Zeitraum in Wochen', customWochen, '>0'],
+    modus === 'verguetung' && ['Anzahl Überstunden', ueberstunden, '>0'],
+    modus === 'verguetung' && ['Bruttogehalt monatlich', bruttogehalt, '>0'],
+    modus === 'verguetung' && ['Monatsstunden', monatsstunden, '>0'],
+  );
 
   return (
     <div>
@@ -222,6 +233,7 @@ export default function UeberstundenRechner() {
             )}
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {/* Ergebnis */}
           {ergebnis1 && (
             <div className="space-y-4">
@@ -303,6 +315,7 @@ export default function UeberstundenRechner() {
               />
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
 
@@ -403,6 +416,7 @@ export default function UeberstundenRechner() {
             </div>
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {/* Ergebnis */}
           {ergebnis2 && (
             <div className="space-y-4">
@@ -476,6 +490,7 @@ export default function UeberstundenRechner() {
               />
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
 

@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneStundenlohn, type StundenlohnModus } from '@/lib/berechnungen/stundenlohn';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -37,6 +39,15 @@ export default function StundenlohnRechner() {
   );
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    modus === 'stundenlohn' && ['Bruttogehalt', bruttogehalt, '>0'],
+    (((modus === 'stundenlohn') || (modus === 'monatsgehalt')) || (modus === 'jahresgehalt')) && ['Stunden/Woche', wochenstunden, '>0'],
+    ((modus === 'stundenlohn') || (modus === 'jahresgehalt')) && ['Tage/Woche', arbeitstage, '>0'],
+    ((modus === 'monatsgehalt') || (modus === 'jahresgehalt')) && ['Stundenlohn', stundenlohn, '>0'],
+    modus === 'jahresgehalt' && ['Urlaubstage/Jahr', urlaubstage],
+    modus === 'jahresgehalt' && ['Feiertage/Jahr', feiertage],
+  );
 
   return (
     <div>
@@ -122,6 +133,7 @@ export default function StundenlohnRechner() {
         </>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-4">
@@ -275,6 +287,7 @@ export default function StundenlohnRechner() {
           </div>
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

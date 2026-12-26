@@ -8,6 +8,8 @@ import {
 } from '@/lib/berechnungen/pendlerpauschale';
 import { parseDeutscheZahl, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -55,6 +57,16 @@ export default function PendlerpauschaleRechner() {
     arbeitstageProWoche: parseInt(tageProWoche, 10) || 5,
     weitereWerbungskosten: parseDeutscheZahl(weitereWK) || 0,
   }), [entfernung, effektiveArbeitstage, grenzsteuersatz, homeofficeTageZahl, tageProWoche, weitereWK]);
+
+  const fehlend = fehlendeFelder(
+    ['Einfache Entfernung', entfernung, '>0'],
+    arbeitstageMode === 'direkt' && ['Arbeitstage pro Jahr', arbeitstage, '>0'],
+    !(arbeitstageMode === 'direkt') && ['Arbeitstage/Woche', tageProWoche, '>0'],
+    !(arbeitstageMode === 'direkt') && ['Urlaubstage', urlaubstage],
+    !(arbeitstageMode === 'direkt') && ['Feiertage', feiertage],
+    !(arbeitstageMode === 'direkt') && ['Krankheitstage', krankheitstage],
+    ['Grenzsteuersatz', grenzsteuersatz, '>0'],
+  );
 
   return (
     <div>
@@ -229,6 +241,7 @@ export default function PendlerpauschaleRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-4">
@@ -351,6 +364,7 @@ export default function PendlerpauschaleRechner() {
           />
         </div>
       )}
+      </ErgebnisBereich>
 
       {/* Disclaimer */}
       <p className="text-xs text-gray-600 dark:text-gray-400 mt-6 text-center">

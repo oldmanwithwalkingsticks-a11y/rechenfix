@@ -12,6 +12,8 @@ import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import { AffiliateBox } from '@/components/AffiliateBox';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 
 type Modus = 'anspruch' | 'resturlaub';
 
@@ -57,6 +59,13 @@ export default function UrlaubstageRechner() {
 
   const anspruchErgebnis = useMemo(() => berechneUrlaubsanspruch(anspruchEingabe), [anspruchEingabe]);
   const resturlaubErgebnis = useMemo(() => berechneResturlaub(resturlaubEingabe), [resturlaubEingabe]);
+
+  const fehlend = fehlendeFelder(
+    modus === 'anspruch' && ['Vertragliche Urlaubstage/Jahr', vertraglicheTage, '>0'],
+    modus === 'anspruch' && teilzeit && ['Arbeitstage pro Woche', teilzeitTage, '>0'],
+    modus === 'resturlaub' && ['Urlaubstage pro Jahr', urlaubstageProJahr],
+    modus === 'resturlaub' && ['Bereits genommene Tage', bereitsGenommen],
+  );
 
   return (
     <div>
@@ -207,6 +216,7 @@ export default function UrlaubstageRechner() {
             <span className="text-sm text-gray-700 dark:text-gray-300">Schwerbehindert (GdB ≥ 50)</span>
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {/* Ergebnis */}
           {anspruchErgebnis && (
             <div className="space-y-4">
@@ -287,6 +297,7 @@ export default function UrlaubstageRechner() {
               )}
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
 
@@ -348,6 +359,7 @@ export default function UrlaubstageRechner() {
             </div>
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {/* Ergebnis */}
           {resturlaubErgebnis && (
             <div className="space-y-4 mt-6">
@@ -428,6 +440,7 @@ export default function UrlaubstageRechner() {
               </div>
             </div>
           )}
+          </ErgebnisBereich>
 
           {!resturlaubErgebnis && kuendigungsDatum && (
             <div className="bg-yellow-50 dark:bg-yellow-500/10 border border-yellow-200 dark:border-yellow-500/30 rounded-xl p-4 mt-4">

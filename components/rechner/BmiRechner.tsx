@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneBmi, bmiKategorien, BMI_ADULT_MIN_AGE } from '@/lib/berechnungen/bmi';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -36,6 +38,11 @@ export default function BmiRechner() {
   // und der alters-adjustierte Optimalbereich unterdrückt — stattdessen Hinweis auf
   // Perzentilen-Referenztabellen (Kromeyer-Hauschild) und Kinderärzt:in.
   const istKind = nAlter !== undefined && nAlter > 0 && nAlter < BMI_ADULT_MIN_AGE;
+
+  const fehlend = fehlendeFelder(
+    ['Gewicht', gewicht, '>0'],
+    ['Größe', groesse, '>0'],
+  );
 
   return (
     <div>
@@ -86,6 +93,7 @@ export default function BmiRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && nGewicht > 0 && nGroesse > 0 && (
         <>
@@ -233,6 +241,7 @@ export default function BmiRechner() {
           </div>
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

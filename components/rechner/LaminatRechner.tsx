@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneLaminat } from '@/lib/berechnungen/laminat';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -44,6 +46,14 @@ export default function LaminatRechner() {
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmt1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fmt0 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+  const mitPreis = parseDeutscheZahl(preis) > 0;
+  const fehlend = fehlendeFelder(
+    flaecheModus === 'masse' && ['Raumlänge', laengeM, '>0'],
+    flaecheModus === 'masse' && ['Raumbreite', breiteM, '>0'],
+    !(flaecheModus === 'masse') && ['Raumfläche', flaecheQm, '>0'],
+    ['Paketgröße', paketGroesse, '>0'],
+  );
 
   return (
     <div>
@@ -108,6 +118,7 @@ export default function LaminatRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -118,11 +129,11 @@ export default function LaminatRechner() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 pt-4 border-t border-white/20">
               <div className="text-center">
                 <p className="text-white/60 text-xs mb-1">Materialkosten</p>
-                <p className="text-lg font-bold">{fmt(ergebnis.materialkosten)} €</p>
+                <p className="text-lg font-bold">{mitPreis ? `${fmt(ergebnis.materialkosten)} €` : '–'}</p>
               </div>
               <div className="text-center">
                 <p className="text-white/60 text-xs mb-1">Preis pro m²</p>
-                <p className="text-lg font-bold">{fmt(ergebnis.preisProQm)} €</p>
+                <p className="text-lg font-bold">{mitPreis ? `${fmt(ergebnis.preisProQm)} €` : '–'}</p>
               </div>
               <div className="text-center">
                 <p className="text-white/60 text-xs mb-1">Trittschalldämmung</p>
@@ -167,10 +178,12 @@ export default function LaminatRechner() {
                   <span className="font-medium text-gray-800 dark:text-gray-200">{fmt1(ergebnis.sockelleistenM)} m</span>
                 </div>
               )}
-              <div className="flex justify-between px-4 py-3 text-sm font-bold bg-primary-50/50 dark:bg-primary-500/5">
-                <span className="text-gray-800 dark:text-gray-100">Materialkosten ({ergebnis.pakete} × {fmt(parseDeutscheZahl(preis))} €)</span>
-                <span className="text-primary-600 dark:text-primary-400">{fmt(ergebnis.materialkosten)} €</span>
-              </div>
+              {mitPreis && (
+                <div className="flex justify-between px-4 py-3 text-sm font-bold bg-primary-50/50 dark:bg-primary-500/5">
+                  <span className="text-gray-800 dark:text-gray-100">Materialkosten ({ergebnis.pakete} × {fmt(parseDeutscheZahl(preis))} €)</span>
+                  <span className="text-primary-600 dark:text-primary-400">{fmt(ergebnis.materialkosten)} €</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -186,7 +199,7 @@ export default function LaminatRechner() {
           <CrossLink href="/wohnen/malerkosten-rechner" emoji="🎨" text="Malerkosten berechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`Laminat-/Parkettbedarf: ${ergebnis.pakete} Pakete (${fmt1(ergebnis.tatsaechlicheFlaecheQm)} m²) für ${fmt1(berechneteFlaeche)} m² Raumfläche | Verschnitt: ${fmt0(parseDeutscheZahl(verschnitt))} % | Materialkosten: ${fmt(ergebnis.materialkosten)} € | Trittschalldämmung: ${fmt1(ergebnis.trittschalldaemmungQm)} m²${ergebnis.sockelleistenM > 0 ? ` | Sockelleisten: ${fmt1(ergebnis.sockelleistenM)} m` : ''}`}
+            ergebnisText={`Laminat-/Parkettbedarf: ${ergebnis.pakete} Pakete (${fmt1(ergebnis.tatsaechlicheFlaecheQm)} m²) für ${fmt1(berechneteFlaeche)} m² Raumfläche | Verschnitt: ${fmt0(parseDeutscheZahl(verschnitt))} %${mitPreis ? ` | Materialkosten: ${fmt(ergebnis.materialkosten)} €` : ''} | Trittschalldämmung: ${fmt1(ergebnis.trittschalldaemmungQm)} m²${ergebnis.sockelleistenM > 0 ? ` | Sockelleisten: ${fmt1(ergebnis.sockelleistenM)} m` : ''}`}
             seitenTitel="Laminat-Rechner"
           />
 
@@ -196,18 +209,19 @@ export default function LaminatRechner() {
               raumflaecheQm: berechneteFlaeche,
               paketGroesseQm: parseDeutscheZahl(paketGroesse),
               verschnittProzent: parseDeutscheZahl(verschnitt),
-              preisProPaketEuro: parseDeutscheZahl(preis),
+              ...(mitPreis ? { preisProPaketEuro: parseDeutscheZahl(preis) } : {}),
             }}
             ergebnis={{
               pakete: ergebnis.pakete,
-              materialkostenEuro: ergebnis.materialkosten,
+              ...(mitPreis ? { materialkostenEuro: ergebnis.materialkosten } : {}),
               trittschalldaemmungQm: ergebnis.trittschalldaemmungQm,
               sockelleistenM: ergebnis.sockelleistenM,
-              preisProQmEuro: ergebnis.preisProQm,
+              ...(mitPreis ? { preisProQmEuro: ergebnis.preisProQm } : {}),
             }}
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

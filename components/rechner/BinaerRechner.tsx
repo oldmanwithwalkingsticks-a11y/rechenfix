@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 
 type Basis = 'dec' | 'bin' | 'oct' | 'hex';
 
@@ -51,6 +53,10 @@ export default function BinaerRechner() {
     return { n, dec, bin, oct, hex, ascii };
   }, [input, basis]);
 
+  const fehlend = fehlendeFelder(
+    !input.trim() && ['Zahl', ''], // Hexadezimalzahlen wie 2A liest parseDeutscheZahl nicht
+  );
+
   return (
     <div>
       <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-6">
@@ -88,6 +94,7 @@ export default function BinaerRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           <div className="result-box mb-6">
@@ -129,11 +136,13 @@ export default function BinaerRechner() {
           )}
         </>
       )}
+      </ErgebnisBereich>
 
       <CrossLink href="/mathe/einheiten-umrechner" emoji="📐" text="Einheiten umrechnen" />
       <CrossLink href="/mathe/wissenschaftlicher-taschenrechner" emoji="🧮" text="Wissenschaftlicher Rechner" />
       <CrossLink href="/mathe/bruchrechner" emoji="½" text="Bruchrechner" />
 
+      <ErgebnisBereich fehlend={fehlend} ohneHinweis>
       <ErgebnisAktionen
         ergebnisText={ergebnis ? `${input} (${basis}) = ${ergebnis.dec} dec = ${ergebnis.bin.bits} bin = ${ergebnis.hex} hex` : 'Ungültige Eingabe'}
         seitenTitel="Binär-Rechner"
@@ -152,6 +161,7 @@ export default function BinaerRechner() {
           'Hexadezimal': ergebnis.hex,
         } : { 'Fehler': 'Ungültige Eingabe' }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

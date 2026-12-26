@@ -10,6 +10,8 @@ import {
 } from '@/lib/berechnungen/erbschaftsteuer';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -58,6 +60,10 @@ export default function ErbschaftsteuerRechner() {
   );
 
   const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+  const fehlend = fehlendeFelder(
+    [erwerbsart === 'erbschaft' ? 'Wert der Erbschaft' : 'Wert der Schenkung', wert],
+  );
 
   return (
     <div>
@@ -179,6 +185,7 @@ export default function ErbschaftsteuerRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       {ergebnis.steuerfrei ? (
         <div className="result-box mb-6" style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}>
@@ -378,6 +385,7 @@ export default function ErbschaftsteuerRechner() {
           netto: `${ergebnis.nettoErbschaft} €`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

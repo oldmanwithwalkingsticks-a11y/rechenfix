@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -107,6 +109,17 @@ export default function ZugewinnausgleichRechner() {
 
   const maxZugewinn = Math.max(ergebnis.zugewinnP1, ergebnis.zugewinnP2, 1);
 
+  const fehlend = fehlendeFelder(
+    ['Heiratsjahr', heiratsjahr, '>0'],
+    ['Endstichtag', endstichtagJahr, '>0'],
+    ['Anfangsvermögen Partner 1', anfangP1],
+    ['Endvermögen Partner 1', endP1],
+    parseDeutscheZahl(privilegP1) > 0 && ['Jahr des privilegierten Erwerbs Partner 1', privilegJahrP1, '>0'],
+    ['Anfangsvermögen Partner 2', anfangP2],
+    ['Endvermögen Partner 2', endP2],
+    parseDeutscheZahl(privilegP2) > 0 && ['Jahr des privilegierten Erwerbs Partner 2', privilegJahrP2, '>0'],
+  );
+
   return (
     <div>
       {/* === STICHTAGE === */}
@@ -132,7 +145,7 @@ export default function ZugewinnausgleichRechner() {
               <> Index-Faktor {fmtFaktor(ergebnis.indexFaktor)} (VPI {fmtVpi(ergebnis.vpiHeirat)} → {fmtVpi(ergebnis.vpiEnde)}).</>
             )}
           </p>
-          {ergebnis.vpiFehler && (
+          {ergebnis.vpiFehler && ergebnis.heirat > 0 && ergebnis.ende > 0 && (
             <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
               ⚠ {ergebnis.vpiFehler} — Berechnung läuft ohne Indexierung weiter.
             </p>
@@ -196,6 +209,7 @@ export default function ZugewinnausgleichRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Ausgleichsanspruch</p>
@@ -335,6 +349,7 @@ export default function ZugewinnausgleichRechner() {
           'Pflichtiger Partner': ergebnis.pflichtiger ? (ergebnis.pflichtiger === 'P1' ? 'Partner 1' : 'Partner 2') : 'keiner',
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

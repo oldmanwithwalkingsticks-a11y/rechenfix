@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneMietpreis } from '@/lib/berechnungen/mietpreis';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -25,6 +27,13 @@ export default function MietrechnerRechner() {
   );
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Kaltmiete', kaltmiete, '>0'],
+    ['Nebenkosten', nebenkosten],
+    ['Wohnfläche', wohnflaeche, '>0'],
+    ['Nettoeinkommen', nettoEinkommen, '>0'],
+  );
 
   return (
     <div>
@@ -51,6 +60,7 @@ export default function MietrechnerRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <div className="space-y-4">
           <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 dark:from-primary-500/15 dark:to-primary-600/10 rounded-2xl p-6 text-center">
@@ -150,6 +160,7 @@ export default function MietrechnerRechner() {
           <CrossLink href="/wohnen/indexmiete-rechner" emoji="📊" text="Indexmiete: Erhöhung prüfen" />
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

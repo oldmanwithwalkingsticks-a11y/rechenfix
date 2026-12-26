@@ -5,6 +5,8 @@ import { berechneReisekosten } from '@/lib/berechnungen/reisekosten';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -70,6 +72,15 @@ export default function ReisekostenRechner() {
       versicherung: parseDeutscheZahl(versicherung),
     });
   }, [naechte, personen, anreiseTyp, entfernung, spritverbrauch, spritpreis, maut, anreisePreis, unterkunft, verpflegungProTag, aktivitaeten, versicherung]);
+
+  const fehlend = fehlendeFelder(
+    ['Reisedauer', naechte, '>0'],
+    anreiseTyp === 'auto' && ['Entfernung', entfernung],
+    anreiseTyp === 'auto' && ['Verbrauch', spritverbrauch, '>0'],
+    anreiseTyp === 'auto' && ['Spritpreis', spritpreis],
+    !(anreiseTyp === 'auto') && ['Preis pro Person', anreisePreis],
+    verpflegungModus === 'eigene' && ['Verpflegung pro Tag', verpflegungEigen],
+  );
 
   return (
     <div>
@@ -179,6 +190,7 @@ export default function ReisekostenRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -261,6 +273,7 @@ export default function ReisekostenRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

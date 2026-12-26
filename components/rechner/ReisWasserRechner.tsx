@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -64,6 +66,10 @@ export default function ReisWasserRechner() {
 
   const g = ergebnis?.g ?? 0;
 
+  const fehlend = fehlendeFelder(
+    ['Reismenge', menge, '>0'],
+  );
+
   return (
     <div>
       {/* === 1: Reismenge === */}
@@ -115,6 +121,7 @@ export default function ReisWasserRechner() {
         </select>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* === ERGEBNIS === */}
@@ -214,6 +221,7 @@ export default function ReisWasserRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

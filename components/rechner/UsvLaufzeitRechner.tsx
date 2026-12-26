@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -66,6 +68,13 @@ export default function UsvLaufzeitRechner() {
   }, [kapModus, nWh, nSpannung, nAh, lastModus, nWatt, nVa, nPf, nWirkungsgrad]);
 
   const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
+
+  const fehlend = fehlendeFelder(
+    kapModus === 'wh' && ['Kapazität', wh, '>0'],
+    !(kapModus === 'wh') && ['Kapazität', ah, '>0'],
+    lastModus === 'w' && ['Last', watt, '>0'],
+    !(lastModus === 'w') && ['Scheinleistung', va, '>0'],
+  );
 
   return (
     <div>
@@ -144,6 +153,7 @@ export default function UsvLaufzeitRechner() {
         </select>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -234,6 +244,7 @@ export default function UsvLaufzeitRechner() {
           Geben Sie Akku-Kapazität und Last ein, um die Überbrückungszeit zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

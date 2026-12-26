@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { berechneBalkonSolar, AUSRICHTUNGEN, AUFSTELLUNGEN } from '@/lib/berechnungen/balkon-solar';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -54,6 +56,13 @@ export default function BalkonSolarRechner() {
     if (leistungWatt <= 0 || sv <= 0 || sp <= 0 || k <= 0) return null;
     return berechneBalkonSolar(leistungWatt, ausrichtung, aufstellung, sv, sp, k);
   }, [leistungWatt, ausrichtung, aufstellung, stromverbrauch, strompreis, kosten]);
+
+  const fehlend = fehlendeFelder(
+    leistungModus === 'eigene' && ['Leistung', leistungEigen, '>0'],
+    ['Jahres-Stromverbrauch', stromverbrauch, '>0'],
+    ['Strompreis', strompreis, '>0'],
+    ['Anschaffungskosten', kosten, '>0'],
+  );
 
   return (
     <div>
@@ -148,6 +157,7 @@ export default function BalkonSolarRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -260,6 +270,7 @@ export default function BalkonSolarRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

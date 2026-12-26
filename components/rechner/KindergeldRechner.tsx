@@ -10,6 +10,8 @@ import { BUNDESLAENDER, type Bundesland } from '@/lib/berechnungen/einkommensteu
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -35,6 +37,10 @@ export default function KindergeldRechner() {
   const kistSatzProzent = bundesland === 'Bayern' || bundesland === 'Baden-Württemberg' ? 8 : 9;
 
   const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+  const fehlend = fehlendeFelder(
+    ['Jahresbruttoeinkommen', brutto],
+  );
 
   return (
     <div>
@@ -128,6 +134,7 @@ export default function KindergeldRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       {ergebnis && (
         <>
@@ -317,6 +324,7 @@ export default function KindergeldRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -39,6 +41,11 @@ export default function KrankengeldRechner() {
     n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const fmt2 = (n: number) =>
     n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Monatliches Bruttogehalt', brutto, '>0'],
+    ['Monatliches Nettogehalt', netto, '>0'],
+  );
 
   return (
     <div>
@@ -97,6 +104,7 @@ export default function KrankengeldRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {versicherung === 'privat' ? (
         <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
           <p className="text-amber-800 dark:text-amber-300 text-sm">
@@ -206,6 +214,7 @@ export default function KrankengeldRechner() {
           Hinweis: 'Privat Versicherte: Krankentagegeld je nach PKV-Tarif',
         }}
       />
+      </ErgebnisBereich>
 
     </div>
   );

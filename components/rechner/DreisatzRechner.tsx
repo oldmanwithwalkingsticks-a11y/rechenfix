@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneDreisatz } from '@/lib/berechnungen/dreisatz';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -26,6 +28,12 @@ export default function DreisatzRechner() {
 
   const fmt = (n: number) =>
     n.toLocaleString('de-DE', { maximumFractionDigits: 4 });
+
+  const fehlend = fehlendeFelder(
+    ['Wert A1', a1, '>0'],
+    ['Wert B1', b1, '>0'],
+    ['Wert A2', a2, '>0'],
+  );
 
   return (
     <div>
@@ -104,6 +112,7 @@ export default function DreisatzRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && nA1 > 0 && nB1 > 0 && nA2 > 0 && (
         <>
@@ -147,6 +156,7 @@ export default function DreisatzRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

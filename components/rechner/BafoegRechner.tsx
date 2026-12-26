@@ -13,6 +13,8 @@ import {
 import { getAktuelleBafoegParameter } from '@/lib/berechnungen/bafoeg-parameter';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -92,6 +94,10 @@ export default function BafoegRechner() {
 
   const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const params = getAktuelleBafoegParameter();
+
+  const fehlend = fehlendeFelder(
+    !elternunabhaengig && ['Bruttoeinkommen Elternteil 1', einkommenEltern1],
+  );
 
   return (
     <div>
@@ -349,6 +355,7 @@ export default function BafoegRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       {ergebnis && (
         <>
@@ -624,6 +631,7 @@ export default function BafoegRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneBaufinanzierung, BUNDESLAENDER } from '@/lib/berechnungen/baufinanzierung';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -65,6 +67,13 @@ export default function BaufinanzierungRechner() {
     : ekQuote < 30
     ? { text: 'Gut', farbe: 'text-green-700 dark:text-green-300' }
     : { text: 'Sehr gut', farbe: 'text-green-700 dark:text-green-300' };
+
+  const fehlend = fehlendeFelder(
+    ['Kaufpreis der Immobilie', kaufpreis, '>0'],
+    ['Eigenkapital', eigenkapital],
+    ['Sollzinssatz', sollzins],
+    ['Anfängliche Tilgung', tilgung, '>0'],
+  );
 
   return (
     <div>
@@ -165,6 +174,7 @@ export default function BaufinanzierungRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -428,6 +438,7 @@ export default function BaufinanzierungRechner() {
           <CrossLink href="/wohnen/mietrendite-rechner" emoji="📈" text="Als Kapitalanlage? Mietrendite berechnen" />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

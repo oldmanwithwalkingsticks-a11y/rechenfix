@@ -9,6 +9,8 @@ import {
 import { getAktuelleAfbgParameter } from '@/lib/berechnungen/afbg-parameter';
 import { parseDeutscheZahl, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -59,6 +61,11 @@ export default function AfbgRechner() {
   const kindAendern = (index: number, patch: Partial<KindEingabe>) => {
     setKinder(kinder.map((k, i) => i === index ? { ...k, ...patch } : k));
   };
+
+  const fehlend = fehlendeFelder(
+    ['Lehrgangs- und Prüfungsgebühren', lehrgangskosten],
+    ['Alter der Kinder', kinder.map(k => k.alterText ?? String(k.alter))],
+  );
 
   return (
     <div>
@@ -262,6 +269,7 @@ export default function AfbgRechner() {
         </details>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6" style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}>
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
@@ -521,6 +529,7 @@ export default function AfbgRechner() {
           tatsaechlichRueckzahlen: `${fmtEuro(ergebnis.rueckzahlung.nachGruenderErlass)} €`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import { berechneHerzfrequenzZonen, type Formel } from '@/lib/berechnungen/herzfrequenz-zonen';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -48,6 +50,11 @@ export default function HerzfrequenzZonenRechner() {
       case 'schwimmen': return 'Schwimmen: HFmax beim Schwimmen liegt typ. 10–15 bpm unter der Lauf-HFmax. Pulsmessung im Wasser ist schwierig — Empfehlung: Wasserfest-Uhr oder Strap.';
     }
   }, [sportart]);
+
+  const fehlend = fehlendeFelder(
+    ['Alter', alter, '>0'],
+    formel === 'karvonen' && ['Ruhepuls', ruhepuls, '>0'],
+  );
 
   return (
     <div>
@@ -122,6 +129,7 @@ export default function HerzfrequenzZonenRechner() {
         </select>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6 text-center">
         <p className="text-white/80 text-sm mb-1">Maximale Herzfrequenz (HFmax)</p>
@@ -238,6 +246,7 @@ export default function HerzfrequenzZonenRechner() {
           zone5: `${fmt(ergebnis.zonen[4].bpmMin)}–${fmt(ergebnis.zonen[4].bpmMax)} bpm (Maximum)`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

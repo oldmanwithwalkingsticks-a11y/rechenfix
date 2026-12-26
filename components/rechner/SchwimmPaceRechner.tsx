@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { clampInputValue, clampInputValueOnBlur, formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -31,6 +33,9 @@ function paceStr(sek: number): string {
   if (s === 60) return `${m + 1}:00`;
   return `${m}:${String(s).padStart(2, '0')}`;
 }
+
+/** Ein leeres Teilfeld zählt als 0; erst eine Zeit ganz ohne Angabe fehlt. */
+const sekundenText = (min: string, sek: string) => min || sek ? String((parseInt(min, 10) || 0) * 60 + (parseInt(sek, 10) || 0)) : '';
 
 export default function SchwimmPaceRechner() {
   const [modus, setModus] = useState<'A' | 'B'>('B');
@@ -87,6 +92,14 @@ export default function SchwimmPaceRechner() {
     </div>
   );
 
+  const fehlend = fehlendeFelder(
+    modus === 'A' && ['Distanz', distanz, '>0'],
+    modus === 'A' && ['Gesamtzeit', sekundenText(aMin, aSek), '>0'],
+    modus === 'B' && ['400-m-Zeit', sekundenText(t400Min, t400Sek), '>0'],
+    modus === 'B' && ['200-m-Zeit', sekundenText(t200Min, t200Sek), '>0'],
+    modus === 'B' && !ergebnis && Number(sekundenText(t400Min, t400Sek)) > 0 && Number(sekundenText(t200Min, t200Sek)) > 0 && ['400-m-Zeit (länger als die 200-m-Zeit)', ''],
+  );
+
   return (
     <div>
       {/* Modus */}
@@ -122,6 +135,7 @@ export default function SchwimmPaceRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && ergebnis.modus === 'A' ? (
         <>
           <div className="result-box mb-6">
@@ -223,6 +237,7 @@ export default function SchwimmPaceRechner() {
             : 'Geben Sie Distanz und Gesamtzeit ein, um die Pace pro 100 m zu berechnen.'}
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

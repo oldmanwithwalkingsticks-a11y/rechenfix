@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -30,6 +32,11 @@ export default function ArbeitslosengeldRechner() {
 
   const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const fmtCent = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Letztes Monatsbrutto', brutto],
+    ['Alter bei Arbeitslosmeldung', alter, '>0'],
+  );
 
   return (
     <div>
@@ -113,6 +120,7 @@ export default function ArbeitslosengeldRechner() {
         Kirchensteuer wird beim Arbeitslosengeld nicht abgezogen — vom Bemessungsentgelt gehen nur die Sozialversicherungspauschale von 20 %, die Lohnsteuer und der Solidaritätszuschlag ab (§ 153 Abs. 1 SGB III).
       </p>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* ERGEBNIS */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Arbeitslosengeld I (monatlich)</p>
@@ -212,6 +220,7 @@ export default function ArbeitslosengeldRechner() {
           gesamt: `${fmtEuro(ergebnis.gesamt)} €`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

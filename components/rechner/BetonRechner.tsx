@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneBeton, LIEFERBETON_PREIS_NETTO, LIEFERBETON_MINDERMENGE_M3 } from '@/lib/berechnungen/beton';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -47,6 +49,19 @@ export default function BetonRechner() {
       parseInt(sackgroesse)
     );
   }, [form, laenge, breite, hoehe, durchmesser, rundHoehe, l1Laenge, l1Breite, l2Laenge, l2Breite, lDicke, zuschlag, sackgroesse]);
+
+  const fehlend = fehlendeFelder(
+    form === 'rechteck' && ['Länge', laenge, '>0'],
+    form === 'rechteck' && ['Breite', breite, '>0'],
+    form === 'rechteck' && ['Höhe/Dicke', hoehe, '>0'],
+    form === 'rund' && ['Durchmesser', durchmesser, '>0'],
+    form === 'rund' && ['Höhe', rundHoehe, '>0'],
+    form === 'lform' && ['Länge Teil 1', l1Laenge, '>0'],
+    form === 'lform' && ['Breite Teil 1', l1Breite, '>0'],
+    form === 'lform' && ['Länge Teil 2', l2Laenge, '>0'],
+    form === 'lform' && ['Breite Teil 2', l2Breite, '>0'],
+    form === 'lform' && ['Dicke', lDicke, '>0'],
+  );
 
   return (
     <div>
@@ -143,6 +158,7 @@ export default function BetonRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           <div className="result-box mb-4">
@@ -219,6 +235,7 @@ export default function BetonRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

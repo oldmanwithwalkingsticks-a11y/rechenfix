@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechnePfaendung, type Zeitraum } from '@/lib/berechnungen/pfaendung';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -55,6 +57,10 @@ export default function PfaendungRechner() {
   const freiBreite = ergebnis.nettoMonat > 0
     ? (ergebnis.pfaendungsfrei / (ergebnis.pfaendungsfrei + ergebnis.pfaendbar)) * 100
     : 100;
+
+  const fehlend = fehlendeFelder(
+    ['Monatliches Nettoeinkommen', netto],
+  );
 
   return (
     <div>
@@ -131,6 +137,7 @@ export default function PfaendungRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center">
@@ -317,6 +324,7 @@ export default function PfaendungRechner() {
           pfaendbarProzent: `${fmtProzent(ergebnis.pfaendbarProzent)} %`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

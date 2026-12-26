@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -74,6 +76,11 @@ export default function WitwenrenteRechner() {
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  const fehlend = fehlendeFelder(
+    ['Rente des Verstorbenen', renteVerstorbener, '>0'],
+    ['Eigenes Nettoeinkommen', eigenesNetto],
+  );
+
   return (
     <div>
       {/* Art der Witwenrente */}
@@ -122,6 +129,7 @@ export default function WitwenrenteRechner() {
         </select>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Recht */}
       <div className="mb-6 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
         <div className="flex items-center justify-between">
@@ -257,6 +265,7 @@ export default function WitwenrenteRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

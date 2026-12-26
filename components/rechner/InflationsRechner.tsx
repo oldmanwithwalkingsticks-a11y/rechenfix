@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneInflation, type InflationsModus } from '@/lib/berechnungen/inflation';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -30,6 +32,12 @@ export default function InflationsRechner() {
   );
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Geldbetrag', betrag, '>0'],
+    ['Inflationsrate', inflationsrate],
+    ['Zeitraum', zeitraum, '>0'],
+  );
 
   return (
     <div>
@@ -84,6 +92,7 @@ export default function InflationsRechner() {
         <NummerEingabe id="inflations-zeitraum" value={zeitraum} onChange={setZeitraum} placeholder="10" einheit="Jahre" />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-4">
@@ -276,6 +285,7 @@ export default function InflationsRechner() {
           </div>
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

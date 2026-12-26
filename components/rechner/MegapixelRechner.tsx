@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -50,6 +52,12 @@ export default function MegapixelRechner() {
   const fmtMp = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
   const fmtCm = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
+  const fehlend = fehlendeFelder(
+    ['Breite', breite, '>0'],
+    ['Höhe', hoehe, '>0'],
+    ['Auflösung', dpi, '>0'],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -68,6 +76,7 @@ export default function MegapixelRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -146,6 +155,7 @@ export default function MegapixelRechner() {
           Geben Sie Breite und Höhe in Pixeln ein, um Megapixel und Druckgröße zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

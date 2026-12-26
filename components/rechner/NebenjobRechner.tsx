@@ -7,6 +7,8 @@ import { getMinijobGrenzeMonat } from '@/lib/berechnungen/mindestlohn';
 import { BUNDESLAENDER, type Bundesland } from '@/lib/berechnungen/einkommensteuer';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -34,6 +36,11 @@ export default function NebenjobRechner() {
   }, [hauptjobBrutto, art, nebenjobBrutto, kirchensteuer, bundesland]);
 
   const kistSatzProzent = bundesland === 'Bayern' || bundesland === 'Baden-Württemberg' ? 8 : 9;
+
+  const fehlend = fehlendeFelder(
+    ['Hauptjob Monatsbrutto', hauptjobBrutto, '>0'],
+    ['Nebenjob-Verdienst', nebenjobBrutto, '>0'],
+  );
 
   return (
     <div>
@@ -134,6 +141,7 @@ export default function NebenjobRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       {ergebnis && (
         <>
@@ -328,6 +336,7 @@ export default function NebenjobRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

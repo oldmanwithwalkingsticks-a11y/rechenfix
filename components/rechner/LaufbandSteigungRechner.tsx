@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -44,6 +46,11 @@ export default function LaufbandSteigungRechner() {
   const fmt3 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
   const fmtVz = (n: number) => `${Math.round(n) > 0 ? '+' : Math.round(n) < 0 ? '−' : '±'}${fmt0(Math.abs(n))}`;
 
+  const fehlend = fehlendeFelder(
+    ['Band-Geschwindigkeit', band, '>0'],
+    ['Steigung', steigung],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -58,6 +65,7 @@ export default function LaufbandSteigungRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -141,6 +149,7 @@ export default function LaufbandSteigungRechner() {
           Geben Sie Band-Geschwindigkeit und Steigung ein, um das Outdoor-Äquivalent zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

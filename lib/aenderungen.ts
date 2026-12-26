@@ -42,6 +42,27 @@ export const AENDERUNGEN: Aenderung[] = [
   // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
   {
     datum: '2026-12-26',
+    art: 'korrektur',
+    titel: 'Leeres Feld: Hinweis statt falschem Ergebnis',
+    text:
+      'Wer ein Eingabefeld leerte, bekam in 115 Rechnern ein Ergebnis, das mit 0 gerechnet war. In 99 Rechnern verschwand ' +
+      'es ohne Erklärung. Jetzt steht dort, welche Angabe noch fehlt. Freiwillige Felder dürfen leer bleiben. Sind alle ' +
+      'Felder ausgefüllt, ändert sich an den Ergebnissen sonst nichts.',
+    punkte: [
+      { rechner: ['mietpreisbremse-rechner'], text: 'Ohne Wohnfläche stand dort „Ihre Miete ist zulässig“.' },
+      { rechner: ['laminat-rechner'], text: 'Ohne Paketgröße zeigte er „Infinity Pakete“.' },
+      { rechner: ['fliesenbedarf-rechner'], text: 'Ohne Fliesenpreis nannte er Kleber und Fugenmasse „Materialkosten gesamt“. Jetzt steht dabei, dass die Fliesen fehlen.' },
+      { rechner: ['wahrer-stundenlohn'], text: 'Ein Bruttogehalt mit Tausenderpunkt wie 3.500 las er als 3,50 €.' },
+      { rechner: ['afa-rechner'], text: 'Ohne Nutzungsdauer schrieb er den ganzen Betrag im ersten Jahr ab.' },
+      { rechner: ['indexmiete-rechner'], text: 'Ohne Datum der letzten Anpassung stand dort „erst ab Invalid Date möglich“.' },
+      { rechner: ['zugewinnausgleich-rechner'], text: 'Ohne Heiratsjahr stand dort „VPI für Jahr NaN nicht verfügbar“.' },
+      { rechner: ['bruchrechner'], text: 'Ein leerer Zähler zählte als 0.' },
+      { rechner: ['durchschnitt-rechner'], text: 'Beim gewichteten Mittel zählte eine Zeile ohne Wert als 0 und veränderte das Ergebnis.' },
+    ],
+    alleRechner: true,
+  },
+  {
+    datum: '2026-12-26',
     art: 'verbesserung',
     titel: 'Stromverbrauch in Wohnung und Haus jetzt aus der BDEW-Studie',
     text:

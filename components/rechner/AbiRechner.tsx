@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -92,6 +94,13 @@ export default function AbiRechner() {
     return { blockI, blockII, gesamt, bestanden, note, hinweise, bisEinsNull };
   }, [modus, blockIStr, blockIIStr, kursDurchschnitt, anzahlKurse, p1, p2, p3, p4, p5]);
 
+  const fehlend = fehlendeFelder(
+    modus === 'schnell' && ['Punkte Block I', blockIStr],
+    modus === 'schnell' && ['Punkte Block II', blockIIStr],
+    modus === 'detail' && ['Ø Punkte pro Kurs', kursDurchschnitt],
+    modus === 'detail' && ['Punkte der fünf Prüfungen', [p1, p2, p3, p4, p5]],
+  );
+
   return (
     <div>
       {/* Modus-Toggle */}
@@ -163,6 +172,7 @@ export default function AbiRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Abi-Note</p>
@@ -231,6 +241,7 @@ export default function AbiRechner() {
           Status: ergebnis.bestanden ? 'Bestanden' : 'Nicht bestanden',
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

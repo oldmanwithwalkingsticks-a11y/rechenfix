@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -42,6 +44,11 @@ export default function KurzarbeitergeldRechner() {
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtP = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  const fehlend = fehlendeFelder(
+    ['Soll-Brutto', sollBrutto, '>0'],
+    ['Ist-Brutto', istBrutto],
+  );
 
   return (
     <div>
@@ -137,6 +144,7 @@ export default function KurzarbeitergeldRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -286,6 +294,7 @@ export default function KurzarbeitergeldRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

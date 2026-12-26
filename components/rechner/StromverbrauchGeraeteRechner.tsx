@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import { STROMPREIS_2026 } from '@/lib/berechnungen/strompreis';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -62,6 +64,12 @@ export default function StromverbrauchGeraeteRechner() {
   const eur = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const kwh = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: n < 10 ? 2 : 0 });
 
+  const fehlend = fehlendeFelder(
+    ['Leistung', watt, '>0'],
+    ['Nutzung', stunden, '>0'],
+    ['Strompreis', preis],
+  );
+
   return (
     <div>
       {/* Geräte-Vorlage */}
@@ -95,6 +103,7 @@ export default function StromverbrauchGeraeteRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -141,6 +150,7 @@ export default function StromverbrauchGeraeteRechner() {
           Geben Sie Leistung und Nutzungsdauer ein, um Verbrauch und Kosten zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

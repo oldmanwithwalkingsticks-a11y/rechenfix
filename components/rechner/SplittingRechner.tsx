@@ -5,6 +5,8 @@ import { berechneSplitting, BUNDESLAENDER } from '@/lib/berechnungen/splitting';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -43,6 +45,11 @@ export default function SplittingRechner() {
     if (max === 0) return 0;
     return Math.max(2, Math.min(100, (wert / max) * 100));
   }
+
+  const fehlend = fehlendeFelder(
+    ['Zu versteuerndes Einkommen Partner 1', zvEP1],
+    ['Zu versteuerndes Einkommen Partner 2', zvEP2],
+  );
 
   return (
     <div>
@@ -125,6 +132,7 @@ export default function SplittingRechner() {
 
       <CrossLink href="/finanzen/brutto-netto-rechner" emoji="💶" text="Nettolohn berechnen" />
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -311,6 +319,7 @@ export default function SplittingRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

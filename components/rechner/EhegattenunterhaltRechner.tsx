@@ -8,6 +8,8 @@ import {
 } from '@/lib/berechnungen/ehegattenunterhalt';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -42,6 +44,12 @@ export default function EhegattenunterhaltRechner() {
       methode === 'sueddeutsch' ? 'Süddeutsche Leitlinien' : 'bundesweit 3/7'
     }): ${fmtEuro(result.unterhalt)} / Monat. ` +
     `Einkommen P1 nach Unterhalt: ${fmtEuro(result.rest1)}. Einkommen P2 mit Unterhalt: ${fmtEuro(result.gesamt2)}.`;
+
+  const fehlend = fehlendeFelder(
+    ['Bereinigtes Nettoeinkommen Partner 1', netto1],
+    ['Bereinigtes Nettoeinkommen Partner 2', netto2],
+    !kuBeruecksichtigt && ['Zu zahlender Kindesunterhalt', kindesunterhalt],
+  );
 
   return (
     <div>
@@ -136,6 +144,7 @@ export default function EhegattenunterhaltRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       <div className="result-box mb-6" style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)' }}>
         <p className="text-white/90 text-sm mb-1">Monatlicher Ehegattenunterhalt</p>
@@ -203,6 +212,7 @@ export default function EhegattenunterhaltRechner() {
           Gekappt: result.gekappt ? 'ja' : 'nein',
         }}
       />
+      </ErgebnisBereich>
 
       <div className="mt-6">
         <AffiliateBox programId="ks-auxilia" context="ehegattenunterhalt" />

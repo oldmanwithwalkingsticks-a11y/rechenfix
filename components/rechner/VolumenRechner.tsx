@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -131,6 +133,22 @@ export default function VolumenRechner() {
   const fmt = (n: number) =>
     n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
+  const fehlend = fehlendeFelder(
+    koerper === 'quader' && ['Länge', qa, '>0'],
+    koerper === 'quader' && ['Breite', qb, '>0'],
+    koerper === 'quader' && ['Höhe', qc, '>0'],
+    koerper === 'zylinder' && ['Radius', zr, '>0'],
+    koerper === 'zylinder' && ['Höhe', zh, '>0'],
+    ((koerper === 'kugel' || koerper === 'halbkugel')) && ['Radius', kr, '>0'],
+    koerper === 'kegel' && ['Radius', ker, '>0'],
+    koerper === 'kegel' && ['Höhe', keh, '>0'],
+    koerper === 'pyramide' && ['Seitenlänge Grundfläche', pa, '>0'],
+    koerper === 'pyramide' && ['Höhe', ph, '>0'],
+    koerper === 'prisma' && ['Grundseite Dreieck', pra, '>0'],
+    koerper === 'prisma' && ['Höhe Dreieck', prhd, '>0'],
+    koerper === 'prisma' && ['Länge Prisma', prl, '>0'],
+  );
+
   return (
     <div>
       {/* Körper-Auswahl */}
@@ -208,6 +226,7 @@ export default function VolumenRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Volumen</p>
@@ -254,6 +273,7 @@ export default function VolumenRechner() {
           ...(ergebnis.liter != null ? { Liter: `${fmt(ergebnis.liter)} l` } : {}),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

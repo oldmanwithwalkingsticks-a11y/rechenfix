@@ -9,6 +9,8 @@ import {
 } from '@/lib/berechnungen/minijob';
 import { clampInputValue, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -73,6 +75,10 @@ export default function MinijobRechner() {
     ergebnis.status === 'minijob' ? { text: 'Minijob ✓', color: 'bg-green-700' } :
     ergebnis.status === 'midijob' ? { text: '⚠️ Midijob-Übergangsbereich', color: 'bg-orange-700' } :
     { text: '⚠️ Reguläre Beschäftigung', color: 'bg-red-600' }; // W188: Plaketten -700/-600 statt -500 (weiße Schrift ≥ 4,5:1)
+
+  const fehlend = fehlendeFelder(
+    ['Monatlicher Verdienst', verdienst],
+  );
 
   return (
     <div>
@@ -150,6 +156,7 @@ export default function MinijobRechner() {
         <NummerEingabe aria-label="Stunden pro Woche (optional)" value={stunden} onChange={v => setStunden(clampInputValue(v, 0, null))} min={0} placeholder="z.B. 10" einheit="Std." />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       {istMinijob ? (
         <div className="result-box mb-6">
@@ -369,6 +376,7 @@ export default function MinijobRechner() {
           stundenlohn: ergebnis.stundenlohn !== null ? `${fmtEuro(ergebnis.stundenlohn)} €` : 'n/a',
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

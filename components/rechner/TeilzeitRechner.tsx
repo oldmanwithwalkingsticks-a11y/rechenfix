@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneTeilzeit } from '@/lib/berechnungen/teilzeit';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -66,6 +68,13 @@ export default function TeilzeitRechner() {
   const fmtDez = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // W184: Stunden-Eingaben vorher roh („38.5 Std.“), jetzt de-DE („38,5 Std.“)
   const fmtStd = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Vollzeit-Bruttogehalt', vollzeitBrutto, '>0'],
+    ['Vollzeit-Wochenstunden', vollzeitStunden, '>0'],
+    ['Teilzeit-Wochenstunden', teilzeitStunden, '>0'],
+    ['Urlaubstage', urlaubstage],
+  );
 
   return (
     <div>
@@ -183,6 +192,7 @@ export default function TeilzeitRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -360,6 +370,7 @@ export default function TeilzeitRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

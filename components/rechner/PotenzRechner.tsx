@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechnePotenz, berechneWurzel, berechneLogarithmus } from '@/lib/berechnungen/potenz';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import TabGroup from '@/components/ui/TabGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -68,6 +70,15 @@ export default function PotenzRechner() {
     return '';
   }, [tab, potenzErgebnis, wurzelErgebnis, logErgebnis]);
 
+  const fehlend = fehlendeFelder(
+    tab === 'potenz' && ['Basis', basis],
+    tab === 'potenz' && ['Exponent', exponent],
+    tab === 'wurzel' && ['Radikand', radikand],
+    tab === 'wurzel' && ['Wurzelgrad', wurzelgrad, '>0'],
+    tab === 'log' && ['Zahl', logZahl, '>0'],
+    tab === 'log' && ['Basis', logBasis, '>0'],
+  );
+
   return (
     <div>
       <TabGroup tabs={TABS} activeId={tab} onChange={setTab} ariaLabel="Berechnungsmodus wählen">
@@ -85,12 +96,14 @@ export default function PotenzRechner() {
               </div>
             </div>
 
+            <ErgebnisBereich fehlend={fehlend}>
             {potenzErgebnis && (
               <div className="result-box">
                 <p className="text-white/70 text-sm mb-1">{fmtNum(potenzErgebnis.basis)} hoch {potenzErgebnis.exponent}</p>
                 <p className="text-4xl font-bold break-all">{fmtNum(potenzErgebnis.ergebnis)}</p>
               </div>
             )}
+            </ErgebnisBereich>
           </div>
         )}
 
@@ -108,6 +121,7 @@ export default function PotenzRechner() {
               </div>
             </div>
 
+            <ErgebnisBereich fehlend={fehlend}>
             {wurzelErgebnis && (
               <>
                 <div className="result-box">
@@ -119,6 +133,7 @@ export default function PotenzRechner() {
                 </div>
               </>
             )}
+            </ErgebnisBereich>
           </div>
         )}
 
@@ -136,16 +151,19 @@ export default function PotenzRechner() {
               </div>
             </div>
 
+            <ErgebnisBereich fehlend={fehlend}>
             {logErgebnis && (
               <div className="result-box">
                 <p className="text-white/70 text-sm mb-1">Logarithmus von {fmtNum(logErgebnis.zahl)} zur Basis {fmtNum(logErgebnis.basis)}</p>
                 <p className="text-4xl font-bold">{fmtNum(logErgebnis.ergebnis)}</p>
               </div>
             )}
+            </ErgebnisBereich>
           </div>
         )}
       </TabGroup>
 
+      <ErgebnisBereich fehlend={fehlend} ohneHinweis>
       {/* Rechenweg */}
       {(() => {
         const schritte = tab === 'potenz' ? potenzErgebnis?.rechenweg : tab === 'wurzel' ? wurzelErgebnis?.rechenweg : logErgebnis?.rechenweg;
@@ -163,6 +181,7 @@ export default function PotenzRechner() {
           </div>
         );
       })()}
+      </ErgebnisBereich>
 
       {/* Potenzgesetze */}
       <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-4 mt-4">
@@ -177,6 +196,7 @@ export default function PotenzRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend} ohneHinweis>
       {ergebnisText && (
         <div>
           <CrossLink href="/mathe/wissenschaftlicher-taschenrechner" emoji="🧮" text="Wissenschaftlicher Taschenrechner" />
@@ -201,6 +221,7 @@ export default function PotenzRechner() {
           />
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -69,6 +71,11 @@ export default function HochRechner() {
     setBetrag(DEFAULTS[e]);
   };
 
+  const fehlend = fehlendeFelder(
+    [LABEL[eingabe], betrag],
+    ['Stunden / Woche', stdWoche, '>0'],
+  );
+
   return (
     <div>
       <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-6">
@@ -104,6 +111,7 @@ export default function HochRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Jahresgehalt (brutto)</p>
         <p className="text-5xl font-bold">{fmtEur(ergebnis.jahr)}</p>
@@ -172,6 +180,7 @@ export default function HochRechner() {
           'Jahr': fmtEur(ergebnis.jahr),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

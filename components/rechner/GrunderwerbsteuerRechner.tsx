@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneGrunderwerbsteuer, BUNDESLAENDER } from '@/lib/berechnungen/grunderwerbsteuer';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -29,6 +31,12 @@ export default function GrunderwerbsteuerRechner() {
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // W184: vorher Steuersatz roh interpoliert („6.5 %“), jetzt de-DE („6,5 %“)
   const fmtSatz = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Kaufpreis der Immobilie', kaufpreis, '>0'],
+    ['Notarkosten', notar],
+    ['Grundbuch', grundbuch],
+  );
 
   return (
     <div>
@@ -65,6 +73,7 @@ export default function GrunderwerbsteuerRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <div className="space-y-4">
           <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 dark:from-primary-500/15 dark:to-primary-600/10 rounded-2xl p-6 text-center">
@@ -160,6 +169,7 @@ export default function GrunderwerbsteuerRechner() {
           </div>
         </div>
       )}
+      </ErgebnisBereich>
 
       {ergebnis && (
         <>

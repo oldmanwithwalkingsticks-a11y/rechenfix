@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -89,6 +91,11 @@ export default function EautoLadekostenRechner() {
   const eur = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const eur0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
 
+  const fehlend = fehlendeFelder(
+    ['Verbrauch', verbrauch, '>0'],
+    ['Strompreis', strompreis, '>0'],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -123,6 +130,7 @@ export default function EautoLadekostenRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-2">
@@ -215,6 +223,7 @@ export default function EautoLadekostenRechner() {
           Geben Sie Verbrauch und Strompreis ein, um die Ladekosten zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

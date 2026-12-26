@@ -8,6 +8,8 @@ import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import { clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import { isoLokal } from '@/lib/datum-lokal';
 import { berechneZyklen, zyklusTagesArt, type ZyklusTagesArt } from '@/lib/berechnungen/zyklus';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 
 type Modus = 1 | 3 | 6;
 
@@ -89,6 +91,10 @@ export default function ZyklusRechner() {
   const heute = new Date();
   heute.setHours(0, 0, 0, 0);
 
+  const fehlend = fehlendeFelder(
+    ['Länge der Periode', periode, '>0'],
+  );
+
   return (
     <div>
       <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-6">
@@ -140,6 +146,7 @@ export default function ZyklusRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           <div className="result-box mb-6">
@@ -261,6 +268,7 @@ export default function ZyklusRechner() {
           'Nächste Periode': fmtShort(ergebnis.zyklen[0].naechstePeriode),
         } : {}}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

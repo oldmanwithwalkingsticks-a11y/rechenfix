@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
@@ -189,6 +191,14 @@ export default function UnterhaltsRechner() {
     { value: 'keine', label: 'Keines' },
   ];
 
+  const fehlend = fehlendeFelder(
+    ['Bereinigtes Nettoeinkommen des Unterhaltspflichtigen', netto],
+  );
+  const fehlendEltern = fehlendeFelder(
+    ['Bereinigtes Netto des unterhaltspflichtigen Kindes', elternNettoKind],
+    elternMitEhegatte && ['Bereinigtes Netto des Ehegatten', elternNettoEhegatte],
+  );
+
   return (
     <div>
       {/* 1: Nettoeinkommen */}
@@ -324,6 +334,7 @@ export default function UnterhaltsRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* ERGEBNIS */}
       <div className="result-box mb-2">
         <p className="text-white/90 text-sm mb-1">Monatlicher Kindesunterhalt gesamt</p>
@@ -420,6 +431,7 @@ export default function UnterhaltsRechner() {
         ergebnisText={`Kindesunterhalt (DT 2026): ${fmtBetrag(ergebnis.summe)} €/Monat für ${anzahlKinder === 1 ? '1 Kind' : `${anzahlKinder} Kinder`} | Netto ${fmtEuro(ergebnis.einkommen)} € | Einkommensgruppe ${ergebnis.gruppe}${ergebnis.anpassungWirktSich ? ` (Basis ${ergebnis.basisGruppe}, Höherstufung aktiv)` : ''}${ergebnis.istMangelfall ? ' | Mangelfall-Hinweis' : ''}`}
         seitenTitel="Unterhaltsrechner"
       />
+      </ErgebnisBereich>
 
       <AffiliateBox programId="ks-auxilia" context="unterhalt" />
 
@@ -493,6 +505,7 @@ export default function UnterhaltsRechner() {
               </div>
             )}
 
+            <ErgebnisBereich fehlend={fehlendEltern}>
             {elternErgebnis && (
               <div className="rounded-xl border border-primary-200 dark:border-primary-500/30 bg-primary-50 dark:bg-primary-500/10 p-4">
                 <p className="text-sm text-primary-800 dark:text-primary-200">
@@ -508,6 +521,7 @@ export default function UnterhaltsRechner() {
                 <p className="text-xs text-primary-700 dark:text-primary-300 mt-2">{elternErgebnis.erklaerung}</p>
               </div>
             )}
+            </ErgebnisBereich>
 
             <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3 text-amber-800 dark:text-amber-300 text-xs leading-relaxed">
               <p>
@@ -521,6 +535,7 @@ export default function UnterhaltsRechner() {
         )}
       </section>
 
+      <ErgebnisBereich fehlend={fehlend} ohneHinweis>
       <AiExplain
         rechnerName="Unterhaltsrechner"
         eingaben={{
@@ -543,6 +558,7 @@ export default function UnterhaltsRechner() {
           elternunterhalt: elternErgebnis ? `${fmtEuro(elternErgebnis.zumutbar)} €` : 'nicht berechnet',
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

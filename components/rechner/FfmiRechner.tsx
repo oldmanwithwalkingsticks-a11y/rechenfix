@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -73,6 +75,12 @@ export default function FfmiRechner() {
   const fmt1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  const fehlend = fehlendeFelder(
+    ['Körpergewicht', gewicht, '>0'],
+    ['Körpergröße', groesse, '>0'],
+    ['Körperfettanteil', kfa, '>0'],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -99,6 +107,7 @@ export default function FfmiRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-2">
@@ -182,6 +191,7 @@ export default function FfmiRechner() {
           Geben Sie Gewicht, Größe und Körperfettanteil ein, um den FFMI zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

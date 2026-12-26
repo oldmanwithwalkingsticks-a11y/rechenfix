@@ -5,6 +5,8 @@ import { berechneSteuererstattung, STEUERERMAESSIGUNG_35A, STEUERERSTATTUNG_DURC
 import { PENDLERPAUSCHALE_MAX_OHNE_AUTO } from '@/lib/berechnungen/pendlerpauschale';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -52,6 +54,13 @@ export default function SteuererstattungRechner() {
   }, [brutto, steuerklasse, entfernung, arbeitstage, homeofficeTage, beruflicheAusgaben, gewerkschaftsbeitrag, kirchensteuer, haushaltsnaheDL, handwerker, spenden]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Jahresbruttoeinkommen', brutto, '>0'],
+    ['Entfernung Wohnung–Arbeit', entfernung],
+    ['Arbeitstage pro Jahr', arbeitstage],
+    ['Homeoffice-Tage', homeofficeTage],
+  );
 
   return (
     <div>
@@ -183,6 +192,7 @@ export default function SteuererstattungRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -411,6 +421,7 @@ export default function SteuererstattungRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

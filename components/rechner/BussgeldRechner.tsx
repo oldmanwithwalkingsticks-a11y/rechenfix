@@ -5,6 +5,8 @@ import { berechneBussgeld } from '@/lib/berechnungen/bussgeld';
 import type { VerstossArt, Ort, Fahrzeug, RotlichtPhase, AbstandStufe, AlkoholStufe, HandyStufe, ParkStufe } from '@/lib/berechnungen/bussgeld';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -60,6 +62,11 @@ export default function BussgeldRechner() {
   }, [verstoss, ueberschreitung, ort, fahrzeug, rotlichtPhase, abstandGeschwindigkeit, abstandStufe, alkoholStufe, handyStufe, parkStufe]);
 
   const schwere = SCHWERE_FARBEN[ergebnis.schwere];
+
+  const fehlend = fehlendeFelder(
+    verstoss === 'geschwindigkeit' && ['Überschreitung', ueberschreitung],
+    verstoss === 'abstand' && ['Geschwindigkeit', abstandGeschwindigkeit, '>0'],
+  );
 
   return (
     <div>
@@ -201,6 +208,7 @@ export default function BussgeldRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       <>
         {/* Hauptergebnis */}
@@ -347,6 +355,7 @@ export default function BussgeldRechner() {
           }}
         />
       </>
+      </ErgebnisBereich>
     </div>
   );
 }

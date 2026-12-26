@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneElterngeld, berechneVergleich, ELTERNGELD_EINKOMMENSGRENZE_2026, ELTERNGELD_VORGEBURT_DECKEL_2026, type ElterngeldVariante } from '@/lib/berechnungen/elterngeld';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -35,6 +37,10 @@ export default function ElterngeldRechner() {
   );
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Nettoeinkommen vor der Geburt', nettoVorGeburt],
+  );
 
   return (
     <div>
@@ -107,6 +113,7 @@ export default function ElterngeldRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Toggles */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <ToggleButton
@@ -335,6 +342,7 @@ export default function ElterngeldRechner() {
           />
         </div>
       )}
+      </ErgebnisBereich>
 
       <AffiliateBox programId="cosmosdirekt" context="risikolebensversicherung" />
       {ergebnis && !ergebnis.anspruchAusgeschlossen && (

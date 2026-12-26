@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -57,6 +59,12 @@ export default function PythagorasRechner() {
   const gesuchtLabel = gesucht === 'c' ? 'Hypotenuse c' : gesucht === 'a' ? 'Kathete a' : 'Kathete b';
   const gesuchtWert = gesucht === 'c' ? ergebnis.c : gesucht === 'a' ? ergebnis.a : ergebnis.b;
 
+  const fehlend = fehlendeFelder(
+    gesucht !== 'a' && ['Kathete a', inputA, '>0'],
+    gesucht !== 'b' && ['Kathete b', inputB, '>0'],
+    gesucht !== 'c' && ['Hypotenuse c', inputC, '>0'],
+  );
+
   return (
     <div>
       {/* Gesucht */}
@@ -105,6 +113,7 @@ export default function PythagorasRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Einheit */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Einheit</label>
@@ -266,6 +275,7 @@ export default function PythagorasRechner() {
           betaGrad: fmt2(ergebnis.beta),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

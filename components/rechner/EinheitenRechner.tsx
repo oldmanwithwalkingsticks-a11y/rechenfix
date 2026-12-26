@@ -9,6 +9,8 @@ import {
   type EinheitenKategorie,
 } from '@/lib/berechnungen/einheiten';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -63,6 +65,10 @@ export default function EinheitenRechner() {
     if (isNaN(w)) return null;
     return rechneUm(kat, w, von, zu);
   }, [kat, wert, von, zu]);
+
+  const fehlend = fehlendeFelder(
+    ['Wert', wert],
+  );
 
   return (
     <div>
@@ -127,6 +133,7 @@ export default function EinheitenRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-4">
@@ -216,6 +223,7 @@ export default function EinheitenRechner() {
           />
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -48,6 +50,11 @@ export default function TrinkmengeRechner() {
   const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
   const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  const fehlend = fehlendeFelder(
+    ['Körpergewicht', gewicht, '>0'],
+    ['Sportdauer heute', sportMin],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -75,6 +82,7 @@ export default function TrinkmengeRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-2">
@@ -163,6 +171,7 @@ export default function TrinkmengeRechner() {
           Geben Sie Ihr Gewicht ein, um Flüssigkeitsbedarf und Trinkmenge grob zu schätzen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import { getStrompreis } from '@/lib/berechnungen/strompreis';
 import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -101,6 +103,12 @@ export default function ReichweitenRechner() {
   const fmt0 = (n: number) =>
     n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
+  const fehlend = fehlendeFelder(
+    ['Akkukapazität', akku, '>0'],
+    ['WLTP-Reichweite', wltp, '>0'],
+    ['Strompreis', strompreis],
+  );
+
   return (
     <div>
       {/* Akku */}
@@ -193,6 +201,7 @@ export default function ReichweitenRechner() {
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Neuer Haushaltsstrom-Vertrag ≈ {getStrompreis('neukunden_festpreis')} ct, Durchschnitt aller Tarife ≈ {getStrompreis('durchschnitt_bdew')} ct, öffentlich AC ≈ {Math.round(LADEPREISE.oeffentlichAC * 100)} ct, DC-Schnelllader ≈ {Math.round(LADEPREISE.dcSchnell * 100)} ct.</p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Ergebnis */}
@@ -274,6 +283,7 @@ export default function ReichweitenRechner() {
             : { hinweis: 'Keine Eingabe' }
         }
       />
+      </ErgebnisBereich>
     </div>
   );
 }

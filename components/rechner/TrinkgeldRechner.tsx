@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneTriinkgeld, type TrinkgeldModus } from '@/lib/berechnungen/trinkgeld';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -38,6 +40,13 @@ export default function TrinkgeldRechner() {
   );
 
   const fmtDez = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Rechnungsbetrag', rechnungsbetrag, '>0'],
+    modus === 'prozent' && ['Trinkgeld in Prozent', trinkgeldProzent],
+    !(modus === 'prozent') && ['Trinkgeld als fester Betrag in Euro', trinkgeldBetrag],
+    ['Anzahl Personen', personen, '>0'],
+  );
 
   return (
     <div>
@@ -129,6 +138,7 @@ export default function TrinkgeldRechner() {
         />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -258,6 +268,7 @@ export default function TrinkgeldRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

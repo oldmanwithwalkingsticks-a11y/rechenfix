@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneSchritte } from '@/lib/berechnungen/schritte';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -23,6 +25,12 @@ export default function SchritteRechner() {
     if (s <= 0 || g <= 0 || w <= 0) return null;
     return berechneSchritte(s, g, w, geschwindigkeit);
   }, [schritte, groesse, gewicht, geschwindigkeit]);
+
+  const fehlend = fehlendeFelder(
+    ['Schritte', schritte, '>0'],
+    ['Körpergröße', groesse, '>0'],
+    ['Gewicht', gewicht, '>0'],
+  );
 
   return (
     <div>
@@ -56,6 +64,7 @@ export default function SchritteRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -162,6 +171,7 @@ export default function SchritteRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

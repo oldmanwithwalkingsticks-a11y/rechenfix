@@ -9,6 +9,8 @@ import {
 } from '@/lib/berechnungen/mietrendite';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -72,6 +74,17 @@ export default function MietrenditeRechner() {
     if (b === 'gering') return 'Gering';
     return 'Hoch';
   }
+
+  const fehlend = fehlendeFelder(
+    ['Kaufpreis der Immobilie', kaufpreis, '>0'],
+    ['Kaufnebenkosten', kaufnebenkostenProzent],
+    ['Monatliche Kaltmiete', monatlicheKaltmiete, '>0'],
+    ['Nicht umlagefähige Nebenkosten', nichtUmlagefaehigeNK],
+    ['Jährliche Instandhaltungsrücklage', instandhaltung],
+    finanzierung === 'kredit' && ['Eigenkapital', eigenkapital],
+    finanzierung === 'kredit' && ['Zinssatz', zinssatz],
+    finanzierung === 'kredit' && ['Tilgung', tilgungStr],
+  );
 
   return (
     <div>
@@ -169,6 +182,7 @@ export default function MietrenditeRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -339,6 +353,7 @@ export default function MietrenditeRechner() {
           <CrossLink href="/wohnen/baufinanzierung-rechner" emoji="🏗️" text="Finanzierung planen — Rate und Zinsen berechnen" />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

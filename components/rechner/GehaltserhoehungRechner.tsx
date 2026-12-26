@@ -5,6 +5,8 @@ import { berechneBruttoNetto, BUNDESLAENDER } from '@/lib/berechnungen/brutto-ne
 import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnungen/sv-parameter';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -73,6 +75,12 @@ export default function GehaltserhoehungRechner() {
   // Balken-Verhältnis Netto vs. Abgaben
   const nettoPct = Math.max(0, Math.min(100, nettoQuote));
   const abgabenPct = 100 - nettoPct;
+
+  const fehlend = fehlendeFelder(
+    ['Aktuelles Monatsbrutto', brutto, '>0'],
+    modus === 'euro' && ['Gehaltserhöhung in Euro pro Monat', erhoehungEuro],
+    !(modus === 'euro') && ['Gehaltserhöhung in Prozent', erhoehungProzent],
+  );
 
   return (
     <div>
@@ -145,6 +153,7 @@ export default function GehaltserhoehungRechner() {
         </select>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === 5: Kirchensteuer === */}
       <div className="mb-6">
         <h2 className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-3 flex items-center gap-2">
@@ -363,6 +372,7 @@ export default function GehaltserhoehungRechner() {
           neuNetto: `${fmtEuro(neu.nettoMonat)} €`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

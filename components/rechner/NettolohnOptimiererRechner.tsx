@@ -5,6 +5,8 @@ import { berechneBruttoNetto, berechneArbeitgeberSvMonat } from '@/lib/berechnun
 import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnungen/sv-parameter';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -133,6 +135,11 @@ export default function NettolohnOptimiererRechner() {
   const fmt2 = (n: number) =>
     n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  const fehlend = fehlendeFelder(
+    ['Aktuelles Monatsbrutto', brutto, '>0'],
+    ['Geplanter Betrag vom Arbeitgeber', agBetrag, '>0'],
+  );
+
   return (
     <div>
       {/* Monatsbrutto */}
@@ -168,6 +175,7 @@ export default function NettolohnOptimiererRechner() {
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Budget, das der Arbeitgeber für Sie bereitstellt — als Gehaltserhöhung ODER Sachbezug.</p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Kirchensteuer */}
       <div className="mb-6">
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Kirchensteuer</label>
@@ -310,6 +318,7 @@ export default function NettolohnOptimiererRechner() {
           vorteilVsBrutto: `${fmt2(vorteilVsBrutto)} €`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

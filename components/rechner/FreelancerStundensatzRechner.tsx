@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneFreelancerStundensatz } from '@/lib/berechnungen/freelancer-stundensatz';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -39,6 +41,15 @@ export default function FreelancerStundensatzRechner() {
   }, [nettoWunsch, arbeitstage, urlaubstage, krankheitstage, produktiveStunden, krankenversicherung, rentenvorsorge, betriebsausgaben, steuersatz, kleinunternehmer]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Gewünschtes Netto-Monatseinkommen', nettoWunsch, '>0'],
+    ['Arbeitstage pro Woche', arbeitstage, '>0'],
+    ['Produktive Stunden pro Tag', produktiveStunden, '>0'],
+    ['Urlaubstage pro Jahr', urlaubstage],
+    ['Krankheitstage pro Jahr', krankheitstage],
+    ['Einkommensteuersatz', steuersatz],
+  );
 
   return (
     <div>
@@ -134,6 +145,7 @@ export default function FreelancerStundensatzRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -289,6 +301,7 @@ export default function FreelancerStundensatzRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

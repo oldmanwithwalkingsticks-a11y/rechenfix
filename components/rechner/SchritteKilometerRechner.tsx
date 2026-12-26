@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -68,6 +70,12 @@ export default function SchritteKilometerRechner() {
   const fmt1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fmt2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  const fehlend = fehlendeFelder(
+    modus === 's2k' && ['Schritte', schritte, '>0'],
+    !(modus === 's2k') && ['Distanz', km, '>0'],
+    ['Körpergröße', groesse, '>0'],
+  );
+
   return (
     <div>
       {/* Modus */}
@@ -121,6 +129,7 @@ export default function SchritteKilometerRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -210,6 +219,7 @@ export default function SchritteKilometerRechner() {
           Geben Sie Ihre Werte ein, um Schritte und Distanz umzurechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

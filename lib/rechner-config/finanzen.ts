@@ -1696,7 +1696,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'wahrer-stundenlohn',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-26',
     titel: 'Wahrer Stundenlohn Rechner',
     beschreibung: 'Was verdienen Sie wirklich pro Stunde? Berechnen Sie Ihren wahren Stundenlohn inklusive Pendelzeit, Fahrtkosten und Überstunden.',
     kategorie: 'Finanzen',
@@ -5708,7 +5708,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'afa-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-26',
     titel: 'AfA-Rechner',
     beschreibung: 'Abschreibung berechnen: Lineare und degressive AfA für Anlagegüter, Immobilien und GWG mit AfA-Plan und Rechenweg.',
     kategorie: 'Finanzen',

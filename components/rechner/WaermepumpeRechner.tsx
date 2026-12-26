@@ -21,6 +21,8 @@ import {
 } from '@/lib/berechnungen/beg-foerderung';
 import { clampInputValue, clampInputValueOnBlur, formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import { EingabeFehlt } from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -148,15 +150,14 @@ export default function WaermepumpeRechner() {
     [alteHeizung, heizkostenBekannt, heizkostenAktuell, wohnflaecheEffektiv, baujahr, preisAlt, strompreis, jaz, wartungAlt, wartungWp, anschaffung, foerderung, jahre],
   );
 
-  const fehlt = (wert: string) => !(parseDeutscheZahl(wert) > 0);
-  const fehlend = [
-    heizkostenBekannt && fehlt(heizkostenAktuell) && 'Energiekosten',
-    !heizkostenBekannt && fehlt(wohnflaeche) && 'Wohnfläche',
-    fehlt(preisAlt) && PREIS_LABELS[alteHeizung],
-    fehlt(strompreis) && 'Strompreis für die Wärmepumpe',
-    fehlt(jaz) && 'Jahresarbeitszahl',
-    fehlt(anschaffung) && 'Anschaffungskosten',
-  ].filter(Boolean) as string[];
+  const fehlend = fehlendeFelder(
+    heizkostenBekannt && ['Energiekosten', heizkostenAktuell, '>0'],
+    !heizkostenBekannt && ['Wohnfläche', wohnflaeche, '>0'],
+    [PREIS_LABELS[alteHeizung], preisAlt, '>0'],
+    ['Strompreis für die Wärmepumpe', strompreis, '>0'],
+    ['Jahresarbeitszahl', jaz, '>0'],
+    ['Anschaffungskosten', anschaffung, '>0'],
+  );
 
   const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const fmtZahl = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
@@ -354,12 +355,7 @@ export default function WaermepumpeRechner() {
         />
       </Schritt>
 
-      {!ergebnis && (
-        <div role="status" className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
-          <p className="font-semibold text-amber-800 dark:text-amber-300 text-sm mb-1">Noch kein Ergebnis</p>
-          <p className="text-amber-800 dark:text-amber-300 text-sm">Bitte ausfüllen: {fehlend.join(', ')}.</p>
-        </div>
-      )}
+      {!ergebnis && <EingabeFehlt fehlend={fehlend} />}
 
       {ergebnis && (
       <>

@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -57,6 +59,11 @@ export default function PizzateigRechner() {
   const hefe = hefeArt === 'frisch' ? ergebnis.frischHefe : ergebnis.trockenHefe;
 
   const ergebnisText = `Pizzateig für ${anzahl} Pizza(s): ${fmt(ergebnis.mehl, 0)} g Mehl, ${fmt(ergebnis.wasser, 0)} g Wasser, ${fmt(ergebnis.salz, 1)} g Salz, ${fmt(hefe, 1)} g ${hefeArt === 'frisch' ? 'Frischhefe' : 'Trockenhefe'}`;
+
+  const fehlend = fehlendeFelder(
+    ['Anzahl Pizzen', anzahl, '>0'],
+    ['Gewicht pro Pizza', gewichtProPizza, '>0'],
+  );
 
   return (
     <div>
@@ -161,6 +168,7 @@ export default function PizzateigRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1 text-center">
@@ -256,6 +264,7 @@ export default function PizzateigRechner() {
           ...(mitOel ? { oel: `${fmt(ergebnis.oel, 1)} g Olivenöl` } : {}),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

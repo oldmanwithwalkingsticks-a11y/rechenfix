@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -73,6 +75,11 @@ export default function BremswegRechner() {
     const brems = bremswegPhysik(v, eintrag.a);
     return { v, a: eintrag.a, name: eintrag.name, sekunden, reaktion, brems, anhalte: reaktion + brems };
   }, [tempo, fahrbahn, reaktionszeit]);
+
+  const fehlend = fehlendeFelder(
+    ['Geschwindigkeit', tempo, '>0'],
+    ansicht === 'physik' && ['Reaktionszeit', reaktionszeit],
+  );
 
   return (
     <div>
@@ -165,6 +172,7 @@ export default function BremswegRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {ansicht === 'faustformel' && (
@@ -362,6 +370,7 @@ export default function BremswegRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

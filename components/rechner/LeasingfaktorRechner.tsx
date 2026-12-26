@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -56,6 +58,12 @@ export default function LeasingfaktorRechner() {
     return { r, b, a, lz, leasingfaktor, gesamtkostenfaktor, mitAnzahlung, massgeblich, bewertung: bewerten(massgeblich) };
   }, [rate, blp, anzahlung, laufzeit]);
 
+  const fehlend = fehlendeFelder(
+    ['Monatliche Leasingrate', rate, '>0'],
+    ['Bruttolistenpreis', blp, '>0'],
+    ['Laufzeit', laufzeit, '>0'],
+  );
+
   return (
     <div>
       {/* === 1: Monatliche Rate === */}
@@ -106,6 +114,7 @@ export default function LeasingfaktorRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* === ERGEBNIS === */}
@@ -222,6 +231,7 @@ export default function LeasingfaktorRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

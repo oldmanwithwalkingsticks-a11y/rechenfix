@@ -8,6 +8,8 @@ import AiExplain from '@/components/rechner/AiExplain';
 import SchlafTipp from '@/components/rechner/SchlafTipp';
 import { AffiliateBox } from '@/components/AffiliateBox';
 import CrossLink from '@/components/ui/CrossLink';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 
 // W184: Schlafstunden/Jahre vorher roh („7.5 Std.“, „26.7 Jahre“), jetzt de-DE („7,5 Std.“)
 const fmtStd = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
@@ -45,6 +47,11 @@ export default function SchlafRechner() {
   }, [aufwachzeit, alterNum, einschlafNum]);
 
   const empfohlen = useMemo(() => getEmpfohleneSchlafdauer(alterNum), [alterNum]);
+
+  const fehlend = fehlendeFelder(
+    ['Alter', alter, '>0'],
+    ['Einschlafzeit', einschlafzeit],
+  );
 
   return (
     <div>
@@ -116,6 +123,7 @@ export default function SchlafRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-5">
@@ -299,6 +307,7 @@ export default function SchlafRechner() {
           <AffiliateBox programId="burdaZahn" context="schlaf" />
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

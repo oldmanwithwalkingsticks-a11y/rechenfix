@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -39,6 +41,11 @@ export default function PowerbankRechner() {
   const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
   const fmtLad = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+  const fehlend = fehlendeFelder(
+    ['Powerbank-Kapazität', pbKap, '>0'],
+    ['Geräte-Akku', geraetKap, '>0'],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -66,6 +73,7 @@ export default function PowerbankRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -142,6 +150,7 @@ export default function PowerbankRechner() {
           Geben Sie die Powerbank-Kapazität und den Geräte-Akku ein, um die Anzahl der Ladungen zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

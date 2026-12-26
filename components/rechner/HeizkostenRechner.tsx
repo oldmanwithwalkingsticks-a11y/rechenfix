@@ -9,6 +9,8 @@ import {
 } from '@/lib/berechnungen/heizpreise';
 import { clampInputValue, formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import { EingabeFehlt } from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -40,11 +42,11 @@ export default function HeizkostenRechner() {
   const verbrauchZahl = parseDeutscheZahl(verbrauch);
   const preisZahl = parseDeutscheZahl(preis);
 
-  const fehlend = [
-    !(flaecheZahl > 0) && 'Wohnfläche',
-    !(verbrauchZahl > 0) && 'Verbrauch',
-    !(preisZahl > 0) && 'Energiepreis',
-  ].filter(Boolean) as string[];
+  const fehlend = fehlendeFelder(
+    ['Wohnfläche', wohnflaeche, '>0'],
+    ['Verbrauch', verbrauch, '>0'],
+    ['Energiepreis', preis, '>0'],
+  );
 
   const ergebnis = useMemo(
     () => fehlend.length > 0 ? null : berechneHeizkosten({
@@ -142,12 +144,7 @@ export default function HeizkostenRechner() {
         </div>
       </div>
 
-      {!ergebnis && (
-        <div role="status" className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
-          <p className="font-semibold text-amber-800 dark:text-amber-300 text-sm mb-1">Noch kein Ergebnis</p>
-          <p className="text-amber-800 dark:text-amber-300 text-sm">Bitte ausfüllen: {fehlend.join(', ')}.</p>
-        </div>
-      )}
+      {!ergebnis && <EingabeFehlt fehlend={fehlend} />}
 
       {ergebnis && (
         <div className="space-y-4">

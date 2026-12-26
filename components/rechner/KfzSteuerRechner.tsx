@@ -5,6 +5,8 @@ import { berechneKfzSteuer, type Antriebsart, type Zulassungszeitraum } from '@/
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import { parseIsoLokal } from '@/lib/datum-lokal';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -50,6 +52,11 @@ export default function KfzSteuerRechner() {
   ];
 
   const istElektro = antrieb === 'elektro';
+
+  const fehlend = fehlendeFelder(
+    !istElektro && ['Hubraum', hubraum, '>0'],
+    !istElektro && zulassung !== 'vor-2009' && ['CO₂-Ausstoß', co2],
+  );
 
   return (
     <div>
@@ -146,6 +153,7 @@ export default function KfzSteuerRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -283,6 +291,7 @@ export default function KfzSteuerRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

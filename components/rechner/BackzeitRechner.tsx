@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -83,6 +85,13 @@ export default function BackzeitRechner() {
       alsGasmark,
     };
   }, [origTemp, origZeit, zielTemp, zielHerdart, formGeaendert, formFaktor]);
+
+  const fehlend = fehlendeFelder(
+    ['Temperatur im Rezept', origTemp, '>0'],
+    ['Backzeit im Rezept', origZeit, '>0'],
+    ['Neue Temperatur', zielTemp, '>0'],
+    formGeaendert && ['Backform-Faktor', formFaktor, '>0'],
+  );
 
   return (
     <div>
@@ -171,6 +180,7 @@ export default function BackzeitRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center">
@@ -279,6 +289,7 @@ export default function BackzeitRechner() {
           gasmark: `Stufe ${ergebnis.alsGasmark}`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

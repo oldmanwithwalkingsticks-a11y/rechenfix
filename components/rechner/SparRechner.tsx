@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneSparplan, type Zinsintervall } from '@/lib/berechnungen/sparplan';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -31,6 +33,12 @@ export default function SparRechner() {
   );
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Monatliche Sparrate', sparrate, parseDeutscheZahl(anfangskapital) > 0 ? undefined : '>0'],
+    ['Zinssatz / Rendite p.a.', zinssatz],
+    ['Sparzeit', sparzeit, '>0'],
+  );
 
   return (
     <div>
@@ -79,6 +87,7 @@ export default function SparRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-4">
@@ -236,6 +245,7 @@ export default function SparRechner() {
           </div>
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

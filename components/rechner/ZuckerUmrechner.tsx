@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -122,6 +124,10 @@ export default function ZuckerUmrechner() {
 
   const ergebnisText = `${fmt(ergebnis.g, 0)} g Zucker = ${fmt(ergebnis.ersatz_g, ergebnis.ersatz_g < 5 ? 2 : 0)} g ${sm.name} | Zucker: ${fmt(ergebnis.kcalZucker, 0)} kcal → Ersatz: ${fmt(ergebnis.kcalErsatz, 0)} kcal`;
 
+  const fehlend = fehlendeFelder(
+    ['Menge Haushaltszucker', menge],
+  );
+
   return (
     <div>
       {/* === 1: Menge === */}
@@ -154,6 +160,7 @@ export default function ZuckerUmrechner() {
         </select>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === 3: Rezepttyp === */}
       <div className="mb-6">
         <h2 className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-2 flex items-center gap-2">
@@ -298,6 +305,7 @@ export default function ZuckerUmrechner() {
           ...(ergebnis.fluessReduktion > 0 ? { fluessigkeit: `−${fmt(ergebnis.fluessReduktion, 0)} ml im Rezept` } : {}),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

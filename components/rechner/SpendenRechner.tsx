@@ -5,6 +5,8 @@ import { berechneSpendenErsparnis } from '@/lib/berechnungen/spenden';
 import { BUNDESLAENDER, type Bundesland } from '@/lib/berechnungen/einkommensteuer';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -35,6 +37,11 @@ export default function SpendenRechner() {
   // W184: vorher Förderquote per toFixed(1) im Teilen-/PDF-Text („35.0 %“), jetzt de-DE („35,0 %“)
   const fmt1 = (n: number) =>
     n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  const fehlend = fehlendeFelder(
+    ['Spendenbetrag', spendenbetrag, '>0'],
+    ['Zu versteuerndes Einkommen', zvE, '>0'],
+  );
 
   return (
     <div>
@@ -100,6 +107,7 @@ export default function SpendenRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -272,6 +280,7 @@ export default function SpendenRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

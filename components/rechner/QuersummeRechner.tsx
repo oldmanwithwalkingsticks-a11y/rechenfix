@@ -5,11 +5,17 @@ import { berechneQuersumme } from '@/lib/berechnungen/quersumme';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 
 export default function QuersummeRechner() {
   const [zahl, setZahl] = useState('123456789');
 
   const ergebnis = useMemo(() => berechneQuersumme(zahl), [zahl]);
+
+  const fehlend = fehlendeFelder(
+    ['Zahl', zahl],
+  );
 
   return (
     <div>
@@ -29,6 +35,7 @@ export default function QuersummeRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <>
           {/* Hauptergebnis */}
@@ -130,6 +137,7 @@ export default function QuersummeRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

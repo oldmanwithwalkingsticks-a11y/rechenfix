@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneStromkosten } from '@/lib/berechnungen/stromkosten';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import StromSpartipp from '@/components/rechner/StromSpartipp';
@@ -33,6 +35,12 @@ export default function StromkostenRechner() {
   );
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Stromverbrauch pro Jahr', verbrauch, '>0'],
+    ['Arbeitspreis', preisProKwh],
+    ['Grundpreis', grundpreis],
+  );
 
   return (
     <div>
@@ -72,6 +80,7 @@ export default function StromkostenRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis && (
         <div className="space-y-4">
           <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 dark:from-primary-500/15 dark:to-primary-600/10 rounded-2xl p-6 text-center">
@@ -177,6 +186,7 @@ export default function StromkostenRechner() {
           </div>
         </div>
       )}
+      </ErgebnisBereich>
 
       {ergebnis && (
         <>

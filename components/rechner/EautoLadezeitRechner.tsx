@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -87,6 +89,13 @@ export default function EautoLadezeitRechner() {
 
   const fmt1 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
+  const fehlend = fehlendeFelder(
+    ['Akku-Kapazität', akku, '>0'],
+    ['Start-Ladestand', startSoc],
+    ['Ziel-Ladestand', zielSoc, '>0'],
+    !(modus === 'AC') && ['Fahrzeug-DC-Limit', dcLimit, '>0'],
+  );
+
   return (
     <div>
       {/* Akku & SoC */}
@@ -147,6 +156,7 @@ export default function EautoLadezeitRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-2">
@@ -249,6 +259,7 @@ export default function EautoLadezeitRechner() {
           Bitte Ziel-Ladestand über den Start setzen, um die Ladezeit zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

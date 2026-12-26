@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneFliesenbedarf } from '@/lib/berechnungen/fliesenbedarf';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -63,6 +65,15 @@ export default function FliesenbedarfRechner() {
   const fmt1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   // W184: eigene Fliesenmaße vorher roh („7.5 × 15 cm“), jetzt de-DE
   const fmtMass = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+
+  const mitPreis = parseDeutscheZahl(fliesenpreis) > 0;
+  const fehlend = fehlendeFelder(
+    flaecheModus === 'masse' && ['Länge', laengeM, '>0'],
+    flaecheModus === 'masse' && ['Breite', breiteM, '>0'],
+    !(flaecheModus === 'masse') && ['Fläche', flaecheQm, '>0'],
+    fliesenGroesseIndex === 4 && ['Fliesenlänge', eigeneLaenge, '>0'],
+    fliesenGroesseIndex === 4 && ['Fliesenbreite', eigeneBreite, '>0'],
+  );
 
   return (
     <div>
@@ -147,6 +158,7 @@ export default function FliesenbedarfRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -169,7 +181,7 @@ export default function FliesenbedarfRechner() {
               </div>
               <div className="text-center">
                 <p className="text-white/60 text-xs mb-1">Materialkosten</p>
-                <p className="text-lg font-bold">{fmt(ergebnis.gesamtkosten)} €</p>
+                <p className="text-lg font-bold">{mitPreis ? `${fmt(ergebnis.gesamtkosten)} €` : '–'}</p>
               </div>
             </div>
           </div>
@@ -196,10 +208,12 @@ export default function FliesenbedarfRechner() {
               <div className="px-4 py-2 bg-gray-50/50 dark:bg-gray-700/30">
                 <p className="text-xs font-semibold text-gray-600 dark:text-gray-400">Kostenaufstellung</p>
               </div>
-              <div className="flex justify-between px-4 py-3 text-sm">
-                <span className="text-gray-600 dark:text-gray-400">Fliesen ({fmt1(ergebnis.flaecheMitVerschnitt)} m² × {fmt(parseDeutscheZahl(fliesenpreis))} €/m²)</span>
-                <span className="font-medium text-gray-800 dark:text-gray-200">{fmt(ergebnis.kostenFliesen)} €</span>
-              </div>
+              {mitPreis && (
+                <div className="flex justify-between px-4 py-3 text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Fliesen ({fmt1(ergebnis.flaecheMitVerschnitt)} m² × {fmt(parseDeutscheZahl(fliesenpreis))} €/m²)</span>
+                  <span className="font-medium text-gray-800 dark:text-gray-200">{fmt(ergebnis.kostenFliesen)} €</span>
+                </div>
+              )}
               <div className="flex justify-between px-4 py-3 text-sm">
                 <span className="text-gray-600 dark:text-gray-400">Fliesenkleber ({ergebnis.kleberSaecke} Säcke à 18 €)</span>
                 <span className="font-medium text-gray-800 dark:text-gray-200">{fmt(ergebnis.kostenKleber)} €</span>
@@ -209,7 +223,7 @@ export default function FliesenbedarfRechner() {
                 <span className="font-medium text-gray-800 dark:text-gray-200">{fmt(ergebnis.kostenFugenmasse)} €</span>
               </div>
               <div className="flex justify-between px-4 py-3 text-sm font-bold bg-primary-50/50 dark:bg-primary-500/5">
-                <span className="text-gray-800 dark:text-gray-100">Materialkosten gesamt</span>
+                <span className="text-gray-800 dark:text-gray-100">{mitPreis ? 'Materialkosten gesamt' : 'Kleber und Fugenmasse, ohne Fliesen'}</span>
                 <span className="text-primary-600 dark:text-primary-400">{fmt(ergebnis.gesamtkosten)} €</span>
               </div>
             </div>
@@ -226,7 +240,7 @@ export default function FliesenbedarfRechner() {
           <CrossLink href="/wohnen/malerkosten-rechner" emoji="🎨" text="Malerkosten berechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`Fliesenbedarf: ${fmt0(ergebnis.anzahlFliesen)} Fliesen (${fmtMass(flieseMasse.laenge)}×${fmtMass(flieseMasse.breite)} cm) für ${fmt1(berechneteFlaeche)} m² | Kleber: ${ergebnis.kleberSaecke} Säcke (25 kg) | Fugenmasse: ${ergebnis.fugenmassGebinde} Gebinde (5 kg) | Materialkosten: ${fmt(ergebnis.gesamtkosten)} €`}
+            ergebnisText={`Fliesenbedarf: ${fmt0(ergebnis.anzahlFliesen)} Fliesen (${fmtMass(flieseMasse.laenge)}×${fmtMass(flieseMasse.breite)} cm) für ${fmt1(berechneteFlaeche)} m² | Kleber: ${ergebnis.kleberSaecke} Säcke (25 kg) | Fugenmasse: ${ergebnis.fugenmassGebinde} Gebinde (5 kg) | ${mitPreis ? 'Materialkosten' : 'Kleber und Fugenmasse'}: ${fmt(ergebnis.gesamtkosten)} €`}
             seitenTitel="Fliesenbedarf-Rechner"
           />
 
@@ -237,18 +251,19 @@ export default function FliesenbedarfRechner() {
               flieseLaengeCm: flieseMasse.laenge,
               flieseBreiteCm: flieseMasse.breite,
               verschnittProzent: parseDeutscheZahl(verschnitt),
-              fliesenpreisProQm: parseDeutscheZahl(fliesenpreis),
+              ...(mitPreis ? { fliesenpreisProQm: parseDeutscheZahl(fliesenpreis) } : {}),
             }}
             ergebnis={{
               anzahlFliesen: ergebnis.anzahlFliesen,
               flaecheMitVerschnittQm: ergebnis.flaecheMitVerschnitt,
               kleberSaecke: ergebnis.kleberSaecke,
               fugenmassGebinde: ergebnis.fugenmassGebinde,
-              gesamtkostenEuro: ergebnis.gesamtkosten,
+              [mitPreis ? 'gesamtkostenEuro' : 'kostenKleberUndFugenmasseEuro']: ergebnis.gesamtkosten,
             }}
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

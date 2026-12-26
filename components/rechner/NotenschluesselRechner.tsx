@@ -11,6 +11,8 @@ import {
   type NotenEintrag,
 } from '@/lib/berechnungen/notenschluessel';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -111,6 +113,16 @@ export default function NotenschluesselRechner() {
     setNextId(prev => prev + 1);
   };
 
+  const fehlend = fehlendeFelder(
+    modus === 'note' && ['Erreichte Punkte', erreicht],
+    modus === 'note' && ['Maximale Punkte', maximum, '>0'],
+    modus === 'note' && ['Bestehensgrenze', bestehen, '>0'],
+    modus === 'schluessel' && ['Maximale Punktzahl', sMaximum, '>0'],
+    modus === 'schluessel' && ['Bestehensgrenze', sBestehen],
+    modus === 'durchschnitt' && ['Gewicht der Noten', noten.filter(n => n.note.trim() !== '').map(n => n.gewicht)],
+    modus === 'durchschnitt' && !durchschnittErgebnis && ['Note', ''],
+  );
+
   return (
     <div>
       {/* Tabs */}
@@ -197,6 +209,7 @@ export default function NotenschluesselRechner() {
             </div>
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {noteErgebnis && (
             <div className="space-y-4">
               <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 dark:from-primary-500/15 dark:to-primary-600/10 rounded-2xl p-6 text-center">
@@ -244,6 +257,7 @@ export default function NotenschluesselRechner() {
               />
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
 
@@ -307,6 +321,7 @@ export default function NotenschluesselRechner() {
             </div>
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {schluesselTabelle && schluesselTabelle.length > 0 && (
             <div className="space-y-4">
               <div className="flex justify-end">
@@ -354,6 +369,7 @@ export default function NotenschluesselRechner() {
               />
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
 
@@ -392,6 +408,7 @@ export default function NotenschluesselRechner() {
             + Weitere Note
           </button>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {durchschnittErgebnis && (
             <div className="space-y-4">
               <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 dark:from-primary-500/15 dark:to-primary-600/10 rounded-2xl p-6 text-center">
@@ -438,6 +455,7 @@ export default function NotenschluesselRechner() {
               />
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
     </div>

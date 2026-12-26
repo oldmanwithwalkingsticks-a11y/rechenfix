@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -63,6 +65,10 @@ export default function HefeUmrechner() {
 
   const sauerteigWarnung = quellTyp === 'sauerteig' || zielTyp === 'sauerteig';
 
+  const fehlend = fehlendeFelder(
+    ['Menge', menge],
+  );
+
   return (
     <div>
       {/* === 1: Menge === */}
@@ -116,6 +122,7 @@ export default function HefeUmrechner() {
         </select>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Sauerteig-Warnung */}
       {sauerteigWarnung && (
         <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
@@ -233,6 +240,7 @@ export default function HefeUmrechner() {
           mehlmenge: `${fmt(ergebnis.mehlMenge, 0)} g Mehl`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -101,6 +103,11 @@ export default function KapitalertragsteuerRechner() {
     n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   // W184: effektiver Steuersatz vorher toFixed(2) („26.38 %“), jetzt de-DE („26,38 %“)
   const satzText = ergebnis.effektiverSatz.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Höhe der Erträge pro Jahr', ertrag],
+    pauschStatus === 'teilweise' && ['Restlicher Freibetrag', restFreibetrag],
+  );
 
   return (
     <div>
@@ -253,6 +260,7 @@ export default function KapitalertragsteuerRechner() {
         </button>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       <div className="result-box mb-6" style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}>
         <p className="text-white/90 text-sm mb-1">Netto-Ertrag nach Steuern</p>
@@ -372,6 +380,7 @@ export default function KapitalertragsteuerRechner() {
           effektiverSatzProzent: `${ergebnis.effektiverSatz.toFixed(2)} %`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -91,6 +93,10 @@ export default function CupsUmrechner() {
     g: cup * zutat.gramProCup,
   }));
 
+  const fehlend = fehlendeFelder(
+    ['Menge', menge],
+  );
+
   return (
     <div>
       {/* === 1: Menge === */}
@@ -145,6 +151,7 @@ export default function CupsUmrechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center">
@@ -265,6 +272,7 @@ export default function CupsUmrechner() {
           tsp: `${fmtZahl(ergebnis.tsp, 1)} tsp`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

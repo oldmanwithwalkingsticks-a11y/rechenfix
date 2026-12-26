@@ -3,6 +3,8 @@
 import { useState, useMemo, useRef } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -116,6 +118,13 @@ export default function AlkoholgehaltRechner() {
     ? `Alkohol-Mischung: ${fmt(mischErgebnis.mischungProzent, 1)} % vol | ${fmt(mischErgebnis.alkohol_g, 1)} g reiner Alkohol | ${fmt(mischErgebnis.kcal, 0)} kcal | ${fmt(mischErgebnis.standardglaes, 1)} Standardgläser`
     : `Restalkohol nach Kochen: ${fmt(kochErgebnis.restAlkohol_g, 1)} g (${fmt(kochErgebnis.restAnteil * 100, 0)} % Restalkohol) | ${fmt(kochErgebnis.kcal, 0)} kcal`;
 
+  const fehlend = fehlendeFelder(
+    modus === 'mischen' && ['Menge der Zutaten', zutaten.map(z => z.menge)],
+    modus === 'mischen' && ['Alkoholgehalt der Zutaten', zutaten.map(z => z.prozent)],
+    modus === 'kochen' && ['Alkohol im Rezept', kochMl],
+    modus === 'kochen' && ['Alkoholgehalt', kochProzent],
+  );
+
   return (
     <div>
       {/* === Modus-Toggle === */}
@@ -209,6 +218,7 @@ export default function AlkoholgehaltRechner() {
             </div>
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {/* Ergebnis Mischen */}
           {mischErgebnis && (
             <div className="result-box mb-6">
@@ -240,6 +250,7 @@ export default function AlkoholgehaltRechner() {
               </div>
             </div>
           )}
+          </ErgebnisBereich>
         </>
       )}
 
@@ -284,6 +295,7 @@ export default function AlkoholgehaltRechner() {
             </select>
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {/* Ergebnis Kochen */}
           <div className="result-box mb-6">
             <p className="text-white/80 text-sm mb-1 text-center">
@@ -355,6 +367,7 @@ export default function AlkoholgehaltRechner() {
               </table>
             </div>
           </div>
+          </ErgebnisBereich>
         </>
       )}
 
@@ -369,6 +382,7 @@ export default function AlkoholgehaltRechner() {
       <CrossLink href="/gesundheit/kalorienrechner" emoji="🔥" text="Kalorienrechner: Tagesbedarf berechnen" />
       <CrossLink href="/kochen/rezept-umrechner" emoji="📝" text="Rezept auf Portionen umrechnen" />
 
+      <ErgebnisBereich fehlend={fehlend} ohneHinweis>
       <ErgebnisAktionen ergebnisText={ergebnisText} seitenTitel="Alkoholgehalt-Rechner" />
 
       <AiExplain
@@ -397,6 +411,7 @@ export default function AlkoholgehaltRechner() {
               kcal: `${fmt(kochErgebnis.kcal, 0)} kcal`,
             }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

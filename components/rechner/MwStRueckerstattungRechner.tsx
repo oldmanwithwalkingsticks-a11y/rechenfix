@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneMwstRueckerstattung, DIENSTLEISTER_ABZUG_PROZENT } from '@/lib/berechnungen/mwst-rueckerstattung';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -27,6 +29,10 @@ export default function MwstRueckerstattungRechner() {
   }, [kaufbetrag, mwstSatz, gebuehrenTyp]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Kaufbetrag', kaufbetrag, '>0'],
+  );
 
   return (
     <div>
@@ -67,6 +73,7 @@ export default function MwstRueckerstattungRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Mindestbetrag-Warnung */}
       {ergebnis && !ergebnis.mindestbetragErreicht && (
         <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl p-4 mb-4">
@@ -195,6 +202,7 @@ export default function MwstRueckerstattungRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

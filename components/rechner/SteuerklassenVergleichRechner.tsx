@@ -5,6 +5,8 @@ import { berechneSteuerklassenVergleich } from '@/lib/berechnungen/steuerklassen
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import { BUNDESLAENDER } from '@/lib/berechnungen/brutto-netto';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -49,6 +51,11 @@ export default function SteuerklassenVergleichRechner() {
   );
 
   const maxNetto = Math.max(...ergebnis.kombinationen.map(k => k.nettoGesamtMonat), 1);
+
+  const fehlend = fehlendeFelder(
+    ['Bruttojahresgehalt Person 1', brutto1],
+    ['Bruttojahresgehalt Person 2', brutto2],
+  );
 
   return (
     <div>
@@ -150,6 +157,7 @@ export default function SteuerklassenVergleichRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-xs uppercase tracking-wide mb-1">Empfohlene Kombination</p>
@@ -291,6 +299,7 @@ export default function SteuerklassenVergleichRechner() {
           ])),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

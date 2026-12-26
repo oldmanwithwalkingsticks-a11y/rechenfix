@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneKredit } from '@/lib/berechnungen/kredit';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -59,6 +61,11 @@ export default function KreditRechner() {
     return ergebnis.tilgungsplan.filter(z => z.monat % 12 === 0 || z.monat === ergebnis.tilgungsplan.length);
   }, [ergebnis, alleMonateZeigen]);
 
+  const fehlend = fehlendeFelder(
+    ['Kreditsumme', kreditsumme, '>0'],
+    ['Sollzinssatz', sollzins],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -107,6 +114,7 @@ export default function KreditRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -320,6 +328,7 @@ export default function KreditRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

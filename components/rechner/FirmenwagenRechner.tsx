@@ -10,6 +10,8 @@ import {
   type FirmenwagenArbeitswegMethode,
 } from '@/lib/berechnungen/firmenwagen';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -47,6 +49,14 @@ export default function FirmenwagenRechner() {
   );
 
   const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+  const fehlend = fehlendeFelder(
+    ['Bruttolistenpreis', blp, '>0'],
+    antrieb === 'hybrid' && ['CO₂-Ausstoß', co2],
+    antrieb === 'hybrid' && ['Elektrische Reichweite', reichweite],
+    ['Entfernung Wohnung–Arbeit', km],
+    methode === 'einzel' && ['Fahrten pro Monat', fahrten],
+  );
 
   return (
     <div>
@@ -194,6 +204,7 @@ export default function FirmenwagenRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* ERGEBNIS */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Geldwerter Vorteil pro Monat</p>
@@ -316,6 +327,7 @@ export default function FirmenwagenRechner() {
           ersparnisEAuto: `${fmtEuro(ergebnis.ersparnisEAuto)} €`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

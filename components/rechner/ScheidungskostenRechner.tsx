@@ -9,6 +9,8 @@ import {
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -41,6 +43,11 @@ export default function ScheidungskostenRechner() {
 
   const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const fmtEuro2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    ['Gemeinsames Nettoeinkommen', netto, '>0'],
+    versorgungsausgleich && ['Anzahl der Anrechte beider Ehegatten', anrechte],
+  );
 
   return (
     <div>
@@ -142,6 +149,7 @@ export default function ScheidungskostenRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Geschätzte Gesamtkosten</p>
@@ -285,6 +293,7 @@ export default function ScheidungskostenRechner() {
           proPerson: `${fmtEuro2(ergebnis.proPerson)} €`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

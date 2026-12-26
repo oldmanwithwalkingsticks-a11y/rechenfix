@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneProzVeraenderung } from '@/lib/berechnungen/prozentuale-veraenderung';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -34,6 +36,11 @@ export default function ProzVeraenderungRechner() {
     if (max === 0) return 0;
     return Math.max(2, Math.min(100, (Math.abs(wert) / max) * 100));
   }
+
+  const fehlend = fehlendeFelder(
+    ['Alter Wert', alterWert],
+    ['Neuer Wert', neuerWert],
+  );
 
   return (
     <div>
@@ -70,6 +77,7 @@ export default function ProzVeraenderungRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -243,6 +251,7 @@ export default function ProzVeraenderungRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

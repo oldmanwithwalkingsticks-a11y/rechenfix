@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -122,6 +124,14 @@ export default function PhotovoltaikRechner() {
     };
   }, [dachflaeche, ausrichtung, neigung, verbrauch, strompreis, kwp, kosten, inbetriebnahme, mitSpeicher, speicherKwh, speicherKostenProKwh]);
 
+  const fehlend = fehlendeFelder(
+    ['Verfügbare Dachfläche', dachflaeche, '>0'],
+    ['Jährlicher Stromverbrauch', verbrauch, '>0'],
+    ['Aktueller Strompreis', strompreis],
+    mitSpeicher && ['Speicherkapazität', speicherKwh, '>0'],
+    mitSpeicher && ['Speicherkosten', speicherKostenProKwh],
+  );
+
   return (
     <div>
       <div className="space-y-4 bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-6">
@@ -213,6 +223,7 @@ export default function PhotovoltaikRechner() {
         )}
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Haupt-Ergebnis */}
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Amortisation nach ca.</p>
@@ -309,6 +320,7 @@ export default function PhotovoltaikRechner() {
           'CO₂/Jahr': `${fmt(ergebnis.co2, 2)} t`,
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -8,6 +8,8 @@ import {
 } from '@/lib/berechnungen/promille';
 import { parseDeutscheZahl, istGueltigeZahleneingabe, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -94,6 +96,11 @@ export default function PromilleRechner() {
 
   const restH = ergebnis ? Math.floor(ergebnis.restStunden) : 0;
   const restM = ergebnis ? Math.round((ergebnis.restStunden - restH) * 60) : 0;
+
+  const fehlend = fehlendeFelder(
+    ['Körpergewicht', gewicht, '>0'],
+    ['Trinkbeginn', trinkzeit],
+  );
 
   return (
     <div>
@@ -199,6 +206,7 @@ export default function PromilleRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Manuell hinzufügen */}
       <button
         onClick={() => fuegeHinzu('Getränk', 0.33, 5)}
@@ -337,6 +345,7 @@ export default function PromilleRechner() {
           />
         </div>
       )}
+      </ErgebnisBereich>
 
       {getraenke.length === 0 && (
         <div className="text-center py-8 text-gray-600 dark:text-gray-400">

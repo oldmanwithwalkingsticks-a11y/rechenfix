@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import { berechneMietpreisbremse } from '@/lib/berechnungen/mietpreisbremse';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -47,6 +49,12 @@ export default function MietpreisbremseRechner() {
 
   const zuHoch = ergebnis.greiftBremse && ergebnis.ueberhoehungMonat > 0;
   const aktAusnahme = AUSNAHMEN.find(a => a.key === ausnahme)!;
+
+  const fehlend = fehlendeFelder(
+    ['Ortsübliche Vergleichsmiete', vergleichsmiete, '>0'],
+    ['Ihre aktuelle Kaltmiete', aktuelleMiete, '>0'],
+    ['Wohnfläche', wohnflaeche, '>0'],
+  );
 
   return (
     <div>
@@ -107,6 +115,7 @@ export default function MietpreisbremseRechner() {
         </select>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {!ergebnis.greiftBremse ? (
         <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-5 mb-6">
@@ -203,6 +212,7 @@ export default function MietpreisbremseRechner() {
           bremseGreift: ergebnis.greiftBremse ? 'Ja' : 'Nein',
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -49,6 +51,12 @@ export default function BildschirmgroessePpiRechner() {
   const f1 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
   const f0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
 
+  const fehlend = fehlendeFelder(
+    ['Diagonale', zoll, '>0'],
+    ['Breite', breitePx, '>0'],
+    ['Höhe', hoehePx, '>0'],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -67,6 +75,7 @@ export default function BildschirmgroessePpiRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -115,6 +124,7 @@ export default function BildschirmgroessePpiRechner() {
           Geben Sie Diagonale (Zoll) und Auflösung (Pixel) ein, um PPI und Maße zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

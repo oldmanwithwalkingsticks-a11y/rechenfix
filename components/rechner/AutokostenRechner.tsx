@@ -15,6 +15,8 @@ import { ADAC_AUTOKOSTEN } from '@/lib/berechnungen/adac-autokosten';
 import { ELEKTRO_BEFREIUNG } from '@/lib/berechnungen/kfz-steuer-parameter';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -106,6 +108,15 @@ export default function AutokostenRechner() {
   const autoText = alterZahl === 0 ? 'einem Neuwagen' : `einem ${formatEingabe(alterZahl)} ${alterZahl === 1 ? 'Jahr' : 'Jahre'} alten Auto`;
   const halteText = halteZahl === 1 ? 'einem Jahr' : `${formatEingabe(halteZahl)} Jahren`;
   const kurveText = wertverlustTyp(antrieb) === 'elektro' ? 'E-Autos' : 'Benziner und Diesel';
+
+  const fehlend = fehlendeFelder(
+    ['Kaufpreis', kaufpreis, '>0'],
+    ['Geplante Haltedauer', haltedauer, '>0'],
+    finanzierung === 'finanziert' && ['Monatliche Rate', monatlicheRate],
+    ['Jährliche Fahrleistung', fahrleistung, '>0'],
+    ['Verbrauch', verbrauch, '>0'],
+    ['Kraftstoffpreis', kraftstoffpreis],
+  );
 
   return (
     <div>
@@ -260,6 +271,7 @@ export default function AutokostenRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       {ergebnis && (
         <>
@@ -467,6 +479,7 @@ export default function AutokostenRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

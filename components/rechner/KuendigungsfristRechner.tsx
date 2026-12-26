@@ -9,6 +9,8 @@ import { AffiliateBox } from '@/components/AffiliateBox';
 import CrossLink from '@/components/ui/CrossLink';
 import { clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import { isoLokal, parseIsoLokal } from '@/lib/datum-lokal';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 
 // W189: vorher toISOString() (UTC). Kurz nach Mitternacht (bis 01:00 Uhr MEZ bzw. 02:00 Uhr MESZ)
 // stand im Feld „Kündigungsdatum“ noch das gestrige Datum, am 20.10.2026 um 00:30 Uhr der 19.10.2026.
@@ -71,6 +73,10 @@ export default function KuendigungsfristRechner() {
     const kdPos = Math.max(0, Math.min(100, (Math.floor((kd.getTime() - heute.getTime()) / 86400000) / totalDays) * 100));
     return { heute, kdPos, totalDays };
   }, [ergebnis, kuendigungsDatum]);
+
+  const fehlend = fehlendeFelder(
+    abweichendeFrist && ['Individuelle Frist', individuelleFristWochen, '>0'],
+  );
 
   return (
     <div>
@@ -206,6 +212,7 @@ export default function KuendigungsfristRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -320,6 +327,7 @@ export default function KuendigungsfristRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

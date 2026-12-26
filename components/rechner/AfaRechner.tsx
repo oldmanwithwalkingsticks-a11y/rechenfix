@@ -10,6 +10,8 @@ import {
   type AfaMethode,
 } from '@/lib/berechnungen/afa';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -88,6 +90,12 @@ export default function AfaRechner() {
 
   // Max für Diagramm
   const maxRest = result.rows.length > 0 ? result.rows[0].restwert + afaJahr1 : result.k;
+
+  const fehlend = fehlendeFelder(
+    ['Anschaffungskosten', kosten, '>0'],
+    ['Nutzungsdauer', nutzungsdauer, '>0'],
+    methode === 'degressiv' && ['Degressiver Satz', degSatz, '>0'],
+  );
 
   return (
     <div>
@@ -174,6 +182,7 @@ export default function AfaRechner() {
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Für die anteilige AfA im ersten Jahr (pro rata temporis)</p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Warn-Banner: Degressive AfA ab Anschaffungsjahr 2028 nicht zulässig */}
       {result.degressivGesperrt && (
         <div className="mb-4 p-3 rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-900/20">
@@ -293,6 +302,7 @@ export default function AfaRechner() {
           'Gesamtlaufzeit': `${result.rows.length} Jahre`,
         }}
       />
+      </ErgebnisBereich>
 
     </div>
   );

@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { parseDeutscheZahl, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -129,6 +131,12 @@ export default function VdotRechner() {
   const fmt1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fmt2 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 
+  const fehlend = fehlendeFelder(
+    preset === 'custom' && ['Eigene Distanz', customDist, '>0'],
+    // Ein leeres Teilfeld zählt als 0; erst eine Zeit ganz ohne Angabe fehlt.
+    !(parseInt(stunden, 10) || parseInt(minuten, 10) || parseInt(sekunden, 10)) && ['Zeit', ''],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -174,6 +182,7 @@ export default function VdotRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -274,6 +283,7 @@ export default function VdotRechner() {
           Geben Sie Distanz und gelaufene Zeit ein, um den VDOT-Wert zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

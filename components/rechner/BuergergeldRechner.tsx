@@ -15,6 +15,8 @@ import {
 } from '@/lib/berechnungen/buergergeld-parameter';
 import { parseDeutscheZahl, clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
@@ -158,6 +160,14 @@ export default function BuergergeldRechner() {
     { label: 'Kind 6–13 Jahre',    betrag: params.regelsaetze.rbs5_kind_6_13 },
     { label: 'Kind 0–5 Jahre',     betrag: params.regelsaetze.rbs6_kind_0_5 },
   ];
+
+  const fehlend = fehlendeFelder(
+    istH2 && ['Alter', alterAntragsteller, '>0'],
+    istH2 && bg !== 'alleinstehend' && ['Alter Partner/in 2', alterPartner, '>0'],
+    ['Miete inkl. Nebenkosten', warmmiete],
+    ['Heizkosten', heizkosten],
+    jugendlicherStatus !== 'none' && !altersfeldOben && ['Alter des Antragstellers', jugendlicherAlter, '>0'],
+  );
 
   return (
     <div>
@@ -474,6 +484,7 @@ export default function BuergergeldRechner() {
         </div>
       </details>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <div className="space-y-4">
@@ -776,6 +787,7 @@ export default function BuergergeldRechner() {
           <AffiliateBox programId="check24" context="strom" variant="compact" />
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

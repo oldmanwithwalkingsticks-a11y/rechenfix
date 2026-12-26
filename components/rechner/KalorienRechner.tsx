@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneKalorien } from '@/lib/berechnungen/kalorien';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -50,6 +52,12 @@ export default function KalorienRechner() {
   }, [ergebnis]);
 
   const aktivitaetLabel = AKTIVITAETEN.find(a => a.faktor === nAktivitaet)?.label || '';
+
+  const fehlend = fehlendeFelder(
+    ['Alter', alter, '>0'],
+    ['Größe', groesse, '>0'],
+    ['Gewicht', gewicht, '>0'],
+  );
 
   return (
     <div>
@@ -110,6 +118,7 @@ export default function KalorienRechner() {
         />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && nAlter > 0 && nGroesse > 0 && nGewicht > 0 && (
         <>
@@ -269,6 +278,7 @@ export default function KalorienRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

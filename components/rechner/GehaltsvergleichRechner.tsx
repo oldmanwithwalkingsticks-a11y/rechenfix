@@ -9,6 +9,8 @@ import {
   altersFaktoren,
 } from '@/lib/berechnungen/gehaltsvergleich';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 
@@ -69,6 +71,10 @@ export default function GehaltsvergleichRechner() {
   const blLabel = bundeslandFaktoren[bundesland]?.label ?? '';
   const alterLabel = altersFaktoren[alter]?.label ?? '';
 
+  const fehlend = fehlendeFelder(
+    ['Ihr Bruttogehalt', brutto, '>0'],
+  );
+
   return (
     <div className="space-y-6">
       {/* Eingaben */}
@@ -115,6 +121,7 @@ export default function GehaltsvergleichRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && nBrutto > 0 && (
         <div className="space-y-5">
@@ -268,6 +275,7 @@ export default function GehaltsvergleichRechner() {
           />
         </div>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

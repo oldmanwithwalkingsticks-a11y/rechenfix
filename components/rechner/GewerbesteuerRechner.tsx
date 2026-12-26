@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneGewerbesteuer, type Rechtsform } from '@/lib/berechnungen/gewerbesteuer';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
@@ -39,6 +41,11 @@ export default function GewerbesteuerRechner() {
   const effektivBreite = ergebnis.gewerbesteuer > 0
     ? Math.round(ergebnis.effektiveBelastung / ergebnis.gewerbesteuer * 100)
     : 0;
+
+  const fehlend = fehlendeFelder(
+    ['Gewinn aus Gewerbebetrieb', gewinn],
+    ['Hebesatz der Gemeinde', hebesatz, '>0'],
+  );
 
   return (
     <div>
@@ -123,6 +130,7 @@ export default function GewerbesteuerRechner() {
         </p>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* === ERGEBNIS === */}
       <div className="result-box mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
@@ -313,6 +321,7 @@ export default function GewerbesteuerRechner() {
           } : {}),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

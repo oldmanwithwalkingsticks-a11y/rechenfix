@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -54,6 +56,13 @@ export default function AkkuLadezeitRechner() {
   }, [modus, nKap, nLadestrom, nWatt, nVolt, nEffizienz]);
 
   const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
+
+  const fehlend = fehlendeFelder(
+    ['Akkukapazität', kapazitaet, '>0'],
+    modus === 'mA' && ['Ladestrom', ladestrom, '>0'],
+    !(modus === 'mA') && ['Ladeleistung', watt, '>0'],
+    !(modus === 'mA') && ['Spannung', volt, '>0'],
+  );
 
   return (
     <div>
@@ -109,6 +118,7 @@ export default function AkkuLadezeitRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-6">
@@ -190,6 +200,7 @@ export default function AkkuLadezeitRechner() {
           Geben Sie Akkukapazität und Ladestrom ein, um die Ladezeit zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

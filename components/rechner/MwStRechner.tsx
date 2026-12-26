@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneNettoZuBrutto, berechneBruttoZuNetto, berechneMultiMwSt } from '@/lib/berechnungen/mwst';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
@@ -200,6 +202,12 @@ export default function MwStRechner() {
     { key: 'multi', label: 'Multi-Rechner' },
   ];
 
+  const fehlend = fehlendeFelder(
+    tab !== 'multi' && [tab === 'netto-brutto' ? 'Nettobetrag' : 'Bruttobetrag', betrag, '>0'],
+    tab !== 'multi' && istCustom && ['Eigener Steuersatz', customSatz],
+    tab === 'multi' && !multiErgebnis && ['Netto der Positionen', ''],
+  );
+
   return (
     <div>
       <TabGroup
@@ -280,6 +288,7 @@ export default function MwStRechner() {
             </div>
           )}
 
+          <ErgebnisBereich fehlend={fehlend}>
           {/* Ergebnis */}
           {ergebnis && n > 0 && (
             <>
@@ -335,6 +344,7 @@ export default function MwStRechner() {
               />
             </>
           )}
+          </ErgebnisBereich>
         </>
       )}
 
@@ -403,6 +413,7 @@ export default function MwStRechner() {
             Position hinzufügen
           </button>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {/* Multi-Ergebnis */}
           {multiErgebnis && multiErgebnis.zeilen.length > 0 && (
             <>
@@ -447,6 +458,7 @@ export default function MwStRechner() {
               </div>
             </>
           )}
+          </ErgebnisBereich>
         </>
       )}
 

@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { berechneIdealgewicht, type Geschlecht, type Koerperbau } from '@/lib/berechnungen/idealgewicht';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -52,6 +54,12 @@ export default function IdealgewichtRechner() {
 
   const koerperbauLabel = KOERPERBAU_OPTIONEN.find(k => k.key === koerperbau)?.label || 'Normal';
 
+  const fehlend = fehlendeFelder(
+    ['Alter', alter, '>0'],
+    ['Größe', groesse, '>0'],
+    ['Aktuelles Gewicht', gewicht, '>0'],
+  );
+
   return (
     <div>
       {/* Geschlecht Toggle */}
@@ -93,6 +101,7 @@ export default function IdealgewichtRechner() {
         />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && nAlter > 0 && nGroesse > 0 && nGewicht > 0 && (
         <>
@@ -247,6 +256,7 @@ export default function IdealgewichtRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

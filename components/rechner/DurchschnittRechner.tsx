@@ -10,6 +10,8 @@ import {
   type GewichtetEintrag,
 } from '@/lib/berechnungen/durchschnitt';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -76,7 +78,8 @@ export default function DurchschnittRechner() {
   // Ergebnis Modus 2
   const gewichtetErgebnis = useMemo(() => {
     if (modus !== 'gewichtet') return null;
-    const eintraege: GewichtetEintrag[] = gEintraege.map(e => ({
+    // Eine Zeile ohne Wert zählt nicht mit; mit 0 gerechnet würde sie den Durchschnitt drücken.
+    const eintraege: GewichtetEintrag[] = gEintraege.filter(e => e.wert.trim() !== '').map(e => ({
       wert: parseDeutscheZahl(e.wert),
       gewicht: parseDeutscheZahl(e.gewicht),
     }));
@@ -197,6 +200,12 @@ export default function DurchschnittRechner() {
     </div>
   );
 
+  const fehlend = fehlendeFelder(
+    modus !== 'gewichtet' && aktuelleWerte.length < 2 && ['mindestens zwei Werte', ''],
+    modus === 'gewichtet' && ['Gewicht je Wert', gEintraege.filter(e => e.wert.trim() !== '').map(e => e.gewicht)],
+    modus === 'gewichtet' && !gewichtetErgebnis && ['mindestens zwei Werte mit Gewicht', ''],
+  );
+
   return (
     <div>
       {/* Tabs */}
@@ -220,6 +229,7 @@ export default function DurchschnittRechner() {
       {modus === 'arithmetisch' && (
         <div>
           {werteEingabe}
+          <ErgebnisBereich fehlend={fehlend}>
           {arithmErgebnis && (
             <div className="space-y-4">
               <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 dark:from-primary-500/15 dark:to-primary-600/10 rounded-2xl p-6 text-center">
@@ -254,6 +264,7 @@ export default function DurchschnittRechner() {
               />
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
 
@@ -290,6 +301,7 @@ export default function DurchschnittRechner() {
             + Weitere Zeile
           </button>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {gewichtetErgebnis && (
             <div className="space-y-4">
               <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 dark:from-primary-500/15 dark:to-primary-600/10 rounded-2xl p-6 text-center">
@@ -325,6 +337,7 @@ export default function DurchschnittRechner() {
               />
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
 
@@ -332,6 +345,7 @@ export default function DurchschnittRechner() {
       {modus === 'median' && (
         <div>
           {werteEingabe}
+          <ErgebnisBereich fehlend={fehlend}>
           {medianErgebnis && (
             <div className="space-y-4">
               {/* Drei Hauptwerte */}
@@ -380,6 +394,7 @@ export default function DurchschnittRechner() {
               />
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
     </div>

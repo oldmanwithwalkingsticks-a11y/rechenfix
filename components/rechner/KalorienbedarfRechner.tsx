@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -53,6 +55,12 @@ export default function KalorienbedarfRechner() {
 
   const fmt0 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 });
 
+  const fehlend = fehlendeFelder(
+    ['Körpergewicht', gewicht, '>0'],
+    ['Körpergröße', groesse, '>0'],
+    ['Alter', alter, '>0'],
+  );
+
   return (
     <div>
       {/* Eingaben */}
@@ -84,6 +92,7 @@ export default function KalorienbedarfRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {ergebnis ? (
         <>
           <div className="result-box mb-2">
@@ -168,6 +177,7 @@ export default function KalorienbedarfRechner() {
           Geben Sie Gewicht, Größe, Alter, Geschlecht und Aktivitätslevel ein, um den Tagesbedarf zu berechnen.
         </p>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }
