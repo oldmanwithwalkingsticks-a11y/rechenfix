@@ -6,6 +6,62 @@
 
 ---
 
+## 26.12.2026 — Welle 247: Text und Rechner aus einer Rechnung, zwölf Rechner berichtigt — ✅ ABGESCHLOSSEN 26.12.2026
+
+**Anlass:** Karolas Nachprüfung von Welle 246 (11 Befunde A, 7 B, 4 C; `karola-berichte/2026-12-26-nachpruefung-welle-246.md`); Karstens OK am 26.12.2026, 22:43. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Sie behebt die 22 Punkte aus Karolas Nachprüfung und was beim Gegenlesen aller zwölf Texte dazukam.
+
+| Rechner | vorher | jetzt |
+|---|---|---|
+| Urlaubstage, Teilzeit | jeder Bruchteil ab 0,5 aufgerundet: 28 Tage × 3/5 = 17 | 16,8; aufgerundet wird nur Teilurlaub (§ 5 Abs. 2 BUrlG; BAG 9 AZR 200/17, 9 AZR 578/17) |
+| Teilzeit | „−-0,5“ bei 27,5 Tagen; bei 42 von 40 Stunden oder 6 zu 5 Tagen verschwand das Ergebnis; Brückenteilzeit „ab 45“ | Vorzeichen aus dem Wert, Hinweis, 6 zu 5 Tagen gerechnet, „mehr als 45“ |
+| Mietpreisbremse | möblierte Wohnung und höhere Vormiete „frei festsetzen“; Reform „nicht beschlossen“; Verordnungen „höchstens fünf Jahre“ | möbliert ist keine Ausnahme, Vormiete ist ein Feld und die Obergrenze (§ 556e BGB), § 549 BGB als Auswahl, Reform am 17.12.2026 beschlossen |
+| Mietrechner, Indexmiete | dieselben Ausnahmen falsch; Mieten je m² ohne Quelle; Wohngeld nach Vergleichsmiete; keine Reform | berichtigt, mit Quellen; Indexbremse als Hinweis |
+| Abo, Kaffee, Lieferservice | Netflix 14 und 13 €, Spotify 12 €, ChatGPT Plus 20 €; Lieferpass „ab 4–5 Bestellungen“; „50–70 € laut Studien“ | Preise aus der Streaming-Liste, Lieferpass ab 2 Bestellungen, Beispiele aus dem Rechenkern |
+| Protein | bis 2,3 g/kg, „bis 2,5 g/kg unbedenklich“ | höchstens 2,0 g/kg, DGE, EFSA und ISSN als Quellen |
+| Reichweite | Autobahn 25 % mehr Verbrauch im Text | 50 %, wie der Rechner rechnet |
+| Bremsweg | halber Tacho 1,5 Sekunden; Eis „etwa das Dreifache“ | 1,8 Sekunden; Eis das 5,3-Fache, wie der Rechner rechnet |
+| Leasingfaktor | „Branchenschnitt 0,63“ und Werte je Fahrzeugklasse ohne Quelle | Durchschnitte und Skala von LeasingMarkt.de |
+
+**Entscheidungen:**
+- Die Vormiete ist ein Eingabefeld, weil die Bremse bei höherer Vormiete weiter gilt, nur mit ihr als Grenze.
+- Mehr Teilzeit- als Vollzeittage werden gerechnet, mehr Stunden abgewiesen.
+- Protein endet bei 2,0 g/kg, dem oberen Wert der DGE-Spanne für Sport.
+- Die Tabelle nach Fahrzeugklasse im Leasingfaktor-Rechner hatte keine Quelle und ist durch Durchschnitte nach Antrieb ersetzt.
+- Die Mietrechtsreform steht als Hinweis da und wird erst nach der Verkündung eingerechnet.
+- Beispielzahlen in Texten kommen aus dem Rechenkern (`CLAUDE.md`, Regel 11).
+
+**Neu** (Commit `e0b4e110`, 39 Dateien, 946 Einfügungen, 346 Löschungen):
+- `lib/berechnungen/protein.ts`, `eauto-reichweite.ts`, `leasingfaktor.ts` und `bremsweg.ts`: Rechenkerne aus den Komponenten geholt, damit die Texte dieselben Werte lesen. `lib/mietrechtsreform.ts`: Stand der Reform einmal für drei Rechner.
+- `scripts/verify-beispielwerte.ts` (202 Prüfungen über zwölf Rechnertexte, läuft in `verify:alle`); `verify-urlaubstage.ts` und `verify-mietpreisbremse.ts` erweitert.
+- Termine `mietrechtsreform-2027` (29.01.2027, Bundesrat) und `leasing-rueckspiegel` (15.02.2027, jährlich); `streaming-preise` nennt jetzt auch Abo, Kaffee und Lieferservice.
+- `CLAUDE.md` (Regel 11, `rundeTeilurlaub`), ein Eintrag und ein Ausblick auf `/aktualisierungen` (jetzt 107, einschließlich der sieben Nutzerwünsche), `letzteAktualisierung` von zwölf Rechnern (elf trugen den 26.12. schon, neu ist das Datum beim Mietrechner).
+- Kachel, Hochformat und Video des Abo-Rechners mit „1.008 € / Jahr“.
+
+**Gegenproben:**
+- Aufrunden in jedem Fall: Exit 1, „32/36 grün, 4 rot“.
+- Vormiete schaltet die Bremse ab: Exit 1, „33/34 grün, 1 rot“.
+- Alter Netflix-Preis: Exit 1, „198 Prüfungen grün, 4 rot“.
+- Protein bis 2,3 g/kg: Exit 1, „196 Prüfungen grün, 6 rot“.
+- Eis nur das Dreifache: Exit 1, „197 Prüfungen grün, 5 rot“; danach wieder „202 Prüfungen grün, 0 rot“.
+
+**Gates (26.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `a388365`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 105/105 grün.“, Kacheln „Veraltet: 0“.
+- Phase 1: „OK — 182 Ersetzungen in 29 Dateien, 6 neue Dateien.“, „29 files changed, 516 insertions(+), 340 deletions(-)“ (Sollwert für den 26.12.), „Beispielwerte: 12 Rechnertexte, 202 Prüfungen grün, 0 rot“, Urlaubstage 36/36, Mietpreisbremse 34/34, kein Platzhalter übrig.
+- Phase 2: je ein Bild und ein Video erzeugt, alle drei `--check` „Veraltet: 0“; unter `public` nur die drei Dateien des Abo-Rechners, beide Bilder angesehen.
+- Phase 3: Karolas Selbsttest „65 von 65“, Register und Rechenketten für zwölf Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 106/106 grün.“; Build Exit 0, „(275/275)“; im HTML startet kein Rechner mit „Noch kein Ergebnis“ (0 Seiten), 107 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (26.12.2026, Linux, Stand `a388365`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien dasselbe; `verify:alle` 106/106 in Berlin, UTC, New York und Tokio; Build 275 Seiten; im Browser 46 Prüfungen mit getippten Eingaben; axe in 68 Läufen bei 1280, 390 und 320 px, hell und dunkel, ohne Verstoß; Jahreswechsel-Vorlage danach (783 Ersetzungen, 106/106 mit Uhr auf dem 01.01.2027). Kachel und Hochformat dort zur Probe erzeugt, das Video nicht.
+
+**Commits:** `e0b4e110` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+- Bundesrat zur Mietrechtsreform am 29.01.2027 (Termin `mietrechtsreform-2027`).
+
+---
+
 ## 26.12.2026 — Welle 246: Zahleneingaben richtig gelesen und ungerundet gezeigt — ✅ ABGESCHLOSSEN 26.12.2026
 
 **Anlass:** Karolas Nachprüfung von Welle 245 (drei Befunde A, zwei Befunde B); Karstens OK am 26.12.2026, 20:16. Karsten hat den Lauf selbst gestartet.
