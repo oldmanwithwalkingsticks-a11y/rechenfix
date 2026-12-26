@@ -6,6 +6,56 @@
 
 ---
 
+## 26.12.2026 — Welle 246: Zahleneingaben richtig gelesen und ungerundet gezeigt — ✅ ABGESCHLOSSEN 26.12.2026
+
+**Anlass:** Karolas Nachprüfung von Welle 245 (drei Befunde A, zwei Befunde B); Karstens OK am 26.12.2026, 20:16. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Karolas Nachprüfung fand fünf ältere Fehler; beim Umbau kamen weitere derselben Art dazu.
+
+| Rechner | vorher | jetzt |
+|---|---|---|
+| Abo | „9,99“ wurde beim Tippen 999 € | 9,99 € |
+| Durchschnitt | „1,7; 2,3; 3,0“ waren sechs Werte, Ergebnis 2,67 | drei Werte, 2,33; die gelesenen Werte stehen unter dem Feld |
+| Rezept | „1.500“ g galten als 1,5 g, „1/2“ als 1; ein Viertel Teelöffel wurde ein halber | richtig gelesen, Rundung höchstens 20 % daneben |
+| Zufallszahl | Minimum 0 wurde 1, Maximum „1.000“ wurde 1 | 0 bis 1.000 |
+| Abfindung | 7,6 Jahre zählten als 7 | 8 (§ 1a Abs. 2 KSchG), mit Hinweis unter dem Feld |
+| Urlaubstage, Teilzeit | 27,5 Tage zählten als 27 | 27,5 |
+| Leasingfaktor, Bremsweg | Rechenweg mit gerundeten Eingaben | ungerundet |
+| Mietpreisbremse, Reichweite, Protein | „73 m²“ bei 72,5 m² | „72,5 m²“ |
+
+**Entscheidungen:**
+- Im Durchschnittsrechner ist ein Komma ein Dezimalkomma, sobald ein anderes Trennzeichen da ist; nur „4,7,2“ ohne Semikolon bleibt eine Liste, und „4,7“ allein ist ein Wert.
+- Was sich nicht lesen lässt, wird genannt statt still weggelassen.
+- Rezeptmengen bleiben ein freies Textfeld, weil `NummerEingabe` den Schrägstrich verwirft und aus „1/2“ 12 würde. Stück bleiben ganz und mindestens 1, außer das Rezept nennt selbst ein halbes.
+- Rechner mit vollen Jahren rechnen weiter so, sagen es aber.
+
+**Neu** (Commit `6a056b8c`, 45 Dateien, 732 Einfügungen, 404 Löschungen):
+- `leseZahl` und `parseGanzeZahl` in `lib/zahlenformat.ts`, `lib/berechnungen/rezept.ts` (Mengen lesen und runden), `components/ui/VolleJahreHinweis.tsx` (Sparplan, Zins, Sparen, Inflation: „Gerechnet wird mit vollen Jahren: 12 statt 12,5.“).
+- `scripts/verify-zahleneingaben.ts` (484 Prüfungen, läuft in `verify:alle`). `scripts/verify-rechenweg.ts` findet jetzt auch Eingaben, die durch das Ergebnisobjekt laufen (`ergebnis.r`), und gerundete Eingaben mit Maßeinheit.
+- Streaming, Lieferservice, Kaffee, Raucher, Kleidergrößen: Felder als `NummerEingabe`; Lieferservice und Kaffee zeigen bei leerem Pflichtfeld den Hinweis. Abo, Kaffee und Lieferservice haben jetzt Kopieren und Teilen wie die übrigen Rechner.
+- Texte: unbelegte Zahlen im Abo-, Kaffee- und Lieferservice-Rechner durch belegte ersetzt oder gestrichen (BearingPoint Submix 2026, Simon-Kucher 2025, Deutscher Kaffeeverband 02.04.2026); Mietpreisbremse: Mietpreisüberhöhung ist eine Ordnungswidrigkeit (§ 5 WiStG), Mietwucher eine Straftat (§ 291 StGB).
+- Eine Zeile unter „Häufige Fehler“ in `CLAUDE.md`, ein Eintrag auf `/aktualisierungen` (jetzt 106, einschließlich der sieben Nutzerwünsche), `letzteAktualisierung` von 14 Rechnern (Durchschnitts- und Mietpreisbremse-Rechner trugen den 26.12. schon aus Welle 245).
+
+**Gegenproben:**
+- Eigenes Lesen mit `parseFloat` im Streaming-Rechner: Exit 1, „483 Prüfungen grün, 1 rot“.
+- Komma immer als Trennzeichen im Durchschnittsrechner: Exit 1, „477 Prüfungen grün, 7 rot“.
+- Rundung im Rezept-Umrechner ohne Grenze: Exit 1, „475 Prüfungen grün, 9 rot“.
+- Gerundete Eingabe im Rechenweg des Leasingfaktor-Rechners: Exit 1, „Rechenwege: 6/7 grün“; danach wieder „484 Prüfungen grün, 0 rot“.
+
+**Gates (26.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `3ecb1df`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 104/104 grün.“
+- Phase 1: „OK — 166 Ersetzungen in 43 Dateien, 3 neue Dateien.“, „42 files changed, 430 insertions(+), 404 deletions(-)“ (Sollwert für den 26.12.), „Zahleneingaben: 370 Dateien, 484 Prüfungen grün, 0 rot“, „Rechenwege: 7/7 grün“, kein Platzhalter übrig.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten für 14 Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 105/105 grün.“; Build Exit 0, „(275/275)“; im HTML startet kein Rechner mit „Noch kein Ergebnis“ (0 Seiten), 106 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (26.12.2026, Linux, Stand `3ecb1df`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien dasselbe; `verify:alle` 105/105 in Berlin, UTC, New York und Tokio; Build 275 Seiten; im Browser 53 Prüfungen mit Eingaben Zeichen für Zeichen; axe auf 18 Seiten bei 1280, 390 und 320 px, hell und dunkel, ohne Verstoß; Jahreswechsel-Vorlage danach (783 Ersetzungen, 105/105 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `6a056b8c` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 26.12.2026 — Welle 245: Leere Felder zeigen einen Hinweis statt eines Ergebnisses — ✅ ABGESCHLOSSEN 26.12.2026
 
 **Anlass:** Karolas Nachprüfung von Welle 244 (zwei Befunde B zu leeren Feldern in den Stromrechnern), danach Messung über alle Rechner; Karstens OK am 26.12.2026, 01:00. Karsten hat den Lauf selbst gestartet.
