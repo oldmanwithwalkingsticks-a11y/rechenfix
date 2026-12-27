@@ -6,6 +6,57 @@
 
 ---
 
+## 27.12.2026 — Welle 248: Rechtsaussagen und Vergleiche ohne Zahl, elf Rechner berichtigt — ✅ ABGESCHLOSSEN 27.12.2026
+
+**Anlass:** Karolas Nachprüfung von Welle 247 (2 Befunde A, 4 B, 4 C; `karola-berichte/2026-12-27-nachpruefung-welle-247.md`); Karstens OK am 27.12.2026, 00:29. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Sie behebt die zehn Punkte aus Karolas Nachprüfung und dieselben Fehler auf drei weiteren Seiten (Elternzeit, Spritkosten, Wertverlust). Kein Rechenergebnis ändert sich, keine `socialHeadline`; Kacheln, Hochformat und Videos bleiben.
+
+| Rechner | vorher | jetzt |
+|---|---|---|
+| Urlaubstage | Beim Wechsel von fünf auf drei Tage sei der erworbene Urlaub umzurechnen; ein Satz widersprach dem nächsten | Jeder Zeitraum zählt für sich, der Urlaub aus der Vollzeit bleibt ungekürzt (BAG 9 AZR 53/14 (F), 9 AZR 406/17), mit Beispiel 24 Tage |
+| Mietrechner | Staffelmiete „+3 % alle zwei Jahre“; Mietpreisbremse nur für die Anfangsmiete; „Pauschale kann Nachzahlung verdecken“ | Staffel nur in Euro, Bremse für jede Staffel (§ 557a BGB); bei einer Pauschale keine Nachzahlung |
+| Mietpreisbremse | bei Neubau und anderen Ausnahmen trotzdem „Max. zulässige Miete“ und eine Differenz | „Grenze der Mietpreisbremse: gilt hier nicht“, auch in Kopiertext und KI-Angaben |
+| Teilzeit, Elternzeit | „Betrieb mehr als 15 Beschäftigte“; andere Arbeitgeber in der Elternzeit ohne Hinweis | Arbeitgeber (§ 8 Abs. 7 TzBfG, § 15 Abs. 7 BEEG); Zustimmung nach § 15 Abs. 4 BEEG |
+| Reichweite, Spritkosten | Verbrenner „nah am Normwert“, „15–25 %“ und „20–30 %“, alles ohne Quelle | Benziner 21 %, Diesel 17 % über der Angabe (EU-Kommission, Zulassung 2022), aus einer Konstante |
+| Leasingfaktor, Wertverlust | Premium und SUV gelten als wertstabil, Kleinwagen nicht | nicht nach Preisklasse; Auswahl heißt „Besonders wertstabiles Modell“, Quelle AUTO BILD und JD Power Schwacke 2026 |
+| Protein | EFSA 1,6 g/kg | rund 1,7 g/kg (2 × 0,83) |
+| Kaffee | „rund 76.000 Euro“ | 77.000 (76.650 €) |
+
+**Entscheidungen:**
+- Dieselben Fehler standen auf Elternzeit-, Spritkosten- und Wertverlust-Seite, deshalb elf statt acht Rechner.
+- Der Mehrverbrauch von Verbrennern steht einmal in `lib/berechnungen/alltagsverbrauch.ts`, beide Seiten lesen ihn dort.
+- Die Kurve „premium“ im Wertverlust-Rechner bleibt (64,8 % nach drei Jahren), sie gilt aber nur für besonders wertstabile Modelle; die beste Oberklasse liegt in den Prognosen für 2026 bei 54,5 %.
+- Ohne Mietpreisbremse zeigt der Rechner keine Höchstmiete, statt sie als „nur rechnerisch“ zu kennzeichnen.
+
+**Lehre:** Prüfskripte fanden diese Fehler nicht, weil die Sätze keine Zahl enthielten. Wer das Datum einer Seite setzt, liest jede Rechtsaussage gegen den Paragrafen (`CLAUDE.md`, Regel 11).
+
+**Neu** (Commit `81984b47`, 13 Dateien, 209 Einfügungen, 81 Löschungen):
+- `lib/berechnungen/alltagsverbrauch.ts` (Mehrverbrauch nach EU-Kommission samt Quellenangabe).
+- `scripts/verify-beispielwerte.ts` prüft jetzt 15 Rechnertexte mit 267 Prüfungen, darunter auch Aussagen ohne Zahl.
+- `CLAUDE.md` (Regel 11 ergänzt, eine Zeile in der Lib-Tabelle), ein Eintrag auf `/aktualisierungen` (jetzt 108, einschließlich der sieben Nutzerwünsche), `letzteAktualisierung` von elf Rechnern.
+
+**Gegenproben** (alle mit `verify-beispielwerte`):
+- Höchstmiete trotz Ausnahme: Exit 1, „262 Prüfungen grün, 5 rot“.
+- Falscher Alltagsverbrauch: Exit 1, „259 Prüfungen grün, 8 rot“.
+- Alter EFSA-Wert: Exit 1, „266 Prüfungen grün, 1 rot“.
+- Gekürzter Urlaub: Exit 1, „266 Prüfungen grün, 1 rot“.
+- Staffel in Prozent: Exit 1, „265 Prüfungen grün, 2 rot“; danach wieder „267 Prüfungen grün, 0 rot“.
+
+**Gates (27.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `7f98fb0`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 106/106 grün.“
+- Phase 1: „OK — 72 Ersetzungen in 12 Dateien, 1 neue Dateien.“, „12 files changed, 185 insertions(+), 81 deletions(-)“, „Beispielwerte: 15 Rechnertexte, 267 Prüfungen grün, 0 rot“, kein Platzhalter übrig.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten für elf Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 106/106 grün.“; Build Exit 0, „(275/275)“; im HTML startet kein Rechner mit „Noch kein Ergebnis“ (0 Seiten), 108 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (27.12.2026, Linux, Stand `7f98fb0`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien dasselbe; `verify:alle` 106/106 in Berlin, UTC, New York und Tokio; Build 275 Seiten; im Browser 60 Prüfungen; axe in 56 Läufen bei 1280, 390 und 320 px, hell und dunkel, ohne Verstoß; Jahreswechsel-Vorlage danach (783 Ersetzungen, 106/106 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `81984b47` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 26.12.2026 — Welle 247: Text und Rechner aus einer Rechnung, zwölf Rechner berichtigt — ✅ ABGESCHLOSSEN 26.12.2026
 
 **Anlass:** Karolas Nachprüfung von Welle 246 (11 Befunde A, 7 B, 4 C; `karola-berichte/2026-12-26-nachpruefung-welle-246.md`); Karstens OK am 26.12.2026, 22:43. Karsten hat den Lauf selbst gestartet.
