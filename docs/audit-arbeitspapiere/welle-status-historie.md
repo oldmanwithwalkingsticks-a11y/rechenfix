@@ -6,6 +6,58 @@
 
 ---
 
+## 27.12.2026 — Welle 250: Elterngeld-Rechner berichtigt — ✅ ABGESCHLOSSEN 27.12.2026
+
+**Anlass:** Karolas Bestandsprüfung vom 27.12.2026 (Elterngeld-Rechner gesperrt, 3 A, 7 B, 8 C, alle älter als Welle 249; `karola-berichte/2026-12-27-elterngeld-rechner.md`); Karstens OK am 27.12.2026, 14:14. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Sie behebt alle 18 Punkte aus Karolas Bestandsprüfung. Affiliate-Boxen (CosmosDirekt, WISO) unverändert, geprüft und passend. Keine `socialHeadline` ändert sich; Kacheln, Hochformat und Videos bleiben.
+
+| Punkt | vorher | jetzt |
+|---|---|---|
+| ElterngeldPlus mit Teilzeit | halbierter Betrag: 2.000 € vorher, 1.200 € danach → 260 € | 520 €: Nur die Obergrenze ist halbiert (§ 4a Abs. 2 BEEG) |
+| Mehrlinge | ein Schalter, immer 300 € | Auswahl bis Vierlinge, 300 € für jedes weitere Kind (§ 2a Abs. 4 BEEG) |
+| Mütter mit Mutterschaftsgeld | Summe über zwölf Monate | Schalter: zwei Lebensmonate (bei Mehrlingen drei) zählen als Basismonate, ausgezahlt werden zehn (§ 4 Abs. 4 BEEG) |
+| Einkommensgrenze | „alle Fälle ab 2026“, Alleinerziehende 150.000 € | nach Geburtstag: 175.000 € ab 01.04.2025, davor 200.000 € für alle (§ 28 Abs. 5 BEEG) |
+| Texte | Pflegeeltern mit Anspruch, Partnerschaftsbonus fest vier Monate, Anlage Sonstiges | Pflegeeltern ohne Anspruch, zwei bis vier Monate, Hauptvordruck ESt 1 A |
+| KI-Anweisung | „Antrag rechtzeitig stellen (ca. 3 Monate vor Geburt)“ | Antrag erst nach der Geburt möglich, ElterngeldPlus mit halbierter Obergrenze erklärt |
+| Prüfskript | kein Fall mit ElterngeldPlus | 69 Fälle gegen Gesetz und Familienportal |
+
+**Entscheidungen:**
+- Der Rechner fragt nicht nach dem Geburtstag; er rechnet mit der Grenze für Geburten ab 01.04.2025 und nennt im roten Kasten die ältere Grenze.
+- Die Monate für Frühgeborene stehen im Text, der Rechner rechnet sie nicht.
+- Die geplante Reform (BR-Drs. 675/26, Geburten ab 01.11.2027) steht als Frage in der FAQ und im Ausblick, gerechnet wird sie erst nach der Verkündung.
+- Ersatzrate und Beträge sind geltendes Recht vom 27.12.2026.
+
+**Lehre:** Das Prüfskript hatte keinen Fall mit ElterngeldPlus, der Fehler stand deshalb unbemerkt da. Hat ein Rechner mehrere Betriebsarten, braucht das Prüfskript für jede mindestens ein amtliches Beispiel.
+
+**Geändert** (Commit `2056ecfc`, 9 Dateien, 575 Einfügungen, 405 Löschungen):
+- `lib/berechnungen/elterngeld.ts` und `components/rechner/ElterngeldRechner.tsx` neu gefasst; die drei Konstanten, die `CLAUDE.md` nennt, behalten ihre Namen.
+- Der Eintrag `elterngeld-rechner` in `lib/rechner-config/finanzen.ts` ist neu geschrieben, die Beispielbeträge kommen aus der Lib; KI-Anweisung in `app/api/explain/route.ts`.
+- `scripts/verify-elterngeld.ts` (69 Prüfungen); `scripts/verify-beispielwerte.ts` prüft 17 Rechnertexte mit 398 Prüfungen.
+- `CLAUDE.md` (Lib-Tabelle), Termin `elterngeld-reform-2027` in `lib/termine.ts` (18.01.2027), ein Eintrag und ein Punkt im Ausblick auf `/aktualisierungen` (jetzt 110, einschließlich der sieben Nutzerwünsche), `letzteAktualisierung` des Elterngeld-Rechners.
+
+**Gegenproben:**
+- ElterngeldPlus halbiert (`verify-elterngeld`): Exit 1, „59/69 grün, 10 rot“.
+- Mehrlingszuschlag nur für ein Kind (`verify-elterngeld`): Exit 1, „66/69 grün, 3 rot“.
+- Mutterschaftsgeld ohne Wirkung (`verify-elterngeld`): Exit 1, „65/69 grün, 4 rot“.
+- Alte Grenze 150.000 € (`verify-beispielwerte`): Exit 1, „396 Prüfungen grün, 2 rot“.
+- Falscher Satz zu ElterngeldPlus (`verify-beispielwerte`): Exit 1, „397 Prüfungen grün, 1 rot“; danach wieder 69/69 und „398 Prüfungen grün, 0 rot“.
+
+**Gates (27.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `7a47dfe`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 106/106 grün.“
+- Phase 1: „OK — 47 Ersetzungen in 9 Dateien.“, „9 files changed, 575 insertions(+), 405 deletions(-)“, 69/69 und 398 Prüfungen grün, rund 1.784 Wörter (Ziel 1.500), kein Platzhalter übrig.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 106/106 grün.“; Build Exit 0, „(275/275)“; 110 Einträge auf `/aktualisierungen`, kein Platzhalter im HTML, 9 geänderte Dateien.
+
+**Probelauf in der Chat-Sitzung (27.12.2026, Linux, Stand `7a47dfe`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien dasselbe; 4.000 Zufallsfälle gleich einer eigenen Rechnung in Python; `verify:alle` 106/106 in Berlin, UTC, New York und Tokio; Build 275 Seiten; im Browser 60 Prüfungen; axe in 24 Läufen bei 1280, 390 und 320 px, hell und dunkel, ohne Verstoß; Jahreswechsel-Vorlage danach in vier Fundstellen und einem Termin nachgezogen (783 Ersetzungen, 106/106 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `2056ecfc` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+- Termin `elterngeld-reform-2027` am 18.01.2027.
+
+---
+
 ## 27.12.2026 — Welle 249: Elternzeit, Mutterschutz, Spritkosten und Wertverlust berichtigt — ✅ ABGESCHLOSSEN 27.12.2026
 
 **Anlass:** Karolas Nachprüfung von Welle 248 (Elternzeit- und Spritkosten-Rechner gesperrt, Wertverlust nachbessern; `karola-berichte/2026-12-27-nachpruefung-welle-248.md`); Karstens OK am 27.12.2026, 02:36. Karsten hat den Lauf selbst gestartet.
