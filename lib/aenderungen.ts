@@ -43,6 +43,24 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-27',
     art: 'korrektur',
+    titel: 'Elterngeld: Monate mit Mutterschaftsgeld auf den Tag genau',
+    text:
+      'Mit Mutterschaftsgeld nahm der Rechner immer an, dass zwei Lebensmonate verbraucht sind, bei Mehrlingen drei. Nach dem ' +
+      'Gesetz genügt ein einziger Tag, damit der ganze Monat zählt. Kommt das Kind fünf Tage vor dem Termin, sind es oft drei ' +
+      'Monate. Das ist wichtig, wenn der andere Elternteil seine Monate plant.',
+    punkte: [
+      { rechner: ['elterngeld-rechner'], text: 'Mit dem Geburtsdatum rechnet der Rechner jetzt taggenau. Für die Tage nach dem Mutterschutz kommt anteilig Elterngeld dazu, bei 2.500 € Netto und Geburt am 20. Mai 2026 sind das 216,67 €.' },
+      { rechner: ['elterngeld-rechner'], text: 'Kam das Kind mindestens sechs Wochen zu früh, gibt es mehr Monate Basiselterngeld. Sie zählen mit, sobald Geburt und errechneter Termin eingetragen sind.' },
+    ],
+    quellen: [
+      { titel: '§ 3 BEEG: Anrechnung von anderen Einnahmen', url: `${GII}/beeg/__3.html` },
+      { titel: '§ 4 BEEG: Bezugsdauer, Anspruchsumfang', url: `${GII}/beeg/__4.html` },
+      { titel: 'Familienportal: Kann ich Elterngeld und Mutterschaftsleistungen bekommen?', url: 'https://familienportal.de/familienportal/familienleistungen/elterngeld/faq/kann-ich-elterngeld-und-mutterschaftsleistungen-bekommen--124776' },
+    ],
+  },
+  {
+    datum: '2026-12-27',
+    art: 'korrektur',
     titel: 'Elterngeld: ElterngeldPlus bei Teilzeit war zu niedrig',
     text:
       'Wer nach der Geburt in Teilzeit arbeitet, sah für ElterngeldPlus zu wenig, zum Teil nur die Hälfte. Bei 2.000 € Netto ' +
@@ -50,7 +68,7 @@ export const AENDERUNGEN: Aenderung[] = [
       'rechnen. Halbiert wird nach dem Gesetz nur die Obergrenze, nicht der Betrag.',
     punkte: [
       { rechner: ['elterngeld-rechner'], text: 'Bei Drillingen und Vierlingen zählte nur ein Kind für den Mehrlingszuschlag. Richtig sind 300 € im Monat für jedes weitere Kind, bei Drillingen also 600 €.' },
-      { rechner: ['elterngeld-rechner'], text: 'Neu ist der Schalter für Mütter mit Mutterschaftsgeld. Die ersten zwei Lebensmonate zählen bei ihnen schon mit, von zwölf Monaten werden deshalb rund zehn ausgezahlt.' },
+      { rechner: ['elterngeld-rechner'], text: 'Neu ist der Schalter für Mütter mit Mutterschaftsgeld. Die ersten Lebensmonate zählen bei ihnen schon mit, von zwölf Monaten werden deshalb rund zehn ausgezahlt.' },
       { rechner: ['elterngeld-rechner'], text: 'Die Einkommensgrenze von 175.000 € gilt für Kinder, die ab dem 1. April 2025 geboren sind. Im Jahr davor waren es 200.000 €, auch für Alleinerziehende. Dort stand 150.000 €.' },
       { rechner: ['elterngeld-rechner'], text: 'Auch in den Texten stand Falsches: Pflegeeltern bekommen kein Elterngeld, der Partnerschaftsbonus läuft zwei bis vier Monate, und in der Steuererklärung gehört Elterngeld in den Hauptvordruck.' },
     ],

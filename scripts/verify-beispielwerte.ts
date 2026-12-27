@@ -122,9 +122,10 @@ const TEXTE: Record<string, { drin: string[]; nie: RegExp[] }> = {
   },
   'elterngeld-rechner': {
     // Familienportal: 2.000 € vorher, 1.200 € danach → 520 € (Plus genauso), 6.240 und 12.480 €; 500 € danach → 975 und 650 €, 11.700 und 15.600 €.
-    drin: ['zusammen 12.480 statt 6.240 Euro', '650 Euro ElterngeldPlus gegenüber 975 Euro Basiselterngeld', '15.600 gegenüber 11.700 Euro', 'Halbiert wird nur die Obergrenze', '16.250 statt 19.500 Euro',
+    drin: ['zusammen 12.480 statt 6.240 Euro', '650 Euro ElterngeldPlus gegenüber 975 Euro Basiselterngeld', '15.600 gegenüber 11.700 Euro', 'Halbiert wird nur die Obergrenze',
+      'in den auch nur ein Tag Mutterschaftsgeld fällt', '16.466,67 €', '16.197,58 €', '3 statt 2 Lebensmonate der Mutter',
       'Pflegeeltern in Vollzeitpflege bekommen kein Elterngeld', '2 bis 4 Monate zusätzlich je Elternteil', 'liegt die Grenze bei 200.000 Euro, auch für Alleinerziehende', 'im Hauptvordruck (ESt 1 A)', 'Erst nach der Geburt', 'ab dem Tag der Geburt', 'bei Drillingen 600 Euro'],
-    nie: [/✓/, /in allen Fällen/, /alle laufenden Fälle/, /150\.000/, /Pflegeeltern sowie/, /\+4 Plus/, /rückwirkend entfallen/, /Anlage Sonstiges/, /erst danach beginnen/, /halber Satz/, /vier weitere ElterngeldPlus/],
+    nie: [/✓/, /in allen Fällen/, /alle laufenden Fälle/, /150\.000/, /Pflegeeltern sowie/, /\+4 Plus/, /rückwirkend entfallen/, /Anlage Sonstiges/, /erst danach beginnen/, /halber Satz/, /vier weitere ElterngeldPlus/, /ersten beiden Lebensmonate schon mit/, /meist kein Elterngeld/],
   },
   'mutterschutz-rechner': {
     drin: ['mindestens 99 Tage', 'Das gilt für jede Geburt vor dem Termin, nicht nur für Frühgeburten', '60 statt 56 Tage', 'sobald das Netto über 390 € im Monat liegt, auch im Minijob', 'bekäme sie 2.110 € im Monat vom Arbeitgeber und einmalig 210 €',

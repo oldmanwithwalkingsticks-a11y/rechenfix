@@ -13,10 +13,15 @@ const voll35a = (max: number) => EUR0(Math.round(max / S35A.satz));
 // Elterngeld: Die Beispiele der Seite kommen aus dem Rechenkern. EGT schreibt volle Euro ohne, sonst mit zwei Nachkommastellen.
 const EGT = (n: number) => n.toLocaleString('de-DE', Number.isInteger(n) ? undefined : { minimumFractionDigits: 2 });
 const EG_B = ELTERNGELD_BETRAEGE;
-const EG = (nettoVorGeburt: number, nettoDanach = 0, mutterschaftsgeld = false) =>
-  berechneVergleich({ nettoVorGeburt, nettoDanach, variante: 'basis', kinder: 1, geschwisterbonus: false, mutterschaftsgeld })!;
+const EG = (nettoVorGeburt: number, nettoDanach = 0) =>
+  berechneVergleich({ nettoVorGeburt, nettoDanach, variante: 'basis', kinder: 1, geschwisterbonus: false, mutterschaftsgeld: false })!;
+// Mutterschutz auf den Tag genau: Termin 20.05.2026, einmal am Termin geboren, einmal fünf Tage früher.
+const EG_MUTTER = (geburt: Date) =>
+  berechneVergleich({ nettoVorGeburt: 2500, nettoDanach: 0, variante: 'basis', kinder: 1, geschwisterbonus: false, mutterschaftsgeld: true, geburt, termin: new Date(2026, 4, 20) })!.basis;
+const EG_AM_TERMIN = EG_MUTTER(new Date(2026, 4, 20));
+const EG_FRUEHER = EG_MUTTER(new Date(2026, 4, 15));
+const TAG = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`;
 const EG_START = EG(2500);
-const EG_MUTTER = EG(2500, 0, true);
 const EG_2000 = EG(2000);
 const EG_TEILZEIT = EG(2000, 1200);
 const EG_WENIG = EG(2000, 500);
@@ -417,11 +422,13 @@ export const finanzenRechner: RechnerConfig[] = [
       { titel: '§ 1 BEEG: Wer Anspruch hat, Einkommensgrenze (Abs. 8)', url: 'https://www.gesetze-im-internet.de/beeg/__1.html' },
       { titel: '§ 2 BEEG: Höhe des Elterngeldes, Teilzeit (Abs. 3)', url: 'https://www.gesetze-im-internet.de/beeg/__2.html' },
       { titel: '§ 2a BEEG: Geschwisterbonus und Mehrlingszuschlag', url: 'https://www.gesetze-im-internet.de/beeg/__2a.html' },
+      { titel: '§ 3 BEEG: Anrechnung von Mutterschaftsgeld auf den Tag genau', url: 'https://www.gesetze-im-internet.de/beeg/__3.html' },
       { titel: '§ 4 BEEG: Bezugsdauer, Partnermonate, Monate mit Mutterschaftsgeld', url: 'https://www.gesetze-im-internet.de/beeg/__4.html' },
       { titel: '§ 4a BEEG: Berechnung von Basiselterngeld und ElterngeldPlus', url: 'https://www.gesetze-im-internet.de/beeg/__4a.html' },
       { titel: '§ 4b BEEG: Partnerschaftsbonus', url: 'https://www.gesetze-im-internet.de/beeg/__4b.html' },
       { titel: '§ 28 BEEG: Welche Regeln für welchen Geburtstag gelten', url: 'https://www.gesetze-im-internet.de/beeg/__28.html' },
       { titel: 'Familienportal: Wie viel Elterngeld kann ich bekommen? (Beispiele mit Teilzeit)', url: 'https://familienportal.de/familienportal/familienleistungen/elterngeld/faq/wie-viel-elterngeld-kann-ich-bekommen--124616' },
+      { titel: 'Familienportal: Kann ich Elterngeld und Mutterschaftsleistungen bekommen?', url: 'https://familienportal.de/familienportal/familienleistungen/elterngeld/faq/kann-ich-elterngeld-und-mutterschaftsleistungen-bekommen--124776' },
       { titel: 'Finanzverwaltung NRW: Lohn- und Einkommensersatzleistungen in der Steuererklärung', url: 'https://www.finanzamt.nrw.de/steuerinfos/privatpersonen/arbeitnehmende/lohn-und-einkommensersatzleistungen' },
       { titel: 'Bundesrat, Drucksache 675/26: Entwurf der Elterngeldreform', url: 'https://dserver.bundestag.de/brd/2026/0675-26.pdf' },
     ],
@@ -521,7 +528,20 @@ export const finanzenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Mütter: Die ersten Monate zählen schon mit',
-        text: `Monate, in denen die Mutter nach der Geburt Mutterschaftsgeld der Krankenkasse oder den Zuschuss des Arbeitgebers bekommt, gelten als Monate mit Basiselterngeld (§ 4 Abs. 4 BEEG). Bei acht Wochen Mutterschutz sind das zwei Lebensmonate, bei zwölf Wochen nach einer Früh- oder Mehrlingsgeburt drei. Beides wird angerechnet, deshalb bleibt daneben meist kein Elterngeld übrig. Von zwölf Monaten werden der Mutter also rund zehn ausgezahlt, bei 2.500 Euro Netto ${EGT(EG_MUTTER.basis.gesamtEinElternteil)} statt ${EGT(EG_START.basis.gesamtEinElternteil)} Euro. Schalten Sie dafür im Rechner „Mutterschaftsgeld nach der Geburt“ ein. Die einmalig höchstens 210 Euro vom Bundesamt für Soziale Sicherung werden nicht angerechnet.`,
+        text: 'Jeder Lebensmonat, in den auch nur ein Tag Mutterschaftsgeld fällt, gilt als Monat mit Basiselterngeld der Mutter (§ 4 Abs. 4 BEEG). Dasselbe gilt für den Zuschuss des Arbeitgebers, die Bezüge von Beamtinnen und das Krankentagegeld privat Versicherter im Mutterschutz. Bei acht Wochen Mutterschutz sind das zwei Lebensmonate, bei zwölf Wochen drei. Kommt das Kind vor dem Termin, hängen die fehlenden Tage hinten am Mutterschutz. Schon wenige Tage genügen dann, und ein weiterer Monat ist verbraucht. Für die Tage nach dem Mutterschutz gibt es noch im selben Lebensmonat anteilig Elterngeld. Schalten Sie im Rechner „Mutterschaftsgeld nach der Geburt“ ein und tragen Sie das Geburtsdatum ein. Die einmalig höchstens 210 Euro vom Bundesamt für Soziale Sicherung werden nicht angerechnet.',
+      },
+      {
+        typ: 'beispielrechnung',
+        titel: 'Mutterschutz: am Termin geboren oder fünf Tage früher',
+        schritte: [
+          { label: 'Termin und Geburt am 20.05.2026: Mutterschutz endet', formel: '8 Wochen nach der Geburt', ergebnis: `${TAG(EG_AM_TERMIN.resttage!.mutterschutzEnde)}2026` },
+          { label: `Rest des zweiten Lebensmonats bis ${TAG(EG_AM_TERMIN.resttage!.lebensmonatEnde)}`, formel: `${EGT(EG_AM_TERMIN.monatlich)} € × ${EG_AM_TERMIN.resttage!.tage} ÷ ${EG_AM_TERMIN.resttage!.tageImLebensmonat} Tage`, ergebnis: `${EGT(EG_AM_TERMIN.resttage!.betrag)} €` },
+          { label: 'Auszahlung an die Mutter', formel: `${EG_AM_TERMIN.monateElternteil} × ${EGT(EG_AM_TERMIN.monatlich)} € + ${EGT(EG_AM_TERMIN.resttage!.betrag)} €`, ergebnis: `${EGT(EG_AM_TERMIN.gesamtEinElternteil)} €` },
+          { label: 'Geburt schon am 15.05.2026: Mutterschutz endet', formel: '8 Wochen + 5 Tage nach der Geburt', ergebnis: `${TAG(EG_FRUEHER.resttage!.mutterschutzEnde)}2026` },
+          { label: `Ein Tag liegt im dritten Lebensmonat, Rest bis ${TAG(EG_FRUEHER.resttage!.lebensmonatEnde)}`, formel: `${EGT(EG_FRUEHER.monatlich)} € × ${EG_FRUEHER.resttage!.tage} ÷ ${EG_FRUEHER.resttage!.tageImLebensmonat} Tage`, ergebnis: `${EGT(EG_FRUEHER.resttage!.betrag)} €` },
+          { label: 'Auszahlung an die Mutter', formel: `${EG_FRUEHER.monateElternteil} × ${EGT(EG_FRUEHER.monatlich)} € + ${EGT(EG_FRUEHER.resttage!.betrag)} €`, ergebnis: `${EGT(EG_FRUEHER.gesamtEinElternteil)} €` },
+        ],
+        fazit: `Beispiel mit 2.500 Euro Netto vor der Geburt. Die Summe ändert sich kaum, die Planung schon: Im zweiten Fall sind ${EG_FRUEHER.mutterschaftsMonate} statt ${EG_AM_TERMIN.mutterschaftsMonate} Lebensmonate der Mutter verbraucht. Der andere Elternteil kann in dieser Zeit in der Regel nur einen Monat lang Basiselterngeld nehmen, ElterngeldPlus auch länger.`,
       },
       {
         typ: 'text',
@@ -562,7 +582,7 @@ export const finanzenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie lange bekommt man Elterngeld?',
-        antwort: 'Ein Elternteil allein bekommt höchstens zwölf Monate Basiselterngeld, Paare mit den beiden Partnermonaten zusammen 14. Jeder Monat lässt sich in zwei Monate ElterngeldPlus tauschen, das sind dann höchstens 24 beziehungsweise 28 Monate. Arbeiten beide Eltern gleichzeitig 24 bis 32 Stunden pro Woche, kommen je Elternteil zwei bis vier Bonusmonate dazu. Bei Müttern mit Mutterschaftsgeld zählen die ersten beiden Lebensmonate schon mit.',
+        antwort: 'Ein Elternteil allein bekommt höchstens zwölf Monate Basiselterngeld, Paare mit den beiden Partnermonaten zusammen 14. Jeder Monat lässt sich in zwei Monate ElterngeldPlus tauschen, das sind dann höchstens 24 beziehungsweise 28 Monate. Arbeiten beide Eltern gleichzeitig 24 bis 32 Stunden pro Woche, kommen je Elternteil zwei bis vier Bonusmonate dazu. Bei Müttern zählt jeder Lebensmonat schon mit, in den ein Tag Mutterschaftsgeld fällt, meist sind das die ersten zwei oder drei.',
       },
       {
         frage: 'Wie hoch ist das Mindestelterngeld?',

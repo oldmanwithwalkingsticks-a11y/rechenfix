@@ -8,6 +8,9 @@
  * gegen die Beispiele des Familienportals.
  */
 
+import { fristEndeMonate } from '../datum-lokal';
+import { schutzfristNachGeburt } from './mutterschutz';
+
 export type ElterngeldVariante = 'basis' | 'plus';
 
 /**
@@ -44,6 +47,12 @@ export interface ElterngeldEingabe {
   geschwisterbonus: boolean;
   /** Mutter, die nach der Geburt Mutterschaftsgeld der Krankenkasse oder den Zuschuss des Arbeitgebers bekommt. */
   mutterschaftsgeld: boolean;
+  /** Geburtsdatum, vor der Geburt der errechnete Termin. Damit zählen die Monate mit Mutterschaftsgeld auf den Tag genau. */
+  geburt?: Date | null;
+  /** Errechneter Termin, wenn das Kind früher kam. */
+  termin?: Date | null;
+  /** Zwölf statt acht Wochen Schutzfrist nach der Geburt. Bei Mehrlingen gilt das immer. */
+  zwoelfWochen?: boolean;
   /** Zu versteuerndes Jahreseinkommen, bei Paaren die Summe beider. `null` oder `undefined`: keine Anspruchsprüfung. */
   zvE?: number | null;
 }
@@ -70,11 +79,29 @@ export interface ElterngeldErgebnis {
   monatePaar: number;
   /** Lebensmonate mit Mutterschaftsgeld, sie zählen als Basiselterngeld-Monate der Mutter; 0 ohne Mutterschaftsgeld. */
   mutterschaftsMonate: number;
+  /** Ende der Schutzfrist und die Tage danach bis zum Ende des Lebensmonats; `null` ohne Geburtsdatum. */
+  resttage: Resttage | null;
+  /** Zusätzliche Monate Basiselterngeld bei Frühgeburt nach § 4 Abs. 5 BEEG; 0 ohne beide Daten. */
+  fruehgeburtMonate: number;
+  /** Ausgezahlte Monate × Monatsbetrag, dazu der Anteil für die Resttage. */
   gesamtEinElternteil: number;
   /** Paar mit Partnermonaten, gleiches Netto beider angenommen: Die Partnermonate richten sich nach dem anderen Elternteil. */
   gesamt: number;
+  /** Grenze für das zu versteuernde Einkommen, die für diesen Geburtstag gilt. */
+  einkommensgrenze: number;
   /** Zu versteuerndes Einkommen über der Grenze (§ 1 Abs. 8 BEEG). Die Beträge gelten dann nicht. */
   anspruchAusgeschlossen: boolean;
+}
+
+export interface Resttage {
+  /** Letzter Tag der Schutzfrist und damit des Mutterschaftsgeldes. */
+  mutterschutzEnde: Date;
+  /** Letzter Tag des Lebensmonats, in dem das Mutterschaftsgeld endet. */
+  lebensmonatEnde: Date;
+  /** Tage dazwischen; für sie gibt es anteilig Elterngeld (§ 3 Abs. 1 Satz 2 BEEG). */
+  tage: number;
+  tageImLebensmonat: number;
+  betrag: number;
 }
 
 const cent = (euro: number) => Math.round(Math.round(euro * 1e6) / 1e4) / 100;
@@ -91,16 +118,54 @@ export function berechneErsatzrate(nettoVorGeburt: number): number {
   return promille / 1000;
 }
 
+const tageZwischen = (von: Date, bis: Date) => Math.round((bis.getTime() - von.getTime()) / 86_400_000);
+
 /**
- * Lebensmonate mit Mutterschaftsgeld nach der Geburt: Acht Wochen Schutzfrist reichen in den zweiten Lebensmonat, zwölf
- * Wochen bei Mehrlingen (§ 3 Abs. 2 MuSchG) in den dritten. Ein angefangener Monat zählt ganz (§ 4 Abs. 4 Satz 3 BEEG).
+ * Lebensmonate mit Mutterschaftsgeld nach der Geburt. Ein einziger Tag genügt, damit der ganze Lebensmonat als Monat mit
+ * Basiselterngeld der Mutter zählt (§ 4 Abs. 4 Satz 3 BEEG). Kommt das Kind vor dem Termin, hängen die fehlenden Tage an der
+ * Schutzfrist (§ 3 Abs. 2 Satz 3 MuSchG); schon drei bis sechs Tage reichen dann in den dritten Lebensmonat. Bis 27.12.2026
+ * nahm der Rechner immer zwei Monate an.
+ *
+ * Die Schutzfrist endet nach §§ 187, 188 BGB: Geburt am 20. Mai, acht Wochen bis 15. Juli. Das Beispiel des Familienportals
+ * nennt den 14. Juli; es zählt den Tag der Geburt mit.
+ *
+ * Ohne Geburtsdatum: Geburt am Termin, also zwei Monate, bei zwölf Wochen drei.
  */
-export function monateMitMutterschaftsgeld(kinder: number): number {
-  return kinder > 1 ? 3 : 2;
+export function monateMitMutterschaftsgeld(
+  { kinder, zwoelfWochen = false, geburt = null, termin = null }: Pick<ElterngeldEingabe, 'kinder' | 'zwoelfWochen' | 'geburt' | 'termin'>
+): { monate: number; resttage: Omit<Resttage, 'betrag'> | null } {
+  // Ab sechs Wochen vor dem Termin ist es immer eine Frühgeburt, also zwölf Wochen.
+  const verlaengert = kinder > 1 || zwoelfWochen || fruehgeburtMonate(geburt, termin) > 0;
+  if (!geburt) return { monate: verlaengert ? 3 : 2, resttage: null };
+  const { ende: mutterschutzEnde } = schutzfristNachGeburt(geburt, termin, verlaengert);
+  let monate = 1;
+  while (fristEndeMonate(geburt, monate) < mutterschutzEnde) monate++;
+  const lebensmonatEnde = fristEndeMonate(geburt, monate);
+  return {
+    monate,
+    resttage: {
+      mutterschutzEnde,
+      lebensmonatEnde,
+      tage: tageZwischen(mutterschutzEnde, lebensmonatEnde),
+      tageImLebensmonat: tageZwischen(fristEndeMonate(geburt, monate - 1), lebensmonatEnde),
+    },
+  };
+}
+
+/** § 4 Abs. 5 BEEG: ein, zwei, drei oder vier Monate Basiselterngeld mehr bei Geburt mindestens 6, 8, 12 oder 16 Wochen vor dem Termin. */
+export function fruehgeburtMonate(geburt: Date | null | undefined, termin: Date | null | undefined): number {
+  if (!geburt || !termin) return 0;
+  const wochen = tageZwischen(geburt, termin) / 7;
+  return [6, 8, 12, 16].filter(grenze => wochen >= grenze).length;
+}
+
+/** § 1 Abs. 8 und § 28 Abs. 5 BEEG: Der Geburtstag entscheidet. Ohne Datum gilt die Grenze für Geburten ab 01.04.2025. */
+export function einkommensgrenze(geburt: Date | null | undefined): number {
+  return geburt && geburt < new Date(2025, 3, 1) ? ELTERNGELD_EINKOMMENSGRENZE_GEBURT_2024 : ELTERNGELD_EINKOMMENSGRENZE_2026;
 }
 
 export function berechneElterngeld(eingabe: ElterngeldEingabe): ElterngeldErgebnis | null {
-  const { nettoVorGeburt, nettoDanach, variante, kinder, geschwisterbonus, mutterschaftsgeld, zvE } = eingabe;
+  const { nettoVorGeburt, nettoDanach, variante, kinder, geschwisterbonus, mutterschaftsgeld, geburt, termin, zvE } = eingabe;
   if (!(nettoVorGeburt >= 0) || !(nettoDanach >= 0)) return null;
 
   const istPlus = variante === 'plus';
@@ -124,10 +189,20 @@ export function berechneElterngeld(eingabe: ElterngeldEingabe): ElterngeldErgebn
   const monatlich = cent(grundbetrag + geschwisterbonusBetrag + mehrlingszuschlag);
 
   // § 4 Abs. 4 Satz 3 BEEG: Monate mit Mutterschaftsgeld sind verbrauchte Basismonate, je einer kostet zwei Plus-Monate.
-  const mutterschaftsMonate = mutterschaftsgeld ? monateMitMutterschaftsgeld(kinder) : 0;
-  const ohneAuszahlung = istPlus ? mutterschaftsMonate * 2 : mutterschaftsMonate;
-  const monateElternteil = ELTERNGELD_MONATE[variante].elternteil - ohneAuszahlung;
-  const monatePaar = ELTERNGELD_MONATE[variante].paar - ohneAuszahlung;
+  const mutterschutz = mutterschaftsgeld ? monateMitMutterschaftsgeld(eingabe) : { monate: 0, resttage: null };
+  const mehrMonate = fruehgeburtMonate(geburt, termin);
+  const monateMehr = (mehrMonate - mutterschutz.monate) * (istPlus ? 2 : 1);
+  const monateElternteil = ELTERNGELD_MONATE[variante].elternteil + monateMehr;
+  const monatePaar = ELTERNGELD_MONATE[variante].paar + monateMehr;
+
+  // § 3 Abs. 1 Satz 2 BEEG: Angerechnet wird nur für die Tage mit Mutterschaftsgeld. Für den Rest des Lebensmonats gibt es
+  // anteilig Basiselterngeld, auch wenn danach ElterngeldPlus folgt. In diesem Monat ist noch kein Einkommen angenommen.
+  const resttage: Resttage | null = mutterschutz.resttage && {
+    ...mutterschutz.resttage,
+    betrag: cent(basisOhneEinkommen({ nettoVorGeburt, kinder, geschwisterbonus }) * mutterschutz.resttage.tage / mutterschutz.resttage.tageImLebensmonat),
+  };
+  const anteil = resttage?.betrag ?? 0;
+  const grenze = einkommensgrenze(geburt);
 
   return {
     monatlich,
@@ -141,11 +216,19 @@ export function berechneElterngeld(eingabe: ElterngeldEingabe): ElterngeldErgebn
     begrenztDurch: roh < betraege.mindestens ? 'mindestbetrag' : roh > obergrenze ? 'obergrenze' : null,
     monateElternteil,
     monatePaar,
-    mutterschaftsMonate,
-    gesamtEinElternteil: cent(monatlich * monateElternteil),
-    gesamt: cent(monatlich * monatePaar),
-    anspruchAusgeschlossen: typeof zvE === 'number' && zvE > ELTERNGELD_EINKOMMENSGRENZE_2026,
+    mutterschaftsMonate: mutterschutz.monate,
+    resttage,
+    fruehgeburtMonate: mehrMonate,
+    gesamtEinElternteil: cent(monatlich * monateElternteil + anteil),
+    gesamt: cent(monatlich * monatePaar + anteil),
+    einkommensgrenze: grenze,
+    anspruchAusgeschlossen: typeof zvE === 'number' && zvE > grenze,
   };
+}
+
+/** Basiselterngeld im Monat mit Zuschlägen, wenn nach der Geburt kein Einkommen da ist. */
+function basisOhneEinkommen({ nettoVorGeburt, kinder, geschwisterbonus }: Pick<ElterngeldEingabe, 'nettoVorGeburt' | 'kinder' | 'geschwisterbonus'>): number {
+  return berechneElterngeld({ nettoVorGeburt, nettoDanach: 0, variante: 'basis', kinder, geschwisterbonus, mutterschaftsgeld: false })!.monatlich;
 }
 
 export interface ElterngeldVergleich {

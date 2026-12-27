@@ -3,7 +3,6 @@
 import { useState, useMemo } from 'react';
 import {
   berechneVergleich,
-  monateMitMutterschaftsgeld,
   ELTERNGELD_BETRAEGE,
   ELTERNGELD_EINKOMMENSGRENZE_2026,
   ELTERNGELD_EINKOMMENSGRENZE_GEBURT_2024,
@@ -12,6 +11,7 @@ import {
   type ElterngeldVariante,
 } from '@/lib/berechnungen/elterngeld';
 import { clampInputValue, formatEingabe, parseDeutscheZahl } from '@/lib/zahlenformat';
+import { parseIsoLokal } from '@/lib/datum-lokal';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -31,6 +31,10 @@ const KINDER = [
 const ganz = (n: number) => n.toLocaleString('de-DE');
 const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const betrag = (v: string) => clampInputValue(v, 0, 1_000_000);
+const datum = (d: Date) => d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const FELD = 'w-full px-4 py-3 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-400 min-h-[48px]';
+const HINWEIS = 'mt-1 text-xs text-gray-600 dark:text-gray-400';
+const TAG_MS = 86_400_000;
 
 export default function ElterngeldRechner() {
   const [nettoVorGeburt, setNettoVorGeburt] = useState('2500');
@@ -40,6 +44,9 @@ export default function ElterngeldRechner() {
   const [kinderInput, setKinderInput] = useState('1');
   const [geschwisterbonus, setGeschwisterbonus] = useState(false);
   const [mutterschaftsgeld, setMutterschaftsgeld] = useState(false);
+  const [geburtInput, setGeburtInput] = useState('');
+  const [terminInput, setTerminInput] = useState('');
+  const [zwoelfWochen, setZwoelfWochen] = useState(false);
 
   const nVor = parseDeutscheZahl(nettoVorGeburt);
   const nNach = parseDeutscheZahl(nettoDanach);
@@ -47,15 +54,28 @@ export default function ElterngeldRechner() {
   const zvETrim = zvEInput.trim();
   const zvE = zvETrim === '' ? null : parseDeutscheZahl(zvETrim);
 
+  // Das Datum zählt nur mit dem Schalter. Beim Tippen liefert das Feld kurz Jahre wie 0002; vor dem 01.04.2024 galten andere Regeln.
+  const eingegeben = useMemo(() => {
+    const geburt = parseIsoLokal(geburtInput);
+    const termin = parseIsoLokal(terminInput);
+    const geburtGilt = geburt >= new Date(2024, 3, 1) && geburt < new Date(2100, 0, 1);
+    const terminGilt = geburtGilt && !isNaN(termin.getTime()) && termin.getTime() - geburt.getTime() <= 140 * TAG_MS;
+    return { geburt: geburtGilt ? geburt : null, termin: terminGilt ? termin : null };
+  }, [geburtInput, terminInput]);
+  const geburt = mutterschaftsgeld ? eingegeben.geburt : null;
+  const termin = mutterschaftsgeld ? eingegeben.termin : null;
+
   const vergleich = useMemo(
-    () => berechneVergleich({ nettoVorGeburt: nVor, nettoDanach: nNach, variante, kinder, geschwisterbonus, mutterschaftsgeld, zvE }),
-    [nVor, nNach, variante, kinder, geschwisterbonus, mutterschaftsgeld, zvE]
+    () => berechneVergleich({ nettoVorGeburt: nVor, nettoDanach: nNach, variante, kinder, geschwisterbonus, mutterschaftsgeld, geburt, termin, zwoelfWochen, zvE }),
+    [nVor, nNach, variante, kinder, geschwisterbonus, mutterschaftsgeld, geburt, termin, zwoelfWochen, zvE]
   );
   const ergebnis = vergleich && vergleich[variante];
   const istPlus = variante === 'plus';
   const mitTeilzeit = nNach > 0;
   const grenzen = ELTERNGELD_BETRAEGE[variante];
   const monate = ELTERNGELD_MONATE[variante];
+  const rest = ergebnis?.resttage ?? null;
+  const undTage = rest && rest.tage > 0 ? ` und ${rest.tage === 1 ? '1 Tag' : `${rest.tage} Tage`}` : '';
 
   const fehlend = fehlendeFelder(
     ['Nettoeinkommen vor der Geburt', nettoVorGeburt],
@@ -157,11 +177,45 @@ export default function ElterngeldRechner() {
         />
         <ToggleButton
           label="Mutterschaftsgeld nach der Geburt"
-          sublabel="Für Mütter, die im Mutterschutz Geld von Krankenkasse oder Arbeitgeber bekommen"
+          sublabel="Für Mütter. Auch Zuschuss des Arbeitgebers, Bezüge von Beamtinnen und Krankentagegeld im Mutterschutz"
           checked={mutterschaftsgeld}
           onChange={setMutterschaftsgeld}
         />
       </div>
+
+      {/* Mutterschutz: Mit den Daten zählen Lebensmonate und Resttage auf den Tag genau */}
+      {mutterschaftsgeld && (
+        <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 mb-6">
+          <p className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">Mutterschutz (freiwillige Angaben)</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="elterngeld-geburtsdatum" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Geburtsdatum des Kindes</label>
+              <input id="elterngeld-geburtsdatum" type="date" value={geburtInput} onChange={e => setGeburtInput(e.target.value)} className={FELD} />
+              <p className={HINWEIS}>
+                {geburtInput !== '' && !eingegeben.geburt
+                  ? 'Der Rechner gilt für Geburten ab dem 1. April 2024.'
+                  : 'Vor der Geburt tragen Sie hier den errechneten Termin ein.'}
+              </p>
+            </div>
+            <div>
+              <label htmlFor="elterngeld-mutterschutz" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Mutterschutz nach der Geburt</label>
+              <select id="elterngeld-mutterschutz" value={kinder > 1 || zwoelfWochen ? '12' : '8'} onChange={e => setZwoelfWochen(e.target.value === '12')} className={FELD}>
+                {kinder === 1 && <option value="8">8 Wochen (Regelfall)</option>}
+                <option value="12">{kinder > 1 ? '12 Wochen (Mehrlinge)' : '12 Wochen (Frühgeburt, Behinderung)'}</option>
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="elterngeld-termin" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Errechneter Termin (nur, wenn das Kind früher kam)</label>
+              <input id="elterngeld-termin" type="date" value={terminInput} onChange={e => setTerminInput(e.target.value)} className={`${FELD} sm:w-[calc(50%-0.5rem)]`} />
+              <p className={HINWEIS}>
+                {terminInput !== '' && eingegeben.geburt && !eingegeben.termin
+                  ? 'Zwischen Geburt und Termin liegen mehr als 20 Wochen. Bitte prüfen Sie die beiden Daten.'
+                  : 'Kam das Kind vor dem Termin, dauert der Mutterschutz nach der Geburt um diese Tage länger (§ 3 Abs. 2 MuSchG).'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ErgebnisBereich fehlend={fehlend}>
       {/* Kein Anspruch: § 1 Abs. 8 und § 28 Abs. 5 BEEG */}
@@ -171,12 +225,12 @@ export default function ElterngeldRechner() {
             Kein Anspruch auf Elterngeld
           </p>
           <p className="text-sm text-red-800 dark:text-red-300 leading-relaxed">
-            Ihr zu versteuerndes Jahreseinkommen liegt über {ganz(ELTERNGELD_EINKOMMENSGRENZE_2026)} €. Für Kinder, die ab dem
-            1. April 2025 geboren sind, gibt es dann kein Elterngeld. Die Grenze ist für Paare und Alleinerziehende gleich
-            (§ 1 Abs. 8 BEEG).
+            Ihr zu versteuerndes Jahreseinkommen liegt über {ganz(ergebnis.einkommensgrenze)} €. Für Kinder, die{' '}
+            {ergebnis.einkommensgrenze === ELTERNGELD_EINKOMMENSGRENZE_2026 ? 'ab dem 1. April 2025' : 'zwischen dem 1. April 2024 und dem 31. März 2025'} geboren
+            sind, gibt es dann kein Elterngeld. Die Grenze ist für Paare und Alleinerziehende gleich (§ 1 Abs. 8 und § 28 Abs. 5 BEEG).
           </p>
           <p className="text-xs text-red-700 dark:text-red-300 mt-3">
-            {zvE <= ELTERNGELD_EINKOMMENSGRENZE_GEBURT_2024
+            {!geburt && zvE <= ELTERNGELD_EINKOMMENSGRENZE_GEBURT_2024
               ? `Ist Ihr Kind zwischen dem 1. April 2024 und dem 31. März 2025 geboren, liegt die Grenze bei ${ganz(ELTERNGELD_EINKOMMENSGRENZE_GEBURT_2024)} € und Sie haben Anspruch. Lassen Sie das Feld dann leer, um den Betrag zu sehen.`
               : 'Das Mutterschaftsgeld und der Zuschuss des Arbeitgebers hängen nicht von dieser Grenze ab.'}
           </p>
@@ -219,16 +273,27 @@ export default function ElterngeldRechner() {
             <div className="bg-gray-50 dark:bg-gray-800/50 rounded-xl px-2 py-4 sm:px-4 text-center">
               <p className="text-xs text-gray-600 dark:text-gray-400 mb-1">Gesamt für Sie allein</p>
               <p className="text-lg sm:text-xl font-bold whitespace-nowrap text-accent-700 dark:text-accent-400">{fmt(ergebnis.gesamtEinElternteil)} €</p>
-              <p className="text-xs text-gray-600 dark:text-gray-400">über {ergebnis.monateElternteil} Monate</p>
+              <p className="text-xs text-gray-600 dark:text-gray-400">über {ergebnis.monateElternteil} Monate{undTage}</p>
             </div>
           </div>
           <p className="text-xs text-gray-600 dark:text-gray-400">
-            {ergebnis.mutterschaftsMonate > 0
-              ? `Die ersten ${ergebnis.mutterschaftsMonate} Lebensmonate zählen als Basiselterngeld-Monate der Mutter. Das Mutterschaftsgeld wird angerechnet, daneben bleibt meist kein Elterngeld übrig (§ 3 Abs. 1 und § 4 Abs. 4 BEEG). `
-              : `Mütter mit Mutterschaftsgeld bekommen für die ersten ${monateMitMutterschaftsgeld(kinder)} Lebensmonate meist kein Elterngeld ausgezahlt. Schalten Sie dafür oben „Mutterschaftsgeld nach der Geburt“ ein. `}
+            {ergebnis.mutterschaftsMonate === 0
+              ? 'Bekommen Sie nach der Geburt Mutterschaftsgeld, sind die ersten Lebensmonate damit schon verbraucht. Schalten Sie dafür oben „Mutterschaftsgeld nach der Geburt“ ein. '
+              : rest
+                ? `Der Mutterschutz endet am ${datum(rest.mutterschutzEnde)}. Ein Tag genügt, damit der ganze Lebensmonat zählt: Die ersten ${ergebnis.mutterschaftsMonate} Lebensmonate (bis ${datum(rest.lebensmonatEnde)}) sind damit Basiselterngeld-Monate der Mutter (§ 4 Abs. 4 BEEG). ${
+                  rest.tage > 0
+                    ? `Für ${rest.tage} von ${rest.tageImLebensmonat} Tagen des letzten dieser Monate gibt es anteilig ${fmt(rest.betrag)} € Basiselterngeld, das ist in der Summe enthalten (§ 3 Abs. 1 BEEG). `
+                    : ''}${
+                  kinder === 1 && ergebnis.fruehgeburtMonate === 0
+                    ? 'Der andere Elternteil kann in dieser Zeit in der Regel nur einen Monat lang Basiselterngeld nehmen (§ 4 Abs. 6 BEEG). '
+                    : ''}`
+                : `Kommt das Kind am Termin, sind die ersten ${ergebnis.mutterschaftsMonate} Lebensmonate Basiselterngeld-Monate der Mutter, das Mutterschaftsgeld wird angerechnet. Kommt es ein paar Tage früher, zählt oft ein Monat mehr. Mit dem Geburtsdatum rechnet der Rechner auf den Tag genau (§ 3 Abs. 1 und § 4 Abs. 4 BEEG). `}
             Mit {istPlus ? '4' : '2'} Partnermonaten des anderen Elternteils käme das Paar auf bis zu {fmt(ergebnis.gesamt)} €
-            ({ergebnis.monatePaar} Monate), wenn beide dasselbe Netto hatten; seine Monate richten sich nach seinem eigenen
-            Einkommen. Kommt das Kind mindestens sechs Wochen zu früh, gibt es mehr Monate (§ 4 Abs. 5 BEEG).
+            ({ergebnis.monatePaar} Monate{undTage}), wenn beide dasselbe Netto hatten; seine Monate richten sich nach seinem eigenen
+            Einkommen.{' '}
+            {ergebnis.fruehgeburtMonate > 0
+              ? `Weil das Kind mindestens sechs Wochen vor dem Termin kam, ${ergebnis.fruehgeburtMonate === 1 ? 'ist 1 Monat' : `sind ${ergebnis.fruehgeburtMonate} Monate`} Basiselterngeld mehr eingerechnet (§ 4 Abs. 5 BEEG).`
+              : 'Kommt das Kind mindestens sechs Wochen zu früh, gibt es mehr Monate (§ 4 Abs. 5 BEEG).'}
           </p>
 
           {/* Aufschlüsselung */}
@@ -305,14 +370,14 @@ export default function ElterngeldRechner() {
                   </tr>
                   <tr className="bg-primary-50/30 dark:bg-primary-500/5">
                     <td className="px-4 py-2.5 font-semibold text-gray-800 dark:text-gray-100">
-                      Gesamt ein Elternteil ({vergleich.basis.monateElternteil} / {vergleich.plus.monateElternteil} Monate)
+                      Gesamt ein Elternteil ({vergleich.basis.monateElternteil} / {vergleich.plus.monateElternteil} Monate{undTage})
                     </td>
                     <td className="px-4 py-2.5 text-right font-bold text-gray-800 dark:text-gray-200">{fmt(vergleich.basis.gesamtEinElternteil)} €</td>
                     <td className="px-4 py-2.5 text-right font-bold text-gray-800 dark:text-gray-200">{fmt(vergleich.plus.gesamtEinElternteil)} €</td>
                   </tr>
                   <tr>
                     <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">
-                      Paar mit Partnermonaten ({vergleich.basis.monatePaar} / {vergleich.plus.monatePaar} Monate), gleiches Netto
+                      Paar mit Partnermonaten ({vergleich.basis.monatePaar} / {vergleich.plus.monatePaar} Monate{undTage}), gleiches Netto
                     </td>
                     <td className="px-4 py-2.5 text-right font-medium text-gray-800 dark:text-gray-200">{fmt(vergleich.basis.gesamt)} €</td>
                     <td className="px-4 py-2.5 text-right font-medium text-gray-800 dark:text-gray-200">{fmt(vergleich.plus.gesamt)} €</td>
@@ -339,14 +404,14 @@ export default function ElterngeldRechner() {
             <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
               <strong>Hinweis:</strong> Vereinfachte Berechnung. Die Elterngeldstelle ermittelt das Netto mit eigenen Pauschalen,
               maßgeblich ist ihr Bescheid.
-              {zvE === null && ` Ihr zu versteuerndes Einkommen haben Sie nicht angegeben: Über ${ganz(ELTERNGELD_EINKOMMENSGRENZE_2026)} € im Jahr besteht kein Anspruch.`}
+              {zvE === null && ` Ihr zu versteuerndes Einkommen haben Sie nicht angegeben: Über ${ganz(ergebnis.einkommensgrenze)} € im Jahr besteht kein Anspruch.`}
             </p>
           </div>
 
           <CrossLink href="/arbeit/mutterschutz-rechner" emoji="🤱" text="Mutterschutz-Fristen berechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`${NAME[variante]}: ${fmt(ergebnis.monatlich)} € / Monat, ${fmt(ergebnis.gesamtEinElternteil)} € für einen Elternteil (${ergebnis.monateElternteil} Monate${ergebnis.mutterschaftsMonate > 0 ? ' nach dem Mutterschaftsgeld' : ''}); Paar mit Partnermonaten bei gleichem Netto ${fmt(ergebnis.gesamt)} € (${ergebnis.monatePaar} Monate)`}
+            ergebnisText={`${NAME[variante]}: ${fmt(ergebnis.monatlich)} € / Monat, ${fmt(ergebnis.gesamtEinElternteil)} € für einen Elternteil (${ergebnis.monateElternteil} Monate${undTage}${ergebnis.mutterschaftsMonate > 0 ? ' nach dem Mutterschaftsgeld' : ''}); Paar mit Partnermonaten bei gleichem Netto ${fmt(ergebnis.gesamt)} € (${ergebnis.monatePaar} Monate${undTage})`}
             seitenTitel="Elterngeld-Rechner"
             pdfDaten={[
               {
@@ -355,9 +420,10 @@ export default function ElterngeldRechner() {
                   { label: mitTeilzeit ? 'Einkommensunterschied' : 'Netto vor der Geburt', wert: `${fmt(ergebnis.relevantesEinkommen)} €` },
                   { label: 'Ersatzrate', wert: `${ergebnis.ersatzrate.toLocaleString('de-DE')} %` },
                   { label: 'Elterngeld pro Monat', wert: `${fmt(ergebnis.monatlich)} €`, highlight: true },
-                  { label: 'Ausgezahlte Monate ein Elternteil', wert: `${ergebnis.monateElternteil} Monate` },
+                  ...(rest ? [{ label: `Mutterschutz bis ${datum(rest.mutterschutzEnde)}`, wert: `${ergebnis.mutterschaftsMonate} Lebensmonate verbraucht` }] : []),
+                  { label: 'Ausgezahlt an einen Elternteil', wert: `${ergebnis.monateElternteil} Monate${undTage}` },
                   { label: 'Gesamt ein Elternteil', wert: `${fmt(ergebnis.gesamtEinElternteil)} €` },
-                  { label: `Paar mit Partnermonaten (${ergebnis.monatePaar} Monate, gleiches Netto)`, wert: `${fmt(ergebnis.gesamt)} €` },
+                  { label: `Paar mit Partnermonaten (${ergebnis.monatePaar} Monate${undTage}, gleiches Netto)`, wert: `${fmt(ergebnis.gesamt)} €` },
                 ],
               },
             ]}
@@ -380,6 +446,8 @@ export default function ElterngeldRechner() {
               ausgezahlteMonateEinElternteil: ergebnis.monateElternteil,
               gesamtPaarBeiGleichemNetto: ergebnis.gesamt,
               ausgezahlteMonatePaar: ergebnis.monatePaar,
+              monateMitMutterschaftsgeld: ergebnis.mutterschaftsMonate,
+              resttageNachDemMutterschutz: rest ? rest.tage : 'ohne Geburtsdatum nicht bestimmt',
               basiselterngeldMonatlich: vergleich.basis.monatlich,
               elterngeldPlusMonatlich: vergleich.plus.monatlich,
               elterngeldPlusInsgesamtMehr: vergleich.mehrMitPlus,
