@@ -6,6 +6,61 @@
 
 ---
 
+## 27.12.2026 — Welle 251: Elterngeld-Rechner, Monate mit Mutterschaftsgeld auf den Tag genau — ✅ ABGESCHLOSSEN 27.12.2026
+
+**Anlass:** Karolas Nachprüfung von Welle 250 vom 27.12.2026 (nachbessern, 1 B, 1 C; `karola-berichte/2026-12-27-nachpruefung-welle-250.md`); Karstens OK am 27.12.2026, 17:04. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Sie behebt die beiden Punkte aus Karolas Nachprüfung. Affiliate-Boxen (CosmosDirekt, WISO) unverändert, geprüft und passend. Keine `socialHeadline` ändert sich; Kacheln, Hochformat und Videos bleiben.
+
+| Punkt | vorher | jetzt |
+|---|---|---|
+| B1: Monate mit Mutterschaftsgeld | immer zwei, bei Mehrlingen drei | freiwillige Felder für Geburtsdatum, errechneten Termin und acht oder zwölf Wochen Mutterschutz. Daraus folgen die Monate auf den Tag genau: Ein Tag genügt für den ganzen Lebensmonat (§ 4 Abs. 4 Satz 3 BEEG). Geburt am 20.05.2026 → 2 Monate, fünf Tage vor dem Termin → 3 Monate |
+| B1: Tage nach dem Mutterschutz | fehlten in der Summe | anteilig im selben Lebensmonat (§ 3 Abs. 1 Satz 2 BEEG): bei 2.500 € Netto und Geburt am 20.05.2026 216,67 €, Summe 16.466,67 € |
+| Frühgeburt | nur im Text | ein bis vier Monate mehr nach § 4 Abs. 5 BEEG, sobald beide Daten eingetragen sind |
+| Einkommensgrenze | immer 175.000 € | nach dem Geburtstag, wenn er eingetragen ist: vor dem 01.04.2025 200.000 € (§ 28 Abs. 5 BEEG) |
+| C1: Schalter „Mutterschaftsgeld“ | nur Krankenkasse und Arbeitgeber | auch Bezüge von Beamtinnen und Krankentagegeld im Mutterschutz |
+
+Ohne Geburtsdatum rechnet der Rechner wie bisher: Geburt am Termin, zwei Monate, bei zwölf Wochen drei. Der Text sagt dazu, dass wenige Tage früher oft einen Monat mehr kosten. Geburtsdatum und Termin gehen nicht an die KI-Erklärung, nur die Zahl der Monate und Resttage.
+
+**Entscheidungen:**
+- Der Rechner fragt nach Geburtsdatum und errechnetem Termin statt nach „Tagen vor dem Termin“, weil die Zahl der Monate von der Länge der Kalendermonate abhängt.
+- Die Angaben sind freiwillig, ohne sie bleibt es bei zwei oder drei Monaten.
+- Die Schutzfrist endet nach §§ 187, 188 BGB (Geburt 20.05. → 15.07.); das Beispiel des Familienportals nennt den 14.07., weil es den Tag der Geburt mitzählt.
+- Resttage zählen immer als Basiselterngeld ohne Einkommen, auch vor ElterngeldPlus.
+- Ab sechs Wochen vor dem Termin rechnet der Rechner mit zwölf Wochen Schutzfrist.
+
+**Lehre:** Welle 250 hat eine feste Zahl aus einem Beispiel übernommen („zwei Monate“), die nach dem Gesetz vom Kalender abhängt. Steht im Gesetz „mindestens an einem Tag“ oder „angefangener Monat“, gehört ein Fall einen Tag vor und einen Tag nach der Schwelle ins Prüfskript.
+
+**Geändert** (Commit `f0085b87`, 8 Dateien, 274 Einfügungen, 44 Löschungen):
+- `lib/berechnungen/elterngeld.ts` und `components/rechner/ElterngeldRechner.tsx`; das Ende der Schutzfrist kommt aus `lib/berechnungen/mutterschutz.ts`, wie beim Mutterschutz- und beim Elternzeit-Rechner.
+- Eintrag `elterngeld-rechner` in `lib/rechner-config/finanzen.ts`: Hinweis für Mütter, neue Beispielrechnung und eine FAQ-Antwort, die Beträge kommen aus der Lib; ein Satz in der KI-Anweisung in `app/api/explain/route.ts`.
+- `scripts/verify-elterngeld.ts` (69 → 92 Prüfungen); `scripts/verify-beispielwerte.ts` prüft 17 Rechnertexte mit 403 Prüfungen.
+- `CLAUDE.md` (Lib-Tabelle) und ein Eintrag auf `/aktualisierungen` (jetzt 111, einschließlich der sieben Nutzerwünsche).
+
+**Gegenproben:**
+- Letzter Tag der Schutzfrist am Monatsende (`verify-elterngeld`): Exit 1, „90/92 grün, 2 rot“.
+- Tage vor dem Termin vergessen (`verify-elterngeld`): Exit 1, „83/92 grün, 9 rot“.
+- Falsche Schwelle bei Frühgeburt (`verify-elterngeld`): Exit 1, „90/92 grün, 2 rot“.
+- Monat immer mit 30 Tagen (`verify-elterngeld`): Exit 1, „90/92 grün, 2 rot“.
+- Grenze am falschen Tag (`verify-elterngeld`): Exit 1, „91/92 grün, 1 rot“.
+- Resttage nicht in der Summe (`verify-beispielwerte`): Exit 1, „401 Prüfungen grün, 2 rot“.
+- Falscher Satz (`verify-beispielwerte`): Exit 1, „402 Prüfungen grün, 1 rot“; danach wieder 92/92 und „403 Prüfungen grün, 0 rot“.
+
+**Gates (27.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `3e9bcf1`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 106/106 grün.“
+- Phase 1: „OK — 36 Ersetzungen in 8 Dateien.“, „8 files changed, 274 insertions(+), 44 deletions(-)“, 92/92 und 403 Prüfungen grün, rund 1.936 Wörter (Ziel 1.500), kein Platzhalter übrig.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 106/106 grün.“; Build Exit 0, „(275/275)“; 111 Einträge auf `/aktualisierungen`, kein Platzhalter im HTML, 8 geänderte Dateien.
+
+**Probelauf in der Chat-Sitzung (27.12.2026, Linux, Stand `3e9bcf1`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien dasselbe; 16.000 Zufallsfälle gleich einer eigenen Rechnung in Python, davon 8.000 mit Geburt und Termin; `verify:alle` 106/106 in Berlin, UTC, New York und Tokio; Build 275 Seiten; im Browser 81 Prüfungen; axe in 32 Läufen bei 1280, 390 und 320 px, hell und dunkel, ohne Verstoß; Jahreswechsel-Vorlage danach unverändert anwendbar (106/106 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `f0085b87` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+- Termin `elterngeld-reform-2027` am 18.01.2027.
+
+---
+
 ## 27.12.2026 — Welle 250: Elterngeld-Rechner berichtigt — ✅ ABGESCHLOSSEN 27.12.2026
 
 **Anlass:** Karolas Bestandsprüfung vom 27.12.2026 (Elterngeld-Rechner gesperrt, 3 A, 7 B, 8 C, alle älter als Welle 249; `karola-berichte/2026-12-27-elterngeld-rechner.md`); Karstens OK am 27.12.2026, 14:14. Karsten hat den Lauf selbst gestartet.
