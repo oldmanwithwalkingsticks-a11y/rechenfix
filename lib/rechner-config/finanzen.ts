@@ -1,11 +1,25 @@
 import type { RechnerConfig } from './types';
 import { STEUERERMAESSIGUNG_35A, STEUERERSTATTUNG_DURCHSCHNITT } from '../berechnungen/steuererstattung';
 import { PENDLERPAUSCHALE_MAX_OHNE_AUTO } from '../berechnungen/pendlerpauschale';
+import {
+  berechneVergleich, ELTERNGELD_BETRAEGE, ELTERNGELD_EINKOMMENSGRENZE_2026, ELTERNGELD_EINKOMMENSGRENZE_GEBURT_2024, ELTERNGELD_VORGEBURT_DECKEL_2026,
+} from '../berechnungen/elterngeld';
 
 // § 35a EStG: Höchstbeträge und die Arbeitskosten, bei denen sie erreicht sind, für die Texte des Steuererstattungs-Rechners.
 const EUR0 = (n: number) => `${n.toLocaleString('de-DE')} €`;
 const S35A = STEUERERMAESSIGUNG_35A;
 const voll35a = (max: number) => EUR0(Math.round(max / S35A.satz));
+
+// Elterngeld: Die Beispiele der Seite kommen aus dem Rechenkern. EGT schreibt volle Euro ohne, sonst mit zwei Nachkommastellen.
+const EGT = (n: number) => n.toLocaleString('de-DE', Number.isInteger(n) ? undefined : { minimumFractionDigits: 2 });
+const EG_B = ELTERNGELD_BETRAEGE;
+const EG = (nettoVorGeburt: number, nettoDanach = 0, mutterschaftsgeld = false) =>
+  berechneVergleich({ nettoVorGeburt, nettoDanach, variante: 'basis', kinder: 1, geschwisterbonus: false, mutterschaftsgeld })!;
+const EG_START = EG(2500);
+const EG_MUTTER = EG(2500, 0, true);
+const EG_2000 = EG(2000);
+const EG_TEILZEIT = EG(2000, 1200);
+const EG_WENIG = EG(2000, 500);
 
 export const finanzenRechner: RechnerConfig[] = [
   {
@@ -398,51 +412,69 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'elterngeld-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-27',
     quellen: [
-      { titel: 'BEEG: Bundeselterngeld- und Elternzeitgesetz', url: 'https://www.gesetze-im-internet.de/beeg/' },
-      { titel: '§ 2 BEEG: Höhe des Elterngeldes (Ersatzrate, Mindest-/Höchstbetrag)', url: 'https://www.gesetze-im-internet.de/beeg/__2.html' },
-      { titel: '§ 1 Abs. 8 BEEG: Einkommensgrenze (175.000 € zvE ab 2026)', url: 'https://www.gesetze-im-internet.de/beeg/__1.html' },
-      { titel: 'Bundesministerium für Familie, Senioren, Frauen und Jugend (BMFSFJ): Elterngeld', hinweis: 'Offizielle Informationen zu Basiselterngeld, ElterngeldPlus und Partnerschaftsbonus.' },
+      { titel: '§ 1 BEEG: Wer Anspruch hat, Einkommensgrenze (Abs. 8)', url: 'https://www.gesetze-im-internet.de/beeg/__1.html' },
+      { titel: '§ 2 BEEG: Höhe des Elterngeldes, Teilzeit (Abs. 3)', url: 'https://www.gesetze-im-internet.de/beeg/__2.html' },
+      { titel: '§ 2a BEEG: Geschwisterbonus und Mehrlingszuschlag', url: 'https://www.gesetze-im-internet.de/beeg/__2a.html' },
+      { titel: '§ 4 BEEG: Bezugsdauer, Partnermonate, Monate mit Mutterschaftsgeld', url: 'https://www.gesetze-im-internet.de/beeg/__4.html' },
+      { titel: '§ 4a BEEG: Berechnung von Basiselterngeld und ElterngeldPlus', url: 'https://www.gesetze-im-internet.de/beeg/__4a.html' },
+      { titel: '§ 4b BEEG: Partnerschaftsbonus', url: 'https://www.gesetze-im-internet.de/beeg/__4b.html' },
+      { titel: '§ 28 BEEG: Welche Regeln für welchen Geburtstag gelten', url: 'https://www.gesetze-im-internet.de/beeg/__28.html' },
+      { titel: 'Familienportal: Wie viel Elterngeld kann ich bekommen? (Beispiele mit Teilzeit)', url: 'https://familienportal.de/familienportal/familienleistungen/elterngeld/faq/wie-viel-elterngeld-kann-ich-bekommen--124616' },
+      { titel: 'Finanzverwaltung NRW: Lohn- und Einkommensersatzleistungen in der Steuererklärung', url: 'https://www.finanzamt.nrw.de/steuerinfos/privatpersonen/arbeitnehmende/lohn-und-einkommensersatzleistungen' },
+      { titel: 'Bundesrat, Drucksache 675/26: Entwurf der Elterngeldreform', url: 'https://dserver.bundestag.de/brd/2026/0675-26.pdf' },
     ],
     titel: 'Elterngeld-Rechner',
-    beschreibung: 'Elterngeld 2026 berechnen: Basiselterngeld & ElterngeldPlus mit Geschwisterbonus und Mehrlingszuschlag.',
+    beschreibung: 'Elterngeld 2026 berechnen: Basiselterngeld und ElterngeldPlus, auch mit Teilzeit, Geschwisterbonus und Mehrlingszuschlag.',
     kategorie: 'Finanzen',
     kategorieSlug: 'finanzen',
     metaTitle: 'Elterngeld-Rechner 2026 — Höhe & Dauer',
-    metaDescription: 'Elterngeld 2026 berechnen ✓ Basiselterngeld & ElterngeldPlus ✓ Mit Geschwisterbonus ✓ Sofort-Ergebnis. Jetzt berechnen! ✓ Mit KI-Erklärung.',
-    keywords: ['elterngeld rechner', 'elterngeld berechnen', 'elterngeld 2026', 'basiselterngeld', 'elterngeld plus', 'elterngeldrechner', 'geschwisterbonus'],
+    metaDescription: 'Elterngeld 2026 kostenlos berechnen: Basiselterngeld und ElterngeldPlus im Vergleich, mit Teilzeit, Geschwisterbonus, Mehrlingen und Mutterschaftsgeld.',
+    keywords: ['elterngeld rechner', 'elterngeld berechnen', 'elterngeld 2026', 'basiselterngeld', 'elterngeld plus', 'elterngeld teilzeit', 'elterngeldrechner', 'geschwisterbonus'],
     icon: '👶',
-    // W183: vorher „→ 22.750 € über 14 Monate“ — ein Elternteil allein bekommt höchstens 12 Monatsbeträge.
-    beispiel: 'Beispiel: 2.500 € Netto → 2.500 × 65 % = 1.625 € Basiselterngeld/Monat → 19.500 € in 12 Monaten für einen Elternteil; mit 2 Partnermonaten 22.750 €, wenn der andere Elternteil ebenfalls 2.500 € netto hatte',
-    // contentBloecke (W19): eigenständiges „Varianten- & Entscheidungs-Leitformat" —
-    // dominant vergleich + beispielrechnung + tabelle (Basis vs. Plus vs. Bonus). Werte
-    // gespiegelt aus lib/berechnungen/elterngeld.ts (Einkommensgrenze 175.000 €,
-    // Vor-Geburt-Deckel 2.770 €, Ersatzrate 65–100 %, Plateau 67 % bei 1.000–1.200 € Netto).
-    // W187: vorher Plateau „1.000–1.240 €“ (§ 2 Abs. 2 S. 2 BEEG: Absenkung ab 1.200 €) und § 2 Abs. 3 als
-    // allgemeiner Deckel des Vor-Geburt-Einkommens; Höchstbetrag 1.800 € steht in § 2 Abs. 1 S. 2.
-    // Rechtsstand: BEEG, Stand 06/2026; Einkommensgrenze § 1 Abs. 8 BEEG.
+    beispiel: `Beispiel: 2.500 € Netto vor der Geburt → 2.500 × 65 % = ${EGT(EG_START.basis.monatlich)} € Basiselterngeld im Monat → ${EGT(EG_START.basis.gesamtEinElternteil)} € in 12 Monaten für einen Elternteil. Mit 2 Partnermonaten sind es ${EGT(EG_START.basis.gesamt)} €, wenn der andere Elternteil ebenfalls 2.500 € netto hatte.`,
+    // Leitformat: Varianten und Entscheidung (Basis, Plus, Bonus). Beträge und Beispiele kommen aus
+    // lib/berechnungen/elterngeld.ts (EG_… am Anfang dieser Datei). Rechtsstand: BEEG, gelesen am 27.12.2026.
     contentBloecke: [
       {
         typ: 'text',
         titel: 'Was Elterngeld ist und wer es bekommt',
-        html: `<p>Elterngeld ist eine staatliche Leistung, die den Einkommensverlust nach der Geburt teilweise ausgleicht. Es ermöglicht Müttern und Vätern, sich in den ersten Lebensmonaten um ihr Kind zu kümmern, ohne in eine finanzielle Lücke zu fallen. Geregelt ist es im Bundeselterngeld- und Elternzeitgesetz (BEEG); ausgezahlt wird es von der Elterngeldstelle des jeweiligen Bundeslandes. Elterngeld ersetzt einen Teil des wegfallenden Erwerbseinkommens — es ist also kein Almosen, sondern eine an das frühere Einkommen gekoppelte Familienleistung. Genau deshalb fällt es für jede Familie unterschiedlich hoch aus: Es spiegelt wider, wie viel Einkommen tatsächlich wegfällt.</p><p>Anspruch haben nicht nur Arbeitnehmerinnen und Arbeitnehmer, sondern auch <strong>Selbstständige, Beamte, Erwerbslose und Studierende</strong>. Voraussetzung ist, dass die Eltern ihr Kind nach der Geburt selbst betreuen, mit ihm in einem Haushalt leben, in Deutschland wohnen und während des Bezugs höchstens 32 Wochenstunden im Durchschnitt arbeiten. In besonderen Fällen können auch Adoptiv- und Pflegeeltern sowie Verwandte bis zum dritten Grad Elterngeld erhalten. Auch Eltern ganz ohne vorheriges Erwerbseinkommen erhalten den Mindestbetrag von 300 Euro — die Leistung ist also nicht an einen früheren Job gebunden.</p><p>Wichtig ist die Einbettung in den Gesamtfahrplan: Zuerst greift der <strong>Mutterschutz</strong> (sechs Wochen vor und acht Wochen nach der Geburt mit Mutterschaftsgeld), erst danach beginnen Elternzeit und Elterngeld. Das Mutterschaftsgeld wird auf das Elterngeld angerechnet, sodass es für dieselben Wochen nicht doppelt fließt. Die Elternzeit ist dabei der arbeitsrechtliche Rahmen (die unbezahlte Freistellung beim Arbeitgeber), das Elterngeld die finanzielle Absicherung darin — beide werden getrennt beantragt. Steuerlich ist Elterngeld zwar steuerfrei, unterliegt aber dem <strong>Progressionsvorbehalt</strong>: Es erhöht den Steuersatz auf das übrige Einkommen und kann so im Folgejahr zu einer Nachzahlung führen.</p>`,
+        html: `<p>Elterngeld gleicht einen Teil des Einkommens aus, das nach der Geburt wegfällt, weil Mutter oder Vater das Kind betreut und deshalb nicht oder weniger arbeitet. Geregelt ist es im Bundeselterngeld- und Elternzeitgesetz (BEEG), ausgezahlt wird es von der Elterngeldstelle, die für Ihren Wohnort zuständig ist. Die Höhe richtet sich nach dem eigenen Netto vor der Geburt.</p><p>Anspruch haben <strong>Angestellte, Selbstständige, Beamtinnen und Beamte, Erwerbslose und Studierende</strong>. Voraussetzung ist, dass Sie in Deutschland wohnen, mit dem Kind in einem Haushalt leben, es selbst betreuen und im Monatsdurchschnitt höchstens 32 Wochenstunden arbeiten. Wer vorher nichts verdient hat, bekommt den Mindestbetrag von ${EG_B.basis.mindestens} Euro. Elterngeld gibt es auch für ein Kind, das Sie mit dem Ziel der Adoption aufgenommen haben, und für das Kind Ihres Ehepartners. Können die Eltern ihr Kind wegen schwerer Krankheit, Schwerbehinderung oder Tod nicht betreuen, haben Verwandte bis zum dritten Grad Anspruch. <strong>Pflegeeltern in Vollzeitpflege bekommen kein Elterngeld.</strong> Für Eltern ohne EU-Staatsangehörigkeit kommt es in der Regel zusätzlich auf den Aufenthaltstitel an (§ 1 Abs. 7 BEEG).</p><p>Elterngeld gibt es <strong>ab dem Tag der Geburt</strong>, nicht erst nach dem Mutterschutz. Bekommt die Mutter nach der Geburt Mutterschaftsgeld, wird es angerechnet. Wie lange der Mutterschutz dauert, zeigt der <a href="/arbeit/mutterschutz-rechner">Mutterschutz-Rechner</a>. Etwas anderes ist die Elternzeit: Das ist die Freistellung von der Arbeit, die Sie getrennt beim Arbeitgeber anmelden. Die Fristen dafür rechnet der <a href="/arbeit/elternzeit-rechner">Elternzeit-Rechner</a>.</p><p>Elterngeld ist steuerfrei, unterliegt aber dem <strong>Progressionsvorbehalt</strong>: Es erhöht den Steuersatz auf das übrige Einkommen und kann so zu einer Nachzahlung führen.</p>`,
       },
       {
         typ: 'text',
         titel: 'Wie sich die Höhe berechnet',
-        html: `<p>Bemessungsgrundlage ist das <strong>durchschnittliche Nettoeinkommen der zwölf Monate vor der Geburt</strong> aus Erwerbstätigkeit. Auf diesen Betrag wird die Ersatzrate angewendet. Sie liegt zwischen <strong>65 % und 100 %</strong>: Der gesetzliche Regelfall ist ein Plateau von 67 % für ein Netto zwischen 1.000 und 1.200 Euro. Wer darunter verdient hat, bekommt eine höhere Rate — pro 2 Euro unter 1.000 Euro steigt sie um 0,1 Prozentpunkte bis maximal 100 %. Wer darüber liegt, dessen Rate sinkt schrittweise bis zur Untergrenze von 65 %, die mittlere und höhere Einkommen praktisch immer erreichen. Diese Staffelung sorgt dafür, dass kleine Einkommen relativ stärker abgesichert werden als hohe.</p><p>Ein häufiges Missverständnis: Das „Elterngeld-Netto" ist <strong>nicht</strong> das Netto vom Lohnzettel. Die Elterngeldstelle ermittelt es eigenständig — beim Bruttoeinkommen werden pauschale Abzüge für Steuern (nach der Steuerklasse), für die Sozialversicherung sowie eine Werbungskostenpauschale angesetzt. Dadurch weicht das Elterngeld-Netto oft spürbar vom tatsächlichen Auszahlungsbetrag ab. <strong>Sonderzahlungen</strong> wie Weihnachts- oder Urlaubsgeld und Boni zählen nicht mit, weil sie nach der Lohnsteuer als „sonstige Bezüge" gelten. Bei Selbstständigen tritt an die Stelle der zwölf Monatsgehälter in der Regel der Gewinn des letzten abgeschlossenen Wirtschaftsjahres.</p><p>Der Betrag wird in jedem Fall gedeckelt: Basiselterngeld beträgt mindestens 300 Euro und höchstens 1.800 Euro im Monat. Den Höchstbetrag von 1.800 Euro legt § 2 Abs. 1 Satz 2 BEEG fest; er wird ab rund 2.770 Euro Elterngeld-Netto erreicht (1.800 ÷ 0,65). Wer nach der Geburt in Teilzeit arbeitet, dem wird der Zuverdienst gegengerechnet: Elterngeld gibt es dann auf den Unterschiedsbetrag, und für diese Rechnung wird das Vor-Geburt-Einkommen höchstens mit 2.770 Euro angesetzt (§ 2 Abs. 3 Satz 2 BEEG); maßgeblich für die Ersatzrate bleibt aber das Einkommen vor der Geburt, nicht der Unterschiedsbetrag. So bleibt von einem Teilzeit-Gehalt während des Bezugs unterm Strich häufig mehr übrig, als viele zunächst erwarten.</p>`,
+        html: `<p>Grundlage ist das <strong>durchschnittliche Netto der zwölf Kalendermonate vor dem Monat der Geburt</strong>. Monate mit Mutterschutz, mit Elterngeld für ein älteres Kind oder mit einer Krankheit durch die Schwangerschaft zählen in der Regel nicht mit, dafür rücken frühere Monate nach. Auf dieses Netto wird die Ersatzrate angewendet. Sie beträgt <strong>67 % bei 1.000 bis 1.200 Euro</strong>. Darunter steigt sie um 0,1 Prozentpunkte je 2 Euro bis auf 100 %, darüber sinkt sie genauso schnell bis auf 65 %. Ab 1.240 Euro gilt der niedrigste Satz.</p><p>Dieses „Elterngeld-Netto“ ist <strong>nicht</strong> das Netto vom Lohnzettel. Die Elterngeldstelle zieht vom Brutto ein Zwölftel der Werbungskostenpauschale, die Steuern nach Ihren Lohnsteuermerkmalen und, soweit Sie pflichtversichert sind, feste Sätze für die Sozialversicherung ab: 9 % für Kranken- und Pflegeversicherung, 10 % für die Rente und 2 % für die Arbeitslosenversicherung. <strong>Einmalzahlungen</strong> wie Weihnachts- und Urlaubsgeld oder Boni zählen nicht mit, weil sie lohnsteuerlich „sonstige Bezüge“ sind. Bei Selbstständigen zählt in der Regel der Gewinn des letzten abgeschlossenen Steuerjahres vor der Geburt.</p><p>Basiselterngeld beträgt mindestens ${EG_B.basis.mindestens} und höchstens ${EGT(EG_B.basis.hoechstens)} Euro im Monat (§ 2 BEEG). Den Höchstbetrag erreicht, wer vor der Geburt rund ${EGT(ELTERNGELD_VORGEBURT_DECKEL_2026)} Euro netto oder mehr hatte (1.800 ÷ 0,65). Diese Beträge sind seit der Einführung des Elterngeldes 2007 gleich geblieben.</p>`,
       },
       {
         typ: 'beispielrechnung',
         titel: 'Elterngeld bei 2.000 € Netto',
         schritte: [
           { label: 'Durchschnittliches Netto der 12 Monate vor der Geburt', formel: '2.000 € / Monat', ergebnis: '2.000 €' },
-          { label: 'Ersatzrate über 1.240 € Netto: Untergrenze 65 %', formel: '2.000 € × 65 %', ergebnis: '1.300 €' },
-          { label: 'Gegenbeispiel Geringverdiener (Plateau): 1.000 € Netto', formel: '1.000 € × 67 %', ergebnis: '670 €' },
-          { label: 'Unter 1.000 € Netto steigt die Rate: 900 € Netto', formel: '900 € × 72 %', ergebnis: '648 €' },
+          { label: 'Ersatzrate ab 1.240 € Netto: Untergrenze 65 %', formel: '2.000 € × 65 %', ergebnis: `${EGT(EG_2000.basis.monatlich)} €` },
+          { label: 'Zum Vergleich: 1.000 € Netto', formel: '1.000 € × 67 %', ergebnis: `${EGT(EG(1000).basis.monatlich)} €` },
+          { label: 'Unter 1.000 € steigt die Rate: 900 € Netto', formel: '900 € × 72 %', ergebnis: `${EGT(EG(900).basis.monatlich)} €` },
         ],
-        fazit: 'Der Monatsbetrag ist beim Basiselterngeld immer auf 300 bis 1.800 Euro gedeckelt. Je höher das Vor-Geburt-Netto, desto näher rückt die Ersatzrate an die Untergrenze von 65 %. Geringverdiener werden über die steigende Ersatzrate aufgestockt — bis hin zu 100 % ihres Elterngeld-Nettos. Praktisch heißt das: Ab etwa 2.770 Euro Elterngeld-Netto ändert sich der Basisbetrag nicht mehr, weil der Deckel greift; zwischen 1.000 und 1.200 Euro liegt das stabile 67-%-Plateau, und erst darunter wird die Ersatzrate spürbar großzügiger. Die Beispiele sind Orientierungswerte — der genaue Wert hängt von Steuerklasse und individuellen Pauschalen ab.',
+        fazit: 'Kleine Einkommen werden stärker ersetzt als große: Aus 900 Euro werden 72 %, aus 2.000 Euro 65 %. Ab rund 2.770 Euro Netto bleibt es beim Höchstbetrag. Der genaue Wert hängt von Steuerklasse und Pauschalen ab, die Beispiele sind Orientierungswerte.',
+      },
+      {
+        typ: 'text',
+        titel: 'Teilzeit: warum ElterngeldPlus dann oft mehr bringt',
+        html: `<p>Wer nach der Geburt weiter verdient, bekommt Elterngeld auf den <strong>Unterschied</strong>: Netto vor der Geburt minus Netto danach, mal Ersatzrate. Vom Netto vorher zählen dabei höchstens ${EGT(ELTERNGELD_VORGEBURT_DECKEL_2026)} Euro (§ 2 Abs. 3 BEEG). Die Ersatzrate selbst richtet sich weiter nach dem Einkommen vor der Geburt. Verdienen Sie danach genauso viel wie vorher, bleibt der Mindestbetrag.</p><p>ElterngeldPlus wird genauso berechnet. Halbiert wird nur die <strong>Obergrenze</strong>: Es darf höchstens halb so hoch sein wie das Basiselterngeld, das Ihnen ohne Einkommen nach der Geburt zustünde (§ 4a Abs. 2 BEEG). Wer nicht arbeitet, stößt immer an diese Grenze und bekommt über die ganze Zeit in beiden Varianten gleich viel. Wer in Teilzeit mindestens die Hälfte seines früheren Nettos verdient (bei bis zu 2.770 Euro vorher), wird davon nicht begrenzt. Dann ist ElterngeldPlus im Monat so hoch wie Basiselterngeld, solange mindestens 300 Euro herauskommen, und läuft doppelt so lange.</p>`,
+      },
+      {
+        typ: 'beispielrechnung',
+        titel: 'Teilzeit: vorher 2.000 €, danach 1.200 € Netto',
+        schritte: [
+          { label: 'Unterschied zwischen vorher und nachher', formel: '2.000 € − 1.200 €', ergebnis: `${EGT(EG_TEILZEIT.basis.relevantesEinkommen)} €` },
+          { label: 'Basiselterngeld im Monat', formel: '800 € × 65 %', ergebnis: `${EGT(EG_TEILZEIT.basis.monatlich)} €` },
+          { label: 'Obergrenze für ElterngeldPlus', formel: `${EGT(EG_2000.basis.monatlich)} € ÷ 2`, ergebnis: `${EGT(EG_TEILZEIT.plus.obergrenze)} €` },
+          { label: 'ElterngeldPlus im Monat (Obergrenze nicht erreicht)', formel: '800 € × 65 %', ergebnis: `${EGT(EG_TEILZEIT.plus.monatlich)} €` },
+          { label: 'Basiselterngeld über 12 Monate', formel: `12 × ${EGT(EG_TEILZEIT.basis.monatlich)} €`, ergebnis: `${EGT(EG_TEILZEIT.basis.gesamtEinElternteil)} €` },
+          { label: 'ElterngeldPlus über 24 Monate', formel: `24 × ${EGT(EG_TEILZEIT.plus.monatlich)} €`, ergebnis: `${EGT(EG_TEILZEIT.plus.gesamtEinElternteil)} €` },
+        ],
+        fazit: `ElterngeldPlus bringt hier doppelt so viel, weil es bei gleichem Monatsbetrag doppelt so lange läuft. Bei nur 500 Euro Netto nach der Geburt greift die Obergrenze: ${EGT(EG_WENIG.plus.monatlich)} Euro ElterngeldPlus gegenüber ${EGT(EG_WENIG.basis.monatlich)} Euro Basiselterngeld im Monat, in der Summe ${EGT(EG_WENIG.plus.gesamtEinElternteil)} gegenüber ${EGT(EG_WENIG.basis.gesamtEinElternteil)} Euro. Beide Fälle rechnet auch das Familienportal des Bundes vor.`,
       },
       {
         typ: 'vergleich',
@@ -450,99 +482,111 @@ export const finanzenRechner: RechnerConfig[] = [
         spalteA: 'Basiselterngeld',
         spalteB: 'ElterngeldPlus',
         zeilen: [
-          { kriterium: 'Monatsbetrag', a: 'voller Satz', b: 'halber Satz (ein Basismonat = zwei Plus-Monate)' },
+          { kriterium: 'Betrag ohne Einkommen nach der Geburt', a: 'voller Satz', b: 'halb so viel' },
+          { kriterium: 'Betrag mit Teilzeit', a: 'Ersatzrate vom Unterschied', b: 'genauso, höchstens das halbe Basiselterngeld ohne Teilzeit' },
           { kriterium: 'Mindest- / Höchstbetrag', a: '300 – 1.800 €', b: '150 – 900 €' },
-          { kriterium: 'Bezugsdauer (Paar)', a: 'bis 14 Monate', b: 'bis 28 Monate' },
-          { kriterium: 'Teilzeit-Eignung', a: 'eher bei kompletter Pause', b: 'ideal bei Teilzeit bis 32 Wochenstunden' },
-          { kriterium: 'Wann sinnvoll', a: 'kurze, intensive Auszeit direkt nach der Geburt', b: 'langer, gleitender Wiedereinstieg in Teilzeit' },
+          { kriterium: 'Dauer für einen Elternteil', a: 'bis 12 Monate', b: 'bis 24 Monate' },
+          { kriterium: 'Dauer für ein Paar', a: 'bis 14 Monate', b: 'bis 28 Monate' },
+          { kriterium: 'Passt am besten', a: 'wenn Sie eine Zeit lang gar nicht arbeiten', b: 'wenn Sie bis 32 Stunden pro Woche arbeiten' },
         ],
       },
       {
         typ: 'tabelle',
         titel: 'Die drei Varianten im Überblick',
-        kopf: ['Variante', 'Monatsbetrag', 'Dauer', 'Ideal für'],
+        kopf: ['Variante', 'Monatsbetrag', 'Dauer', 'Bedingung'],
         zeilen: [
-          ['Basiselterngeld', '300 – 1.800 €', 'bis 14 Monate (Paar)', 'Eltern, die nach der Geburt pausieren'],
-          ['ElterngeldPlus', '150 – 900 €', 'bis 28 Monate (Paar)', 'Teilzeit bis 32 Wochenstunden'],
-          ['Partnerschaftsbonus', 'wie ElterngeldPlus', '+4 Plus-Monate', 'beide Eltern parallel 24–32 h/Woche'],
+          ['Basiselterngeld', '300 – 1.800 €', 'bis 14 Monate (Paar)', 'höchstens 32 Stunden pro Woche'],
+          ['ElterngeldPlus', '150 – 900 €', 'bis 28 Monate (Paar)', 'höchstens 32 Stunden pro Woche'],
+          ['Partnerschaftsbonus', 'wie ElterngeldPlus', '2 bis 4 Monate zusätzlich je Elternteil', 'beide gleichzeitig 24 bis 32 Stunden pro Woche'],
         ],
-        fussnote: 'Die Varianten sind frei kombinierbar. Stand 06/2026, §§ 4–4b BEEG.',
+        fussnote: 'Die Varianten lassen sich kombinieren. Stand 12/2026, §§ 4–4b BEEG.',
       },
       {
         typ: 'text',
-        titel: 'Partnerschaftsbonus und Partnermonate',
-        html: `<p>Die <strong>14-Monate-Regel</strong> ist der Kern der Partnerlogik: Ein einzelner Elternteil kann bis zu zwölf Monate Basiselterngeld beziehen. Die vollen 14 Monate gibt es nur, wenn sich beide Eltern beteiligen und jeder mindestens zwei Monate nimmt — die sogenannten <strong>Partnermonate</strong> (umgangssprachlich oft „Vätermonate", weil sie historisch Väter zur Beteiligung motivieren sollten). Die beiden zusätzlichen Monate verfallen, wenn nur ein Elternteil bezieht; sie sind also ein Anreiz, die Betreuung zu teilen. Alleinerziehende erhalten die 14 Monate allein, weil bei ihnen kein zweiter Elternteil mitwirken kann.</p><p>Der <strong>Partnerschaftsbonus</strong> belohnt geteilte Verantwortung zusätzlich: Arbeiten beide Eltern gleichzeitig für vier aufeinanderfolgende Monate jeweils zwischen 24 und 32 Wochenstunden, gibt es vier weitere ElterngeldPlus-Monate obendrauf. So lässt sich der gemeinsame Wiedereinstieg in Teilzeit finanziell abfedern; fällt einer der Partner in einem Bonusmonat unter 24 oder über 32 Stunden, kann der Bonus rückwirkend entfallen. Zu beachten ist eine Neuregelung für Geburten ab dem 1. April 2024: Der <strong>parallele Bezug von Basiselterngeld</strong> beider Eltern ist in den ersten zwölf Lebensmonaten nur noch für einen gemeinsamen Monat möglich. Wer länger gleichzeitig zu Hause bleiben will, weicht auf ElterngeldPlus oder den Partnerschaftsbonus aus — diese Begrenzung betrifft ausdrücklich nur das gleichzeitige Basiselterngeld, nicht die Aufteilung der Monate insgesamt.</p>`,
+        titel: 'Partnermonate und Partnerschaftsbonus',
+        html: `<p>Eltern haben zusammen Anspruch auf zwölf Monate Basiselterngeld. Zwei weitere kommen dazu, die <strong>Partnermonate</strong>, wenn das Einkommen eines Elternteils in mindestens zwei Monaten sinkt. Einer allein kann höchstens zwölf Monate nehmen, und wer Elterngeld bezieht, muss es für mindestens zwei Monate tun. Die vollen 14 Monate bekommen deshalb nur Paare, die sich die Zeit teilen. Alleinerziehende können sie selbst nehmen, wenn ihr Einkommen in zwei Monaten sinkt, ihnen steuerlich der Entlastungsbetrag für Alleinerziehende zusteht und der andere Elternteil nicht mit in der Wohnung lebt (§ 4c BEEG).</p><p>Basiselterngeld gibt es längstens bis zum 14. Lebensmonat, ElterngeldPlus bis zum 32., ab dem 15. aber nur ohne Unterbrechung. <strong>Kommt das Kind zu früh, gibt es mehr Zeit:</strong> Bei einer Geburt mindestens sechs Wochen vor dem Termin sind es 13 statt zwölf Monate Basiselterngeld, bei acht Wochen 14, bei zwölf Wochen 15 und bei 16 Wochen 16, dazu jeweils die Partnermonate.</p><p>Bei Geburten ab dem 1. April 2024 können beide Eltern <strong>Basiselterngeld nur einen Monat lang gleichzeitig</strong> beziehen, und nur in den ersten zwölf Lebensmonaten. Das gilt nicht bei Mehrlingen, bei Kindern, die mindestens sechs Wochen zu früh kamen, und wenn das Kind oder ein Geschwisterkind eine Behinderung hat. ElterngeldPlus dürfen beide gleichzeitig bekommen.</p><p>Arbeiten beide Eltern gleichzeitig 24 bis 32 Wochenstunden, bekommt jeder zusätzliche ElterngeldPlus-Monate, den <strong>Partnerschaftsbonus</strong>: mindestens zwei, höchstens vier, direkt nacheinander. Passt die Arbeitszeit in einem Monat nicht, entfällt der Bonus für diesen Monat. Die übrigen bleiben erhalten, solange mindestens zwei Monate passen. Alleinerziehende können ihn allein nutzen (§§ 4b und 4c BEEG).</p>`,
       },
       {
         typ: 'beispielrechnung',
-        titel: 'Bezugsdauer-Kombination',
+        titel: 'Kombination ohne Teilzeit: 10 Monate Basis, 4 Monate Plus',
         schritte: [
-          { label: 'Basiselterngeld für 10 Monate', formel: '10 × 1.300 €', ergebnis: '13.000 €' },
-          { label: 'Statt 2 Basismonaten: 4 ElterngeldPlus-Monate', formel: '4 × 650 €', ergebnis: '2.600 €' },
+          { label: 'Basiselterngeld für 10 Monate', formel: `10 × ${EGT(EG_2000.basis.monatlich)} €`, ergebnis: `${EGT(10 * EG_2000.basis.monatlich)} €` },
+          { label: 'Statt 2 Basismonaten: 4 Monate ElterngeldPlus', formel: `4 × ${EGT(EG_2000.plus.monatlich)} €`, ergebnis: `${EGT(4 * EG_2000.plus.monatlich)} €` },
+          { label: 'Zusammen', formel: `${EGT(10 * EG_2000.basis.monatlich)} € + ${EGT(4 * EG_2000.plus.monatlich)} €`, ergebnis: `${EGT(10 * EG_2000.basis.monatlich + 4 * EG_2000.plus.monatlich)} €` },
           { label: 'Bezugsdauer insgesamt', formel: '10 + 4 Monate', ergebnis: '14 Monate' },
         ],
-        fazit: 'Ein Monat Basiselterngeld lässt sich in zwei ElterngeldPlus-Monate umwandeln: Der Monatsbetrag halbiert sich (650 statt 1.300 Euro), dafür streckt sich die Bezugsdauer. Wer in dieser Zeit in Teilzeit (höchstens 32 Wochenstunden) arbeitet, kombiniert Gehalt und ElterngeldPlus über den gesamten Zeitraum oft günstiger als ein kurzes Basiselterngeld. Die Kombination ist frei wählbar — viele Familien legen die Basismonate auf die Zeit direkt nach der Geburt (volle Betreuung) und die Plus-Monate auf den späteren, gleitenden Wiedereinstieg. So bleibt der finanzielle Polster länger erhalten, ohne dass am Monatsende eine größere Lücke entsteht.',
+        fazit: `Ein Monat Basiselterngeld lässt sich in zwei Monate ElterngeldPlus tauschen. Ohne Einkommen nach der Geburt halbiert sich dabei der Monatsbetrag (${EGT(EG_2000.plus.monatlich)} statt ${EGT(EG_2000.basis.monatlich)} Euro), die Summe bleibt dieselbe wie bei zwölf Monaten Basiselterngeld. Es liegt deshalb nahe, die Basismonate direkt nach der Geburt zu nehmen und die Plus-Monate in die Zeit zu legen, in der ein Elternteil wieder in Teilzeit arbeitet. Dort bringt der Tausch oft auch in der Summe mehr.`,
+      },
+      {
+        typ: 'infobox',
+        variante: 'hinweis',
+        titel: 'Mütter: Die ersten Monate zählen schon mit',
+        text: `Monate, in denen die Mutter nach der Geburt Mutterschaftsgeld der Krankenkasse oder den Zuschuss des Arbeitgebers bekommt, gelten als Monate mit Basiselterngeld (§ 4 Abs. 4 BEEG). Bei acht Wochen Mutterschutz sind das zwei Lebensmonate, bei zwölf Wochen nach einer Früh- oder Mehrlingsgeburt drei. Beides wird angerechnet, deshalb bleibt daneben meist kein Elterngeld übrig. Von zwölf Monaten werden der Mutter also rund zehn ausgezahlt, bei 2.500 Euro Netto ${EGT(EG_MUTTER.basis.gesamtEinElternteil)} statt ${EGT(EG_START.basis.gesamtEinElternteil)} Euro. Schalten Sie dafür im Rechner „Mutterschaftsgeld nach der Geburt“ ein. Die einmalig höchstens 210 Euro vom Bundesamt für Soziale Sicherung werden nicht angerechnet.`,
       },
       {
         typ: 'text',
         titel: 'Zuschläge: Geschwisterbonus und Mehrlinge',
-        html: `<p>Familien mit weiteren kleinen Kindern erhalten den <strong>Geschwisterbonus</strong>: Das Elterngeld erhöht sich um 10 %, mindestens aber um 75 Euro beim Basiselterngeld bzw. 37,50 Euro beim ElterngeldPlus pro Monat. Voraussetzung ist mindestens ein weiteres Kind unter drei Jahren, zwei weitere Kinder unter sechs Jahren oder ein Kind mit Behinderung unter 14 Jahren im Haushalt. Der Bonus wird automatisch berechnet und auch dann gezahlt, wenn nur der Mindestbetrag bezogen wird. Sobald das maßgebliche Geschwisterkind die Altersgrenze überschreitet, entfällt der Bonus für die restlichen Bezugsmonate — er ist also an die laufende Voraussetzung gebunden, nicht ein für alle Mal festgeschrieben.</p><p>Bei <strong>Mehrlingsgeburten</strong> kommt ein eigener Zuschlag hinzu: 300 Euro beim Basiselterngeld bzw. 150 Euro beim ElterngeldPlus für jedes weitere Mehrlingskind und Monat. Bei Zwillingen sind das also 300 Euro zusätzlich, bei Drillingen 600 Euro. Wichtig dabei: Mehrlinge begründen einen gemeinsamen Elterngeldanspruch, nicht je Kind einen eigenen — der Mehrlingszuschlag ist die gezielte Anerkennung des Mehraufwands. Geschwisterbonus und Mehrlingszuschlag werden unabhängig von der Höhe des regulären Elterngeldes gewährt und lassen sich miteinander kombinieren; sie sind echte Aufschläge auf den errechneten Grundbetrag und werden nicht in die Mindest- und Höchstgrenzen eingerechnet.</p>`,
+        html: `<p>Lebt noch ein Kind unter drei Jahren im Haushalt, sind es zwei unter sechs oder ist eines mit Behinderung jünger als 14 Jahre, steigt das Elterngeld um 10 %. Mindestens sind es ${EG_B.basis.geschwisterMindestens} Euro, beim ElterngeldPlus ${EGT(EG_B.plus.geschwisterMindestens)} Euro. Dieser <strong>Geschwisterbonus</strong> endet mit dem Monat, in dem das Geschwisterkind zu alt wird (§ 2a BEEG).</p><p>Bei <strong>Mehrlingen</strong> kommen für das zweite und jedes weitere Kind ${EG_B.basis.jeWeiteresKind} Euro im Monat dazu, beim ElterngeldPlus ${EG_B.plus.jeWeiteresKind} Euro. Bei Zwillingen sind das 300 Euro, bei Drillingen 600 Euro. Der Anspruch auf Elterngeld selbst besteht nur einmal, nicht für jedes Kind. Beide Zuschläge gibt es auch zum Mindestbetrag und zusätzlich zum Höchstbetrag, und sie lassen sich kombinieren.</p>`,
       },
       {
         typ: 'checkliste',
         titel: 'Vor dem Elterngeld-Antrag',
         punkte: [
-          'Geburtsurkunde des Kindes beim Standesamt besorgen (Pflichtdokument für den Antrag).',
-          'Einkommensnachweise der zwölf Monate vor der Geburt zusammenstellen (Gehaltsabrechnungen, bei Selbstständigen der Steuerbescheid).',
-          'Variante und Kombination überlegen: Basiselterngeld, ElterngeldPlus oder Partnerschaftsbonus — je nach geplantem Teilzeit-Umfang.',
-          'Antrag bei der Elterngeldstelle des eigenen Bundeslandes stellen (teils auch online möglich).',
-          'Fristen beachten: Elterngeld wird rückwirkend höchstens für drei Lebensmonate vor dem Antragsmonat gezahlt.',
-          'Bescheinigung der Krankenkasse über das Mutterschaftsgeld bereithalten — es wird auf das Elterngeld angerechnet.',
-          'Die Einkommensgrenze von 175.000 € zu versteuerndem Jahreseinkommen prüfen, bevor man mit einem Anspruch plant.',
-          'Geplante Teilzeit während des Bezugs frühzeitig mit dem Arbeitgeber abstimmen — sie beeinflusst sowohl die Variantenwahl als auch die Höhe des Elterngeldes.',
+          'Geburtsurkunde mit dem Verwendungszweck Elterngeld beim Standesamt besorgen. Vor der Geburt lässt sich der Antrag nicht stellen.',
+          'Gehaltsabrechnungen der zwölf Monate vor der Geburt zusammenstellen, bei Selbstständigen den Steuerbescheid.',
+          'Mit Teilzeit im Rechner beide Varianten vergleichen und danach entscheiden, wer wann welche Monate nimmt.',
+          'Antrag bei der zuständigen Elterngeldstelle in den ersten drei Lebensmonaten stellen, in vielen Bundesländern geht das online. Rückwirkend gibt es Elterngeld höchstens für die letzten drei Lebensmonate.',
+          'Bescheinigung der Krankenkasse über das Mutterschaftsgeld und die des Arbeitgebers über den Zuschuss beilegen.',
+          'Einkommensgrenze von 175.000 € prüfen: Es zählt das zu versteuernde Einkommen aus dem Kalenderjahr vor der Geburt.',
+          'Teilzeit rechtzeitig mit dem Arbeitgeber abstimmen. Das Einkommen danach bestimmt die Höhe des Elterngeldes mit.',
+          'Ändert sich die Planung später: Die Aufteilung der Monate lässt sich bis zum Ende des Bezugs ändern, für schon ausgezahlte Monate in der Regel nicht mehr.',
         ],
       },
       {
         typ: 'infobox',
         variante: 'warnung',
         titel: 'Einkommensgrenze 2026: 175.000 €',
-        text: 'Seit 01.04.2025 gilt eine einheitliche Einkommensgrenze von 175.000 Euro zu versteuerndem Jahreseinkommen (§ 1 Abs. 8 BEEG) — für Paare und Alleinerziehende gleichermaßen. Für Geburten ab 01.01.2026 greift sie in allen Fällen. Wer darüber liegt, hat keinen Anspruch auf Elterngeld. Maßgeblich ist das zvE aus dem Steuerbescheid des Kalenderjahres vor der Geburt. Elterngeld bleibt steuerfrei, erhöht über den Progressionsvorbehalt aber den Steuersatz auf das übrige Einkommen.',
+        text: `Für Kinder, die ab dem 1. April 2025 geboren sind, gibt es kein Elterngeld, wenn das zu versteuernde Jahreseinkommen über ${EGT(ELTERNGELD_EINKOMMENSGRENZE_2026)} Euro liegt (§ 1 Abs. 8 BEEG). Die Grenze ist für Paare und Alleinerziehende gleich, bei Paaren zählt die Summe beider. Entscheidend ist der Geburtstag, nicht der Monat der Auszahlung: Für Geburten vom 1. April 2024 bis 31. März 2025 liegt die Grenze bei ${EGT(ELTERNGELD_EINKOMMENSGRENZE_GEBURT_2024)} Euro. Maßgeblich ist der Steuerbescheid für das Kalenderjahr vor der Geburt.`,
       },
       {
         typ: 'infobox',
         variante: 'tipp',
-        titel: 'Elterngeld ist kein Lohnsteuer-Netto',
-        text: 'Die Elterngeldstelle rechnet mit eigenen Pauschalen, nicht mit dem Netto vom Lohnzettel. Sonderzahlungen zählen nicht mit. Dieser Rechner liefert deshalb eine fundierte Orientierung zur Höhe und zur Variantenwahl — die verbindliche Berechnung trifft am Ende die Elterngeldstelle Ihres Bundeslandes.',
+        titel: 'Wie genau das Ergebnis ist',
+        text: 'Der Rechner nimmt das Netto, das Sie eingeben. Die Elterngeldstelle rechnet mit eigenen Pauschalen und ohne Einmalzahlungen, deshalb kann der Bescheid abweichen. Das Ergebnis ist eine Orientierung für die Höhe und die Wahl der Variante, verbindlich ist der Bescheid der Elterngeldstelle.',
       },
     ],
     faq: [
       {
         frage: 'Wer hat 2026 keinen Elterngeldanspruch mehr?',
-        antwort: 'Seit 01.04.2025 gilt einheitlich: Liegt das zu versteuernde Jahreseinkommen (zvE) über 175.000 Euro, besteht nach § 1 Abs. 8 BEEG kein Anspruch auf Elterngeld. Diese Grenze gilt für Paare UND Alleinerziehende gleichermaßen. Für Geburten ab 01.01.2026 greift die Grenze für alle laufenden Fälle. Maßgeblich ist das zvE aus dem Steuerbescheid des Kalenderjahres vor der Geburt. Die früheren Grenzen (200.000 / 150.000 Euro seit 2024, davor 300.000 / 250.000 Euro) sind entfallen.',
+        antwort: `Wer mehr als ${EGT(ELTERNGELD_EINKOMMENSGRENZE_2026)} Euro zu versteuerndes Jahreseinkommen hat, bei Paaren zusammengerechnet. Das gilt für alle Kinder, die ab dem 1. April 2025 geboren sind. Für Geburten vom 1. April 2024 bis 31. März 2025 liegt die Grenze bei ${EGT(ELTERNGELD_EINKOMMENSGRENZE_GEBURT_2024)} Euro, auch für Alleinerziehende. Davor waren es 300.000 Euro für Paare und 250.000 Euro für Alleinerziehende. Keinen Anspruch hat außerdem, wer mehr als 32 Stunden pro Woche arbeitet oder nicht mit dem Kind in einem Haushalt lebt.`,
       },
       {
         frage: 'Wie lange bekommt man Elterngeld?',
-        antwort: 'Basiselterngeld wird für maximal 14 Monate gezahlt (12 Monate für einen Elternteil plus 2 Partnermonate). ElterngeldPlus kann bis zu 28 Monate bezogen werden (24 plus 4 Partnermonate). Beide Varianten können kombiniert werden — ein Monat Basiselterngeld entspricht zwei Monaten ElterngeldPlus.',
+        antwort: 'Ein Elternteil allein bekommt höchstens zwölf Monate Basiselterngeld, Paare mit den beiden Partnermonaten zusammen 14. Jeder Monat lässt sich in zwei Monate ElterngeldPlus tauschen, das sind dann höchstens 24 beziehungsweise 28 Monate. Arbeiten beide Eltern gleichzeitig 24 bis 32 Stunden pro Woche, kommen je Elternteil zwei bis vier Bonusmonate dazu. Bei Müttern mit Mutterschaftsgeld zählen die ersten beiden Lebensmonate schon mit.',
       },
       {
         frage: 'Wie hoch ist das Mindestelterngeld?',
-        antwort: 'Das Mindestelterngeld beträgt 300 Euro pro Monat (Basiselterngeld) bzw. 150 Euro (ElterngeldPlus). Den Mindestbetrag erhalten auch Eltern ohne vorheriges Erwerbseinkommen, z. B. Studierende oder Hausfrauen/Hausmänner.',
+        antwort: `Mindestens ${EG_B.basis.mindestens} Euro im Monat als Basiselterngeld und ${EG_B.plus.mindestens} Euro als ElterngeldPlus. Den Mindestbetrag bekommen auch Eltern, die vor der Geburt nichts verdient haben, zum Beispiel Studierende, und Eltern, die nach der Geburt genauso viel verdienen wie vorher.`,
       },
       {
         frage: 'Kann man Elterngeld und Teilzeit kombinieren?',
-        antwort: 'Ja, Sie dürfen während des Elterngeldbezugs bis zu 32 Stunden pro Woche in Teilzeit arbeiten. Das Teilzeiteinkommen wird berücksichtigt: Es wird die Differenz zwischen dem Einkommen vor und während der Elternzeit berechnet, darauf wird die Ersatzrate angewendet. ElterngeldPlus ist bei Teilzeit oft günstiger.',
+        antwort: `Ja, bis zu 32 Stunden pro Woche im Monatsdurchschnitt. Das Elterngeld wird dann aus dem Unterschied zwischen dem Netto vor und nach der Geburt berechnet. Bei 2.000 Euro vorher und 1.200 Euro danach sind das ${EGT(EG_TEILZEIT.basis.monatlich)} Euro im Monat. ElterngeldPlus ist hier genauso hoch wie Basiselterngeld, läuft aber doppelt so lange: zusammen ${EGT(EG_TEILZEIT.plus.gesamtEinElternteil)} statt ${EGT(EG_TEILZEIT.basis.gesamtEinElternteil)} Euro.`,
       },
       {
         frage: 'Wann muss ich Elterngeld beantragen?',
-        antwort: 'Elterngeld sollte möglichst bald nach der Geburt beantragt werden. Es wird rückwirkend nur für maximal 3 Lebensmonate vor dem Monat der Antragstellung gezahlt. Den Antrag können Sie bei der Elterngeldstelle Ihres Bundeslandes einreichen — teilweise auch online.',
+        antwort: 'Erst nach der Geburt, dann aber möglichst in den ersten drei Lebensmonaten. Rückwirkend wird Elterngeld höchstens für die letzten drei Lebensmonate vor dem Lebensmonat gezahlt, in dem der Antrag eingeht. Zuständig ist die Elterngeldstelle an Ihrem Wohnort, in vielen Bundesländern geht der Antrag online.',
       },
       {
         frage: 'Wird Elterngeld auf Grundsicherungsgeld (Bürgergeld) angerechnet?',
-        antwort: 'Ja, Elterngeld wird grundsätzlich als Einkommen auf das Grundsicherungsgeld (bis 30.06.2026 Bürgergeld) angerechnet. Es gibt jedoch einen Freibetrag: Wer vor der Geburt erwerbstätig war, kann bis zu 300 Euro monatlich vom Elterngeld behalten, ohne dass es angerechnet wird.',
+        antwort: 'Ja. Auf Grundsicherungsgeld (bis 30.06.2026 Bürgergeld), Sozialhilfe und Kinderzuschlag wird Elterngeld als Einkommen angerechnet. Wer vor der Geburt gearbeitet hat, behält davon bis zu 300 Euro im Monat, beim ElterngeldPlus bis zu 150 Euro (§ 10 Abs. 5 BEEG).',
       },
       {
         frage: 'Wie wirkt sich Elterngeld auf die Steuererklärung aus?',
-        antwort: 'Elterngeld ist steuerfrei, unterliegt aber dem Progressionsvorbehalt. Das bedeutet: Es erhöht den Steuersatz für das übrige Einkommen. Sie müssen das erhaltene Elterngeld in Ihrer Steuererklärung angeben (Anlage N oder Anlage Sonstiges). Das kann zu einer Steuernachzahlung führen.',
+        antwort: 'Elterngeld ist steuerfrei, erhöht aber den Steuersatz auf Ihr übriges Einkommen (Progressionsvorbehalt). Das kann zu einer Nachzahlung führen. Sie tragen es im Hauptvordruck (ESt 1 A) bei den Einkommensersatzleistungen ein, nicht in der Anlage N. Bei mehr als 410 Euro Elterngeld im Jahr müssen Arbeitnehmer eine Steuererklärung abgeben (§ 46 Abs. 2 Nr. 1 EStG).',
+      },
+      {
+        frage: 'Was ändert sich beim Elterngeld ab November 2027?',
+        antwort: 'Das ist noch nicht beschlossen. Die Bundesregierung plant neue Regeln für Kinder, die ab dem 1. November 2027 geboren werden: 330 bis 1.900 Euro im Monat, 80 % Ersatz in den ersten vier Monaten jedes Elternteils und 50 % in den übrigen, vier fest reservierte Monate je Elternteil und keinen Partnerschaftsbonus mehr. Der Bundesrat hat am 18. Dezember 2026 Änderungen verlangt, der Bundestag hat noch nicht abgestimmt. Für Kinder, die vorher geboren sind, bleibt es nach dem Entwurf beim heutigen Recht, mit dem auch dieser Rechner rechnet.',
       },
     ],
   },

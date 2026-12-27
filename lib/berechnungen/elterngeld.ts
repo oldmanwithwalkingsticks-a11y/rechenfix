@@ -1,186 +1,163 @@
+/**
+ * Elterngeld nach dem Bundeselterngeld- und Elternzeitgesetz (BEEG), geltendes Recht bis zur geplanten Reform für
+ * Geburten ab 01.11.2027 (Termin elterngeld-reform-2027). Wortlaut gelesen am 27.12.2026, Stand Gesetz vom 22.12.2025
+ * (BGBl. 2025 I Nr. 370): https://www.gesetze-im-internet.de/beeg/
+ *
+ * Bis 27.12.2026 halbierte der Rechner beim ElterngeldPlus den Betrag selbst. § 4a Abs. 2 BEEG halbiert aber nur die
+ * Obergrenze; bei Teilzeit war das Ergebnis deshalb bis zur Hälfte zu niedrig. scripts/verify-elterngeld.ts rechnet jetzt
+ * gegen die Beispiele des Familienportals.
+ */
+
 export type ElterngeldVariante = 'basis' | 'plus';
 
 /**
- * § 1 Abs. 8 BEEG — Einkommensgrenze für Anspruchsberechtigung.
- * Gilt für Paare UND Alleinerziehende gleichermaßen.
- * Stand: 01.01.2026 (ab 01.04.2025 für Neugeburten, ab 01.01.2026 alle Fälle).
+ * § 1 Abs. 8 BEEG: Über diesem zu versteuernden Einkommen gibt es kein Elterngeld, für Paare (Summe beider) und
+ * Alleinerziehende gleich. Maßgeblich ist der Geburtstag (§ 28 Abs. 5): Der Betrag gilt für Kinder, die ab dem 01.04.2025
+ * geboren sind, nicht für alle, die gerade Elterngeld beziehen. Stand: 27.12.2026.
  */
 export const ELTERNGELD_EINKOMMENSGRENZE_2026 = 175_000;
 
-/**
- * § 2 Abs. 3 BEEG — Deckelung des anzusetzenden Vor-Geburt-Nettoeinkommens
- * bei Teilzeit-Zuverdienst während Elternzeit. Das Einkommen vor der Geburt
- * wird höchstens mit 2.770 €/Monat angesetzt, auch wenn es faktisch höher war.
- */
+/** § 28 Abs. 5 BEEG: Grenze für Geburten vom 01.04.2024 bis 31.03.2025, ebenfalls für alle gleich. Stand: 27.12.2026. */
+export const ELTERNGELD_EINKOMMENSGRENZE_GEBURT_2024 = 200_000;
+
+/** § 2 Abs. 3 Satz 2 BEEG: Beim Einkommensunterschied zählen vom Netto vor der Geburt höchstens 2.770 €. Stand: 27.12.2026. */
 export const ELTERNGELD_VORGEBURT_DECKEL_2026 = 2_770;
+
+/** Beträge im Monat nach § 2 Abs. 1 und 4, § 2a Abs. 1 und 4 und § 4a Abs. 2 BEEG. Stand: 27.12.2026. */
+export const ELTERNGELD_BETRAEGE = {
+  basis: { mindestens: 300, hoechstens: 1_800, geschwisterMindestens: 75, jeWeiteresKind: 300 },
+  plus: { mindestens: 150, hoechstens: 900, geschwisterMindestens: 37.5, jeWeiteresKind: 150 },
+} as const;
+
+/** § 4 Abs. 3 und 4 BEEG: Monate je Elternteil und für das Paar mit Partnermonaten; ein Basismonat sind zwei Plus-Monate. */
+export const ELTERNGELD_MONATE = {
+  basis: { elternteil: 12, paar: 14 },
+  plus: { elternteil: 24, paar: 28 },
+} as const;
 
 export interface ElterngeldEingabe {
   nettoVorGeburt: number;
   nettoDanach: number;
   variante: ElterngeldVariante;
-  mehrlinge: boolean;
+  /** Kinder, die bei dieser Geburt zur Welt kamen (1 = keine Mehrlinge). */
+  kinder: number;
   geschwisterbonus: boolean;
-  /** Zu versteuerndes Jahreseinkommen. Bei Paaren: Summe beider zvE.
-   *  Wenn undefined oder null: keine Anspruchsprüfung, Berechnung läuft normal. */
+  /** Mutter, die nach der Geburt Mutterschaftsgeld der Krankenkasse oder den Zuschuss des Arbeitgebers bekommt. */
+  mutterschaftsgeld: boolean;
+  /** Zu versteuerndes Jahreseinkommen, bei Paaren die Summe beider. `null` oder `undefined`: keine Anspruchsprüfung. */
   zvE?: number | null;
 }
 
 export interface ElterngeldErgebnis {
   monatlich: number;
-  /**
-   * monatlich × bezugsMonate (14 bzw. 28, inklusive Partnermonate). Stimmt nur, wenn beide Eltern
-   * dasselbe Netto hatten — die Partnermonate richten sich nach dem Einkommen des anderen Elternteils.
-   */
-  gesamt: number;
-  /** Paar zusammen: 14 (Basis) bzw. 28 (Plus) Monate mit Partnermonaten (§ 4 Abs. 3 BEEG). */
-  bezugsMonate: number;
-  /** W183: höchstens 12 (Basis) bzw. 24 (Plus) Monate für einen Elternteil (§ 4 Abs. 4 Satz 1 BEEG). */
-  bezugsMonateEinElternteil: number;
-  /** W183: monatlich × bezugsMonateEinElternteil — was ein Elternteil allein höchstens erhält. */
-  gesamtEinElternteil: number;
+  /** Elterngeld im Monat ohne Zuschläge. */
   basisBetrag: number;
   geschwisterbonusBetrag: number;
   mehrlingszuschlag: number;
+  /** Prozentsatz nach § 2 Abs. 1 und 2 BEEG, z. B. 65. */
   ersatzrate: number;
+  /** Netto vor der Geburt; mit Einkommen danach der Unterschied, dann zählen vom Netto vorher höchstens 2.770 €. */
   relevantesEinkommen: number;
-  /** true, wenn zvE > ELTERNGELD_EINKOMMENSGRENZE_2026 — kein Anspruch (§ 1 Abs. 8 BEEG). */
+  /** Prozentsatz × relevantesEinkommen, vor Mindestbetrag und Obergrenze. */
+  ausUnterschied: number;
+  /** Höchstbetrag im Monat ohne Zuschläge: 1.800 €, beim ElterngeldPlus das halbe Basiselterngeld ohne Einkommen danach. */
+  obergrenze: number;
+  /** Welche Grenze den Betrag bestimmt. */
+  begrenztDurch: 'mindestbetrag' | 'obergrenze' | null;
+  /** Monate, für die ein Elternteil Elterngeld ausgezahlt bekommt. */
+  monateElternteil: number;
+  /** Dieselbe Zahl für das Paar mit Partnermonaten. */
+  monatePaar: number;
+  /** Lebensmonate mit Mutterschaftsgeld, sie zählen als Basiselterngeld-Monate der Mutter; 0 ohne Mutterschaftsgeld. */
+  mutterschaftsMonate: number;
+  gesamtEinElternteil: number;
+  /** Paar mit Partnermonaten, gleiches Netto beider angenommen: Die Partnermonate richten sich nach dem anderen Elternteil. */
+  gesamt: number;
+  /** Zu versteuerndes Einkommen über der Grenze (§ 1 Abs. 8 BEEG). Die Beträge gelten dann nicht. */
   anspruchAusgeschlossen: boolean;
+}
+
+const cent = (euro: number) => Math.round(Math.round(euro * 1e6) / 1e4) / 100;
+
+/**
+ * Prozentsatz nach § 2 Abs. 1 und 2 BEEG als Anteil. Er richtet sich immer nach dem Netto VOR der Geburt: 67 % von 1.000
+ * bis 1.200 €; darunter 0,1 Prozentpunkte mehr je volle 2 €, höchstens 100 %; darüber 0,1 Prozentpunkte weniger je volle
+ * 2 €, mindestens 65 % (ab 1.240 €).
+ */
+export function berechneErsatzrate(nettoVorGeburt: number): number {
+  const promille = nettoVorGeburt < 1000
+    ? Math.min(1000, 670 + Math.floor((1000 - nettoVorGeburt) / 2))
+    : Math.max(650, 670 - Math.max(0, Math.floor((nettoVorGeburt - 1200) / 2)));
+  return promille / 1000;
+}
+
+/**
+ * Lebensmonate mit Mutterschaftsgeld nach der Geburt: Acht Wochen Schutzfrist reichen in den zweiten Lebensmonat, zwölf
+ * Wochen bei Mehrlingen (§ 3 Abs. 2 MuSchG) in den dritten. Ein angefangener Monat zählt ganz (§ 4 Abs. 4 Satz 3 BEEG).
+ */
+export function monateMitMutterschaftsgeld(kinder: number): number {
+  return kinder > 1 ? 3 : 2;
+}
+
+export function berechneElterngeld(eingabe: ElterngeldEingabe): ElterngeldErgebnis | null {
+  const { nettoVorGeburt, nettoDanach, variante, kinder, geschwisterbonus, mutterschaftsgeld, zvE } = eingabe;
+  if (!(nettoVorGeburt >= 0) || !(nettoDanach >= 0)) return null;
+
+  const istPlus = variante === 'plus';
+  const betraege = ELTERNGELD_BETRAEGE[variante];
+  const satz = berechneErsatzrate(nettoVorGeburt);
+  // § 2 Abs. 3 BEEG: Mit Einkommen nach der Geburt zählt der Unterschied, vom Netto vorher höchstens 2.770 €.
+  const relevantesEinkommen = nettoDanach > 0
+    ? Math.max(0, Math.min(nettoVorGeburt, ELTERNGELD_VORGEBURT_DECKEL_2026) - nettoDanach)
+    : nettoVorGeburt;
+  const roh = relevantesEinkommen * satz;
+
+  // § 4a Abs. 2 BEEG: ElterngeldPlus wird wie Basiselterngeld aus dem Einkommensunterschied gerechnet und nicht halbiert.
+  // Es ist nur nach oben begrenzt: auf die Hälfte des Basiselterngeldes, das ohne Einkommen nach der Geburt zustünde.
+  const { mindestens, hoechstens } = ELTERNGELD_BETRAEGE.basis;
+  const obergrenze = istPlus ? Math.min(hoechstens, Math.max(mindestens, nettoVorGeburt * satz)) / 2 : hoechstens;
+  const grundbetrag = Math.min(obergrenze, Math.max(betraege.mindestens, roh));
+
+  // § 2a BEEG: Geschwisterbonus 10 %, mindestens 75 € (Plus 37,50 €); Mehrlingszuschlag für jedes weitere Kind.
+  const geschwisterbonusBetrag = geschwisterbonus ? Math.max(betraege.geschwisterMindestens, grundbetrag * 0.1) : 0;
+  const mehrlingszuschlag = Math.max(0, kinder - 1) * betraege.jeWeiteresKind;
+  const monatlich = cent(grundbetrag + geschwisterbonusBetrag + mehrlingszuschlag);
+
+  // § 4 Abs. 4 Satz 3 BEEG: Monate mit Mutterschaftsgeld sind verbrauchte Basismonate, je einer kostet zwei Plus-Monate.
+  const mutterschaftsMonate = mutterschaftsgeld ? monateMitMutterschaftsgeld(kinder) : 0;
+  const ohneAuszahlung = istPlus ? mutterschaftsMonate * 2 : mutterschaftsMonate;
+  const monateElternteil = ELTERNGELD_MONATE[variante].elternteil - ohneAuszahlung;
+  const monatePaar = ELTERNGELD_MONATE[variante].paar - ohneAuszahlung;
+
+  return {
+    monatlich,
+    basisBetrag: cent(grundbetrag),
+    geschwisterbonusBetrag: cent(geschwisterbonusBetrag),
+    mehrlingszuschlag,
+    ersatzrate: Math.round(satz * 1000) / 10,
+    relevantesEinkommen: cent(relevantesEinkommen),
+    ausUnterschied: cent(roh),
+    obergrenze: cent(obergrenze),
+    begrenztDurch: roh < betraege.mindestens ? 'mindestbetrag' : roh > obergrenze ? 'obergrenze' : null,
+    monateElternteil,
+    monatePaar,
+    mutterschaftsMonate,
+    gesamtEinElternteil: cent(monatlich * monateElternteil),
+    gesamt: cent(monatlich * monatePaar),
+    anspruchAusgeschlossen: typeof zvE === 'number' && zvE > ELTERNGELD_EINKOMMENSGRENZE_2026,
+  };
 }
 
 export interface ElterngeldVergleich {
   basis: ElterngeldErgebnis;
   plus: ElterngeldErgebnis;
-}
-
-/**
- * Berechnet die Ersatzrate nach § 2 Abs. 1+2 BEEG — IMMER bezogen auf das
- * Nettoeinkommen VOR der Geburt (nicht auf den Unterschiedsbetrag bei
- * Teilzeit-Zuverdienst).
- *
- * - Netto < 1.000 €: Rate steigt um 0,1 Prozentpunkte pro 2 € unter 1.000 €
- *   bis max. 100 % (Geringverdiener-Bonus § 2 Abs. 2 Satz 1)
- * - Netto 1.000–1.200 €: Plateau bei 67 %
- * - Netto > 1.200 €: Rate sinkt um 0,1 Prozentpunkte pro 2 € über 1.200 €
- *   bis min. 65 % (§ 2 Abs. 2 Satz 2 BEEG), erreicht ab 1.240 €
- * W187: vorher Plateau bis 1.240 € und Absenkung erst ab 1.240 € — zwischen 1.200 und
- * 1.280 € lag die Rate bis zu 2 Prozentpunkte zu hoch (1.240 €: 67 % statt 65 %).
- */
-export function berechneErsatzrate(nettoVorGeburt: number): number {
-  if (nettoVorGeburt <= 0) return 1.0;
-
-  if (nettoVorGeburt < 1000) {
-    const differenz = 1000 - nettoVorGeburt;
-    const zusatz = Math.floor(differenz / 2) * 0.001;
-    return Math.min(1.0, 0.67 + zusatz);
-  }
-
-  if (nettoVorGeburt <= 1200) {
-    return 0.67;
-  }
-
-  // Über 1.200 €: Ersatzrate sinkt bis auf 65 % (§ 2 Abs. 2 S. 2 BEEG)
-  const differenz = nettoVorGeburt - 1200;
-  const abzug = Math.floor(differenz / 2) * 0.001;
-  return Math.max(0.65, 0.67 - abzug);
-}
-
-export function berechneElterngeld(eingabe: ElterngeldEingabe): ElterngeldErgebnis | null {
-  const { nettoVorGeburt, nettoDanach, variante, mehrlinge, geschwisterbonus, zvE } = eingabe;
-
-  if (nettoVorGeburt < 0 || nettoDanach < 0) return null;
-
-  // § 1 Abs. 8 BEEG — Anspruchsausschluss bei zvE > 175.000 €.
-  // Nur prüfen, wenn zvE angegeben wurde. Bei fehlendem zvE läuft Berechnung
-  // normal, UI zeigt ergänzend einen Hinweis an.
-  const anspruchAusgeschlossen =
-    typeof zvE === 'number' && zvE > ELTERNGELD_EINKOMMENSGRENZE_2026;
-
-  if (anspruchAusgeschlossen) {
-    return {
-      monatlich: 0,
-      gesamt: 0,
-      bezugsMonate: variante === 'plus' ? 28 : 14,
-      bezugsMonateEinElternteil: variante === 'plus' ? 24 : 12,
-      gesamtEinElternteil: 0,
-      basisBetrag: 0,
-      geschwisterbonusBetrag: 0,
-      mehrlingszuschlag: 0,
-      ersatzrate: 0,
-      relevantesEinkommen: Math.max(0, nettoVorGeburt - nettoDanach),
-      anspruchAusgeschlossen: true,
-    };
-  }
-
-  // § 2 Abs. 1+2 BEEG: Ersatzrate richtet sich nach dem Netto VOR der Geburt,
-  // nicht nach dem Unterschiedsbetrag.
-  const ersatzrate = berechneErsatzrate(nettoVorGeburt);
-
-  // § 2 Abs. 3 BEEG: Bei Teilzeit-Zuverdienst wird der Unterschiedsbetrag zur
-  // Bemessungsgrundlage, wobei das Vor-Geburt-Einkommen mit 2.770 €/Monat
-  // gedeckelt ist.
-  const gedeckeltesVor = Math.min(nettoVorGeburt, ELTERNGELD_VORGEBURT_DECKEL_2026);
-  const relevantesEinkommen = Math.max(0, gedeckeltesVor - nettoDanach);
-
-  // Basis-Elterngeld bzw. ElterngeldPlus berechnen.
-  // BEEG § 4a: ElterngeldPlus = halbiertes Basiselterngeld, eigene Grenzen 150/900.
-  const istPlus = variante === 'plus';
-  const roh = relevantesEinkommen * ersatzrate;
-  let basisBetrag: number;
-
-  if (istPlus) {
-    // Zunächst volles Basiselterngeld ermitteln (Grenzen 300/1800), dann halbieren
-    // und auf Plus-Grenzen 150/900 klammern. Bei rel. Einkommen = 0 greift der
-    // Mindestbetrag 300 → halbiert 150 = Plus-Minimum.
-    const basisVoll = relevantesEinkommen > 0
-      ? Math.min(1800, Math.max(300, roh))
-      : 300;
-    basisBetrag = Math.min(900, Math.max(150, basisVoll / 2));
-  } else {
-    // Basiselterngeld: direkt auf 300/1800 klammern
-    basisBetrag = Math.min(1800, Math.max(300, roh));
-  }
-
-  // Geschwisterbonus: +10%, mindestens 75€ (Basis) / 37,50€ (Plus)
-  let geschwisterbonusBetrag = 0;
-  if (geschwisterbonus) {
-    const minBonus = istPlus ? 37.5 : 75;
-    geschwisterbonusBetrag = Math.max(minBonus, basisBetrag * 0.1);
-  }
-
-  // Mehrlingszuschlag: +300€ pro weiterem Kind (Basis) / +150€ (Plus)
-  const mehrlingszuschlag = mehrlinge ? (istPlus ? 150 : 300) : 0;
-
-  // Monatliches Elterngeld
-  const monatlich = Math.round((basisBetrag + geschwisterbonusBetrag + mehrlingszuschlag) * 100) / 100;
-
-  // Bezugsdauer
-  const bezugsMonate = istPlus ? 28 : 14;
-  // W183: Ein Elternteil höchstens 12 Monatsbeträge Basiselterngeld (§ 4 Abs. 4 Satz 1 BEEG), als Plus 24.
-  // Vorher zeigte der Rechner nur den Paar-Wert monatlich × 14 als „Gesamt-Elterngeld“.
-  const bezugsMonateEinElternteil = istPlus ? 24 : 12;
-
-  // Gesamtes Elterngeld (Paar mit Partnermonaten, gleiches Netto beider angenommen)
-  const gesamt = Math.round(monatlich * bezugsMonate * 100) / 100;
-  const gesamtEinElternteil = Math.round(monatlich * bezugsMonateEinElternteil * 100) / 100;
-
-  return {
-    monatlich,
-    gesamt,
-    bezugsMonate,
-    bezugsMonateEinElternteil,
-    gesamtEinElternteil,
-    basisBetrag: Math.round(basisBetrag * 100) / 100,
-    geschwisterbonusBetrag: Math.round(geschwisterbonusBetrag * 100) / 100,
-    mehrlingszuschlag,
-    ersatzrate: Math.round(ersatzrate * 1000) / 10,
-    relevantesEinkommen,
-    anspruchAusgeschlossen: false,
-  };
+  /** Was ElterngeldPlus einem Elternteil über die ganze Dauer mehr bringt, wenn er durchgehend gleich viel verdient. */
+  mehrMitPlus: number;
 }
 
 export function berechneVergleich(eingabe: ElterngeldEingabe): ElterngeldVergleich | null {
   const basis = berechneElterngeld({ ...eingabe, variante: 'basis' });
   const plus = berechneElterngeld({ ...eingabe, variante: 'plus' });
   if (!basis || !plus) return null;
-  return { basis, plus };
+  return { basis, plus, mehrMitPlus: cent(plus.gesamtEinElternteil - basis.gesamtEinElternteil) };
 }

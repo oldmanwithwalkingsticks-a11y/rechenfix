@@ -43,6 +43,27 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-27',
     art: 'korrektur',
+    titel: 'Elterngeld: ElterngeldPlus bei Teilzeit war zu niedrig',
+    text:
+      'Wer nach der Geburt in Teilzeit arbeitet, sah für ElterngeldPlus zu wenig, zum Teil nur die Hälfte. Bei 2.000 € Netto ' +
+      'vorher und 1.200 € danach zeigte der Rechner 260 € im Monat, richtig sind 520 €. Wer damit geplant hat, sollte neu ' +
+      'rechnen. Halbiert wird nach dem Gesetz nur die Obergrenze, nicht der Betrag.',
+    punkte: [
+      { rechner: ['elterngeld-rechner'], text: 'Bei Drillingen und Vierlingen zählte nur ein Kind für den Mehrlingszuschlag. Richtig sind 300 € im Monat für jedes weitere Kind, bei Drillingen also 600 €.' },
+      { rechner: ['elterngeld-rechner'], text: 'Neu ist der Schalter für Mütter mit Mutterschaftsgeld. Die ersten zwei Lebensmonate zählen bei ihnen schon mit, von zwölf Monaten werden deshalb rund zehn ausgezahlt.' },
+      { rechner: ['elterngeld-rechner'], text: 'Die Einkommensgrenze von 175.000 € gilt für Kinder, die ab dem 1. April 2025 geboren sind. Im Jahr davor waren es 200.000 €, auch für Alleinerziehende. Dort stand 150.000 €.' },
+      { rechner: ['elterngeld-rechner'], text: 'Auch in den Texten stand Falsches: Pflegeeltern bekommen kein Elterngeld, der Partnerschaftsbonus läuft zwei bis vier Monate, und in der Steuererklärung gehört Elterngeld in den Hauptvordruck.' },
+    ],
+    quellen: [
+      { titel: '§ 4a BEEG: Berechnung von Basiselterngeld und ElterngeldPlus', url: `${GII}/beeg/__4a.html` },
+      { titel: '§ 2a BEEG: Geschwisterbonus und Mehrlingszuschlag', url: `${GII}/beeg/__2a.html` },
+      { titel: '§ 28 BEEG: Übergangsvorschrift', url: `${GII}/beeg/__28.html` },
+      { titel: 'Familienportal: Wie viel Elterngeld kann ich bekommen?', url: 'https://familienportal.de/familienportal/familienleistungen/elterngeld/faq/wie-viel-elterngeld-kann-ich-bekommen--124616' },
+    ],
+  },
+  {
+    datum: '2026-12-27',
+    art: 'korrektur',
     titel: 'Elternzeit und Mutterschutz rechneten in vier Fällen falsch, Spritkosten und Wertverlust mit Quellen',
     text:
       'Der Elternzeit-Rechner zog den Mutterschutz nicht vom Anspruch der Mutter ab. Der Mutterschutz-Rechner lag bei einer ' +
@@ -1314,6 +1335,11 @@ export const AUSBLICK: Ausblick[] = [
     titel: 'Mietrechtsreform: Indexmiete, Möbelzuschlag, Kurzzeitmiete',
     text: 'Der Bundestag hat zugestimmt, der Bundesrat berät frühestens am 29. Januar 2027. Sobald das Gesetz gilt, stellen wir die Rechner um.',
     rechner: ['indexmiete-rechner', 'mietpreisbremse-rechner'],
+  },
+  {
+    titel: 'Elterngeld-Reform',
+    text: 'Für Kinder ab dem 1. November 2027 plant die Bundesregierung 330 bis 1.900 € im Monat und eine neue Aufteilung der Monate. Der Bundestag hat noch nicht abgestimmt.',
+    rechner: ['elterngeld-rechner'],
   },
   {
     titel: 'Reform der Einkommensteuer',

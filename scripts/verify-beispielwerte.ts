@@ -120,6 +120,12 @@ const TEXTE: Record<string, { drin: string[]; nie: RegExp[] }> = {
       'bleiben dann noch 22 Monate und 2 Tage', 'höchstens 34 volle Monate', 'höchstens 33', 'selbst betreuen und erziehen', 'muss eine Frist von drei Monaten einhalten', 'dem darf der Urlaub nicht gekürzt werden', 'längstens bis zum 14. Lebensmonat'],
     nie: [/der Betrieb mehr als 15/, /mindestens (?:6|sechs) Monaten/, /beim eigenen oder einem anderen Arbeitgeber/, /ab dem 15\. Monat/, /verkürzten Frist/, /überwiegend selbst/, /ausdrücklich erklären/, /§ 28 Abs\. 1b/, /nicht der errechnete Termin/, /nicht einfach weiter/],
   },
+  'elterngeld-rechner': {
+    // Familienportal: 2.000 € vorher, 1.200 € danach → 520 € (Plus genauso), 6.240 und 12.480 €; 500 € danach → 975 und 650 €, 11.700 und 15.600 €.
+    drin: ['zusammen 12.480 statt 6.240 Euro', '650 Euro ElterngeldPlus gegenüber 975 Euro Basiselterngeld', '15.600 gegenüber 11.700 Euro', 'Halbiert wird nur die Obergrenze', '16.250 statt 19.500 Euro',
+      'Pflegeeltern in Vollzeitpflege bekommen kein Elterngeld', '2 bis 4 Monate zusätzlich je Elternteil', 'liegt die Grenze bei 200.000 Euro, auch für Alleinerziehende', 'im Hauptvordruck (ESt 1 A)', 'Erst nach der Geburt', 'ab dem Tag der Geburt', 'bei Drillingen 600 Euro'],
+    nie: [/✓/, /in allen Fällen/, /alle laufenden Fälle/, /150\.000/, /Pflegeeltern sowie/, /\+4 Plus/, /rückwirkend entfallen/, /Anlage Sonstiges/, /erst danach beginnen/, /halber Satz/, /vier weitere ElterngeldPlus/],
+  },
   'mutterschutz-rechner': {
     drin: ['mindestens 99 Tage', 'Das gilt für jede Geburt vor dem Termin, nicht nur für Frühgeburten', '60 statt 56 Tage', 'sobald das Netto über 390 € im Monat liegt, auch im Minijob', 'bekäme sie 2.110 € im Monat vom Arbeitgeber und einmalig 210 €',
       'Kündigungsschutz und Mutterschaftsgeld nach dem MuSchG gibt es für sie nicht', 'nach einer Fehlgeburt nach der 12. Schwangerschaftswoche', 'innerhalb von zwei Wochen nach Zugang der Kündigung'],
@@ -173,6 +179,7 @@ gleich('Social-Text Abo-Rechner', [posts.captionIg.includes(`${euro(abo4)} € m
   [true, true, `${Math.round(abo4 * 12).toLocaleString('de-DE')} € / Jahr`]);
 // Gesetz, das noch kommt, und Jahreszahlen, die altern, haben einen Termin, bis es erledigt ist.
 gleich('Termin für den Leasing-Rückspiegel', TERMINE.some(t => t.id === 'leasing-rueckspiegel'), true);
+gleich('Elterngeld-Reform: Termin, solange die FAQ „noch nicht beschlossen“ sagt', TERMINE.some(t => t.id === 'elterngeld-reform-2027') || !textVon('elterngeld-rechner').includes('Das ist noch nicht beschlossen'), true);
 gleich('Mietrechtsreform: Termin, solange der Stand „frühestens“ sagt', TERMINE.some(t => t.id === 'mietrechtsreform-2027')
   || !readFileSync('lib/mietrechtsreform.ts', 'utf-8').includes('frühestens'), true);
 

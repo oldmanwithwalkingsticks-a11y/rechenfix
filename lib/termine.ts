@@ -588,6 +588,16 @@ export const TERMINE: Termin[] = [
     quelle: 'https://dserver.bundestag.de/btd/21/099/2109936.pdf',
   },
   {
+    id: 'elterngeld-reform-2027',
+    titel: 'Elterngeld-Reform: Stand im Bundestag prüfen',
+    datum: '2027-01-18',
+    vorlaufTage: 0,
+    bereich: 'Gesetzeswerte',
+    projekt: 'rechenfix.de',
+    was: 'Die Reform des Elterngeldes liegt im Bundestag (BT-Drs. 21/9748, gleich BR-Drs. 675/26), der Bundesrat hat am 18.12.2026 Änderungen verlangt, die erste Lesung ist nach Presseangaben für den 14.01.2027 vorgesehen. Prüfen, ob das Gesetz beschlossen und verkündet ist. Geplant für Geburten ab 01.11.2027: 330 bis 1.900 €, 80 % in den ersten vier Monaten je Elternteil und 50 % danach, vier reservierte Monate je Elternteil und sechs freie, kein Partnerschaftsbonus, Kalenderjahr vor der Geburt als Grundlage; dazu Änderungen im Mutterschutzgesetz. Verkündet: elterngeld-rechner, elternzeit-rechner und mutterschutz-rechner nach dem Geburtstag umstellen. Noch offen: den Stand in der FAQ „Was ändert sich beim Elterngeld ab November 2027?“ und in AUSBLICK (lib/aenderungen.ts) nachziehen und den Termin um zwei Monate verschieben.',
+    quelle: 'https://dserver.bundestag.de/brd/2026/0675-26.pdf',
+  },
+  {
     id: 'leasing-rueckspiegel',
     titel: 'Leasingfaktor-Rechner: neue Durchschnitte von LeasingMarkt.de',
     datum: '2027-02-15',
