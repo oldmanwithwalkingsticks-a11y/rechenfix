@@ -6,6 +6,59 @@
 
 ---
 
+## 27.12.2026 — Welle 249: Elternzeit, Mutterschutz, Spritkosten und Wertverlust berichtigt — ✅ ABGESCHLOSSEN 27.12.2026
+
+**Anlass:** Karolas Nachprüfung von Welle 248 (Elternzeit- und Spritkosten-Rechner gesperrt, Wertverlust nachbessern; `karola-berichte/2026-12-27-nachpruefung-welle-248.md`); Karstens OK am 27.12.2026, 02:36. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Sie behebt die Punkte aus Karolas Nachprüfung. Beim Lesen des Gesetzes fielen dazu drei falsche Ergebnisse im Mutterschutz-Rechner auf. Keine `socialHeadline` ändert sich; Kacheln, Hochformat und Videos bleiben.
+
+| Rechner | vorher | jetzt |
+|---|---|---|
+| Elternzeit | Rest der Mutter nach zwölf Monaten 24 Monate, bis zu 36 Monate nach dem Mutterschutz möglich | 22 Monate und 2 Tage, höchstens 34 volle Monate: Der Mutterschutz zählt mit (§ 15 Abs. 2 BEEG) |
+| Elternzeit | nahm Beginn vor der Geburt, nach dem 8. Geburtstag und 30 Monate ab dem 3. Geburtstag an, rundete halbe Monate still | nennt den Grund statt eines Ergebnisses |
+| Elternzeit | Mutterschutz immer acht Wochen, „Partner 1“ und „Partner 2“ | acht oder zwölf Wochen, errechneter Termin wählbar, „Mutter“ und „anderer Elternteil“ |
+| Mutterschutz | Tage bei Geburt vor dem Termin nur bei „Frühgeburt“ angehängt, dort ohne Grenze | bei jeder Geburt vor dem Termin, höchstens 42 (§ 3 Abs. 2 MuSchG) |
+| Mutterschutz | privat versichert: volles Netto im Monat | Netto abzüglich 13 € am Tag, dazu einmalig höchstens 210 € (§§ 19, 20 MuSchG) |
+| Mutterschutz | Minijob ohne Zuschuss des Arbeitgebers | Zuschuss ab mehr als 390 € Netto im Monat |
+| Spritkosten | Spannen ohne Quelle (Autobahn 15–25 Cent, Dachbox 1–2 L, Gesamtkosten 0,30–0,50 €/km) | gemessene Werte von ADAC, Umweltbundesamt, promobil und Kraftfahrt-Bundesamt |
+| Wertverlust | „Förderwegfall“ als Grund, „leicht 25 Prozentpunkte“ | technischer Fortschritt, 15 Prozentpunkte aus den Schwacke-Prognosen |
+
+**Entscheidungen:**
+- Der Elternzeit-Rechner fragt nicht, wer die Mutter ist, die beiden Bereiche heißen „Mutter“ und „anderer Elternteil“.
+- Unmögliche Zeiträume zeigen den Grund statt eines Ergebnisses, bisher wurden sie still gekürzt.
+- Das Ende des Mutterschutzes rechnet eine Funktion für beide Rechner (`schutzfristNachGeburt`).
+- Adoptiv- und Pflegekinder und mehrere Abschnitte je Elternteil rechnet der Elternzeit-Rechner weiter nicht, das steht jetzt auf der Seite.
+- Die Jahresraten der Wertverlustkurve bleiben, sie sind als eigene Rechnung gekennzeichnet.
+
+**Lehre:** Auf der Elternzeit-Seite stand „wird vollständig angerechnet“, der Rechner zog nichts ab, und das Prüfskript hatte die falschen 24 Monate als Sollwert. Welle 248 hatte dort nur die geänderten Sätze geprüft. Wer das Datum einer Seite setzt, liest die ganze Seite und vergleicht sie mit dem Rechner; Sollwerte kommen aus dem Gesetz (`CLAUDE.md`, Regel 11).
+
+**Geändert** (Commit `064a8174`, 15 Dateien, 899 Einfügungen, 821 Löschungen):
+- `lib/berechnungen/elternzeit.ts` neu gefasst, `lib/berechnungen/mutterschutz.ts` mit `schutzfristNachGeburt`, die Verbrauchs- und Preiswerte in `lib/berechnungen/alltagsverbrauch.ts`.
+- `scripts/verify-elternzeit.ts` (62 Prüfungen) und `scripts/verify-mutterschutz.ts` (57) hatten falsche Werte aus der Lib als Sollwert und rechnen jetzt gegen das Gesetz; `scripts/verify-beispielwerte.ts` prüft 16 Rechnertexte mit 374 Prüfungen.
+- `CLAUDE.md` (Regel 11, Lib-Tabelle), Termin `autobahn-spritpreise` in `lib/termine.ts` (jährlich ab 12.07.2027), ein Eintrag auf `/aktualisierungen` (jetzt 109, einschließlich der sieben Nutzerwünsche), `letzteAktualisierung` von vier Rechnern.
+
+**Gegenproben:**
+- Anspruch der Mutter ohne Mutterschutz (`verify-elternzeit`): Exit 1, „57/62 grün, 5 rot“.
+- Ausgefallene Tage nur bei Frühgeburt (`verify-mutterschutz`): Exit 1, „53/57 grün, 4 rot“.
+- Volles Netto für privat Versicherte (`verify-mutterschutz`): Exit 1, „51/57 grün, 6 rot“.
+- Falscher Fahrradträger-Wert (`verify-beispielwerte`): Exit 1, „373 Prüfungen grün, 1 rot“.
+- 36 Monate im Text (`verify-beispielwerte`): Exit 1, „373 Prüfungen grün, 1 rot“; danach wieder 62/62, 57/57 und „374 Prüfungen grün, 0 rot“.
+
+**Gates (27.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `f451e21`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 106/106 grün.“
+- Phase 1: „OK — 118 Ersetzungen in 15 Dateien.“, „15 files changed, 899 insertions(+), 821 deletions(-)“, 62/62, 57/57 und 374 Prüfungen grün, kein Platzhalter übrig.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten für vier Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 106/106 grün.“; Build Exit 0, „(275/275)“; 109 Einträge auf `/aktualisierungen`, kein Platzhalter im HTML, 15 geänderte Dateien.
+
+**Probelauf in der Chat-Sitzung (27.12.2026, Linux, Stand `f451e21`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien dasselbe; `verify:alle` 106/106 in Berlin, UTC, New York und Tokio; Build 275 Seiten; im Browser 70 Prüfungen; axe in 32 Läufen bei 1280, 390 und 320 px, hell und dunkel, ohne Verstoß; Kacheln „Veraltet: 0“; Jahreswechsel-Vorlage danach in drei Fundstellen des Mutterschutz-Rechners nachgezogen (783 Ersetzungen, 106/106 mit Uhr auf dem 01.01.2027).
+
+**Commits:** `064a8174` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+- Elterngeld-Rechner auf dieselben Aussagen prüfen.
+
+---
+
 ## 27.12.2026 — Welle 248: Rechtsaussagen und Vergleiche ohne Zahl, elf Rechner berichtigt — ✅ ABGESCHLOSSEN 27.12.2026
 
 **Anlass:** Karolas Nachprüfung von Welle 247 (2 Befunde A, 4 B, 4 C; `karola-berichte/2026-12-27-nachpruefung-welle-247.md`); Karstens OK am 27.12.2026, 00:29. Karsten hat den Lauf selbst gestartet.
