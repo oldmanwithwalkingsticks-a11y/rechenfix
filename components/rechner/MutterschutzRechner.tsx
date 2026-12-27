@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { berechneMutterschutz, type GeburtsArt, type Beschaeftigung, type MinijobVersicherung } from '@/lib/berechnungen/mutterschutz';
+import { getMinijobGrenzeMonat } from '@/lib/berechnungen/mindestlohn';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
@@ -33,10 +34,10 @@ function fmtDatumKurz(d: Date): string {
 }
 
 const GEBURTS_ARTEN: { key: GeburtsArt; label: string }[] = [
-  { key: 'normal', label: 'Normale Geburt' },
-  { key: 'fruehgeburt', label: 'Frühgeburt' },
-  { key: 'mehrlingsgeburt', label: 'Mehrlingsgeburt' },
-  { key: 'behinderung', label: 'Kind mit Behinderung' },
+  { key: 'normal', label: 'Regelfall (8 Wochen)' },
+  { key: 'fruehgeburt', label: 'Frühgeburt, ärztlich bescheinigt (12 Wochen)' },
+  { key: 'mehrlingsgeburt', label: 'Mehrlingsgeburt (12 Wochen)' },
+  { key: 'behinderung', label: 'Kind mit Behinderung, auf Antrag (12 Wochen)' },
 ];
 
 const BESCHAEFTIGUNG_ARTEN: { key: Beschaeftigung; label: string }[] = [
@@ -52,6 +53,8 @@ function wochenText(tage: number): string {
   const r = tage % 7;
   return r ? `${w} Wochen und ${r} ${r === 1 ? 'Tag' : 'Tage'}` : `${w} Wochen`;
 }
+
+const tageText = (tage: number) => `${tage} ${tage === 1 ? 'Tag' : 'Tage'}`;
 
 export default function MutterschutzRechner() {
   // SSG-Hydration-Guard: Geburtstermin leer initialisieren.
@@ -84,6 +87,8 @@ export default function MutterschutzRechner() {
   const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
   const fmtDez = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+  const minijobGrenze = getMinijobGrenzeMonat();
+  const vomBundesamt = beschaeftigung === 'privat' || (beschaeftigung === 'minijob' && minijobVersicherung === 'familie');
   const fehlend = fehlendeFelder(
     ['Netto-Monatsgehalt', nettoGehalt],
   );
@@ -128,7 +133,7 @@ export default function MutterschutzRechner() {
           className="w-full sm:w-1/2 px-4 py-3 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-400 min-h-[48px]"
         />
         <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">
-          Falls Ihr Kind schon geboren ist. Bei Frühgeburt verlängert sich der Mutterschutz um die nicht in Anspruch genommenen Tage vor der Geburt.
+          Falls Ihr Kind schon geboren ist. Kam es vor dem errechneten Termin, verlängert sich der Mutterschutz nach der Geburt um die Tage, die vorher ausgefallen sind. Das gilt auch, wenn es keine Frühgeburt war (§ 3 Abs. 2 MuSchG).
         </p>
       </div>
 
@@ -169,8 +174,13 @@ export default function MutterschutzRechner() {
             <option value="eigen">Eigene GKV-Mitgliedschaft (selbst versichert)</option>
           </select>
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-1.5 leading-relaxed">
-            Bei eigener GKV-Mitgliedschaft: 13 €/Tag von der Krankenkasse (§ 24i SGB V). Bei Familienversicherung: einmalig 210 € vom Bundesamt für Soziale Sicherung. Arbeitgeberzuschuss entfällt bei Minijob in beiden Fällen.
+            Bei eigener Mitgliedschaft in einer gesetzlichen Krankenkasse: bis zu 13 €/Tag von der Krankenkasse (§ 24i SGB V). Bei Familienversicherung: insgesamt höchstens 210 € vom Bundesamt für Soziale Sicherung. Den Zuschuss des Arbeitgebers gibt es in beiden Fällen, wenn Sie mehr als 13 € netto am Tag verdienen, also mehr als 390 € im Monat.
           </p>
+          {nNettoGehalt > minijobGrenze && (
+            <p className="text-xs text-amber-800 dark:text-amber-300 mt-1.5 leading-relaxed">
+              Ein Minijob bringt zurzeit höchstens {fmt(minijobGrenze)} € im Monat. Tragen Sie oben Ihr Netto aus dem Minijob ein.
+            </p>
+          )}
         </div>
       )}
 
@@ -243,10 +253,16 @@ export default function MutterschutzRechner() {
                 <span className="text-gray-600 dark:text-gray-400">Gesamtdauer</span>
                 <span className="font-bold text-gray-800 dark:text-gray-200">{wochenText(ergebnis.gesamtTage)} ({ergebnis.gesamtTage} Tage)</span>
               </div>
-              {ergebnis.verlaengerungTage > 0 && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600 dark:text-gray-400">Verlängerung</span>
-                  <span className="font-semibold text-green-700 dark:text-green-400">+{ergebnis.verlaengerungTage} Tage</span>
+              {ergebnis.angehaengteTage > 0 && (
+                <div className="flex justify-between gap-3 text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Vor der Geburt ausgefallen, hinten angehängt</span>
+                  <span className="font-semibold text-green-700 dark:text-green-400 whitespace-nowrap">+{tageText(ergebnis.angehaengteTage)}</span>
+                </div>
+              )}
+              {ergebnis.spaeterTage > 0 && (
+                <div className="flex justify-between gap-3 text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Längere Frist vor der Geburt</span>
+                  <span className="font-semibold text-green-700 dark:text-green-400 whitespace-nowrap">+{tageText(ergebnis.spaeterTage)}</span>
                 </div>
               )}
             </div>
@@ -257,30 +273,31 @@ export default function MutterschutzRechner() {
             <h2 className="font-bold text-gray-700 dark:text-gray-200 mb-4">Mutterschaftsgeld</h2>
             {beschaeftigung !== 'selbststaendig' && (
               <div className="space-y-3">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600 dark:text-gray-400">
-                    {beschaeftigung === 'privat' ? 'Bundesamt (einmalig)' : 'Krankenkasse'}
-                  </span>
-                  <span className="font-semibold text-gray-800 dark:text-gray-200">
-                    {beschaeftigung === 'privat'
-                      ? `${fmt(ergebnis.einmalzahlungPrivat)} € (einmalig)`
-                      : `${fmtDez(ergebnis.kasseSatzTag)} €/Tag = ${fmt(ergebnis.kasseMonat)} €/Monat`
-                    }
+                <div className="flex justify-between gap-3 text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">{vomBundesamt ? 'Bundesamt für Soziale Sicherung' : 'Krankenkasse'}</span>
+                  <span className="font-semibold text-gray-800 dark:text-gray-200 text-right">
+                    {vomBundesamt
+                      ? `${fmt(ergebnis.einmalzahlung)} € (einmalig)`
+                      : `${fmtDez(ergebnis.kasseSatzTag)} €/Tag = ${fmt(ergebnis.kasseMonat)} €/Monat`}
                   </span>
                 </div>
-                {beschaeftigung !== 'minijob' && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-600 dark:text-gray-400">Arbeitgeberzuschuss</span>
-                    <span className="font-semibold text-gray-800 dark:text-gray-200">{fmtDez(ergebnis.agZuschussTag)} €/Tag = {fmt(ergebnis.agZuschussMonat)} €/Monat</span>
+                <div className="flex justify-between gap-3 text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Arbeitgeberzuschuss</span>
+                  <span className="font-semibold text-gray-800 dark:text-gray-200 text-right">{fmtDez(ergebnis.agZuschussTag)} €/Tag = {fmt(ergebnis.agZuschussMonat)} €/Monat</span>
+                </div>
+                <div className="flex justify-between gap-3 text-sm pt-2 border-t border-gray-200 dark:border-gray-600">
+                  <span className="text-gray-700 dark:text-gray-200 font-bold">Ihr Einkommen im Mutterschutz</span>
+                  <span className="font-bold text-green-700 dark:text-green-400 text-right">{fmt(ergebnis.einkommenMonat)} €/Monat</span>
+                </div>
+                {ergebnis.fehltMonat > 0 && (
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="text-gray-600 dark:text-gray-400">Weniger als Ihr bisheriges Netto</span>
+                    <span className="font-semibold text-amber-800 dark:text-amber-300 text-right">−{fmt(ergebnis.fehltMonat)} €/Monat</span>
                   </div>
                 )}
-                <div className="flex justify-between text-sm pt-2 border-t border-gray-200 dark:border-gray-600">
-                  <span className="text-gray-700 dark:text-gray-200 font-bold">Ihr Einkommen im Mutterschutz</span>
-                  <span className="font-bold text-green-700 dark:text-green-400">{fmt(ergebnis.einkommenMonat)} €/Monat</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600 dark:text-gray-400">Gesamt über {ergebnis.gesamtTage} Tage</span>
-                  <span className="font-semibold text-gray-800 dark:text-gray-200">{fmt(ergebnis.gesamtEinkommen)} €</span>
+                <div className="flex justify-between gap-3 text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Gesamt über {ergebnis.gesamtTage} Tage{vomBundesamt ? ', mit der Einmalzahlung' : ''}</span>
+                  <span className="font-semibold text-gray-800 dark:text-gray-200 text-right">{fmt(ergebnis.gesamtEinkommen)} €</span>
                 </div>
               </div>
             )}
@@ -316,14 +333,14 @@ export default function MutterschutzRechner() {
           {/* Kündigungsschutz-Hinweis */}
           <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-2">
             <p className="text-amber-800 dark:text-amber-300 text-xs">
-              <strong>Kündigungsschutz:</strong> Während des Mutterschutzes und der gesamten Schwangerschaft besteht Kündigungsschutz (§ 17 MuSchG). Der Arbeitgeber darf Ihnen nicht kündigen — auch nicht in der Probezeit.
+              <strong>Kündigungsschutz:</strong> Er gilt von der Schwangerschaft bis zum Ende der Schutzfrist, mindestens bis vier Monate nach der Geburt (§ 17 MuSchG). Der Arbeitgeber darf Ihnen nicht kündigen — auch nicht in der Probezeit.
             </p>
           </div>
 
           <CrossLink href="/finanzen/elterngeld-rechner" emoji="💰" text="Elterngeld berechnen — wie viel steht Ihnen zu?" />
 
           <ErgebnisAktionen
-            ergebnisText={`Mutterschutz: ${fmtDatumKurz(ergebnis.beginn)} bis ${fmtDatumKurz(ergebnis.ende)} (${ergebnis.gesamtTage} Tage) | Einkommen: ${fmt(ergebnis.einkommenMonat)} €/Monat | Gesamt: ${fmt(ergebnis.gesamtEinkommen)} €`}
+            ergebnisText={`Mutterschutz: ${fmtDatumKurz(ergebnis.beginn)} bis ${fmtDatumKurz(ergebnis.ende)} (${ergebnis.gesamtTage} Tage)${beschaeftigung === 'selbststaendig' ? '' : ` | Einkommen: ${fmt(ergebnis.einkommenMonat)} €/Monat${ergebnis.einmalzahlung > 0 ? `, dazu einmalig ${fmt(ergebnis.einmalzahlung)} €` : ''} | Gesamt: ${fmt(ergebnis.gesamtEinkommen)} €`}`}
             seitenTitel="Mutterschutz-Rechner"
           />
 
@@ -335,11 +352,16 @@ export default function MutterschutzRechner() {
               tatsaechlichesGeburtsdatum: tatsaechlich || 'noch nicht geboren',
               nettoGehalt: nNettoGehalt,
               beschaeftigung: BESCHAEFTIGUNG_ARTEN.find(b => b.key === beschaeftigung)?.label || beschaeftigung,
+              ...(beschaeftigung === 'minijob' ? { krankenversicherung: minijobVersicherung === 'eigen' ? 'selbst gesetzlich versichert' : 'familienversichert' } : {}),
             }}
             ergebnis={{
               beginn: fmtDatumKurz(ergebnis.beginn),
               ende: fmtDatumKurz(ergebnis.ende),
               gesamtTage: ergebnis.gesamtTage,
+              nachDerGeburtAngehaengteTage: ergebnis.angehaengteTage,
+              krankenkasseMonat: ergebnis.kasseMonat,
+              arbeitgeberzuschussMonat: ergebnis.agZuschussMonat,
+              einmalzahlungBundesamt: ergebnis.einmalzahlung,
               einkommenMonat: ergebnis.einkommenMonat,
               gesamtEinkommen: ergebnis.gesamtEinkommen,
             }}

@@ -4,7 +4,7 @@ import { STROMPREIS_2026 } from '@/lib/berechnungen/strompreis';
 import { restwertFaktor, wertverlustRate, type WertverlustTyp } from '@/lib/berechnungen/wertverlust-auto';
 import { berechneAutokosten } from '@/lib/berechnungen/autokosten';
 import { ADAC_AUTOKOSTEN, ADAC_GEBRAUCHT } from '@/lib/berechnungen/adac-autokosten';
-import { ELEKTRO_BEFREIUNG } from '@/lib/berechnungen/kfz-steuer-parameter';
+import { ELEKTRO_BEFREIUNG, SOCKEL_PRO_100CCM } from '@/lib/berechnungen/kfz-steuer-parameter';
 import {
   berechneEautoFoerderung,
   eautoEinkommensgrenze,
@@ -39,7 +39,7 @@ import {
 } from '@/lib/berechnungen/eauto-verbrenner';
 import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
 import { berechneEautoReichweite, FAHRPROFIL_FAKTOR, KLIMA_FAKTOR, TEMP_FAKTOR } from '@/lib/berechnungen/eauto-reichweite';
-import { ALLTAG_MEHRVERBRAUCH, ALLTAG_QUELLE, alltagsverbrauch, reichweitenverlust } from '@/lib/berechnungen/alltagsverbrauch';
+import { ALLTAG_MEHRVERBRAUCH, ALLTAG_QUELLE, alltagsverbrauch, AUTOBAHN_AUFSCHLAG, reichweitenverlust, VERBRAUCH_EINFLUSS, VERBRAUCH_QUELLEN } from '@/lib/berechnungen/alltagsverbrauch';
 import { LEASINGFAKTOR_MARKT, LEASINGFAKTOR_SKALA } from '@/lib/berechnungen/leasingfaktor';
 import { bremswegPhysik, FAHRBAHNEN, FAUSTFORMEL_A_NORMAL, faustformelWege, type FahrbahnId } from '@/lib/berechnungen/bremsweg';
 import {
@@ -50,6 +50,7 @@ import {
 // (Komma als Dezimaltrenner). Nur in diesem Modul verwendet.
 const eur = (n: number, dezimal = 2) => n.toFixed(dezimal).replace('.', ',');
 const datumDe = (iso: string) => iso.split('-').reverse().join('.');
+const eurT = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 // Reichweiten-Rechner: Beispiel Winter, Autobahn, Heizung aus dem Rechenkern (vorher „≈ 215 km“, der Rechner zeigt 214).
 const RW = berechneEautoReichweite({ akku: 60, wltp: 400, profil: 'autobahn', temp: '0bis10', klima: true, fahrstil: 'normal', strompreis: 0 })!;
@@ -88,9 +89,19 @@ const SK_KOSTEN = Math.round((250 / 100) * 7.5 * SPRITPREISE_REFERENZ.superE10 *
 const SK_EV_VORTEIL = 150 * (7 * SPRITPREISE_REFERENZ.superE10 - 18 * STROM);
 const SK_EV_JAHRE = (mehrpreis: number) => Math.round(mehrpreis / SK_EV_VORTEIL);
 
+// spritkosten-rechner, FAQ Diesel oder Benziner: 15.000 km im Jahr, 6 statt 7 L/100 km. Dagegen steht der Hubraumanteil der
+// Kfz-Steuer bei 2,0 Litern (20 angefangene 100 cm³). Kippen die Preise, sagt der Satz es selbst.
+const SK_DIESEL = 150 * (7 * SPRITPREISE_REFERENZ.superE10 - 6 * SPRITPREISE_REFERENZ.diesel);
+const SK_DIESEL_STEUER = 20 * (SOCKEL_PRO_100CCM.diesel - SOCKEL_PRO_100CCM.benzin);
+const SK_DIESEL_AB = Math.round((15 * SK_DIESEL_STEUER) / SK_DIESEL) * 1000;
+const SK_DIESEL_SATZ = SK_DIESEL > 0
+  ? `Bei 15.000 km im Jahr, 6 statt 7 Litern auf 100 km und den aktuellen Preisen spart der Diesel rund ${Math.round(SK_DIESEL)} € Sprit im Jahr. Der Hubraumanteil der Kfz-Steuer ist bei 2,0 Litern aber um ${SK_DIESEL_STEUER} € höher. Allein das gleicht der Diesel erst ab rund ${eurT(SK_DIESEL_AB)} km im Jahr aus, ein höherer Kaufpreis kommt noch dazu.`
+  : 'Bei den aktuellen Preisen gleicht der niedrigere Verbrauch den höheren Literpreis nicht aus: Bei 6 statt 7 Litern auf 100 km spart der Diesel beim Sprit nichts, die Kfz-Steuer ist trotzdem höher.';
+const VE = VERBRAUCH_EINFLUSS;
+const SK_TAGESSPANNE = 0.13; // € je Liter zwischen teuerster und günstigster Stunde, Schnitt 2025 (ADAC, Quelle „Wann ist Tanken am günstigsten?“)
+
 // Ganze Euro mit deutschem Tausenderpunkt. Bewusst ohne toLocaleString:
 // bei knapper ICU-Ausstattung faellt das auf englische Trennzeichen zurueck.
-const eurT = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 // Beispielfahrzeug des autokosten-rechner = seine Startwerte (25.000 €, 5 Jahre, 15.000 km/Jahr,
 // 7 l/100 km Benzin zum SSOT-Spritpreis, 80 €/Monat Versicherung, 150 € Steuer, 600 € Wartung,
@@ -268,7 +279,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Was den Spritverbrauch in der Praxis beeinflusst',
-        html: `<p>Der Verbrauch ist keine feste Zahl, sondern hängt von vielen Faktoren ab — die meisten davon kann man beeinflussen.</p><p><strong>Fahrweise:</strong> Gleichmäßiges, vorausschauendes Fahren spart gegenüber aggressivem Beschleunigen und Bremsen leicht 10 bis 20 %. <strong>Kurzstrecke und Kaltstart:</strong> Auf den ersten Kilometern nach einem Kaltstart verbraucht der Motor deutlich mehr — bei reinen Kurzstrecken kann der Mehrverbrauch 30 bis 80 % betragen. <strong>Reifendruck:</strong> Zu niedriger Druck erhöht den Rollwiderstand und den Verbrauch um bis zu 5 %.</p><p><strong>Klimaanlage und Heizung:</strong> Die Klimaanlage kostet je nach Außentemperatur 0,5 bis 1,5 L/100km. <strong>Dachbox und Ballast:</strong> Eine Dachbox erhöht den Luftwiderstand und schlägt mit 1 bis 2 L/100km zu Buche; jedes zusätzliche Gewicht kostet ebenfalls Sprit. <strong>Geschwindigkeit:</strong> Der Luftwiderstand steigt mit dem Quadrat der Geschwindigkeit — wer auf der Autobahn von 130 auf 160 km/h beschleunigt, erhöht den Verbrauch überproportional. Schon 10 bis 20 km/h weniger machen sich an der Tankstelle bemerkbar.</p>`,
+        html: `<p>Der Verbrauch ist keine feste Zahl, sondern hängt von vielen Faktoren ab — die meisten davon kann man beeinflussen.</p><p><strong>Fahrweise:</strong> Wer vorausschauend fährt, früh hochschaltet und unnötigen Ballast weglässt, braucht laut ADAC bis zu ${VE.fahrweise} % weniger. <strong>Kurzstrecke und Kaltstart:</strong> Direkt nach dem Start verbraucht ein Auto laut Umweltbundesamt umgerechnet rund ${VE.kaltstartLiter} L/100km, erst nach einigen Kilometern sinkt der Wert auf das übliche Maß. <strong>Reifendruck:</strong> 0,5 bar zu wenig kosten rund ${VE.reifen05bar} % mehr Sprit.</p><p><strong>Klimaanlage und Heizung:</strong> Die Klimaanlage kostet je nach Außentemperatur ${eur(VE.klima[0], 1)} bis ${eur(VE.klima[1], 1)} L/100km. <strong>Dachbox und Ballast:</strong> Eine Dachbox kostete im ADAC-Test bei 130 km/h im Schnitt ${VE.dachbox.prozent} % oder rund ${VE.dachbox.liter} L/100km, 100 kg Zuladung kosten bis zu ${eur(VE.zuladung100kg, 1)} L/100km. <strong>Geschwindigkeit:</strong> Der Luftwiderstand steigt mit dem Quadrat der Geschwindigkeit — wer auf der Autobahn von 130 auf 160 km/h beschleunigt, erhöht den Verbrauch überproportional. Mit 100 statt 120 km/h sind es laut Umweltbundesamt rund ${VE.tempo100} % weniger.</p>`,
       },
       {
         typ: 'text',
@@ -315,7 +326,7 @@ export const autoRechner: RechnerConfig[] = [
           ['SUV', '8,0–11,0', '6,0–8,0', 'VW Tiguan, BMW X3'],
           ['Van/Transporter', '9,0–13,0', '7,0–9,0', 'VW Sharan, Mercedes Sprinter'],
         ],
-        fussnote: 'Richtwerte — der reale Verbrauch hängt stark von Fahrweise, Beladung und Streckenprofil ab.',
+        fussnote: `Richtwerte, der reale Verbrauch hängt stark von Fahrweise, Beladung und Streckenprofil ab. Zum Vergleich: Im Schnitt aller Pkw waren es ${VE.flotte.jahr} bei Benzinern ${eur(VE.flotte.benzin, 1)} und bei Dieseln ${eur(VE.flotte.diesel, 1)} L/100km (Kraftfahrt-Bundesamt).`,
       },
       {
         typ: 'diagramm',
@@ -348,7 +359,7 @@ export const autoRechner: RechnerConfig[] = [
           { kriterium: 'Verbrauch', a: 'deutlich höher (Kaltlauf)', b: 'niedriger (Betriebstemperatur erreicht)' },
           { kriterium: 'Motorverschleiß', a: 'erhöht (Kondenswasser, Kaltstart)', b: 'gering' },
           { kriterium: 'Kaltstart-Anteil', a: 'prägt die gesamte Fahrt', b: 'fällt kaum ins Gewicht' },
-          { kriterium: 'Empfehlung', a: 'Rad oder ÖPNV oft günstiger', b: 'Pkw meist wirtschaftlich' },
+          { kriterium: 'Empfehlung', a: 'Rad oder ÖPNV prüfen', b: 'mit der Bahn vergleichen, zu mehreren fahren' },
         ],
       },
       {
@@ -359,18 +370,18 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Tanken an der Autobahn und im Ausland',
-        html: `<p>Wo man tankt, beeinflusst den Preis fast so stark wie wann. <strong>Autobahn-Tankstellen</strong> sind im Schnitt deutlich teurer als Tankstellen abseits der Autobahn — Aufschläge von 15 bis 25 Cent pro Liter sind keine Seltenheit. Wer es einrichten kann, tankt günstiger an einer Abfahrt im Ort statt direkt an der Raststätte.</p><p>Auch <strong>im Ausland</strong> unterscheiden sich die Preise erheblich, weil Steuern und Abgaben von Land zu Land variieren. In manchen Nachbarländern ist Sprit spürbar günstiger, in anderen teurer als in Deutschland. Für Grenzregionen und auf Urlaubsfahrten kann sich der Blick auf die dortigen Preise lohnen — viele Tank-Apps zeigen auch ausländische Tankstellen an.</p><p>In jedem Fall gilt: Der größte Hebel beim Tankpreis ist nicht die Marke, sondern Zeitpunkt und Standort. Ein kurzer Blick in eine Spritpreis-App vor dem Tanken spart über das Jahr oft mehr als jeder einzelne Spar-Tipp am Fahrstil.</p>`,
+        html: `<p>Wo man tankt, macht oft mehr aus als die Uhrzeit. <strong>Autobahn-Tankstellen</strong> waren im ADAC-Vergleich vom ${AUTOBAHN_AUFSCHLAG.erhebung} im Schnitt rund ${AUTOBAHN_AUFSCHLAG.schnitt} Cent je Liter teurer als Tankstellen abseits der Autobahn, je nach Bundesland ${AUTOBAHN_AUFSCHLAG.von} bis ${AUTOBAHN_AUFSCHLAG.bis} Cent. Bei 50 Litern sind das im Schnitt ${eur(AUTOBAHN_AUFSCHLAG.schnitt / 2)} €. Wer es einrichten kann, tankt an einer Abfahrt im Ort statt an der Raststätte.</p><p>Auch <strong>im Ausland</strong> unterscheiden sich die Preise erheblich, weil Steuern und Abgaben von Land zu Land variieren. In manchen Nachbarländern ist Sprit spürbar günstiger, in anderen teurer als in Deutschland. Für Grenzregionen und auf Urlaubsfahrten kann sich der Blick auf die dortigen Preise lohnen — viele Tank-Apps zeigen auch ausländische Tankstellen an.</p><p>In jedem Fall gilt: Zeitpunkt und Standort machen beim Tankpreis mehr aus als die Marke. Noch mehr bringt, weniger zu verbrauchen: ${VE.fahrweise} % weniger Verbrauch sind bei 15.000 km im Jahr und 7 L/100km rund ${eurT(150 * 7 * SPRITPREISE_REFERENZ.superE10 * VE.fahrweise / 100)} €, die günstigste Tageszeit brachte 2025 rund ${Math.round(150 * 7 * SK_TAGESSPANNE)} €.</p>`,
       },
       {
         typ: 'checkliste',
         titel: '7 Tipps zum Spritsparen',
         punkte: [
           'Zur günstigsten Uhrzeit tanken — bis 31.12.2026 kurz vor 12 Uhr, weil Tankstellen nur mittags erhöhen dürfen; ohne diese Regel lag das Tagestief zuletzt abends zwischen 19 und 20 Uhr (ADAC).',
-          'Reifendruck alle vier Wochen prüfen — zu niedriger Druck erhöht den Verbrauch um bis zu 5 %.',
-          'Ballast und Dachbox entfernen, wenn nicht gebraucht — jedes Kilo und jede zusätzliche Stirnfläche kostet Sprit.',
+          `Reifendruck alle vier Wochen prüfen — 0,5 bar zu wenig kosten rund ${VE.reifen05bar} % mehr Sprit.`,
+          `Ballast und Dachbox entfernen, wenn nicht gebraucht — 100 kg kosten bis zu ${eur(VE.zuladung100kg, 1)} L/100km, eine Dachbox bei 130 km/h rund ${VE.dachbox.liter} L.`,
           'Vorausschauend fahren — gleichmäßiges Tempo statt ständigem Bremsen und Beschleunigen.',
-          'Früh hochschalten — bei 1.500–2.000 U/min in den nächsten Gang, niedertourig fahren spart spürbar.',
-          'Klimaanlage gezielt einsetzen — sie kostet 0,5–1,5 L/100km; bei milden Temperaturen reicht oft die Lüftung.',
+          `Früh hochschalten — bei rund ${eurT(VE.hochschalten)} U/min in den nächsten Gang.`,
+          `Klimaanlage gezielt einsetzen — sie kostet ${eur(VE.klima[0], 1)} bis ${eur(VE.klima[1], 1)} L/100km; bei milden Temperaturen reicht oft die Lüftung.`,
           'Tank-Apps nutzen — Dienste wie Tankerkönig oder der ADAC-Spritpreismonitor zeigen die günstigste Tankstelle in der Nähe.',
         ],
       },
@@ -388,7 +399,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Wie hoch sind die Spritkosten pro Kilometer?',
-        antwort: `Die Spritkosten pro Kilometer hängen vom Verbrauch und Spritpreis ab. Bei 7 L/100km und ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L liegen die reinen Spritkosten bei ca. ${eur(7 * SPRITPREISE_REFERENZ.superE10 / 100)} € pro Kilometer. Rechnet man Verschleiß, Versicherung und Wertverlust dazu, liegen die Gesamtkosten pro Kilometer bei 0,30–0,50 €.`,
+        antwort: `Die Spritkosten pro Kilometer hängen vom Verbrauch und Spritpreis ab. Bei 7 L/100km und ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L liegen die reinen Spritkosten bei ca. ${eur(7 * SPRITPREISE_REFERENZ.superE10 / 100)} € pro Kilometer. Mit Wertverlust, Versicherung, Steuer und Werkstatt ist es ein Mehrfaches: Der ADAC kommt für einen Neuwagen bei fünf Jahren Haltedauer und 15.000 km im Jahr auf ${eur(ADAC_AUTOKOSTEN.guenstigstes.centProKm / 100)} € pro Kilometer für das günstigste Modell und ${eur(ADAC_AUTOKOSTEN.golf.centProKm / 100)} € für einen VW Golf (Stand ${ADAC_AUTOKOSTEN.stand}).`,
       },
       {
         frage: 'Was ist ein normaler Benzinverbrauch?',
@@ -400,19 +411,19 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Lohnt sich ein Diesel oder Benziner mehr?',
-        antwort: 'Diesel lohnt sich vor allem bei hohen Fahrleistungen (ab ca. 15.000–20.000 km/Jahr), da der Verbrauch niedriger liegt. Der Literpreis spricht derzeit nicht mehr für den Diesel: Er liegt trotz niedrigerer Energiesteuer über dem von Super E10. Dafür sind Anschaffung, Kfz-Steuer und Wartung beim Diesel teurer. Für Wenigfahrer ist ein Benziner oft wirtschaftlicher.',
+        antwort: `Ein Diesel lohnt sich nur bei hoher Fahrleistung. Der Verbrauch ist niedriger, der Literpreis spricht derzeit aber nicht für ihn: Er liegt trotz niedrigerer Energiesteuer über dem von Super E10. ${SK_DIESEL_SATZ}`,
       },
       {
         frage: 'Wie wirken sich Spritpreis-Schwankungen auf die Jahreskosten aus?',
-        antwort: 'Bei einer typischen Jahresfahrleistung von 15.000 km und 7,0 L/100km tankt man rund 1.050 Liter pro Jahr. Schwankt der Spritpreis im Jahresverlauf um 20 ct/L (realistisch zwischen Tief- und Hochpreis-Phasen), entspricht das einer Differenz von rund 210 € auf die Jahreskosten — bei Vielfahrern mit 30.000 km/Jahr und 9 L/100km schon über 540 €. Wer am Wochenrhythmus tankt, statt nur bei leerem Tank, spart über das Jahr 80–150 € durch bessere Tagespreise. Sinnvolle Praxis: Vergleichs-Apps wie Tankerkönig oder ADAC-Spritpreismonitor nutzen, zur günstigsten Uhrzeit tanken (bis Ende 2026 kurz vor 12 Uhr, ohne die 12-Uhr-Regel abends), kein Dauer-Stammtanken nur bei einer Marke.',
+        antwort: `Bei 15.000 km im Jahr und 7,0 L/100km tankt man rund 1.050 Liter. Steigt der Preis um 20 Cent je Liter, kostet das 210 € mehr im Jahr, bei 30.000 km und 9 L/100km schon 540 €. Auch die Tageszeit zählt: 2025 lagen zwischen der teuersten und der günstigsten Stunde des Tages im Schnitt rund ${Math.round(SK_TAGESSPANNE * 100)} Cent (ADAC), bei 1.050 Litern sind das bis zu ${Math.round(1050 * SK_TAGESSPANNE)} € im Jahr. Sinnvolle Praxis: Vergleichs-Apps wie Tankerkönig oder ADAC-Spritpreismonitor nutzen, zur günstigsten Uhrzeit tanken (bis Ende 2026 kurz vor 12 Uhr, ohne die 12-Uhr-Regel abends), kein Dauer-Stammtanken nur bei einer Marke.`,
       },
       {
         frage: 'Wie viel mehr verbraucht man mit Dachbox oder Anhänger?',
-        antwort: 'Eine Dachbox erhöht den Spritverbrauch je nach Geschwindigkeit um 1–2 L/100km — bei höheren Tempi (130+ km/h) eher Richtung Obergrenze, weil der Luftwiderstand quadratisch mit der Geschwindigkeit steigt. Ein Heckträger mit zwei bis drei Fahrrädern liegt bei rund 0,5–1,5 L/100km Mehrverbrauch — günstiger als die Dachbox, weil weniger Stirnfläche zusätzlich. Ein Wohnwagen-Anhänger schlägt deutlich kräftiger durch: typisch 30–50 % Mehrverbrauch gegenüber dem Solofahrzeug, je nach Anhänger-Größe und Geschwindigkeit. Faustregel für die Urlaubskalkulation: Mit Dachbox 1,5 L/100km dazurechnen, mit Wohnwagen den Standardverbrauch um 40 % erhöhen. Auf 2.000 km Reise summiert sich das schnell zu 50–150 € Mehrkosten.',
+        antwort: `Eine Dachbox kostete im ADAC-Test bei 130 km/h im Schnitt ${VE.dachbox.prozent} % oder rund ${VE.dachbox.liter} L/100km. Bei Fahrrädern kommt es auf den Träger an: Auf der Anhängerkupplung waren es bei 130 km/h höchstens ${eur(VE.radtraeger.kupplung, 1)} %, auf dem Dach ${eur(VE.radtraeger.dach, 1)} % und an der Heckklappe ${eur(VE.radtraeger.heckklappe, 1)} %. Mit Wohnwagen brauchten Zugwagen in Tests aus den Jahren 2020 bis 2022 im Schnitt ${VE.wohnwagen.diesel} % (Diesel) und ${VE.wohnwagen.benzin} % (Benziner) mehr (promobil). Auf 2.000 km Reise sind das bei einem Benziner mit 7 L/100km rund ${eur(20 * VE.dachbox.liter * SPRITPREISE_REFERENZ.superE10, 0)} € mehr mit Dachbox und rund ${eur(20 * 7 * VE.wohnwagen.benzin / 100 * SPRITPREISE_REFERENZ.superE10, 0)} € mehr mit Wohnwagen.`,
       },
       {
         frage: 'Lohnt der Wechsel zum E-Auto bei meinem Verbrauchsprofil?',
-        antwort: `Auf 100 km gerechnet: ein Mittelklasse-Benziner mit 7 L/100km bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L kostet ${eur(7 * SPRITPREISE_REFERENZ.superE10)} € Sprit; ein vergleichbares E-Auto mit 18 kWh/100km bei ${eur(STROM)} €/kWh Haushaltsstrom kostet ${eur(18 * STROM)} € — Differenz etwa ${eur(7 * SPRITPREISE_REFERENZ.superE10 - 18 * STROM)} € pro 100 km. Bei 15.000 km/Jahr sind das rund ${eurT(SK_EV_VORTEIL)} € Energiekosten-Ersparnis pro Jahr. Wer eine eigene Wallbox plus Dynamic-Tarif (zeitvariable Stromtarife, oft 0,20–0,25 €/kWh) hat, fährt nochmals rund 40 % günstiger. Aber: Anschaffungspreis ist beim E-Auto typisch 5.000–10.000 € höher als beim Verbrenner, Wertverlust unsicher, Reichweite/Lade-Infrastruktur prüfen. Break-Even bei reiner Energiekosten-Differenz liegt grob bei ${SK_EV_JAHRE(5000)}–${SK_EV_JAHRE(10000)} Jahren — wer überwiegend Kurzstrecken fährt und zu Hause laden kann, profitiert schneller; Vielfahrer auf Langstrecken-Routen rechnen mit Schnellladekosten (0,55–0,75 €/kWh) anders.`,
+        antwort: `Auf 100 km gerechnet: ein Mittelklasse-Benziner mit 7 L/100km bei ${eur(SPRITPREISE_REFERENZ.superE10, 3)} €/L kostet ${eur(7 * SPRITPREISE_REFERENZ.superE10)} € Sprit; ein vergleichbares E-Auto mit 18 kWh/100km bei ${eur(STROM)} €/kWh Haushaltsstrom kostet ${eur(18 * STROM)} € — Differenz etwa ${eur(7 * SPRITPREISE_REFERENZ.superE10 - 18 * STROM)} € pro 100 km. Bei 15.000 km/Jahr sind das rund ${eurT(SK_EV_VORTEIL)} € Energiekosten-Ersparnis pro Jahr. Angenommen, das E-Auto kostet 5.000 € mehr als der Verbrenner: Dann ist der Aufpreis allein über die Energie nach rund ${SK_EV_JAHRE(5000)} Jahren wieder drin, bei 10.000 € nach rund ${SK_EV_JAHRE(10000)}. Wer viel unterwegs schnell lädt, zahlt rund ${eur(LADEPREISE.dcSchnell)} €/kWh, also ${eur(18 * LADEPREISE.dcSchnell)} € auf 100 km; der Vorteil ist dann ${18 * LADEPREISE.dcSchnell < 7 * SPRITPREISE_REFERENZ.superE10 ? 'fast weg' : 'weg'}. Kaufpreis, Wertverlust, Steuer und Förderung vergleicht der Rechner „E-Auto oder Verbrenner“.`,
       },
     ],
     quellen: [
@@ -421,7 +432,8 @@ export const autoRechner: RechnerConfig[] = [
       { titel: 'ADAC: Aktueller Spritpreis', url: SPRITPREISE_REFERENZ.quelleUrl, hinweis: `Bundesschnitt für Super E10 und Diesel, Stand ${STAND_DE}` },
       { titel: 'ADAC: Wann ist Tanken am günstigsten?', url: 'https://www.adac.de/verkehr/tanken-kraftstoff-antrieb/tipps-zum-tanken/spritpreise-tagesverlauf/', hinweis: 'Tagesverlauf der Preise mit und ohne 12-Uhr-Regel, Auswertung von mehr als 14.000 Tankstellen (Stand 10.12.2026)' },
       ALLTAG_QUELLE,
-      { titel: 'ADAC: Durchschnittsverbrauch und Spritspar-Tipps', hinweis: 'Jährliche ADAC-Tests + Verbrauchsstatistiken, abrufbar über adac.de Themenbereich Verkehr → Tanken' },
+      ...VERBRAUCH_QUELLEN,
+      { titel: 'ADAC: Autokostenübersicht', url: ADAC_AUTOKOSTEN.url, hinweis: `Kosten pro Kilometer mit Wertverlust, Stand ${ADAC_AUTOKOSTEN.stand}` },
     ],
     affiliate: [
       { programId: 'check24', context: 'spritkosten', variant: 'compact' },
@@ -2757,7 +2769,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Warum Autos so schnell an Wert verlieren',
-        html: `<p>Ein Neuwagen ist eine der wenigen großen Anschaffungen, die schon in dem Moment an Wert verliert, in dem man sie nutzt. Der Grund liegt im <strong>„Neu"-Aufpreis</strong>: Ein fabrikneues, unzugelassenes Auto ist am Markt mehr wert als ein identisches, das bereits einen Halter hatte. Mit der <strong>Erstzulassung</strong> entfällt dieser Aufpreis schlagartig — aus dem Neuwagen wird ein Gebrauchter, und allein das kostet je nach Modell einen zweistelligen Prozentbetrag.</p><p>Danach bestimmen <strong>Alter</strong>, <strong>Laufleistung</strong> und der <strong>Modellzyklus</strong> den weiteren Verlauf. Jedes Jahr, jeder Kilometer und jedes Facelift des Nachfolgemodells drücken den Wert weiter — allerdings mit abnehmender Wucht. Der Wertverlust-Rechner bildet diese typische Kurve nach und zeigt, was von Ihrem Neupreis nach einer bestimmten Zeit im Schnitt übrig bleibt. So lässt sich abschätzen, wie teuer die ersten Jahre wirklich sind und wann ein Auto seinen steilsten Wertverlust hinter sich hat.</p>`,
+        html: `<p>Ein Neuwagen ist eine der wenigen großen Anschaffungen, die schon in dem Moment an Wert verliert, in dem man sie nutzt. Der Grund liegt im <strong>„Neu"-Aufpreis</strong>: Ein fabrikneues, unzugelassenes Auto ist am Markt mehr wert als ein identisches, das bereits einen Halter hatte. Mit der <strong>Erstzulassung</strong> entfällt dieser Aufpreis schlagartig — aus dem Neuwagen wird ein Gebrauchter, noch bevor er nennenswert gefahren ist.</p><p>Danach bestimmen <strong>Alter</strong>, <strong>Laufleistung</strong> und der <strong>Modellzyklus</strong> den weiteren Verlauf. Jedes Jahr, jeder Kilometer und jedes Facelift des Nachfolgemodells drücken den Wert weiter — allerdings mit abnehmender Wucht. Der Wertverlust-Rechner bildet diese typische Kurve nach und zeigt, was von Ihrem Neupreis nach einer bestimmten Zeit im Schnitt übrig bleibt. So lässt sich abschätzen, wie teuer die ersten Jahre wirklich sind und wann ein Auto seinen steilsten Wertverlust hinter sich hat.</p>`,
       },
       {
         typ: 'vergleich',
@@ -2768,8 +2780,8 @@ export const autoRechner: RechnerConfig[] = [
           { kriterium: 'Verlust 1. Jahr', a: '≈ 24 %', b: '≈ 32 %' },
           { kriterium: 'Verlust nach 3 Jahren', a: '≈ 40,5 %', b: '≈ 50,3 %' },
           { kriterium: 'Restwert 3 J (30.000 €)', a: '17.852 €', b: '14.908 €' },
-          { kriterium: 'Haupttreiber', a: 'Modellzyklus, Antriebsdebatte', b: 'Batterietechnik, Förderwegfall' },
-          { kriterium: 'Tendenz', a: 'etabliert, stabil', b: 'im ersten Jahr steiler, gleicht sich an' },
+          { kriterium: 'Haupttreiber', a: 'Alter, Laufleistung, Modellwechsel', b: 'schneller Fortschritt bei Batterie und Reichweite' },
+          { kriterium: 'Restwerte im Jahr 2026 (DAT)', a: 'gesunken', b: 'gestiegen' },
           { kriterium: 'Gebrauchtnachfrage', a: 'breit etabliert', b: 'wachsend, modellabhängig' },
         ],
       },
@@ -2830,7 +2842,7 @@ export const autoRechner: RechnerConfig[] = [
         titel: 'Wertverlust in Zahlen',
         werte: [
           { label: 'Verlust 1. Jahr (Verbrenner)', wert: '≈ 24 %', hinweis: 'der mit Abstand größte Einzelsprung' },
-          { label: 'Restwert nach 3 Jahren', wert: '≈ 50–65 %', hinweis: 'je nach Fahrzeugklasse und Nachfrage' },
+          { label: 'Restwert nach 3 Jahren', wert: '49,5–69,5 %', hinweis: 'vom Schnitt der E-Autos (DAT) bis zum wertstabilsten Modell (Schwacke)' },
           { label: 'Restwert nach 5 Jahren', wert: '≈ 50 %', hinweis: 'grob die Hälfte des Neuwerts (Volumen-Verbrenner)' },
           { label: 'Jährlicher Verlust ab Jahr 6', wert: '≈ 6–8 %', hinweis: 'die Kurve flacht deutlich ab' },
           { label: 'Wertverlust vs. Spritkosten', wert: 'meist höher', hinweis: 'in den ersten Jahren der größte Kostenblock' },
@@ -2840,7 +2852,7 @@ export const autoRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Was den realen Wert verschiebt',
-        text: 'Die Rechnerkurve ist ein Durchschnitts-Anhaltswert — der reale Restwert Ihres Autos kann davon deutlich abweichen, in beide Richtungen. Die größten Faktoren: Marke und Modell (zwischen einem wertstabilen und einem schwachen Modell liegen nach drei Jahren leicht 25 Prozentpunkte Unterschied), die Laufleistung (überdurchschnittliche Kilometer drücken den Wert spürbar), der Zustand samt lückenlosem Scheckheft, die Ausstattung (gefragte Extras wie Automatik, Anhängerkupplung oder Assistenzsysteme halten den Wert, exotische Sonderwünsche kaum), die Farbe (neutrale Töne wie Schwarz, Weiß, Grau und Silber verkaufen sich besser als auffällige) und die regionale Nachfrage. Auch der Kraftstoff bzw. Antrieb spielt eine Rolle, weil sich Marktpräferenzen verschieben. Der Rechner kann diese individuellen Merkmale nicht kennen — er liefert die typische Kurve für den gewählten Fahrzeugtyp. Für eine belastbare Einschätzung eines konkreten Fahrzeugs sind eine DAT-Bewertung, ein Kfz-Gutachten oder ein Live-Marktvergleich auf Portalen wie mobile.de und AutoScout24 die bessere Quelle. Alle Angaben ohne Gewähr und keine Finanzberatung.',
+        text: 'Die Rechnerkurve ist ein Durchschnitts-Anhaltswert — der reale Restwert Ihres Autos kann davon deutlich abweichen, in beide Richtungen. Die größten Faktoren: Marke und Modell (selbst zwischen den besten Modellen der einzelnen Klassen liegen in den Prognosen für 2026 nach drei Jahren 15 Prozentpunkte: 54,5 % in der Oberklasse, 69,5 % bei der G-Klasse), die Laufleistung (überdurchschnittliche Kilometer drücken den Wert spürbar), der Zustand samt lückenlosem Scheckheft, die Ausstattung (gefragte Extras wie Automatik, Anhängerkupplung oder Assistenzsysteme halten den Wert, exotische Sonderwünsche kaum), die Farbe (neutrale Töne wie Schwarz, Weiß, Grau und Silber verkaufen sich besser als auffällige) und die regionale Nachfrage. Auch der Kraftstoff bzw. Antrieb spielt eine Rolle, weil sich Marktpräferenzen verschieben. Der Rechner kann diese individuellen Merkmale nicht kennen — er liefert die typische Kurve für den gewählten Fahrzeugtyp. Für eine belastbare Einschätzung eines konkreten Fahrzeugs sind eine DAT-Bewertung, ein Kfz-Gutachten oder ein Live-Marktvergleich auf Portalen wie mobile.de und AutoScout24 die bessere Quelle. Alle Angaben ohne Gewähr und keine Finanzberatung.',
       },
       {
         typ: 'text',
@@ -2873,7 +2885,7 @@ export const autoRechner: RechnerConfig[] = [
     quellen: [
       { titel: 'DAT: Der Gebrauchtwagenmarkt im Oktober 2026', url: 'https://www.dat.de/news/der-gebrauchtwagenmarkt-im-oktober-2026/', hinweis: 'Restwerte drei Jahre alter Pkw mit 60.000 km in Prozent des Listenneupreises: E-Autos 49,5, Benziner 57,9, Diesel 56,7; Stand 06.11.2026' },
       { titel: 'AUTO BILD und JD Power Schwacke: Wertmeister 2026', url: 'https://www.autobild.de/artikel/wertmeister-2026-28853349.html', hinweis: 'Restwertprognosen nach drei Jahren und 60.000 km, je Klasse das beste Modell: Kleinwagen 61,9 %, Oberklasse 54,5 % (15.10.2026)' },
-      { titel: 'Wertverlust-Kurven Pkw (DAT-Report / ADAC / Allianz)', hinweis: 'Neuwagen verlieren im 1. Jahr rund 20–25 %, danach degressiv abnehmend; nach 3 Jahren oft rund 50–65 % Restwert je nach Fahrzeugklasse. Durchschnittswerte.' },
+      { titel: 'Eigene Rechenkurve', hinweis: 'Die Jahresraten sind Annahmen, ausgerichtet an den DAT-Restwerten nach drei Jahren: 59,5 % (Verbrenner) und 49,7 % (E-Auto) in der Kurve gegen 57,9 % (Benziner), 56,7 % (Diesel) und 49,5 % (E-Auto) am Markt.' },
       { titel: 'Restwert-Formel (degressive Abschreibung)', hinweis: 'Restwert = Neupreis × Produkt der jährlichen (1 − Wertverlustrate); Raten degressiv gestaffelt. Reale Werte hängen von Modell, Laufleistung, Zustand und Nachfrage ab.' },
     ],
   },

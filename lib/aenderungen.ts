@@ -43,6 +43,31 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-27',
     art: 'korrektur',
+    titel: 'Elternzeit und Mutterschutz rechneten in vier Fällen falsch, Spritkosten und Wertverlust mit Quellen',
+    text:
+      'Der Elternzeit-Rechner zog den Mutterschutz nicht vom Anspruch der Mutter ab. Der Mutterschutz-Rechner lag bei einer ' +
+      'Geburt vor dem Termin, bei privat Versicherten und im Minijob falsch. Wer in den letzten Monaten damit geplant hat, ' +
+      'sollte neu rechnen.',
+    punkte: [
+      { rechner: ['elternzeit-rechner'], text: 'Der Mutterschutz nach der Geburt zählt zu den 36 Monaten der Mutter. Nach zwölf Monaten Elternzeit bleiben ihr rund 22 Monate, angezeigt wurden 24. Zeiten, die es nicht gibt, nimmt der Rechner nicht mehr an, zum Beispiel nach dem 8. Geburtstag oder mehr als 24 Monate nach dem 3. Geburtstag.' },
+      { rechner: ['elternzeit-rechner'], text: 'Zwölf Wochen Mutterschutz und eine Geburt vor dem errechneten Termin lassen sich jetzt angeben.' },
+      { rechner: ['mutterschutz-rechner'], text: 'Kommt das Kind vor dem Termin, werden die ausgefallenen Tage hinten angehängt, auch wenn es keine Frühgeburt ist. Vier Tage früher heißt 60 statt 56 Tage nach der Geburt. Der Rechner tat das nur bei Frühgeburten.' },
+      { rechner: ['mutterschutz-rechner'], text: 'Privat Versicherten zeigte der Rechner das volle Netto. Der Arbeitgeber zahlt aber nur das Netto abzüglich 13 € am Tag, dazu kommen einmalig höchstens 210 €. Bei 2.500 € Netto sind es 2.110 € im Monat.' },
+      { rechner: ['mutterschutz-rechner'], text: 'Auch im Minijob zahlt der Arbeitgeber einen Zuschuss, wenn das Netto über 390 € im Monat liegt. Der Rechner zeigte keinen.' },
+      { rechner: ['spritkosten-rechner'], text: 'Werte ohne Quelle sind durch gemessene ersetzt. Autobahntankstellen sind im Schnitt 33 Cent je Liter teurer, nicht 15 bis 25. Fahrräder an der Heckklappe kosten mehr Sprit als eine Dachbox, dort stand das Gegenteil.' },
+      { rechner: ['wertverlust-auto-rechner'], text: 'Als Grund für den schnelleren Wertverlust von E-Autos stand noch das Ende der Förderung. Seit 2026 gibt es wieder eine, und die Restwerte der E-Autos sind gestiegen.' },
+    ],
+    quellen: [
+      { titel: '§ 15 BEEG: Anspruch auf Elternzeit', url: `${GII}/beeg/__15.html` },
+      { titel: '§ 3 MuSchG: Schutzfristen vor und nach der Entbindung', url: `${GII}/muschg_2018/__3.html` },
+      { titel: '§ 20 MuSchG: Zuschuss zum Mutterschaftsgeld', url: `${GII}/muschg_2018/__20.html` },
+      { titel: 'ADAC: Autobahntankstellen im Schnitt um 33 Cent je Liter teurer', url: 'https://presse.adac.de/meldungen/adac-ev/verkehr/autobahntankstellen-im-schnitt-um-33-cent-je-liter-teurer.html' },
+      { titel: 'ADAC: Fahrradträger im Vergleich', url: 'https://www.adac.de/rund-ums-fahrzeug/ausstattung-technik-zubehoer/zubehoer/fahrradtraeger/' },
+    ],
+  },
+  {
+    datum: '2026-12-27',
+    art: 'korrektur',
     titel: 'Elf Rechner: Aussagen zu Urlaub, Miete, Teilzeit und Autos berichtigt',
     text:
       'Bei einer eigenen Nachprüfung sind falsche Aussagen in den Texten aufgefallen. Zwei Stellen betreffen auch die Anzeige: ' +

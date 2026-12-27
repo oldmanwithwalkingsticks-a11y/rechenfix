@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { berechneSpritkosten } from '@/lib/berechnungen/spritkosten';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import { SPRITPREISE_REFERENZ } from '@/lib/berechnungen/spritpreise-parameter';
+import { VERBRAUCH_EINFLUSS } from '@/lib/berechnungen/alltagsverbrauch';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -154,8 +155,8 @@ export default function SpritkostenRechner() {
           <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-xl p-4">
             <p className="font-semibold text-green-700 dark:text-green-400 text-sm mb-1">Spartipp</p>
             <p className="text-gray-800 dark:text-gray-200 text-sm">
-              Durch eine spritsparende Fahrweise (vorausschauend fahren, niedrige Drehzahlen, Reifendruck prüfen) können Sie Ihren Verbrauch um bis zu 20% senken.
-              Das wären bei dieser Fahrt ca. <strong>{fmt(ergebnis.gesamtkosten * 0.2)} € Ersparnis</strong>.
+              Wer vorausschauend fährt, früh hochschaltet, den Reifendruck prüft und Ballast weglässt, braucht laut ADAC bis zu {VERBRAUCH_EINFLUSS.fahrweise} % weniger.
+              Bei dieser Fahrt wären das <strong>bis zu {fmt(ergebnis.gesamtkosten * VERBRAUCH_EINFLUSS.fahrweise / 100)} € Ersparnis</strong>.
             </p>
           </div>
 

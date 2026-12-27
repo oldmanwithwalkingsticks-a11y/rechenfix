@@ -9,6 +9,9 @@
  * „+3 % Staffelmiete“ standen auf Seiten, deren Zahlen alle stimmten. Solche Aussagen stehen unten unter NIE, die richtige
  * Fassung unter DRIN.
  *
+ * Dritter Anlass (Nachprüfung der Welle 248, 27.12.2026): Text und Rechner einer Seite widersprachen sich. „Der Mutterschutz wird
+ * vollständig angerechnet“ stand über einem Rechner, der nichts abzog. Deshalb prüft Teil 3 auch Elternzeit und Mutterschutz.
+ *
  * Die Sollwerte hier sind von Hand aus Gesetz, Preisliste oder Physik gerechnet, nicht aus dem Rechenkern übernommen:
  *  1. Rechenkerne: Preise aus einer Liste, Protein höchstens 2,0 g/kg, Reichweite, Leasingskala, Vormiete.
  *  2. Texte: Jeder Rechner nennt den richtigen Wert (DRIN) und keinen der alten (NIE).
@@ -29,7 +32,7 @@ import { AKTIVITAETEN, berechneProtein, PROTEIN_ZIELE } from '../lib/berechnunge
 import { berechneEautoReichweite } from '../lib/berechnungen/eauto-reichweite';
 import { bewerteLeasingfaktor, LEASINGFAKTOR_MARKT, LEASINGFAKTOR_SKALA } from '../lib/berechnungen/leasingfaktor';
 import { bremswegPhysik, FAHRBAHNEN, faustformelWege } from '../lib/berechnungen/bremsweg';
-import { alltagsverbrauch, reichweitenverlust } from '../lib/berechnungen/alltagsverbrauch';
+import { alltagsverbrauch, AUTOBAHN_AUFSCHLAG, reichweitenverlust } from '../lib/berechnungen/alltagsverbrauch';
 import { TERMINE } from '../lib/termine';
 
 let ok = 0;
@@ -112,8 +115,15 @@ const TEXTE: Record<string, { drin: string[]; nie: RegExp[] }> = {
     nie: [/Betrieb(?:en)? (?:mehr als|mit mehr als|>) ?(?:15|45)/, /In Kleinbetrieben/, /Betriebe mit mehr als/, /ab 45 Beschäftigten/, /zwischen 37 und 40/, /BUrlG werden Bruchteile von mindestens einem halben Tag aufgerundet/],
   },
   'elternzeit-rechner': {
-    drin: ['wenn Ihr Arbeitgeber in der Regel mehr als 15 Arbeitnehmer hat', 'länger als sechs Monate besteht', 'brauchen Sie die Zustimmung Ihres Arbeitgebers (§ 15 Abs. 4 BEEG)'],
-    nie: [/der Betrieb mehr als 15/, /mindestens (?:6|sechs) Monaten/, /beim eigenen oder einem anderen Arbeitgeber/],
+    // Mutter, Geburt 15.01.2026: 13.03.2026 bis 14.01.2029 = 34 Monate und 2 Tage, nach zwölf Wochen 33 Monate und 5 Tage.
+    drin: ['wenn Ihr Arbeitgeber in der Regel mehr als 15 Arbeitnehmer hat', 'länger als sechs Monate besteht', 'brauchen Sie die Zustimmung Ihres Arbeitgebers (§ 15 Abs. 4 BEEG)',
+      'bleiben dann noch 22 Monate und 2 Tage', 'höchstens 34 volle Monate', 'höchstens 33', 'selbst betreuen und erziehen', 'muss eine Frist von drei Monaten einhalten', 'dem darf der Urlaub nicht gekürzt werden', 'längstens bis zum 14. Lebensmonat'],
+    nie: [/der Betrieb mehr als 15/, /mindestens (?:6|sechs) Monaten/, /beim eigenen oder einem anderen Arbeitgeber/, /ab dem 15\. Monat/, /verkürzten Frist/, /überwiegend selbst/, /ausdrücklich erklären/, /§ 28 Abs\. 1b/, /nicht der errechnete Termin/, /nicht einfach weiter/],
+  },
+  'mutterschutz-rechner': {
+    drin: ['mindestens 99 Tage', 'Das gilt für jede Geburt vor dem Termin, nicht nur für Frühgeburten', '60 statt 56 Tage', 'sobald das Netto über 390 € im Monat liegt, auch im Minijob', 'bekäme sie 2.110 € im Monat vom Arbeitgeber und einmalig 210 €',
+      'Kündigungsschutz und Mutterschaftsgeld nach dem MuSchG gibt es für sie nicht', 'nach einer Fehlgeburt nach der 12. Schwangerschaftswoche', 'innerhalb von zwei Wochen nach Zugang der Kündigung'],
+    nie: [/✓/, /403 €/, /ohne AG-Zuschuss/, /kein Zuschuss/, /kein Einkommensverlust/, /wegen einer späten Geburt/, /ab der 12\. (?:SSW|Woche|Schwangerschaftswoche)/, /Muster 9/, /ohne jeden Schutz/, /analog zum Beschäftigungsverhältnis/, /Bonus/],
   },
   'mietpreisbremse-rechner': {
     drin: ['Möblierte Wohnungen fallen unter die Bremse', '17.12.2026', 'höchstens 1 % des Zeitwerts', 'Die Rüge braucht Textform', 'Spätestens am 31.12.2029'],
@@ -138,8 +148,11 @@ const TEXTE: Record<string, { drin: string[]; nie: RegExp[] }> = {
     drin: ['50 Prozent mehr Verbrauch als in der Stadt', '214 km', '21 % (Benziner) und 17 % (Diesel) mehr als angegeben', '15 bis 17 %', 'rund 7,9 L', 'etwa 635 km'],
     nie: [/25 Prozent über/, /215 km/, /nah am Normwert/, /recht nah/, /gut erreichbar/, /näher an der Realität/],
   },
-  'spritkosten-rechner': { drin: ['Benziner im Schnitt 21 %, Diesel 17 %', 'im Schnitt 21 % mehr, als der Hersteller nach WLTP angibt'], nie: [/20–30 ?% über/, /15–25 % darunter/] },
-  'wertverlust-auto-rechner': { drin: ['Besonders wertstabiles Modell', 'der beste Kleinwagen bei 61,9 %'], nie: [/Premium/, /SUV/] },
+  'spritkosten-rechner': {
+    drin: ['Benziner im Schnitt 21 %, Diesel 17 %', 'im Schnitt 21 % mehr, als der Hersteller nach WLTP angibt', `rund ${AUTOBAHN_AUFSCHLAG.schnitt} Cent je Liter teurer`, '0,38 € pro Kilometer', '0,56 € für einen VW Golf', 'bis zu 20 % weniger', 'höchstens 6,3 %', 'auf dem Dach 34,2 %', '60 % (Benziner) mehr', '20 Cent je Liter, kostet das 210 € mehr'],
+    nie: [/20–30 ?% über/, /15–25 % darunter/, /30 bis 80 %/, /15 bis 25 Cent/, /0,30–0,50 €/, /80–150 €/, /1–2 L\/100km/, /1 bis 2 L\/100km/, /Dynamic/, /Break-Even/, /1\.500–2\.000/, /Infinity|NaN/],
+  },
+  'wertverlust-auto-rechner': { drin: ['Besonders wertstabiles Modell', 'der beste Kleinwagen bei 61,9 %', '15 Prozentpunkte: 54,5 % in der Oberklasse, 69,5 % bei der G-Klasse', '49,5–69,5 %'], nie: [/Premium/, /SUV/, /Förderwegfall/, /25 Prozentpunkte/, /zweistelligen Prozentbetrag/, /50–65 %/] },
   'bremsweg-rechner': { drin: ['1,8 Sekunden', '16,1 m bei Nässe, 32,2 m auf Schnee und 64,3 m auf Eis', '2,7× und 5,3×', '3,9 m/s²'], nie: [/1,5 Sekunden/, /Dreifache/, /verdreifach/, /dreifache Länge/, /Studien nennen/, /schätzen/, /Untergrenze/, /orientiert (?:sich )?am Reaktionsweg/] }, // 50 m ÷ (100 ÷ 3,6) m/s
   'leasingfaktor-rechner': {
     drin: [euro(LEASINGFAKTOR_MARKT.gesamt), euro(LEASINGFAKTOR_MARKT.privat), 'LeasingMarkt.de', 'Von der Preisklasse lässt sich darauf nicht schließen'],
@@ -151,6 +164,9 @@ for (const [slug, { drin, nie }] of Object.entries(TEXTE)) {
   for (const t of drin) gleich(`${slug} nennt „${t}“`, text.includes(t), true);
   for (const m of nie) gleich(`${slug} ohne ${m}`, m.exec(text)?.[0] ?? null, null);
 }
+// Quellen ohne Adresse kann niemand nachsehen (bis 26.12.2026: „ADAC: Durchschnittsverbrauch und Spritspar-Tipps“).
+gleich('Spritkosten: jede Quelle hat eine Adresse', rechner.find(r => r.slug === 'spritkosten-rechner')!.quellen!.filter(q => !q.url).map(q => q.titel), []);
+gleich('Termin für die Autobahnpreise, jährlich', TERMINE.some(t => t.id === 'autobahn-spritpreise' && t.wiederholungMonate === 12), true);
 // Der Social-Text zum Abo-Rechner zeigt denselben Betrag.
 const posts = JSON.parse(readFileSync('lib/social/captions.json', 'utf-8')).captions['abo-rechner'];
 gleich('Social-Text Abo-Rechner', [posts.captionIg.includes(`${euro(abo4)} € monatlich`), posts.captionFb.includes(`${euro(abo4)} € monatlich`), posts.socialHeadline],
@@ -208,6 +224,23 @@ const ANZEIGEN: [string, Record<string, unknown>, string[], string[]][] = [
   ['LeasingfaktorRechner', {}, ['LeasingMarkt.de', euro(LEASINGFAKTOR_MARKT.privat), 'sehr gut'], ['Branchenschnitt']],
   ['ReichweitenRechner', { profil: 'autobahn', temp: '0bis10', klima: true }, ['214 km', 'An (−10 %)'], []],
   ['AboRechner', {}, ['15,99 €', '12,99 €', '22,99 €', 'Beispielwerte'], []],
+  ['ElternzeitRechner', { geburt: '2026-01-15' }, ['14 Monate', 'Mutterschutz bis 12.03.2026', 'bis 22.01.2026', '22 Monate und 2 Tage', '34 Monate', 'hier schon abgezogen'], ['nicht möglich', 'Partner 1']],
+  ['ElternzeitRechner', { geburt: '2026-01-10', termin: '2026-01-15' }, ['12.03.2026 (5 Tage angehängt)', '21 Monate und 28 Tage'], []],
+  ['ElternzeitRechner', { geburt: '2026-01-15', zwoelfWochen: true }, ['Mutterschutz bis 09.04.2026', '21 Monate und 5 Tage'], []],
+  ['ElternzeitRechner', { geburt: '2026-01-15', p1Monate: '36' }, ['So ist die Elternzeit nicht möglich', 'höchstens 34 volle Monate'], ['Gesamte Elternzeit', 'Ergebnis kopieren']],
+  ['ElternzeitRechner', { geburt: '2026-01-15', zwoelfWochen: true, p1Monate: '34' }, ['höchstens 33 volle Monate'], ['Gesamte Elternzeit']],
+  ['ElternzeitRechner', { geburt: '2026-01-15', p1Monate: '7,5' }, ['Bitte volle Monate eintragen'], ['Gesamte Elternzeit']],
+  ['ElternzeitRechner', { geburt: '2026-01-15', p1Beginn: '2026-03-01' }, ['Der Mutterschutz dauert bis zum 12.03.2026'], ['Gesamte Elternzeit']],
+  ['ElternzeitRechner', { geburt: '2026-01-15', p2Beginn: '2026-01-14' }, ['Anderer Elternteil: Elternzeit beginnt frühestens mit der Geburt am 15.01.2026'], ['Gesamte Elternzeit']],
+  ['ElternzeitRechner', { geburt: '2026-01-15', p2Beginn: '2029-01-15', p2Monate: '30' }, ['Nach dem 3. Geburtstag am 15.01.2029 sind höchstens 24 Monate möglich'], ['Gesamte Elternzeit']],
+  ['ElternzeitRechner', { geburt: '2026-01-15', p2Beginn: '2034-02-01' }, ['Tag vor dem 8. Geburtstag, also am 14.01.2034'], ['Gesamte Elternzeit']],
+  ['ElternzeitRechner', { geburt: '2026-01-15', teilzeit: true, teilzeitStunden: '35' }, ['Mehr als 32 Stunden'], []],
+  ['ElternzeitRechner', { geburt: '2021-08-31', teilzeit: true, teilzeitStunden: '10' }, ['bis zu 30 Stunden', 'nur für 15 bis 30 Stunden'], []],
+  ['MutterschutzRechner', { geburtstermin: '2026-08-15', nettoGehalt: '2500' }, ['390 €/Monat', '2.110 €/Monat', '2.500 €/Monat', '99 Tage'], ['Weniger als Ihr bisheriges Netto', 'einmalig']],
+  ['MutterschutzRechner', { geburtstermin: '2026-08-15', nettoGehalt: '2500', beschaeftigung: 'privat' }, ['210 € (einmalig)', 'im Mutterschutz 2.110 €/Monat', '−390 €/Monat'], ['Krankenkasse 13']],
+  ['MutterschutzRechner', { geburtstermin: '2026-08-15', nettoGehalt: '500', beschaeftigung: 'minijob', minijobVersicherung: 'eigen' }, ['110 €/Monat', 'im Mutterschutz 500 €/Monat'], ['entfällt']],
+  ['MutterschutzRechner', { geburtstermin: '2026-08-15', tatsaechlich: '2026-08-11' }, ['+4 Tage', '10. Oktober 2026'], ['Längere Frist']],
+  ['SpritkostenRechner', {}, ['laut ADAC bis zu 20 % weniger'], []],
   ['LieferserviceRechner', {}, [`angenommen ${SELBST_KOCHEN_PRO_MAHLZEIT},00 € je Mahlzeit`], []],
 ];
 (async () => {

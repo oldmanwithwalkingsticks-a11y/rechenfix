@@ -1,211 +1,190 @@
 /**
- * Elternzeit — Berechnungen nach BEEG.
+ * Elternzeit nach dem BEEG: Zeitraum, Anmeldefrist, Kündigungsschutz und Restanspruch für die Mutter (p1) und den anderen
+ * Elternteil (p2). Je Elternteil ein zusammenhängender Abschnitt.
  *
- * Quellen:
- * - BEEG § 15 Abs. 1, 2: Anspruch auf Elternzeit, max. 36 Monate pro Elternteil
- *   bis zum 8. Geburtstag des Kindes.
- *   https://www.gesetze-im-internet.de/beeg/__15.html
- * - BEEG § 16 Abs. 1: Anmeldefristen — 7 Wochen vor Beginn (in den ersten
- *   3 Lebensjahren), 13 Wochen vor Beginn (zwischen 3. und 8. Geburtstag).
- *   https://www.gesetze-im-internet.de/beeg/__16.html
- * - BEEG § 18 Abs. 1: Kündigungsschutz frühestens 8 Wochen vor Elternzeit-
- *   Beginn (innerhalb der ersten 3 Lebensjahre), frühestens 14 Wochen vor
- *   Beginn zwischen 3. und 8. Geburtstag, bis zum Ende der Elternzeit.
- *   https://www.gesetze-im-internet.de/beeg/__18.html
- * - BEEG § 4 Abs. 4: Partnermonate-Bonus — beide Eltern müssen mindestens
- *   2 Monate nehmen für volle 14 Monate Elterngeld.
- * - MuSchG § 3 Abs. 2: Mutterschutz nach Geburt 8 Wochen — wird auf Elternzeit
- *   der Mutter angerechnet (Überlappungs-Hinweis).
+ * - § 15 Abs. 2: höchstens 36 Monate je Elternteil und Kind bis zum dritten Geburtstag; davon dürfen bis zu 24 Monate
+ *   zwischen dem dritten und dem achten Geburtstag liegen. Der Mutterschutz nach der Geburt zählt bei der Mutter mit
+ *   (Satz 3): Nach acht Wochen bleiben ihr rund 34 Monate.
+ * - § 15 Abs. 4: höchstens 32 Wochenstunden Arbeit, für vor dem 01.09.2021 geborene Kinder 30 (§ 28 Abs. 1).
+ * - § 16 Abs. 1: Anmeldung 7 Wochen vor Beginn, für Zeiten ab dem dritten Geburtstag 13 Wochen.
+ * - § 18 Abs. 1: Kündigungsschutz ab der Anmeldung, frühestens 8 bzw. 14 Wochen vor Beginn, bis zum Ende.
+ * - § 4 Abs. 3, 4 und 6: zwei weitere Monate Basiselterngeld, höchstens ein Monat gleichzeitig (Geburten ab 01.04.2024).
+ * - § 3 Abs. 2 MuSchG: Ende des Mutterschutzes, gerechnet mit schutzfristNachGeburt aus mutterschutz.ts.
+ * Stand: 27.12.2026. Quelle: https://www.gesetze-im-internet.de/beeg/
  *
- * Welle-4 M2b — Lib-Extraktion aus ElternzeitRechner.tsx (03.05.2026).
- * Component zuvor KEINE-LIB mit substantieller Inline-Logik.
+ * Bis 26.12.2026 zog der Rechner den Mutterschutz nicht vom Anspruch der Mutter ab (nach zwölf Monaten 24 statt rund 22 Monate
+ * Rest) und nahm auch Zeiten vor der Geburt, nach dem achten Geburtstag und mehr als 24 Monate nach dem dritten hin.
  *
- * W179:
- * - Elternzeit der Mutter beginnt am Tag NACH dem Mutterschutz (Geburt + 57 Tage),
- *   vorher am letzten Mutterschutztag.
- * - Ende = letzter Tag der Frist (§ 188 Abs. 2, 3 BGB): 12 Monate ab 13.03.2026
- *   enden am 12.03.2027, 2 Monate ab 15.01.2026 am 14.03.2026 (vorher je ein Tag
- *   später; Monatsenden ohne JS-Überlauf).
- * - Anmeldung spätestens am Tag vor Beginn der 7- bzw. 13-Wochen-Frist, also Beginn
- *   minus 50 bzw. 92 Tage (Mutter nach Mutterschutz: 7 Wochen vor dessen Ende).
- * - Kündigungsschutz ab 3. Geburtstag frühestens 14 statt 8 Wochen vor Beginn.
- * - Neues Ergebnisfeld basisParallelHinweis: Basiselterngeld gibt es bei Geburten
- *   ab 01.04.2024 nur für höchstens einen Monat gleichzeitig (§ 4 Abs. 6 BEEG).
+ * Fristen (W179): Ende ist der letzte Tag (§ 188 Abs. 2, 3 BGB), 12 Monate ab 13.03.2026 enden am 12.03.2027. Die 7 bzw. 13
+ * Wochen laufen bis zum Tag vor Beginn, die Anmeldung muss am Tag davor da sein: Beginn minus 50 bzw. 92 Tage.
  */
 
-import { isoLokal } from '../datum-lokal';
+import { addMonateLokal, fristEndeMonate, isoLokal, parseIsoLokal } from '../datum-lokal';
+import { schutzfristNachGeburt } from './mutterschutz';
 
-export const MAX_ELTERNZEIT_MONATE = 36;
-export const MUTTERSCHUTZ_ENDE_TAGE_NACH_GEBURT = 56; // 8 Wochen, MuSchG § 3 Abs. 2 Standard
-export const ANMELDEFRIST_TAGE_VOR_3_GEBURTSTAG = 49; // 7 Wochen, BEEG § 16 Abs. 1 Satz 1
-export const ANMELDEFRIST_TAGE_NACH_3_GEBURTSTAG = 91; // 13 Wochen, BEEG § 16 Abs. 1 Satz 2
-export const KUENDIGUNGSSCHUTZ_TAGE_VOR_BEGINN = 56; // 8 Wochen, BEEG § 18 Abs. 1 Satz 2 Nr. 1
-export const KUENDIGUNGSSCHUTZ_TAGE_VOR_BEGINN_NACH_3_GEBURTSTAG = 98; // 14 Wochen, BEEG § 18 Abs. 1 Satz 2 Nr. 2
-export const PARTNERMONATE_MINDEST = 2;
+export const MAX_ELTERNZEIT_MONATE = 36; // § 15 Abs. 2 BEEG
+export const MAX_MONATE_NACH_3_GEBURTSTAG = 24; // § 15 Abs. 2 Satz 2 BEEG
+export const ANMELDEFRIST_TAGE_VOR_3_GEBURTSTAG = 49; // 7 Wochen, § 16 Abs. 1 Satz 1 Nr. 1 BEEG
+export const ANMELDEFRIST_TAGE_NACH_3_GEBURTSTAG = 91; // 13 Wochen, § 16 Abs. 1 Satz 1 Nr. 2 BEEG
+export const KUENDIGUNGSSCHUTZ_TAGE_VOR_BEGINN = 56; // 8 Wochen, § 18 Abs. 1 Satz 2 Nr. 1 BEEG
+export const KUENDIGUNGSSCHUTZ_TAGE_VOR_BEGINN_NACH_3_GEBURTSTAG = 98; // 14 Wochen, § 18 Abs. 1 Satz 2 Nr. 2 BEEG
+export const PARTNERMONATE_MINDEST = 2; // § 4 Abs. 4 BEEG
+export const TEILZEITANSPRUCH_AB_STUNDEN = 15; // § 15 Abs. 7 Satz 1 Nr. 3 BEEG
+
+/** Erlaubte Wochenstunden in der Elternzeit im Schnitt des Monats: 32, für vor dem 01.09.2021 geborene Kinder 30. */
+export function maxWochenstunden(geburt: Date): number {
+  return geburt < new Date(2021, 8, 1) ? 30 : 32;
+}
 
 export interface ElternzeitInput {
-  /** ISO-Date-String. Pflicht. Bei leer/ungültig: null-Return. */
+  /** ISO-Datum. Pflicht. Bei leer/ungültig: null. */
   geburt: string;
-  /** ISO-Date-String. Bei leer/undefined: Default = Tag nach Mutterschutz-Ende (Geburt + 57 d). */
+  /** Errechneter Termin, ISO-Datum. Nur nötig, wenn das Kind früher kam: Dann dauert der Mutterschutz länger. */
+  termin?: string;
+  /** Mutterschutz nach der Geburt zwölf statt acht Wochen (Früh- oder Mehrlingsgeburt, Behinderung des Kindes). */
+  zwoelfWochen?: boolean;
+  /** Beginn der Mutter. Leer = Tag nach dem Mutterschutz. */
   p1Beginn?: string;
-  /** Bei undefined oder negativ: 0. Geclampt auf [0, MAX_ELTERNZEIT_MONATE]. */
   p1Monate?: number;
-  /** ISO-Date-String. Bei leer/undefined: Default = Geburt. */
+  /** Beginn des anderen Elternteils. Leer = Tag der Geburt. */
   p2Beginn?: string;
-  /** Bei undefined oder negativ: 0. Geclampt auf [0, MAX_ELTERNZEIT_MONATE]. */
   p2Monate?: number;
+}
+
+export interface Zeitspanne { monate: number; tage: number }
+
+/** Warum ein Zeitraum nicht möglich ist. Die Sätze dazu stehen in der Komponente. */
+export type ElternzeitProblem = 'volleMonate' | 'vorGeburt' | 'imMutterschutz' | 'zuLang' | 'nachDrittemZuLang' | 'nachAchtem';
+
+export interface ElternzeitAbschnitt {
+  beginn: Date;
+  /** Letzter Tag; bei 0 Monaten der Tag vor dem Beginn. */
+  ende: Date;
+  monate: number;
+  anmeldung: Date;
+  /** Der Schutz beginnt mit der Anmeldung, aber nicht vor diesem Tag. */
+  schutzAb: Date;
+  probleme: ElternzeitProblem[];
+  /** Was vom Anspruch bleibt; bei einem Problem 0. */
+  rest: Zeitspanne;
+  /** Davon nach dem dritten Geburtstag noch nutzbar. */
+  restNachDrittem: Zeitspanne;
 }
 
 export interface ElternzeitErgebnis {
   geburt: Date;
-  achterGeburtstag: Date;
-  p1B: Date;
-  p1E: Date;
-  p1Mon: number;
-  p2B: Date;
-  p2E: Date;
-  p2Mon: number;
-  anmeldungP1: Date;
-  anmeldungP2: Date;
-  kSchutzBeginnP1: Date;
-  kSchutzBeginnP2: Date;
-  kSchutzEndeP1: Date;
-  kSchutzEndeP2: Date;
-  verbleibendP1: number;
-  verbleibendP2: number;
-  partnermonateOk: boolean;
   mutterschutzEnde: Date;
-  ueberlappung: boolean;
+  /** Tage, um die eine Geburt vor dem Termin den Mutterschutz verlängert. */
+  angehaengteTage: number;
+  dritterGeburtstag: Date;
+  achterGeburtstag: Date;
+  mutter: ElternzeitAbschnitt;
+  partner: ElternzeitAbschnitt;
+  /** Volle Monate, die der Mutter nach dem Mutterschutz höchstens bleiben: 34 nach acht Wochen, 33 nach zwölf. */
+  mutterHoechstens: number;
   gesamtMonate: number;
   /**
-   * true, wenn die Elternzeit des zweiten Elternteils mehr als einen Monat mit der Zeit der Mutter
-   * (Mutterschutz + Elternzeit) zusammenfällt: Basiselterngeld gibt es dann nicht für alle diese
-   * Monate gleichzeitig (Geburten ab 01.04.2024).
+   * Zwei Partnermonate für die vollen 14 Monate Basiselterngeld. Die Mutter hat ihre zwei Monate schon durch die
+   * Mutterschaftsleistungen (§ 4 Abs. 4 Satz 3 BEEG), es kommt deshalb auf den anderen Elternteil an.
+   */
+  partnermonateOk: boolean;
+  /**
+   * true, wenn die Elternzeit des anderen Elternteils mehr als einen Monat mit Mutterschutz und Elternzeit der Mutter
+   * zusammenfällt: Basiselterngeld gibt es dann nicht für alle Monate gleichzeitig (Geburten ab 01.04.2024).
    */
   basisParallelHinweis: boolean;
 }
 
-/**
- * Letzter Tag eines Zeitraums von m Monaten ab Beginn `d` (Beginn zählt mit, § 187 Abs. 2,
- * § 188 Abs. 2 und 3 BGB): Tag vor dem gleichnamigen Tag m Monate später, fehlt dieser,
- * der Monatsletzte.
- */
-function endeNachMonaten(d: Date, m: number): Date {
-  const y = d.getFullYear();
-  const mon = d.getMonth() + m;
-  const tag = d.getDate();
-  const tageImZielmonat = new Date(y, mon + 1, 0).getDate();
-  return tag <= tageImZielmonat ? new Date(y, mon, tag - 1) : new Date(y, mon + 1, 0);
+const addTage = (d: Date, t: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + t);
+const minDatum = (a: Date, b: Date) => (a < b ? a : b);
+
+/** Volle Monate und Resttage von `von` (zählt mit) bis `bis` (zählt nicht mit): 13.03.2027 bis 15.01.2029 = 22 Monate, 2 Tage. */
+export function zeitspanne(von: Date, bis: Date): Zeitspanne {
+  if (bis <= von) return { monate: 0, tage: 0 };
+  let monate = (bis.getFullYear() - von.getFullYear()) * 12 + bis.getMonth() - von.getMonth();
+  while (addMonateLokal(von, monate) > bis) monate--;
+  return { monate, tage: Math.round((bis.getTime() - addMonateLokal(von, monate).getTime()) / 86_400_000) };
 }
 
-function addTage(d: Date, t: number): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + t);
-}
+const kuerzer = (a: Zeitspanne, b: Zeitspanne) => (a.monate < b.monate || (a.monate === b.monate && a.tage < b.tage) ? a : b);
 
-/** 'YYYY-MM-DD' als lokales Datum (ohne UTC-Verschiebung). */
-function parseDatum(s: string): Date {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(NaN);
+function mutterschutz(input: ElternzeitInput, geburt: Date) {
+  const termin = input.termin ? parseIsoLokal(input.termin) : null;
+  return schutzfristNachGeburt(geburt, termin && !isNaN(termin.getTime()) ? termin : null, input.zwoelfWochen === true);
 }
 
 /**
- * Vorschlag für das Feld „Beginn“ von Partner 1: Tag nach dem Ende des Mutterschutzes
- * (Geburt + 57 Tage) als 'YYYY-MM-DD'; '' bei leerer oder ungültiger Geburt.
- * W189: vorher in ElternzeitRechner.tsx mit new Date(iso) (UTC-Mitternacht), setDate und
- * toISOString(). In deutscher Zeit lag der Vorschlag einen Tag zu früh, sobald die Umstellung auf
- * die Sommerzeit dazwischen lag (Geburt 15.02.2026 → 12.04. statt 13.04.2026), und mit ihm
- * Ende, Anmeldefrist und Kündigungsschutz von Partner 1.
+ * Vorschlag für den Beginn der Mutter: Tag nach dem Ende des Mutterschutzes als 'YYYY-MM-DD'; '' bei leerer oder ungültiger
+ * Geburt. W189: vorher mit new Date(iso) und toISOString(), über die Umstellung auf Sommerzeit einen Tag zu früh.
  */
-export function vorschlagBeginnP1(geburt: string): string {
-  const g = parseDatum(geburt);
+export function vorschlagBeginnMutter(input: Pick<ElternzeitInput, 'geburt' | 'termin' | 'zwoelfWochen'>): string {
+  const g = parseIsoLokal(input.geburt);
   if (isNaN(g.getTime())) return '';
-  return isoLokal(addTage(g, MUTTERSCHUTZ_ENDE_TAGE_NACH_GEBURT + 1));
+  return isoLokal(addTage(mutterschutz(input, g).ende, 1));
 }
 
 export function berechneElternzeit(input: ElternzeitInput): ElternzeitErgebnis | null {
   if (!input.geburt) return null;
-  const g = parseDatum(input.geburt);
+  const g = parseIsoLokal(input.geburt);
   if (isNaN(g.getTime())) return null;
 
-  // MuSchG § 3 Abs. 2: 8 Wochen nach der Entbindung; Geburtstag zählt nicht mit (§ 187 Abs. 1 BGB),
-  // Ende mit Ablauf des gleichnamigen Wochentags (Geburt Do 15.01. → Mutterschutz bis Do 12.03.).
-  const mutterschutzEnde = addTage(g, MUTTERSCHUTZ_ENDE_TAGE_NACH_GEBURT);
+  const { ende: mutterschutzEnde, angehaengteTage } = mutterschutz(input, g);
+  const nachMutterschutz = addTage(mutterschutzEnde, 1);
+  // Am 29. Februar Geborene vollenden ihr Lebensjahr sonst am 28. Februar, der Tag danach ist der 1. März.
+  const geburtstag = (jahre: number) => new Date(g.getFullYear() + jahre, g.getMonth(), g.getDate());
+  const dritter = geburtstag(3);
+  const achter = geburtstag(8);
 
-  // Defaults: P1 = Tag nach dem Mutterschutz; P2 = Geburt
-  const p1B = input.p1Beginn ? parseDatum(input.p1Beginn) : addTage(mutterschutzEnde, 1);
-  const p2B = input.p2Beginn ? parseDatum(input.p2Beginn) : new Date(g);
+  const p1B = input.p1Beginn ? parseIsoLokal(input.p1Beginn) : nachMutterschutz;
+  const p2B = input.p2Beginn ? parseIsoLokal(input.p2Beginn) : g;
   if (isNaN(p1B.getTime()) || isNaN(p2B.getTime())) return null;
 
-  const p1Mon = Math.max(0, Math.min(MAX_ELTERNZEIT_MONATE, Math.round(input.p1Monate ?? 0)));
-  const p2Mon = Math.max(0, Math.min(MAX_ELTERNZEIT_MONATE, Math.round(input.p2Monate ?? 0)));
+  /** `guthaben`: der volle Anspruch; bei der Mutter die Zeit vom Ende des Mutterschutzes bis zum dritten Geburtstag. */
+  const abschnitt = (beginn: Date, eingabe: number, istMutter: boolean, guthaben: Zeitspanne): ElternzeitAbschnitt => {
+    const monate = Math.max(0, eingabe);
+    const ganz = Math.floor(monate);
+    const ende = fristEndeMonate(beginn, ganz);
+    const danach = addTage(ende, 1);
+    const grenzeNachDrittem = addMonateLokal(beginn > dritter ? beginn : dritter, MAX_MONATE_NACH_3_GEBURTSTAG);
+    const probleme: ElternzeitProblem[] = [];
+    if (monate !== ganz) probleme.push('volleMonate');
+    if (ganz > 0) {
+      if (beginn < g) probleme.push('vorGeburt');
+      else if (istMutter && beginn < nachMutterschutz) probleme.push('imMutterschutz');
+      if (ganz > guthaben.monate) probleme.push('zuLang');
+      if (danach > grenzeNachDrittem) probleme.push('nachDrittemZuLang');
+      if (danach > achter) probleme.push('nachAchtem');
+    }
+    const leer: Zeitspanne = { monate: 0, tage: 0 };
+    const rest = probleme.length ? leer : { monate: guthaben.monate - ganz, tage: guthaben.tage };
+    const bisherNachDrittem = ganz > 0 && danach > dritter ? zeitspanne(danach, grenzeNachDrittem) : { monate: MAX_MONATE_NACH_3_GEBURTSTAG, tage: 0 };
+    // Ein Abschnitt über den dritten Geburtstag hinweg braucht beide Fristen: 7 Wochen vor dem Beginn und 13 Wochen vor dem Geburtstag.
+    const fristFrueh = addTage(beginn, -ANMELDEFRIST_TAGE_VOR_3_GEBURTSTAG - 1);
+    const fristSpaet = (ab: Date) => addTage(ab, -ANMELDEFRIST_TAGE_NACH_3_GEBURTSTAG - 1);
+    const anmeldung = beginn >= dritter ? fristSpaet(beginn) : danach > dritter ? minDatum(fristFrueh, fristSpaet(dritter)) : fristFrueh;
+    return {
+      beginn, ende, monate: ganz, anmeldung, probleme, rest,
+      schutzAb: addTage(beginn, -(beginn < dritter ? KUENDIGUNGSSCHUTZ_TAGE_VOR_BEGINN : KUENDIGUNGSSCHUTZ_TAGE_VOR_BEGINN_NACH_3_GEBURTSTAG)),
+      restNachDrittem: probleme.length ? leer : kuerzer(rest, bisherNachDrittem),
+    };
+  };
+  const guthabenMutter = zeitspanne(nachMutterschutz, dritter);
+  const mutter = abschnitt(p1B, input.p1Monate ?? 0, true, guthabenMutter);
+  const partner = abschnitt(p2B, input.p2Monate ?? 0, false, { monate: MAX_ELTERNZEIT_MONATE, tage: 0 });
 
-  // Ende = letzter Tag der Elternzeit (bei 0 Monaten: Tag vor Beginn)
-  const p1E = endeNachMonaten(p1B, p1Mon);
-  const p2E = endeNachMonaten(p2B, p2Mon);
-
-  const achterGeburtstag = new Date(g);
-  achterGeburtstag.setFullYear(achterGeburtstag.getFullYear() + 8);
-
-  // BEEG § 16 Abs. 1: 7 Wochen vor Beginn (vor 3. Geburtstag), 13 Wochen ab 3. Geburtstag
-  const dritterGeburtstag = new Date(g);
-  dritterGeburtstag.setFullYear(dritterGeburtstag.getFullYear() + 3);
-
-  // Die 7 bzw. 13 Wochen laufen bis zum Tag vor Beginn; die Anmeldung muss spätestens am Tag davor
-  // zugehen (Beginn 13.03. → Frist 23.01.–12.03. → Zugang bis 22.01.).
-  const anmeldungP1 = addTage(p1B, -(p1B < dritterGeburtstag ? ANMELDEFRIST_TAGE_VOR_3_GEBURTSTAG : ANMELDEFRIST_TAGE_NACH_3_GEBURTSTAG) - 1);
-  const anmeldungP2 = addTage(p2B, -(p2B < dritterGeburtstag ? ANMELDEFRIST_TAGE_VOR_3_GEBURTSTAG : ANMELDEFRIST_TAGE_NACH_3_GEBURTSTAG) - 1);
-
-  // BEEG § 18 Abs. 1: Kündigungsschutz ab dem Verlangen, frühestens 8 Wochen (bis 3. Geburtstag)
-  // bzw. 14 Wochen (3. bis 8. Geburtstag) vor Beginn, bis zum Ende
-  const kSchutzBeginnP1 = addTage(p1B, -(p1B < dritterGeburtstag ? KUENDIGUNGSSCHUTZ_TAGE_VOR_BEGINN : KUENDIGUNGSSCHUTZ_TAGE_VOR_BEGINN_NACH_3_GEBURTSTAG));
-  const kSchutzBeginnP2 = addTage(p2B, -(p2B < dritterGeburtstag ? KUENDIGUNGSSCHUTZ_TAGE_VOR_BEGINN : KUENDIGUNGSSCHUTZ_TAGE_VOR_BEGINN_NACH_3_GEBURTSTAG));
-  const kSchutzEndeP1 = p1E;
-  const kSchutzEndeP2 = p2E;
-
-  // BEEG § 15 Abs. 2: max. 36 Mon pro Elternteil bis zum 8. Geburtstag
-  const verbleibendP1 = Math.max(0, MAX_ELTERNZEIT_MONATE - p1Mon);
-  const verbleibendP2 = Math.max(0, MAX_ELTERNZEIT_MONATE - p2Mon);
-
-  // BEEG § 4 Abs. 4: Partnermonate für volle 14 Mo Elterngeld
-  const partnermonateOk = p1Mon >= PARTNERMONATE_MINDEST && p2Mon >= PARTNERMONATE_MINDEST;
-
-  // MuSchG § 3 Abs. 2 Überlappung: Elternzeit-Beginn innerhalb des Mutterschutzes
-  // (relevant für die Mutter, wird auf Elternzeit angerechnet).
-  const ueberlappung = p1B <= mutterschutzEnde || p2B <= mutterschutzEnde;
-
-  // § 4 Abs. 6 BEEG (Geburten ab 01.04.2024): Basiselterngeld höchstens einen Monat gleichzeitig.
-  // Monate mit Mutterschaftsleistungen zählen als Basiselterngeld-Monate der Mutter. Grob geprüft:
-  // Überschneidung der P2-Zeit mit Mutterschutz und Elternzeit der Mutter innerhalb der ersten zwölf
-  // Lebensmonate länger als ein Monat.
-  const zeitMutterBis = p1Mon > 0 && p1E > mutterschutzEnde ? p1E : mutterschutzEnde;
-  const lm12Ende = endeNachMonaten(g, 12);
-  const zeitMutterEnde = zeitMutterBis < lm12Ende ? zeitMutterBis : lm12Ende;
-  const ueberlappAnfang = p2B > g ? p2B : g;
-  const ueberlappEnde = p2E < zeitMutterEnde ? p2E : zeitMutterEnde;
-  const basisParallelHinweis = p2Mon > 0 && ueberlappEnde >= ueberlappAnfang
-    && endeNachMonaten(ueberlappAnfang, 1) < ueberlappEnde;
+  // § 4 Abs. 6 BEEG: Monate mit Mutterschaftsleistungen zählen als Basiselterngeld-Monate der Mutter. Grob geprüft:
+  // Überschneidung in den ersten zwölf Lebensmonaten länger als ein Monat.
+  const mutterBis = mutter.monate > 0 && mutter.ende > mutterschutzEnde ? mutter.ende : mutterschutzEnde;
+  const parallelBis = minDatum(partner.ende, minDatum(mutterBis, fristEndeMonate(g, 12)));
+  const parallelAb = partner.beginn > g ? partner.beginn : g;
+  const basisParallelHinweis = g >= new Date(2024, 3, 1) && partner.monate > 0 && parallelBis >= parallelAb
+    && fristEndeMonate(parallelAb, 1) < parallelBis;
 
   return {
-    geburt: g,
-    achterGeburtstag,
-    p1B,
-    p1E,
-    p1Mon,
-    p2B,
-    p2E,
-    p2Mon,
-    anmeldungP1,
-    anmeldungP2,
-    kSchutzBeginnP1,
-    kSchutzBeginnP2,
-    kSchutzEndeP1,
-    kSchutzEndeP2,
-    verbleibendP1,
-    verbleibendP2,
-    partnermonateOk,
-    mutterschutzEnde,
-    ueberlappung,
-    gesamtMonate: p1Mon + p2Mon,
+    geburt: g, mutterschutzEnde, angehaengteTage, dritterGeburtstag: dritter, achterGeburtstag: achter, mutter, partner,
+    mutterHoechstens: guthabenMutter.monate,
+    gesamtMonate: mutter.monate + partner.monate,
+    partnermonateOk: partner.monate >= PARTNERMONATE_MINDEST,
     basisParallelHinweis,
   };
 }

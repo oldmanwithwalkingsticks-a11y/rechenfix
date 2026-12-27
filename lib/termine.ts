@@ -666,6 +666,16 @@ export const TERMINE: Termin[] = [
     quelle: 'https://assets.adac.de/Autodatenbank/Autokosten/autokostenuebersicht.pdf',
   },
   {
+    id: 'autobahn-spritpreise',
+    titel: 'Spritkosten: Preisabstand der Autobahntankstellen übernehmen',
+    datum: '2027-07-12',
+    vorlaufTage: 7,
+    wiederholungMonate: 12,
+    bereich: 'Inhalt',
+    was: 'Der ADAC vergleicht im Sommer die Preise an Autobahntankstellen mit denen abseits der Autobahn (zuletzt 07.07.2026: im Schnitt 33 Cent je Liter, je nach Bundesland 17 bis 43). In lib/berechnungen/alltagsverbrauch.ts AUTOBAHN_AUFSCHLAG und die Quelle in VERBRAUCH_QUELLEN übernehmen, der Text im spritkosten-rechner zieht nach. Dabei nachsehen, ob es zu den übrigen Werten dort (VERBRAUCH_EINFLUSS: Dachbox, Fahrradträger, Wohnwagen, Durchschnittsverbrauch) neuere Tests gibt.',
+    quelle: 'https://presse.adac.de/meldungen/adac-ev/verkehr/autobahntankstellen-im-schnitt-um-33-cent-je-liter-teurer.html',
+  },
+  {
     id: 'taxitarife',
     titel: 'Taxitarife der sieben Städte mit den Verordnungen abgleichen',
     datum: '2027-04-26',

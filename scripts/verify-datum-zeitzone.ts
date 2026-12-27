@@ -51,7 +51,7 @@ type Fall = { name: string; ist: Wert; soll: Wert };
 
 async function main(): Promise<void> {
   const { parseIsoLokal, isoLokal, addMonateLokal, addMonateAnteilig, fristEndeMonate } = await import('../lib/datum-lokal');
-  const { berechneElternzeit, vorschlagBeginnP1 } = await import('../lib/berechnungen/elternzeit');
+  const { berechneElternzeit, vorschlagBeginnMutter } = await import('../lib/berechnungen/elternzeit');
   const { berechneZyklen, zyklusTagesArt } = await import('../lib/berechnungen/zyklus');
   const { berechneKuendigungsfrist } = await import('../lib/berechnungen/kuendigungsfrist');
   const { berechneGeburtstag } = await import('../lib/berechnungen/geburtstag');
@@ -98,14 +98,14 @@ async function main(): Promise<void> {
   f('fristEndeMonate 01.04.2026 + 6 = 30.09.', tag(fristEndeMonate(new Date(2026, 3, 1), 6)), '2026-09-30');
   f('fristEndeMonate 31.08.2026 + 6 = 28.02.2027', tag(fristEndeMonate(new Date(2026, 7, 31), 6)), '2027-02-28');
 
-  // --- Elternzeit: Vorschlag Beginn Partner 1 (vorher in der Komponente) ---
-  f('Elternzeit: Geburt 15.02.2026 → Beginn 13.04. (über 29.03.)', vorschlagBeginnP1('2026-02-15'), '2026-04-13');
-  f('Elternzeit: Geburt 01.09.2026 → Beginn 28.10. (über 25.10.)', vorschlagBeginnP1('2026-09-01'), '2026-10-28');
-  f('Elternzeit: Geburt 10.01.2026 → Beginn 08.03. (Kontrolle)', vorschlagBeginnP1('2026-01-10'), '2026-03-08');
-  f('Elternzeit: Geburt leer → kein Vorschlag', vorschlagBeginnP1(''), '');
-  const ez = berechneElternzeit({ geburt: '2026-02-15', p1Beginn: vorschlagBeginnP1('2026-02-15'), p1Monate: 12, p2Monate: 2 })!;
-  f('Elternzeit: 12 Monate ab Vorschlag enden 12.04.2027', tag(ez.p1E), '2027-04-12');
-  f('Elternzeit: Anmeldung Partner 1 bis 22.02.2026', tag(ez.anmeldungP1), '2026-02-22');
+  // --- Elternzeit: Vorschlag für den Beginn der Mutter (vorher in der Komponente) ---
+  f('Elternzeit: Geburt 15.02.2026 → Beginn 13.04. (über 29.03.)', vorschlagBeginnMutter({ geburt: '2026-02-15' }), '2026-04-13');
+  f('Elternzeit: Geburt 01.09.2026 → Beginn 28.10. (über 25.10.)', vorschlagBeginnMutter({ geburt: '2026-09-01' }), '2026-10-28');
+  f('Elternzeit: Geburt 10.01.2026 → Beginn 08.03. (Kontrolle)', vorschlagBeginnMutter({ geburt: '2026-01-10' }), '2026-03-08');
+  f('Elternzeit: Geburt leer → kein Vorschlag', vorschlagBeginnMutter({ geburt: '' }), '');
+  const ez = berechneElternzeit({ geburt: '2026-02-15', p1Beginn: vorschlagBeginnMutter({ geburt: '2026-02-15' }), p1Monate: 12, p2Monate: 2 })!;
+  f('Elternzeit: 12 Monate ab Vorschlag enden 12.04.2027', tag(ez.mutter.ende), '2027-04-12');
+  f('Elternzeit: Anmeldung der Mutter bis 22.02.2026', tag(ez.mutter.anmeldung), '2026-02-22');
 
   // --- Zyklus-Kalender (vorher in der Komponente) ---
   const z = berechneZyklen('2026-10-05', 28, 2)!;

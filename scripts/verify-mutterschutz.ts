@@ -1,27 +1,19 @@
 /**
  * Verify-Script für lib/berechnungen/mutterschutz.ts (Welle-4 M2b, 03.05.2026).
  *
- * Externe Quellen (E6, nicht-zirkulär):
- *   - MuSchG § 3 (Schutzfristen vor und nach der Entbindung):
- *     https://www.gesetze-im-internet.de/muschg_2018/__3.html
- *     - Abs. 1: 6 Wochen vor (42 Tage)
- *     - Abs. 2: 8 Wochen nach Standard / 12 Wochen bei Frühgeburt, Mehrlings-
- *       geburt oder Behinderungs-Diagnose innerhalb der ersten 8 Wo
- *     - Abs. 2 Satz 4: bei Frühgeburt verlängern sich die ungenutzten
- *       Vortage hinten zusätzlich
- *   - SGB V § 24i (Mutterschaftsgeld):
- *     https://www.gesetze-im-internet.de/sgb_5/__24i.html
- *     - Abs. 2: max. 13 €/Tag (Höchstbetrag der GKV)
- *     - Abs. 3: 210 € Einmalzahlung BAS bei privater/familienvers. Versicherung
+ * Sollwerte aus dem Gesetz, nicht aus der Lib:
+ *   - § 3 MuSchG, https://www.gesetze-im-internet.de/muschg_2018/__3.html
+ *     - Abs. 1: sechs Wochen (42 Tage) vor dem errechneten Termin
+ *     - Abs. 2 Satz 1 und 2: acht Wochen danach, zwölf bei Früh- und Mehrlingsgeburten und bei Behinderung
+ *     - Abs. 2 Satz 3: Bei JEDER Geburt vor dem Termin verlängert sich die Frist danach um die Tage, die davor ausgefallen
+ *       sind. Bis 26.12.2026 stand hier „bei Frühgeburt“, und das Skript prüfte nur diesen Fall: Vier Tage zu früh ergaben
+ *       56 statt 60 Tage, und niemand sah es.
+ *   - § 24i Abs. 2 SGB V: höchstens 13 € je Kalendertag von der Krankenkasse
+ *   - § 19 Abs. 2 MuSchG: insgesamt höchstens 210 € vom Bundesamt für Soziale Sicherung
+ *   - § 20 Abs. 1 MuSchG: Zuschuss des Arbeitgebers = Netto je Kalendertag − 13 €, für alle Frauen mit Anspruch nach § 24i
+ *     SGB V oder § 19 Abs. 2 MuSchG, also auch bei privater Versicherung und im Minijob
  *
- * L-35-Disziplin: Lib-Realität, nicht Konfig-Erklärtext.
- * Lib modelliert: Schutzfristen-Datum (vor/nach Geburt) + Verlängerung
- * bei Frühgeburt (nicht-genommene Vortage) + Mutterschaftsgeld
- * (gesetzlich/privat/minijob×{eigen,familie}/selbstständig) + antragTermin.
- * Lib modelliert NICHT: Fehlgeburt-Schutzfristen ab 13./17./20. SSW
- * (CLAUDE.md-Rechtsstands-Eintrag mit Verweis „inline (`MutterschutzRechner`)"
- * — Lib hat dazu keine Behandlung). Behinderung-Verlängerung wird wie
- * Frühgeburt/Mehrlinge auf 12 Wochen behandelt (kein +4-Wo-Sondermodell).
+ * Nicht modelliert: Schutzfristen nach einer Fehlgeburt (§ 3 Abs. 5 MuSchG), sie stehen nur im Text der Seite.
  *
  * Datum-Vergleich: `isoDateLocal` aus welle4-overrides (Welle-4-Standard
  * nach M2a kuendigungsfrist-Hotfix, UTC-Shift-Falle vermieden).
@@ -105,18 +97,41 @@ cases.push(
   { name: 'B-03 Mehrlinge ohne tatsächliche Geburt: gesamtTage = 42+1+84',  actual: b3!.gesamtTage, expected: 127 },
 );
 
-// === Cluster C: § 3 Abs. 2 Satz 4 MuSchG — Frühgeburt-Vortage werden hinten angehängt ===
+// === Cluster C: § 3 Abs. 2 Satz 3 MuSchG — ausgefallene Tage vor der Geburt werden hinten angehängt ===
 //
 // ET 2025-09-01, tatsächliche Geburt 2025-08-15 (17 Tage zu früh), Frühgeburt:
 //   beginn = 2025-09-01 - 42 = 2025-07-21 (geplant)
 //   nicht-genommene Vortage = 2025-09-01 - 2025-08-15 = 17
-//   verlaengerungTage = 17
+//   angehaengteTage = 17
 //   ende = 2025-08-15 + (84 + 17) = 2025-08-15 + 101 Tage = 2025-11-24
 
 const c1 = calc({ geburtstermin: '2025-09-01', tatsaechlich: '2025-08-15', geburtsArt: 'fruehgeburt' });
 cases.push(
-  { name: 'C-01 Frühgeburt 17 d früher: verlaengerungTage = 17',actual: c1!.verlaengerungTage,  expected: 17 },
+  { name: 'C-01 Frühgeburt 17 d früher: angehaengteTage = 17',  actual: c1!.angehaengteTage,    expected: 17 },
   { name: 'C-01 ende = 2025-11-24',                             actual: isoDateLocal(c1!.ende), expected: '2025-11-24' },
+);
+
+// Keine Frühgeburt, aber vier Tage vor dem Termin: ET 2025-09-01, Geburt 2025-08-28.
+//   Frist danach = 56 + 4 = 60 Tage → 2025-10-27, derselbe Tag wie bei einer Geburt am Termin.
+//   Gesamt: 21.07. bis 27.10.2025 = 38 + 1 + 60 = 99 Tage, die Frist geht nicht verloren.
+const c2 = calc({ geburtstermin: '2025-09-01', tatsaechlich: '2025-08-28' });
+cases.push(
+  { name: 'C-02 Regelfall 4 d früher: angehaengteTage = 4',     actual: c2!.angehaengteTage,    expected: 4 },
+  { name: 'C-02 tageNachGeburt = 60',                           actual: c2!.tageNachGeburt,     expected: 60 },
+  { name: 'C-02 ende = 2025-10-27',                             actual: isoDateLocal(c2!.ende), expected: '2025-10-27' },
+  { name: 'C-02 gesamtTage = 99',                               actual: c2!.gesamtTage,         expected: 99 },
+);
+
+// Geburt zehn Wochen vor dem Termin, also vor Beginn der Schutzfrist: ET 2025-09-01, Geburt 2025-06-23 (70 Tage früher).
+//   Ausgefallen sind die vollen 42 Tage, mehr hatte die Frist vor der Geburt nicht.
+//   Frist danach = 84 + 42 = 126 Tage → 2025-10-27. Beginn = Tag der Geburt, gesamt 127 Tage.
+const c3 = calc({ geburtstermin: '2025-09-01', tatsaechlich: '2025-06-23', geburtsArt: 'fruehgeburt' });
+cases.push(
+  { name: 'C-03 Frühgeburt 70 d früher: höchstens 42 Tage',     actual: c3!.angehaengteTage,    expected: 42 },
+  { name: 'C-03 ende = 2025-10-27',                             actual: isoDateLocal(c3!.ende), expected: '2025-10-27' },
+  { name: 'C-03 beginn = Tag der Geburt',                       actual: isoDateLocal(c3!.beginn), expected: '2025-06-23' },
+  { name: 'C-03 tageVorGeburt = 0',                             actual: c3!.tageVorGeburt,      expected: 0 },
+  { name: 'C-03 gesamtTage = 127',                              actual: c3!.gesamtTage,         expected: 127 },
 );
 
 // === Cluster D: Späte Geburt (nach ET) ===
@@ -125,13 +140,14 @@ cases.push(
 //   beginn = 2025-07-21 (geplant)
 //   ende = 2025-09-08 + 56 = 2025-11-03
 //   tageNachGeburt = 56 (normal nach Geburt)
-//   verlaengerungTage = 7 (Verlängerung um Tage zwischen ET und tats. Geburt)
+//   spaeterTage = 7 (die Frist vor der Geburt war so viel länger), hinten angehängt wird nichts
 //   tageVorGeburt = 49 (von 21.07. bis 08.09.)
 
 const d1 = calc({ geburtstermin: '2025-09-01', tatsaechlich: '2025-09-08' });
 cases.push(
   { name: 'D-01 Späte Geburt +7d: ende = 03.11.',               actual: isoDateLocal(d1!.ende), expected: '2025-11-03' },
-  { name: 'D-01: verlaengerungTage = 7',                        actual: d1!.verlaengerungTage,  expected: 7 },
+  { name: 'D-01: spaeterTage = 7',                              actual: d1!.spaeterTage,        expected: 7 },
+  { name: 'D-01: angehaengteTage = 0',                          actual: d1!.angehaengteTage,    expected: 0 },
   { name: 'D-01: tageVorGeburt = 49',                           actual: d1!.tageVorGeburt,      expected: 49 },
   { name: 'D-01: tageNachGeburt = 56',                          actual: d1!.tageNachGeburt,     expected: 56 },
 );
@@ -159,25 +175,49 @@ cases.push(
   { name: 'E-02: agZuschussTag = 0 (max(0, ...))',              actual: e2!.agZuschussTag,     expected: 0 },
 );
 
-// Privat versichert, Netto 2.400: einmalzahlungPrivat = 210 €.
+// Privat versichert, Netto 2.400 €: Zuschuss 80 − 13 = 67 €/Tag = 2.010 €/Monat, dazu einmalig 210 €.
+//   Es fehlen 13 € × 30 = 390 € im Monat. Gesamt über 99 Tage: 67 × 99 + 210 = 6.843 €.
+//   Bis 26.12.2026 zeigte der Rechner 2.400 € im Monat.
 const e3 = calc({ geburtstermin: '2025-09-01', netto: 2400, beschaeftigung: 'privat' });
 cases.push(
-  { name: 'E-03 Privat: einmalzahlungPrivat = 210',             actual: e3!.einmalzahlungPrivat, expected: 210 },
+  { name: 'E-03 Privat: Krankenkasse = 0',                      actual: e3!.kasseMonat,        expected: 0 },
+  { name: 'E-03 Privat: agZuschussMonat = 2010',                actual: e3!.agZuschussMonat,   expected: 2010 },
+  { name: 'E-03 Privat: einkommenMonat = 2010',                 actual: e3!.einkommenMonat,    expected: 2010 },
+  { name: 'E-03 Privat: fehltMonat = 390',                      actual: e3!.fehltMonat,        expected: 390 },
+  { name: 'E-03 Privat: einmalzahlung = 210',                   actual: e3!.einmalzahlung,     expected: 210 },
+  { name: 'E-03 Privat: gesamtEinkommen = 6843',                actual: e3!.gesamtEinkommen,   expected: 6843 },
 );
 
-// Minijob/eigen: kasseSatzTag = 13, kein AG-Zuschuss.
+// Minijob, selbst gesetzlich versichert, Netto 500 €: 13 €/Tag Kasse, Zuschuss 500/30 − 13 = 3,67 €/Tag = 110 €/Monat.
 const e4 = calc({ geburtstermin: '2025-09-01', netto: 500, beschaeftigung: 'minijob', minijobVersicherung: 'eigen' });
 cases.push(
-  { name: 'E-04 Minijob/eigen: kasseSatzTag = 13',              actual: e4!.kasseSatzTag, expected: 13 },
-  { name: 'E-04: agZuschussTag = 0',                            actual: e4!.agZuschussTag, expected: 0 },
-  { name: 'E-04: einmalzahlungPrivat = 0',                      actual: e4!.einmalzahlungPrivat, expected: 0 },
+  { name: 'E-04 Minijob/eigen: kasseSatzTag = 13',              actual: e4!.kasseSatzTag,      expected: 13 },
+  { name: 'E-04: agZuschussMonat = 110',                        actual: e4!.agZuschussMonat,   expected: 110 },
+  { name: 'E-04: einkommenMonat = 500',                         actual: e4!.einkommenMonat,    expected: 500 },
+  { name: 'E-04: einmalzahlung = 0',                            actual: e4!.einmalzahlung,     expected: 0 },
 );
 
-// Minijob/familie (Default): einmalzahlungPrivat = 210, alles andere 0.
+// Minijob, familienversichert, Netto 500 €: Zuschuss 110 €/Monat, einmalig 210 €, es fehlen 390 €/Monat.
 const e5 = calc({ geburtstermin: '2025-09-01', netto: 500, beschaeftigung: 'minijob', minijobVersicherung: 'familie' });
 cases.push(
-  { name: 'E-05 Minijob/familie: einmalzahlungPrivat = 210',    actual: e5!.einmalzahlungPrivat, expected: 210 },
-  { name: 'E-05: kasseSatzTag = 0',                             actual: e5!.kasseSatzTag,        expected: 0 },
+  { name: 'E-05 Minijob/familie: einmalzahlung = 210',          actual: e5!.einmalzahlung,     expected: 210 },
+  { name: 'E-05: kasseSatzTag = 0',                             actual: e5!.kasseSatzTag,      expected: 0 },
+  { name: 'E-05: agZuschussMonat = 110',                        actual: e5!.agZuschussMonat,   expected: 110 },
+  { name: 'E-05: fehltMonat = 390',                             actual: e5!.fehltMonat,        expected: 390 },
+);
+
+// Grenze 390 € Netto (13 € × 30): bis dahin kein Zuschuss, einen Euro darüber 1 € im Monat.
+const e7 = calc({ geburtstermin: '2025-09-01', netto: 390, beschaeftigung: 'minijob', minijobVersicherung: 'eigen' });
+const e8 = calc({ geburtstermin: '2025-09-01', netto: 391, beschaeftigung: 'minijob', minijobVersicherung: 'eigen' });
+cases.push(
+  { name: 'E-07 Netto 390: kein Zuschuss',                      actual: e7!.agZuschussMonat,   expected: 0 },
+  { name: 'E-08 Netto 391: Zuschuss 1 €/Monat',                 actual: e8!.agZuschussMonat,   expected: 1 },
+);
+
+// Sehr kleiner Verdienst: Netto 45 €/Monat = 1,50 €/Tag × 99 Tage = 148,50 €, das Bundesamt zahlt weniger als 210 €.
+const e9 = calc({ geburtstermin: '2025-09-01', netto: 45, beschaeftigung: 'minijob', minijobVersicherung: 'familie' });
+cases.push(
+  { name: 'E-09 Netto 45, familienversichert: 148,50 €',        actual: e9!.einmalzahlung,     expected: 148.5 },
 );
 
 // Selbstständig: alle Geld-Felder 0.
@@ -185,7 +225,8 @@ const e6 = calc({ geburtstermin: '2025-09-01', netto: 4000, beschaeftigung: 'sel
 cases.push(
   { name: 'E-06 Selbstständig: kasseSatzTag = 0',               actual: e6!.kasseSatzTag, expected: 0 },
   { name: 'E-06: agZuschussTag = 0',                            actual: e6!.agZuschussTag, expected: 0 },
-  { name: 'E-06: einmalzahlungPrivat = 0',                      actual: e6!.einmalzahlungPrivat, expected: 0 },
+  { name: 'E-06: einmalzahlung = 0',                            actual: e6!.einmalzahlung, expected: 0 },
+  { name: 'E-06: fehltMonat = 0',                               actual: e6!.fehltMonat, expected: 0 },
 );
 
 // === Cluster F: antragTermin (ET − 49 Tage) ===
