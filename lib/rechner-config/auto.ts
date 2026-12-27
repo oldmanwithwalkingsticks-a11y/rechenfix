@@ -39,6 +39,7 @@ import {
 } from '@/lib/berechnungen/eauto-verbrenner';
 import { LADEPREISE } from '@/lib/berechnungen/ladepreise-parameter';
 import { berechneEautoReichweite, FAHRPROFIL_FAKTOR, KLIMA_FAKTOR, TEMP_FAKTOR } from '@/lib/berechnungen/eauto-reichweite';
+import { ALLTAG_MEHRVERBRAUCH, ALLTAG_QUELLE, alltagsverbrauch, reichweitenverlust } from '@/lib/berechnungen/alltagsverbrauch';
 import { LEASINGFAKTOR_MARKT, LEASINGFAKTOR_SKALA } from '@/lib/berechnungen/leasingfaktor';
 import { bremswegPhysik, FAHRBAHNEN, FAUSTFORMEL_A_NORMAL, faustformelWege, type FahrbahnId } from '@/lib/berechnungen/bremsweg';
 import {
@@ -55,6 +56,12 @@ const RW = berechneEautoReichweite({ akku: 60, wltp: 400, profil: 'autobahn', te
 const RW_KM = Math.round(RW.realReichweite);
 const rwMinus = (faktor: number) => Math.round((1 - faktor) * 100); // Reichweite, die der Faktor kostet, in Prozent
 const RW_AUTOBAHN_PLUS = Math.round((FAHRPROFIL_FAKTOR.stadt / FAHRPROFIL_FAKTOR.autobahn - 1) * 100); // Mehrverbrauch gegenüber der Stadt
+
+// Verbrenner im Alltag: Mehrverbrauch gegenüber der Herstellerangabe, Beispiel 50-Liter-Tank und 6,5 L/100 km.
+const MV_BENZIN = eur(ALLTAG_MEHRVERBRAUCH.benzin, 0);
+const MV_DIESEL = eur(ALLTAG_MEHRVERBRAUCH.diesel, 0);
+const MV_MINUS = `${eur(reichweitenverlust('diesel'), 0)} bis ${eur(reichweitenverlust('benzin'), 0)} %`;
+const MV_65 = alltagsverbrauch(6.5, 'benzin');
 
 // Bremsweg-Rechner: „halber Tacho“ sind v ÷ 2 Meter bei v ÷ 3,6 Metern pro Sekunde, also bei jedem Tempo 1,8 Sekunden.
 const HALBER_TACHO_SEKUNDEN = eur(3.6 / 2, 1);
@@ -234,7 +241,7 @@ const EV_SPART_JE_KM = ((EV_B.verbrenner.energieJe100km - EV_B.eauto.energieJe10
 export const autoRechner: RechnerConfig[] = [
   {
     slug: 'spritkosten-rechner',
-    letzteAktualisierung: '2026-12-24',
+    letzteAktualisierung: '2026-12-27',
     zeigtAuthorBio: true,
     titel: 'Spritkostenrechner',
     beschreibung: 'Spritkosten und Fahrtkosten berechnen: Benzinverbrauch, Kosten pro Kilometer und Gesamtkosten für jede Strecke.',
@@ -256,7 +263,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Was kostet eine Fahrt wirklich?',
-        html: `<p>Der Spritkostenrechner zeigt in Sekunden, was eine Strecke tatsächlich kostet — egal ob Urlaubsreise, täglicher Arbeitsweg oder Reisekostenabrechnung. Sie geben Entfernung, Durchschnittsverbrauch und den aktuellen Spritpreis ein, optional erweitert auf Hin- und Rückfahrt.</p><p>Sofort erhalten Sie die Gesamtkosten, den Verbrauch in Litern und die Kosten pro Kilometer. Der größte Hebel für ein realistisches Ergebnis ist Ihr <strong>tatsächlicher</strong> Verbrauch: Die Herstellerangaben nach WLTP liegen in der Praxis meist 15–25 % darunter. Wer den Bordcomputer-Langzeitwert oder zwei bis drei eigene Tankfüllungen mittelt, rechnet deutlich genauer.</p><p>Warum die Herstellerangabe so oft danebenliegt, hat mehrere Gründe. Der WLTP-Normzyklus wird unter standardisierten Laborbedingungen ermittelt; reale Fahrten weichen davon ab. <strong>Stadtverkehr</strong> mit ständigem Anfahren treibt den Verbrauch nach oben, schnelle <strong>Autobahnfahrt</strong> ebenfalls, während gleichmäßige Landstraßenfahrt am sparsamsten ist. Dazu kommen <strong>Beladung</strong>, Dachträger und die <strong>Jahreszeit</strong>: Im Winter erhöhen kalter Motor, Sitzheizung und höherer Rollwiderstand den Verbrauch spürbar. Der eigene Bordcomputer-Langzeitwert bildet all das bereits ab und ist deshalb die beste Eingabe für den Rechner.</p>`,
+        html: `<p>Der Spritkostenrechner zeigt in Sekunden, was eine Strecke tatsächlich kostet — egal ob Urlaubsreise, täglicher Arbeitsweg oder Reisekostenabrechnung. Sie geben Entfernung, Durchschnittsverbrauch und den aktuellen Spritpreis ein, optional erweitert auf Hin- und Rückfahrt.</p><p>Sofort erhalten Sie die Gesamtkosten, den Verbrauch in Litern und die Kosten pro Kilometer. Der größte Hebel für ein realistisches Ergebnis ist Ihr <strong>tatsächlicher</strong> Verbrauch: Nach Messungen der EU-Kommission verbrauchten Benziner der Zulassung ${ALLTAG_MEHRVERBRAUCH.zulassung} im Schnitt ${MV_BENZIN} % mehr, als der Hersteller nach WLTP angibt, Diesel ${MV_DIESEL} %. Wer den Bordcomputer-Langzeitwert oder zwei bis drei eigene Tankfüllungen mittelt, rechnet deutlich genauer.</p><p>Warum die Herstellerangabe so oft danebenliegt, hat mehrere Gründe. Der WLTP-Normzyklus wird unter standardisierten Laborbedingungen ermittelt; reale Fahrten weichen davon ab. <strong>Stadtverkehr</strong> mit ständigem Anfahren treibt den Verbrauch nach oben, schnelle <strong>Autobahnfahrt</strong> ebenfalls, während gleichmäßige Landstraßenfahrt am sparsamsten ist. Dazu kommen <strong>Beladung</strong>, Dachträger und die <strong>Jahreszeit</strong>: Im Winter erhöhen kalter Motor, Sitzheizung und höherer Rollwiderstand den Verbrauch spürbar. Der eigene Bordcomputer-Langzeitwert bildet all das bereits ab und ist deshalb die beste Eingabe für den Rechner.</p>`,
       },
       {
         typ: 'text',
@@ -385,7 +392,7 @@ export const autoRechner: RechnerConfig[] = [
       },
       {
         frage: 'Was ist ein normaler Benzinverbrauch?',
-        antwort: 'Ein normaler Benzinverbrauch liegt bei Kleinwagen bei 5–6,5 L/100km, bei Kompaktwagen bei 6–7,5 L/100km und bei SUVs bei 8–11 L/100km. Diesel verbrauchen in der Regel 1–2 Liter weniger. Der tatsächliche Verbrauch liegt meist 20–30% über den Herstellerangaben.',
+        antwort: `Ein normaler Benzinverbrauch liegt bei Kleinwagen bei 5–6,5 L/100km, bei Kompaktwagen bei 6–7,5 L/100km und bei SUVs bei 8–11 L/100km. Diesel verbrauchen in der Regel 1–2 Liter weniger. Im Alltag verbrauchen Autos mehr, als der Hersteller angibt: Benziner im Schnitt ${MV_BENZIN} %, Diesel ${MV_DIESEL} % (EU-Kommission, Zulassung ${ALLTAG_MEHRVERBRAUCH.zulassung}).`,
       },
       {
         frage: 'Wie kann ich meinen tatsächlichen Verbrauch ermitteln?',
@@ -413,6 +420,7 @@ export const autoRechner: RechnerConfig[] = [
       { titel: 'Energiesteuergesetz (EnergieStG)', url: 'https://www.gesetze-im-internet.de/energiestg/', hinweis: 'Steueranteil im Kraftstoffpreis (Energiesteuer regulär: Benzin 65,45 ct/L, Diesel 47,04 ct/L; vom 01.10. bis 31.12.2026 nach § 68 EnergieStG: 51,41 bzw. 33,00 ct/L)' },
       { titel: 'ADAC: Aktueller Spritpreis', url: SPRITPREISE_REFERENZ.quelleUrl, hinweis: `Bundesschnitt für Super E10 und Diesel, Stand ${STAND_DE}` },
       { titel: 'ADAC: Wann ist Tanken am günstigsten?', url: 'https://www.adac.de/verkehr/tanken-kraftstoff-antrieb/tipps-zum-tanken/spritpreise-tagesverlauf/', hinweis: 'Tagesverlauf der Preise mit und ohne 12-Uhr-Regel, Auswertung von mehr als 14.000 Tankstellen (Stand 10.12.2026)' },
+      ALLTAG_QUELLE,
       { titel: 'ADAC: Durchschnittsverbrauch und Spritspar-Tipps', hinweis: 'Jährliche ADAC-Tests + Verbrauchsstatistiken, abrufbar über adac.de Themenbereich Verkehr → Tanken' },
     ],
     affiliate: [
@@ -1525,7 +1533,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'reichweiten-rechner',
-    letzteAktualisierung: '2026-12-26',
+    letzteAktualisierung: '2026-12-27',
     titel: 'Reichweiten-Rechner (E-Auto)',
     beschreibung: 'Realistische E-Auto-Reichweite berechnen — abhängig von Temperatur, Fahrprofil und Verbrauch.',
     kategorie: 'Auto & Verkehr',
@@ -1546,7 +1554,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Reichweite berechnen — Verbrenner vs. E-Auto',
-        html: `<p>Die Grundformel für die Reichweite ist bei beiden Antrieben gleich — nur die Einheiten unterscheiden sich. Sie teilen den <strong>Energievorrat</strong> durch den <strong>Verbrauch</strong> und multiplizieren mit 100.</p><p>Beim <strong>Verbrenner</strong> ist der Energievorrat das <strong>Tankvolumen</strong> in Litern, der Verbrauch wird in Litern pro 100 km angegeben: Reichweite = Tank ÷ Verbrauch × 100. Beim <strong>E-Auto</strong> tritt der <strong>Akku</strong> in Kilowattstunden (kWh) an die Stelle des Tanks, der Verbrauch wird in kWh/100 km gemessen — die Rechnung bleibt dieselbe.</p><p>Der große Unterschied liegt in der <strong>Verlässlichkeit der Angabe</strong>. Beim Verbrenner kommt man der Herstellerangabe meist recht nah. Beim E-Auto dagegen liegt die <strong>reale Reichweite oft deutlich unter dem WLTP-Wert</strong> — besonders bei Kälte und auf der Autobahn. Dieser Rechner ist deshalb auf die realistische E-Auto-Reichweite spezialisiert: Er korrigiert den WLTP-Wert nach Fahrprofil, Temperatur und Heizung.</p>`,
+        html: `<p>Die Grundformel für die Reichweite ist bei beiden Antrieben gleich — nur die Einheiten unterscheiden sich. Sie teilen den <strong>Energievorrat</strong> durch den <strong>Verbrauch</strong> und multiplizieren mit 100.</p><p>Beim <strong>Verbrenner</strong> ist der Energievorrat das <strong>Tankvolumen</strong> in Litern, der Verbrauch wird in Litern pro 100 km angegeben: Reichweite = Tank ÷ Verbrauch × 100. Beim <strong>E-Auto</strong> tritt der <strong>Akku</strong> in Kilowattstunden (kWh) an die Stelle des Tanks, der Verbrauch wird in kWh/100 km gemessen — die Rechnung bleibt dieselbe.</p><p>Beide kommen im Alltag nicht so weit, wie die Herstellerangabe verspricht. <strong>Verbrenner</strong> der Zulassung ${ALLTAG_MEHRVERBRAUCH.zulassung} verbrauchten nach Messungen der EU-Kommission im Schnitt ${MV_BENZIN} % (Benziner) und ${MV_DIESEL} % (Diesel) mehr als angegeben, ihre Reichweite liegt also ${MV_MINUS} darunter. Beim <strong>E-Auto</strong> schwankt der Abstand stärker: Bei Kälte und auf der Autobahn liegt die reale Reichweite oft weit unter dem WLTP-Wert. Dieser Rechner ist deshalb auf die realistische E-Auto-Reichweite spezialisiert: Er korrigiert den WLTP-Wert nach Fahrprofil, Temperatur und Heizung.</p>`,
       },
       {
         typ: 'vergleich',
@@ -1557,7 +1565,7 @@ export const autoRechner: RechnerConfig[] = [
           { kriterium: 'Energiespeicher', a: 'Tank in Litern', b: 'Akku in kWh' },
           { kriterium: 'Verbrauch', a: 'Liter / 100 km', b: 'kWh / 100 km' },
           { kriterium: 'Reichweite', a: 'Tank ÷ Verbrauch × 100', b: 'Akku ÷ Verbrauch × 100' },
-          { kriterium: 'Real vs. Angabe', a: 'meist nah am Normwert', b: 'oft deutlich unter WLTP' },
+          { kriterium: 'Real vs. Angabe', a: `im Schnitt ${MV_MINUS} weniger`, b: 'je nach Kälte und Tempo, oft deutlich unter WLTP' },
         ],
       },
       {
@@ -1568,7 +1576,7 @@ export const autoRechner: RechnerConfig[] = [
           { label: 'Verbrauch', formel: '6,5 L/100 km', ergebnis: '6,5 L' },
           { label: 'Reichweite', formel: '50 ÷ 6,5 × 100', ergebnis: '≈ 769 km' },
         ],
-        fazit: 'Ein voller 50-Liter-Tank reicht bei 6,5 L/100 km für rund 769 km. Beim Verbrenner liegt die reale Reichweite meist nah an diesem Wert — die Herstellerangabe ist gut erreichbar, weil die Abwärme des Motors das Heizen „gratis" übernimmt.',
+        fazit: `Ein voller 50-Liter-Tank reicht bei 6,5 L/100 km für rund 769 km. Das stimmt, wenn 6,5 L Ihr tatsächlicher Verbrauch sind. Stehen sie nur im Datenblatt, werden daraus im Alltag im Schnitt rund ${eur(MV_65, 1)} L, und der Tank reicht für etwa ${Math.round(50 / MV_65 * 100)} km. Kälte kostet einen Verbrenner weniger Reichweite als ein E-Auto, weil die Abwärme des Motors zum Heizen genügt.`,
       },
       {
         typ: 'beispielrechnung',
@@ -1588,7 +1596,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'WLTP vs. Realreichweite — warum die Differenz',
-        html: `<p>Die Herstellerangabe zur Reichweite beruht auf dem <strong>WLTP</strong>-Zyklus (Worldwide Harmonised Light Vehicles Test Procedure) — einem genormten Labortest mit moderaten Temperaturen, definierten Geschwindigkeiten und ohne Klimaanlage. Das macht Fahrzeuge vergleichbar, bildet den Alltag aber nur eingeschränkt ab.</p><p>Im echten Verkehr kommen Faktoren hinzu, die der Test nicht erfasst: hohe <strong>Autobahn-Geschwindigkeiten</strong>, <strong>Kälte</strong>, eine laufende <strong>Heizung</strong>, Steigungen, Zuladung. Jeder dieser Faktoren erhöht den Verbrauch und senkt damit die Reichweite. Die WLTP-Angabe ist deshalb ein <strong>Bestwert</strong>, kein Alltagswert.</p><p>Als grobe Orientierung gilt: Im <strong>Sommer</strong> erreichen E-Autos rund 80–100 % der WLTP-Reichweite, im <strong>Winter</strong> eher 60–80 %, und auf der <strong>Autobahn bei Kälte</strong> kann es auf gut die Hälfte fallen. Verbrenner schwanken weniger, weil ihre Abwärme das Heizen übernimmt und der Normwert ohnehin näher an der Realität liegt. Genau diese Abschläge bildet der Rechner ab.</p>`,
+        html: `<p>Die Herstellerangabe zur Reichweite beruht auf dem <strong>WLTP</strong>-Zyklus (Worldwide Harmonised Light Vehicles Test Procedure) — einem genormten Labortest mit moderaten Temperaturen, definierten Geschwindigkeiten und ohne Klimaanlage. Das macht Fahrzeuge vergleichbar, bildet den Alltag aber nur eingeschränkt ab.</p><p>Im echten Verkehr kommen Faktoren hinzu, die der Test nicht erfasst: hohe <strong>Autobahn-Geschwindigkeiten</strong>, <strong>Kälte</strong>, eine laufende <strong>Heizung</strong>, Steigungen, Zuladung. Jeder dieser Faktoren erhöht den Verbrauch und senkt damit die Reichweite. Die WLTP-Angabe ist deshalb ein <strong>Bestwert</strong>, kein Alltagswert.</p><p>Als grobe Orientierung gilt: Im <strong>Sommer</strong> erreichen E-Autos rund 80–100 % der WLTP-Reichweite, im <strong>Winter</strong> eher 60–80 %, und auf der <strong>Autobahn bei Kälte</strong> kann es auf gut die Hälfte fallen. Verbrenner schwanken weniger, weil ihre Abwärme das Heizen übernimmt; im Schnitt verbrauchen aber auch sie ${MV_DIESEL} bis ${MV_BENZIN} % mehr als angegeben. Genau diese Abschläge bildet der Rechner ab.</p>`,
       },
       {
         typ: 'vergleich',
@@ -1742,6 +1750,7 @@ export const autoRechner: RechnerConfig[] = [
       },
     ],
     quellen: [
+      ALLTAG_QUELLE,
       { titel: 'WLTP — Messverfahren (Hintergrund)', hinweis: 'WLTP ist ein genormter Laborzyklus; die Realreichweite liegt je nach Tempo, Temperatur und Heizung darunter.' },
       { titel: 'ADAC — Reichweite & Verbrauch (Realtests)', url: 'https://www.adac.de', hinweis: 'Realverbrauch- und Reichweiten-Tests als Orientierung' },
     ],
@@ -2544,7 +2553,7 @@ export const autoRechner: RechnerConfig[] = [
   },
   {
     slug: 'leasingfaktor-rechner',
-    letzteAktualisierung: '2026-12-26',
+    letzteAktualisierung: '2026-12-27',
     titel: 'Leasingfaktor-Rechner',
     beschreibung: 'Leasingfaktor aus Rate und Bruttolistenpreis berechnen und Angebote unabhängig vom Fahrzeugpreis vergleichen — inklusive Gesamtkostenfaktor.',
     kategorie: 'Auto & Verkehr',
@@ -2624,7 +2633,7 @@ export const autoRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Warum der Faktor Angebote „nackt" macht',
-        html: `<p>Der eigentliche Wert des Leasingfaktors liegt darin, dass er den Fahrzeugpreis aus der Gleichung nimmt. Ein Beispiel macht das anschaulich: Ein <strong>Kleinwagen</strong> mit 150 € Rate bei 15.000 € Listenpreis hat einen Faktor von 1,0. Eine <strong>Oberklasse-Limousine</strong> mit 600 € Rate bei 80.000 € kommt auf 0,75. Obwohl die Limousine viermal so teuer in der Rate ist, ist sie <em>relativ betrachtet</em> das bessere Leasingangebot — pro Euro Fahrzeugwert zahlt man weniger.</p><p>Das erklärt, warum teure Fahrzeuge oft überraschend niedrige Faktoren haben: Premium-Modelle sind meist <strong>wertstabiler</strong>, der Leasinggeber kalkuliert einen höheren Restwert und kann die Rate im Verhältnis zum Neupreis niedriger ansetzen. Umgekehrt haben manche Kleinwagen relativ hohe Faktoren, weil ihr Wertverlust prozentual stärker ausfällt. Der Faktor entlarvt genau solche Unterschiede — er zeigt, welches Angebot im Verhältnis wirklich günstig ist, statt sich von der absoluten Ratenhöhe blenden zu lassen.</p>`,
+        html: `<p>Der eigentliche Wert des Leasingfaktors liegt darin, dass er den Fahrzeugpreis aus der Gleichung nimmt. Ein Beispiel macht das anschaulich: Ein <strong>Kleinwagen</strong> mit 150 € Rate bei 15.000 € Listenpreis hat einen Faktor von 1,0. Eine <strong>Oberklasse-Limousine</strong> mit 600 € Rate bei 80.000 € kommt auf 0,75. Obwohl die Limousine viermal so teuer in der Rate ist, ist sie <em>relativ betrachtet</em> das bessere Leasingangebot — pro Euro Fahrzeugwert zahlt man weniger.</p><p>Wie hoch der Faktor ausfällt, hängt stark vom <strong>Restwert</strong> ab, den der Leasinggeber ansetzt: Je mehr das Auto am Ende noch wert ist, desto weniger müssen die Raten decken. Von der Preisklasse lässt sich darauf nicht schließen. In den Prognosen von JD Power Schwacke für 2026 behält der beste Kleinwagen nach drei Jahren 61,9 % seines Listenpreises, das beste Modell der Oberklasse 54,5 %. Der Faktor entlarvt genau solche Unterschiede — er zeigt, welches Angebot im Verhältnis wirklich günstig ist, statt sich von der absoluten Ratenhöhe blenden zu lassen.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -2702,25 +2711,26 @@ export const autoRechner: RechnerConfig[] = [
       { titel: 'Leasingfaktor-Formel', hinweis: 'Leasingfaktor = (monatliche Rate ÷ Bruttolistenpreis) × 100.' },
       { titel: `LeasingMarkt.de: Leasing-Rückspiegel ${LF.jahr}`, url: LF.quelle, hinweis: 'Durchschnittliche Leasingfaktoren gesamt, privat, gewerblich und nach Antrieb (angefragte Fahrzeuge).' },
       { titel: 'LeasingMarkt.de: Was ist ein guter Leasingfaktor?', url: LF.quelleSkala, hinweis: 'Bewertungsskala. Andere Anbieter und der ADAC ziehen die Grenzen anders.' },
+      { titel: 'AUTO BILD und JD Power Schwacke: Wertmeister 2026', url: 'https://www.autobild.de/artikel/wertmeister-2026-28853349.html', hinweis: 'Restwertprognosen nach drei Jahren und 60.000 km, je Klasse das beste Modell: Kleinwagen 61,9 %, Oberklasse 54,5 % (15.10.2026)' },
       { titel: 'Gesamtkostenfaktor bei Anzahlung', hinweis: '((Rate + Sonderzahlung ÷ Laufzeit) ÷ Bruttolistenpreis) × 100. Nur so sind Angebote mit Anzahlung fair vergleichbar. Nebenkosten und Kilometer bleiben außen vor.' },
     ],
   },
   {
     slug: 'wertverlust-auto-rechner',
-    letzteAktualisierung: '2026-12-24',
+    letzteAktualisierung: '2026-12-27',
     titel: 'Wertverlust-Rechner (Auto)',
     beschreibung: 'Restwert und Wertverlust eines Autos nach Jahren schätzen — degressiv nach typischen Marktkurven, je nach Fahrzeugtyp.',
     kategorie: 'Auto & Verkehr',
     kategorieSlug: 'auto',
     metaTitle: 'Wertverlust-Rechner Auto — Restwert nach Jahren',
-    metaDescription: 'Wertverlust und Restwert eines Autos nach Jahren schätzen: degressive Marktkurve nach Fahrzeugtyp (Verbrenner, Premium, Elektro). Kostenlos.',
+    metaDescription: 'Wertverlust und Restwert eines Autos nach Jahren schätzen: degressive Marktkurve nach Fahrzeugtyp (Verbrenner, wertstabil, Elektro). Kostenlos.',
     keywords: ['wertverlust auto berechnen', 'restwert auto', 'auto abschreibung', 'wertverlust neuwagen', 'restwert nach jahren', 'wertverlust rechner auto', 'auto wertverlust tabelle'],
     icon: '📉',
     beispiel: '30.000 € Verbrenner nach 3 Jahren: 30.000 × 0,76 × 0,87 × 0,90 = 17.852 € Restwert (40,5 % Verlust).',
     faq: [
       {
         frage: 'Wie viel Wert verliert ein Auto im ersten Jahr?',
-        antwort: 'Bei einem typischen Volumen-Verbrenner rund 24 %, bei wertstabilen Premium-/SUV-Modellen etwa 20 % und bei Volumen-Elektroautos rund 32 %. Der erste Jahresverlust ist mit Abstand der größte — schon das Zulassen macht aus dem Neuwagen einen Gebrauchten, und der „Neu"-Aufpreis entfällt sofort.',
+        antwort: 'Bei einem typischen Volumen-Verbrenner rund 24 %, bei besonders wertstabilen Modellen etwa 20 % und bei Volumen-Elektroautos rund 32 %. Der erste Jahresverlust ist mit Abstand der größte — schon das Zulassen macht aus dem Neuwagen einen Gebrauchten, und der „Neu"-Aufpreis entfällt sofort.',
       },
       {
         frage: 'Wie berechnet man den Restwert?',
@@ -2809,11 +2819,11 @@ export const autoRechner: RechnerConfig[] = [
         titel: 'Fahrzeugtyp im Vergleich (30.000 €, nach 3 Jahren)',
         kopf: ['Fahrzeugtyp', 'Restwert', 'Wertverlust'],
         zeilen: [
-          ['Premium / SUV (wertstabil)', '19.438 €', '35,2 %'],
+          ['Besonders wertstabiles Modell', '19.438 €', '35,2 %'],
           ['Verbrenner (Volumen)', '17.852 €', '40,5 %'],
           ['Elektro (Volumen)', '14.908 €', '50,3 %'],
         ],
-        fussnote: 'Bei identischem Neupreis von 30.000 € nach drei Jahren. Wertstabile Premium- und SUV-Modelle halten ihren Wert am besten, Volumen-Elektroautos verlieren aktuell am meisten. Der Abstand von rund 15 Prozentpunkten zwischen bestem und schwächstem Typ entspricht rund 4.500 € — ein Grund, den Fahrzeugtyp und das konkrete Modell bei der Kaufentscheidung mitzudenken. Bei teureren Fahrzeugen fällt dieser Prozentunterschied in absoluten Euro noch deutlich stärker ins Gewicht, weshalb sich gerade im Oberklasse-Segment der Blick auf die Wertstabilität besonders lohnt.',
+        fussnote: 'Bei identischem Neupreis von 30.000 € nach drei Jahren. Volumen-Elektroautos verlieren aktuell am meisten. Die obere Zeile gilt nur für wenige Modelle: In den Prognosen von JD Power Schwacke für 2026 kamen nach drei Jahren die Mercedes G-Klasse auf 69,5 %, der Dacia Jogger auf 65,2 % und der Porsche 911 auf 64,9 %. Ein hoher Preis allein macht ein Auto nicht wertstabil: Das beste Modell der Oberklasse lag bei 54,5 %, der beste Kleinwagen bei 61,9 %. Der Abstand von rund 15 Prozentpunkten zwischen bestem und schwächstem Typ entspricht rund 4.500 € — ein Grund, den Fahrzeugtyp und das konkrete Modell bei der Kaufentscheidung mitzudenken. Bei teureren Fahrzeugen fällt dieser Prozentunterschied in absoluten Euro noch deutlich stärker ins Gewicht, weshalb sich gerade im Oberklasse-Segment der Blick auf die Wertstabilität besonders lohnt.',
       },
       {
         typ: 'statistik',
@@ -2862,6 +2872,7 @@ export const autoRechner: RechnerConfig[] = [
     ],
     quellen: [
       { titel: 'DAT: Der Gebrauchtwagenmarkt im Oktober 2026', url: 'https://www.dat.de/news/der-gebrauchtwagenmarkt-im-oktober-2026/', hinweis: 'Restwerte drei Jahre alter Pkw mit 60.000 km in Prozent des Listenneupreises: E-Autos 49,5, Benziner 57,9, Diesel 56,7; Stand 06.11.2026' },
+      { titel: 'AUTO BILD und JD Power Schwacke: Wertmeister 2026', url: 'https://www.autobild.de/artikel/wertmeister-2026-28853349.html', hinweis: 'Restwertprognosen nach drei Jahren und 60.000 km, je Klasse das beste Modell: Kleinwagen 61,9 %, Oberklasse 54,5 % (15.10.2026)' },
       { titel: 'Wertverlust-Kurven Pkw (DAT-Report / ADAC / Allianz)', hinweis: 'Neuwagen verlieren im 1. Jahr rund 20–25 %, danach degressiv abnehmend; nach 3 Jahren oft rund 50–65 % Restwert je nach Fahrzeugklasse. Durchschnittswerte.' },
       { titel: 'Restwert-Formel (degressive Abschreibung)', hinweis: 'Restwert = Neupreis × Produkt der jährlichen (1 − Wertverlustrate); Raten degressiv gestaffelt. Reale Werte hängen von Modell, Laufleistung, Zustand und Nachfrage ab.' },
     ],

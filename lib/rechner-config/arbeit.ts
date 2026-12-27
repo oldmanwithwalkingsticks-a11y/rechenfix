@@ -199,7 +199,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'urlaubstage-rechner',
-    letzteAktualisierung: '2026-12-26',
+    letzteAktualisierung: '2026-12-27',
     titel: 'Urlaubstage-Rechner',
     beschreibung: 'Urlaubsanspruch berechnen: Gesetzlicher und vertraglicher Urlaub, Teilzeit, Schwerbehinderung & Resturlaub bei Kündigung.',
     kategorie: 'Arbeit & Recht',
@@ -239,7 +239,7 @@ export const arbeitRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Der gesetzliche Mindesturlaub nach § 3 BUrlG',
-        html: `<p>Das Bundesurlaubsgesetz (BUrlG) garantiert jedem Arbeitnehmer einen <strong>bezahlten Mindesturlaub</strong>. Nach § 3 BUrlG beträgt er <strong>24 Werktage</strong> pro Jahr. Werktage sind dabei alle Kalendertage außer Sonn- und gesetzlichen Feiertagen — der Samstag zählt also mit. 24 Werktage entsprechen genau <strong>vier Wochen</strong> Urlaub.</p><p>Weil die meisten Menschen heute an fünf Tagen pro Woche arbeiten, rechnet man die 24 Werktage auf die tatsächlichen Arbeitstage um: Bei einer <strong>5-Tage-Woche sind das 20 Arbeitstage</strong>, bei einer 6-Tage-Woche bleiben es 24. In allen Fällen sind es vier Wochen bezahlte Freistellung. Der Anspruch gilt für alle Arbeitnehmer, Auszubildenden und arbeitnehmerähnlichen Personen; für Jugendliche gelten nach dem Jugendarbeitsschutzgesetz höhere Sätze. Der Arbeitgeber darf dieses Minimum nie unterschreiten — mehr Urlaub vereinbaren darf er aber jederzeit. Für Jugendliche gelten nach dem Jugendarbeitsschutzgesetz höhere Mindestsätze (30 Werktage unter 16, 27 unter 17 und 25 unter 18 Jahren). Dieser Rechner ermittelt den Anspruch aus Wochenarbeitstagen, Vertragsurlaub, Teilzeit und Beschäftigungsdauer. Er ersetzt keine Rechtsberatung.</p>`,
+        html: `<p>Das Bundesurlaubsgesetz (BUrlG) garantiert jedem Arbeitnehmer einen <strong>bezahlten Mindesturlaub</strong>. Nach § 3 BUrlG beträgt er <strong>24 Werktage</strong> pro Jahr. Werktage sind dabei alle Kalendertage außer Sonn- und gesetzlichen Feiertagen — der Samstag zählt also mit. 24 Werktage entsprechen genau <strong>vier Wochen</strong> Urlaub.</p><p>Weil die meisten Menschen heute an fünf Tagen pro Woche arbeiten, rechnet man die 24 Werktage auf die tatsächlichen Arbeitstage um: Bei einer <strong>5-Tage-Woche sind das 20 Arbeitstage</strong>, bei einer 6-Tage-Woche bleiben es 24. In allen Fällen sind es vier Wochen bezahlte Freistellung. Der Anspruch gilt für alle Arbeitnehmer, Auszubildenden und arbeitnehmerähnlichen Personen. Der Arbeitgeber darf dieses Minimum nie unterschreiten — mehr Urlaub vereinbaren darf er aber jederzeit. Für Jugendliche gelten nach dem Jugendarbeitsschutzgesetz höhere Mindestsätze (30 Werktage unter 16, 27 unter 17 und 25 unter 18 Jahren). Dieser Rechner ermittelt den Anspruch aus Wochenarbeitstagen, Vertragsurlaub, Teilzeit und Beschäftigungsdauer. Er ersetzt keine Rechtsberatung.</p>`,
       },
       {
         typ: 'tabelle',
@@ -272,7 +272,7 @@ export const arbeitRechner: RechnerConfig[] = [
           { label: 'Urlaubstage Teilzeit', formel: '30 × 0,6', ergebnis: '18 Tage' },
           { label: 'In Wochen umgerechnet', formel: '18 ÷ 3', ergebnis: '6 Wochen' },
         ],
-        fazit: 'Bei Teilzeit zählt die Verteilung auf die Wochentage, nicht die tägliche Stundenzahl. Wer an drei statt fünf Tagen arbeitet, erhält mit 18 statt 30 Tagen zwar weniger Urlaubstage — die Urlaubsdauer bleibt aber gleich: 18 ÷ 3 = sechs Wochen, genau wie bei Vollzeit (30 ÷ 5). Niemand wird durch Teilzeit beim Urlaub benachteiligt; die Tage werden nur proportional umgerechnet. Wer an mehr Stunden pro Tag, aber weniger Tagen arbeitet, bekommt entsprechend weniger Tage bei gleicher Wochenzahl. Heikel wird es nur, wenn sich die Verteilung der Arbeitstage während des Jahres ändert — etwa von fünf auf drei Tage: Dann ist der bereits erworbene Urlaub auf die neue Tageszahl umzurechnen, damit weder Vor- noch Nachteil entsteht. Im Zweifel hilft hier ein Blick in den Arbeitsvertrag oder eine arbeitsrechtliche Beratung.',
+        fazit: 'Bei Teilzeit zählt die Verteilung auf die Wochentage, nicht die tägliche Stundenzahl. Wer an drei statt fünf Tagen arbeitet, erhält mit 18 statt 30 Tagen zwar weniger Urlaubstage — die Urlaubsdauer bleibt aber gleich: 18 ÷ 3 = sechs Wochen, genau wie bei Vollzeit (30 ÷ 5). Niemand wird durch Teilzeit beim Urlaub benachteiligt; die Tage werden nur proportional umgerechnet. Wer an mehr Stunden pro Tag, aber weniger Tagen arbeitet, bekommt entsprechend weniger Tage bei gleicher Wochenzahl. Ändert sich die Zahl der Arbeitstage während des Jahres, wird der Jahresurlaub für jeden Zeitraum getrennt berechnet (BAG, 19.03.2019, 9 AZR 406/17). Bei einem Wechsel von fünf auf drei Tage zum 1. Juli sind das 30 ÷ 2 + 18 ÷ 2 = 15 + 9 = 24 Tage. Der Urlaub aus der Vollzeit wird dabei nicht gekürzt, auch wenn Sie ihn erst in der Teilzeit nehmen (BAG, 10.02.2015, 9 AZR 53/14 (F)). Diesen Fall rechnet der Rechner nicht: Rechnen Sie jeden Zeitraum einzeln und zählen Sie die Tage zusammen.',
       },
       {
         typ: 'text',
@@ -345,7 +345,7 @@ export const arbeitRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Schwerbehinderung: 5 Tage Zusatzurlaub (§ 208 SGB IX)',
-        text: 'Schwerbehinderte Menschen mit einem Grad der Behinderung von mindestens 50 haben nach § 208 SGB IX Anspruch auf eine Arbeitswoche zusätzlichen Urlaub — bei einer 5-Tage-Woche also 5 Tage, bei abweichender Verteilung anteilig (z. B. 3 Tage bei einer 3-Tage-Woche). Der Zusatzurlaub kommt zum gesetzlichen und vertraglichen Urlaub hinzu. Gleichgestellte Menschen (Grad der Behinderung 30 bis 49 mit Gleichstellung) haben diesen Anspruch nicht. Besteht die Schwerbehinderung nicht das ganze Jahr, gibt es ein Zwölftel des Zusatzurlaubs je vollem Monat, Bruchteile ab einem halben Tag werden aufgerundet (§ 208 Abs. 2 SGB IX). Diesen Fall rechnet der Rechner nicht. Der Rechner berücksichtigt ihn auf Wunsch automatisch.',
+        text: 'Schwerbehinderte Menschen mit einem Grad der Behinderung von mindestens 50 haben nach § 208 SGB IX Anspruch auf eine Arbeitswoche zusätzlichen Urlaub — bei einer 5-Tage-Woche also 5 Tage, bei abweichender Verteilung anteilig (z. B. 3 Tage bei einer 3-Tage-Woche). Der Zusatzurlaub kommt zum gesetzlichen und vertraglichen Urlaub hinzu. Gleichgestellte Menschen (Grad der Behinderung 30 bis 49 mit Gleichstellung) haben diesen Anspruch nicht. Der Rechner berücksichtigt den Zusatzurlaub auf Wunsch automatisch. Besteht die Schwerbehinderung nicht das ganze Jahr, gibt es ein Zwölftel des Zusatzurlaubs je vollem Monat, Bruchteile ab einem halben Tag werden aufgerundet (§ 208 Abs. 2 SGB IX). Diesen Fall rechnet der Rechner nicht.',
       },
     ],
     quellen: [
@@ -358,6 +358,16 @@ export const arbeitRechner: RechnerConfig[] = [
         titel: '§ 5 BUrlG: Teilurlaub',
         url: 'https://www.gesetze-im-internet.de/burlg/__5.html',
         hinweis: 'Ein Zwölftel je vollem Monat; Bruchteile ab einem halben Tag werden aufgerundet (Abs. 2).',
+      },
+      {
+        titel: 'BAG, 19.03.2019, 9 AZR 406/17: Urlaub bei wechselnden Arbeitstagen',
+        url: 'https://www.bundesarbeitsgericht.de/entscheidung/9-azr-406-17/',
+        hinweis: 'Jeder Zeitraum des Jahres wird mit seinen Arbeitstagen berechnet (Leitsatz 1).',
+      },
+      {
+        titel: 'BAG, 10.02.2015, 9 AZR 53/14 (F): Wechsel von Vollzeit in Teilzeit',
+        url: 'https://www.bundesarbeitsgericht.de/wp-content/uploads/2021/01/9-AZR-53-14--F.pdf',
+        hinweis: 'In Vollzeit erworbener Urlaub darf nicht gekürzt werden; im Anschluss an EuGH, 13.06.2013, C-415/12.',
       },
       {
         titel: 'BAG, 08.05.2018, 9 AZR 578/17: Rundung von Urlaubstagen',
@@ -1505,7 +1515,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'teilzeit-rechner',
-    letzteAktualisierung: '2026-12-26',
+    letzteAktualisierung: '2026-12-27',
     titel: 'Teilzeit-Rechner',
     beschreibung: 'Teilzeitgehalt berechnen: Brutto, geschätztes Netto, Stundenlohn und Urlaubstage bei Reduzierung der Arbeitszeit.',
     kategorie: 'Arbeit & Recht',
@@ -1530,7 +1540,7 @@ export const arbeitRechner: RechnerConfig[] = [
       },
       {
         frage: 'Habe ich ein Recht auf Teilzeit?',
-        antwort: 'Ja, nach § 8 TzBfG haben Sie ein Recht auf Teilzeit, wenn: Ihr Arbeitsverhältnis seit mehr als 6 Monaten besteht, der Betrieb mehr als 15 Beschäftigte hat und Sie den Antrag mindestens 3 Monate vorher stellen. Der Arbeitgeber darf nur aus konkreten betrieblichen Gründen ablehnen.',
+        antwort: 'Ja, nach § 8 TzBfG haben Sie ein Recht auf Teilzeit, wenn: Ihr Arbeitsverhältnis seit mehr als 6 Monaten besteht, Ihr Arbeitgeber in der Regel mehr als 15 Beschäftigte hat (Auszubildende zählen nicht mit) und Sie den Antrag mindestens 3 Monate vorher stellen. Der Arbeitgeber darf nur aus konkreten betrieblichen Gründen ablehnen.',
       },
       {
         frage: 'Wie wirkt sich Teilzeit auf die Rente aus?',
@@ -1597,7 +1607,7 @@ export const arbeitRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Urlaub bei Teilzeit — anteilig nach Arbeitstagen',
-        html: `<p>Ein häufiges Missverständnis: Teilzeitkräfte haben <strong>nicht</strong> automatisch weniger Urlaub. Entscheidend ist nicht, wie viele Stunden, sondern an wie vielen <strong>Tagen pro Woche</strong> gearbeitet wird. Wer an allen fünf Tagen arbeitet — nur kürzer — hat Anspruch auf die <strong>vollen</strong> Urlaubstage.</p><p>Die Umrechnung erfolgt über die Arbeitstage: <strong>Urlaubstage Teilzeit = Urlaubstage Vollzeit × (Arbeitstage Teilzeit ÷ Arbeitstage Vollzeit)</strong>. Wer bei 30 Urlaubstagen (5-Tage-Woche) auf eine 3-Tage-Woche reduziert, hat Anspruch auf 30 × 3/5 = 18 Tage. Der <strong>Erholungswert bleibt gleich</strong>: 18 Urlaubstage bei 3 Arbeitstagen pro Woche entsprechen genau sechs freien Wochen — exakt so viel wie 30 Tage bei einer 5-Tage-Woche. Geht die Rechnung nicht auf, bleibt der Bruchteil stehen: 28 Urlaubstage ergeben bei einer 3-Tage-Woche 16,8 Tage. Aufgerundet wird nur der Teilurlaub im Eintritts- oder Austrittsjahr (§ 5 Abs. 2 BUrlG). Dieselbe Logik gilt umgekehrt: Wer aus der Vollzeit kommend an mehr Tagen arbeitet als der bisherige Teilzeitvertrag vorsah, baut anteilig mehr Urlaub auf. Wechselt die Verteilung der Arbeitstage unterjährig, wird der Jahresurlaub für die einzelnen Zeiträume getrennt berechnet — ein Punkt, den der Europäische Gerichtshof ausdrücklich bestätigt hat, damit bereits erworbene Urlaubsansprüche nicht durch eine spätere Stundenreduzierung gekürzt werden.</p>`,
+        html: `<p>Ein häufiges Missverständnis: Teilzeitkräfte haben <strong>nicht</strong> automatisch weniger Urlaub. Entscheidend ist nicht, wie viele Stunden, sondern an wie vielen <strong>Tagen pro Woche</strong> gearbeitet wird. Wer an allen fünf Tagen arbeitet — nur kürzer — hat Anspruch auf die <strong>vollen</strong> Urlaubstage.</p><p>Die Umrechnung erfolgt über die Arbeitstage: <strong>Urlaubstage Teilzeit = Urlaubstage Vollzeit × (Arbeitstage Teilzeit ÷ Arbeitstage Vollzeit)</strong>. Wer bei 30 Urlaubstagen (5-Tage-Woche) auf eine 3-Tage-Woche reduziert, hat Anspruch auf 30 × 3/5 = 18 Tage. Der <strong>Erholungswert bleibt gleich</strong>: 18 Urlaubstage bei 3 Arbeitstagen pro Woche entsprechen genau sechs freien Wochen — exakt so viel wie 30 Tage bei einer 5-Tage-Woche. Geht die Rechnung nicht auf, bleibt der Bruchteil stehen: 28 Urlaubstage ergeben bei einer 3-Tage-Woche 16,8 Tage. Aufgerundet wird nur der Teilurlaub im Eintritts- oder Austrittsjahr (§ 5 Abs. 2 BUrlG). Dieselbe Logik gilt umgekehrt: Wer auf mehr Arbeitstage pro Woche aufstockt, baut ab dann anteilig mehr Urlaub auf. Wechselt die Verteilung der Arbeitstage unterjährig, wird der Jahresurlaub für die einzelnen Zeiträume getrennt berechnet — ein Punkt, den der Europäische Gerichtshof ausdrücklich bestätigt hat, damit bereits erworbene Urlaubsansprüche nicht durch eine spätere Stundenreduzierung gekürzt werden.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -1622,20 +1632,20 @@ export const arbeitRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Anspruch auf Teilzeit & Brückenteilzeit (§ 8/§ 9a TzBfG)',
-        html: `<p>In Deutschland gibt es einen <strong>gesetzlichen Anspruch auf Teilzeit</strong>. Nach <strong>§ 8 TzBfG</strong> kann die Arbeitszeit verringern, wer länger als <strong>sechs Monate</strong> im Betrieb beschäftigt ist und in einem Betrieb mit <strong>mehr als 15 Arbeitnehmern</strong> arbeitet. Der Antrag muss spätestens drei Monate vor dem gewünschten Beginn gestellt werden; der Arbeitgeber kann nur bei <strong>betrieblichen Gründen</strong> ablehnen.</p><p>Die zeitlich befristete Variante ist die <strong>Brückenteilzeit</strong> nach <strong>§ 9a TzBfG</strong>: Sie erlaubt eine Reduzierung für einen begrenzten Zeitraum von ein bis fünf Jahren mit anschließendem <strong>Rückkehrrecht in Vollzeit</strong>. Dieser Anspruch gilt nur in Betrieben mit <strong>mehr als 45 Arbeitnehmern</strong>; bei 46 bis 200 Beschäftigten greift eine Zumutbarkeitsgrenze. Wer dauerhaft reduziert, hat dagegen kein automatisches Rückkehrrecht — bei freien Stellen ist eine Rückkehr in Vollzeit aber bevorzugt zu berücksichtigen. Vor einer Entscheidung muss der Arbeitgeber den Wunsch zudem mit der oder dem Beschäftigten erörtern und gemeinsam nach einer einvernehmlichen Lösung suchen (§ 8 Abs. 3 TzBfG). In Kleinbetrieben mit 15 oder weniger Beschäftigten besteht kein gesetzlicher Anspruch — dort ist Teilzeit nur einvernehmlich möglich. Dies ist keine Rechtsberatung.</p>`,
+        html: `<p>In Deutschland gibt es einen <strong>gesetzlichen Anspruch auf Teilzeit</strong>. Nach <strong>§ 8 TzBfG</strong> können Sie Ihre Arbeitszeit verringern, wenn Ihr Arbeitsverhältnis länger als <strong>sechs Monate</strong> besteht und Ihr Arbeitgeber <strong>mehr als 15 Arbeitnehmer</strong> beschäftigt. Gezählt wird das ganze Unternehmen, nicht der einzelne Betrieb; Auszubildende zählen nicht mit (§ 8 Abs. 7 TzBfG). Der Antrag muss spätestens drei Monate vor dem gewünschten Beginn gestellt werden; der Arbeitgeber kann nur bei <strong>betrieblichen Gründen</strong> ablehnen.</p><p>Die zeitlich befristete Variante ist die <strong>Brückenteilzeit</strong> nach <strong>§ 9a TzBfG</strong>: Sie erlaubt eine Reduzierung für einen begrenzten Zeitraum von ein bis fünf Jahren mit anschließendem <strong>Rückkehrrecht in Vollzeit</strong>. Dieser Anspruch gilt nur bei Arbeitgebern mit <strong>mehr als 45 Arbeitnehmern</strong>; bei 46 bis 200 Beschäftigten greift eine Zumutbarkeitsgrenze. Wer dauerhaft reduziert, hat dagegen kein automatisches Rückkehrrecht — bei freien Stellen ist eine Rückkehr in Vollzeit aber bevorzugt zu berücksichtigen. Vor einer Entscheidung muss der Arbeitgeber den Wunsch zudem mit der oder dem Beschäftigten erörtern und gemeinsam nach einer einvernehmlichen Lösung suchen (§ 8 Abs. 3 TzBfG). Bei Arbeitgebern mit 15 oder weniger Beschäftigten besteht kein gesetzlicher Anspruch — dort ist Teilzeit nur einvernehmlich möglich. Dies ist keine Rechtsberatung.</p>`,
       },
       {
         typ: 'tabelle',
         titel: 'Teilzeit-Rechte im Überblick',
         kopf: ['Regelung', 'Voraussetzung', 'Rechtsgrundlage'],
         zeilen: [
-          ['Teilzeit (dauerhaft)', 'Betrieb > 15 AN, > 6 Monate beschäftigt', '§ 8 TzBfG'],
-          ['Brückenteilzeit (befristet)', 'Betrieb > 45 AN, 1–5 Jahre, Rückkehrrecht', '§ 9a TzBfG'],
+          ['Teilzeit (dauerhaft)', 'Arbeitgeber mit mehr als 15 Beschäftigten, Arbeitsverhältnis länger als 6 Monate', '§ 8 TzBfG'],
+          ['Brückenteilzeit (befristet)', 'Arbeitgeber mit mehr als 45 Beschäftigten, 1–5 Jahre, Rückkehrrecht', '§ 9a TzBfG'],
           ['Antragsfrist', 'spätestens 3 Monate vor Beginn', '§ 8 Abs. 2 TzBfG'],
           ['Diskriminierungsverbot', 'gleicher Stundenlohn wie Vollzeit', '§ 4 TzBfG'],
           ['Ablehnung', 'nur bei betrieblichen Gründen', '§ 8 Abs. 4 TzBfG'],
         ],
-        fussnote: 'Überblick, keine Rechtsberatung. Für Sonderfälle gelten eigene Regeln — etwa die Elternteilzeit nach dem BEEG (eigener Anspruch während der Elternzeit) oder Teilzeit aus familiären Pflegegründen. In Kleinbetrieben bis 15 Beschäftigte greift § 8 TzBfG nicht.',
+        fussnote: 'Überblick, keine Rechtsberatung. Für Sonderfälle gelten eigene Regeln — etwa die Elternteilzeit nach dem BEEG (eigener Anspruch während der Elternzeit) oder Teilzeit aus familiären Pflegegründen. Bei Arbeitgebern mit höchstens 15 Beschäftigten greift § 8 TzBfG nicht.',
       },
       {
         typ: 'vergleich',
@@ -1645,7 +1655,7 @@ export const arbeitRechner: RechnerConfig[] = [
         zeilen: [
           { kriterium: 'Dauer', a: 'unbefristet', b: 'befristet 1–5 Jahre' },
           { kriterium: 'Rückkehr in Vollzeit', a: 'nur bevorzugt bei freier Stelle', b: 'automatisch nach Ablauf' },
-          { kriterium: 'Betriebsgröße', a: 'mehr als 15 Arbeitnehmer', b: 'mehr als 45 Arbeitnehmer' },
+          { kriterium: 'Größe des Arbeitgebers', a: 'mehr als 15 Arbeitnehmer', b: 'mehr als 45 Arbeitnehmer' },
           { kriterium: 'Erneuter Antrag', a: 'frühestens nach 2 Jahren', b: 'frühestens 1 Jahr nach Rückkehr' },
           { kriterium: 'Eignung', a: 'dauerhafte Reduzierung', b: 'planbare Lebensphase (Pflege, Kinder)' },
         ],
@@ -1665,7 +1675,7 @@ export const arbeitRechner: RechnerConfig[] = [
         typ: 'checkliste',
         titel: 'Teilzeit beantragen',
         punkte: [
-          'Betriebsgröße prüfen: § 8 TzBfG gilt erst ab mehr als 15 Arbeitnehmern.',
+          'Größe des Arbeitgebers prüfen: § 8 TzBfG gilt erst bei mehr als 15 Arbeitnehmern im ganzen Unternehmen.',
           'Beschäftigungsdauer prüfen: Anspruch erst nach mehr als 6 Monaten.',
           // W185: vorher „schriftlich“; § 8 Abs. 2 TzBfG verlangt seit 01.01.2019 nur Textform.
           'Antrag spätestens 3 Monate vor dem gewünschten Beginn in Textform stellen (eine E-Mail genügt, § 8 Abs. 2 TzBfG).',
@@ -1694,12 +1704,12 @@ export const arbeitRechner: RechnerConfig[] = [
       {
         titel: '§ 8 TzBfG: Anspruch auf Verringerung der Arbeitszeit',
         url: 'https://www.gesetze-im-internet.de/tzbfg/__8.html',
-        hinweis: 'Voraussetzungen für den Teilzeitanspruch (Betriebsgröße, Beschäftigungsdauer, Antragsfrist).',
+        hinweis: 'Voraussetzungen für den Teilzeitanspruch (Größe des Arbeitgebers, Beschäftigungsdauer, Antragsfrist).',
       },
       {
         titel: '§ 9a TzBfG: Zeitlich begrenzte Verringerung (Brückenteilzeit)',
         url: 'https://www.gesetze-im-internet.de/tzbfg/__9a.html',
-        hinweis: 'Befristete Teilzeit mit Rückkehrrecht; Betriebe mit mehr als 45 Arbeitnehmern.',
+        hinweis: 'Befristete Teilzeit mit Rückkehrrecht; Arbeitgeber mit mehr als 45 Arbeitnehmern.',
       },
       {
         titel: 'Hans-Böckler-Stiftung: Tarifliche Wochenarbeitszeit in 25 Branchen',
@@ -2715,7 +2725,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'elternzeit-rechner',
-    letzteAktualisierung: '2026-10-21',
+    letzteAktualisierung: '2026-12-27',
     titel: 'Elternzeit-Rechner',
     beschreibung: 'Elternzeit berechnen: Anspruch, Aufteilung zwischen Partnern, Fristen und Meldetermine.',
     kategorie: 'Arbeit & Recht',
@@ -2730,7 +2740,7 @@ export const arbeitRechner: RechnerConfig[] = [
       // W185: vorher „Die Anmeldung muss schriftlich erfolgen“ ohne Ausnahme; § 16 Abs. 1 BEEG verlangt seit
       // 01.05.2025 (BEG IV) Textform – für Geburten ab 01.05.2025, sonst Schriftform (§ 28 Abs. 1b) – und lässt bei dringenden Gründen eine kürzere Frist zu.
       { frage: 'Wann muss ich die Elternzeit anmelden?', antwort: 'Für Kinder, die ab dem 01.05.2025 geboren oder zur Adoption aufgenommen wurden, genügt die Textform, also auch eine E-Mail; für früher geborene Kinder bleibt es bei der Schriftform mit eigenhändiger Unterschrift (§ 28 Abs. 1b BEEG). Die Fristen: 7 Wochen vor Beginn, wenn die Elternzeit in den ersten 3 Lebensjahren liegt; 13 Wochen vor Beginn, wenn sie zwischen dem 3. und 8. Geburtstag liegt. Bei dringenden Gründen ist ausnahmsweise eine angemessene kürzere Frist möglich (§ 16 Abs. 1 BEEG). Die Anmeldung ist für die ersten 2 Jahre verbindlich.' },
-      { frage: 'Kann ich während der Elternzeit arbeiten?', antwort: 'Ja, Sie dürfen bis zu 32 Stunden pro Woche arbeiten — beim eigenen oder einem anderen Arbeitgeber, ohne aus dem Elternzeit-Status zu fallen (32 h seit BEEG-Reform 01.09.2021, vorher 30 h). Einen klagbaren Anspruch auf Elternzeit-Teilzeit nach § 15 Abs. 6 BEEG haben Sie für 15–32 Stunden pro Woche, wenn der Betrieb mehr als 15 Arbeitnehmer hat und Sie dort seit mindestens 6 Monaten beschäftigt sind — der Arbeitgeber kann dann nur aus dringenden betrieblichen Gründen ablehnen.' },
+      { frage: 'Kann ich während der Elternzeit arbeiten?', antwort: 'Ja, Sie dürfen bis zu 32 Stunden pro Woche arbeiten, ohne aus dem Elternzeit-Status zu fallen (32 h seit BEEG-Reform 01.09.2021, vorher 30 h). Für eine Stelle bei einem anderen Arbeitgeber oder eine selbständige Tätigkeit brauchen Sie die Zustimmung Ihres Arbeitgebers (§ 15 Abs. 4 BEEG). Einen klagbaren Anspruch auf Elternzeit-Teilzeit nach § 15 Abs. 6 und 7 BEEG haben Sie für 15–32 Stunden pro Woche, wenn Ihr Arbeitgeber in der Regel mehr als 15 Arbeitnehmer hat und das Arbeitsverhältnis länger als 6 Monate besteht — der Arbeitgeber kann dann nur aus dringenden betrieblichen Gründen ablehnen.' },
       { frage: 'Wie wird der Mutterschutz auf die Elternzeit angerechnet?', antwort: 'Die 8 Wochen (bzw. 12 Wochen bei Früh-/Mehrlingsgeburt) Mutterschutz nach der Geburt werden vollständig auf die Elternzeit der Mutter angerechnet. Die Elternzeit der Mutter beginnt frühestens nach Ende des Mutterschutzes. Für den Vater gibt es diese Anrechnung nicht — seine Elternzeit kann direkt ab Geburt beginnen.' },
       { frage: 'Habe ich während der Elternzeit Kündigungsschutz?', antwort: 'Ja, nach § 18 BEEG besteht ein besonderer Kündigungsschutz ab Anmeldung der Elternzeit (frühestens 8 Wochen vor Beginn, bei Elternzeit zwischen dem 3. und 8. Geburtstag frühestens 14 Wochen) bis zum Ende der Elternzeit. Eine Kündigung ist nur in absoluten Ausnahmefällen mit Zustimmung der zuständigen Landesbehörde zulässig — auch in der Probezeit und unabhängig von der Betriebsgröße.' },
       { frage: 'Was sind Partnermonate?', antwort: 'Für die vollen 14 Monate Basiselterngeld muss jeder Elternteil mindestens 2 Monate Elterngeld beziehen, in der Regel mit Elternzeit (die sogenannten Partnermonate). Nimmt nur ein Elternteil Elternzeit, gibt es maximal 12 Monate Elterngeld. Bei Geburten ab dem 1. April 2024 können Eltern Basiselterngeld nur für höchstens einen Monat gleichzeitig beziehen, und nur in den ersten zwölf Lebensmonaten (Ausnahmen u. a. bei Früh- und Mehrlingsgeburten). Die Elternzeit kann auch länger dauern, aber ab dem 15. Monat unbezahlt.' },
@@ -2808,7 +2818,7 @@ export const arbeitRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Teilzeit während der Elternzeit',
-        html: `<p>Elternzeit bedeutet nicht zwingend null Arbeit: Erlaubt sind <strong>bis zu 32 Wochenstunden</strong>, beim eigenen oder einem anderen Arbeitgeber, ohne den Elternzeit-Status zu verlieren. Die Grenze von 32 Stunden gilt seit der BEEG-Reform vom 1. September 2021 (vorher 30 Stunden). Diese Teilzeit verlängert die Elternzeit nicht, erhält aber Einkommen und Kündigungsschutz.</p><p>Davon zu unterscheiden ist der <strong>klagbare Anspruch</strong> auf Teilzeit (§ 15 Abs. 6 BEEG): Er besteht im Korridor von 15 bis 32 Stunden, wenn der Betrieb mehr als 15 Arbeitnehmer hat und das Arbeitsverhältnis seit mindestens sechs Monaten besteht. Hier kann der Arbeitgeber nur aus dringenden betrieblichen Gründen ablehnen. Wie sich das reduzierte Gehalt darstellt, rechnet der <a href="/arbeit/teilzeit-rechner">Teilzeit-Rechner</a> aus.</p>`,
+        html: `<p>Elternzeit bedeutet nicht zwingend null Arbeit: Erlaubt sind <strong>bis zu 32 Wochenstunden</strong>, ohne den Elternzeit-Status zu verlieren. Für eine Stelle bei einem anderen Arbeitgeber oder eine selbständige Tätigkeit brauchen Sie die Zustimmung Ihres Arbeitgebers (§ 15 Abs. 4 BEEG). Die Grenze von 32 Stunden gilt seit der BEEG-Reform vom 1. September 2021 (vorher 30 Stunden). Diese Teilzeit verlängert die Elternzeit nicht, erhält aber Einkommen und Kündigungsschutz.</p><p>Davon zu unterscheiden ist der <strong>klagbare Anspruch</strong> auf Teilzeit (§ 15 Abs. 6 und 7 BEEG): Er besteht im Korridor von 15 bis 32 Stunden, wenn der Arbeitgeber in der Regel mehr als 15 Arbeitnehmer hat und das Arbeitsverhältnis länger als sechs Monate besteht. Hier kann der Arbeitgeber nur aus dringenden betrieblichen Gründen ablehnen. Wie sich das reduzierte Gehalt darstellt, rechnet der <a href="/arbeit/teilzeit-rechner">Teilzeit-Rechner</a> aus.</p>`,
       },
       {
         typ: 'text',

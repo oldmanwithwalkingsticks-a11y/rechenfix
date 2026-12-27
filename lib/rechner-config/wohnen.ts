@@ -465,7 +465,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'mietrechner',
-    letzteAktualisierung: '2026-12-26',
+    letzteAktualisierung: '2026-12-27',
     zeigtAuthorBio: true,
     titel: 'Mietrechner',
     beschreibung: 'Warmmiete berechnen und Mietbelastung prüfen: Kaltmiete, Nebenkosten und Mietbelastungsquote.',
@@ -491,7 +491,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Welche Nebenkosten sind in der Warmmiete enthalten?',
-        antwort: 'Die Warmmiete umfasst die Kaltmiete plus die umlagefähigen Betriebskosten nach § 2 BetrKV. Dazu zählen typisch Heizung, Warmwasser, Wasser/Abwasser, Müllabfuhr, Hausmeister, Treppenhausreinigung, Gartenpflege, Aufzugswartung, Versicherungen für das Gebäude und Grundsteuer. NICHT in der Warmmiete enthalten sind Strom für die eigene Wohnung, Internet, Telefon, Rundfunkbeitrag, Hausratversicherung und Stellplatz/Garage (sofern separat ausgewiesen). Reparaturen am Gebäude trägt grundsätzlich der Vermieter, nicht die Nebenkosten — Verwaltungskosten dürfen ebenfalls nicht umgelegt werden. Die Betriebskostenabrechnung muss jährlich erfolgen, der Mieter kann die Abrechnung 12 Monate lang einsehen und prüfen.',
+        antwort: 'Die Warmmiete umfasst die Kaltmiete plus die umlagefähigen Betriebskosten nach § 2 BetrKV. Dazu zählen typisch Heizung, Warmwasser, Wasser/Abwasser, Müllabfuhr, Hausmeister, Treppenhausreinigung, Gartenpflege, Aufzugswartung, Versicherungen für das Gebäude und Grundsteuer. NICHT in der Warmmiete enthalten sind Strom für die eigene Wohnung, Internet, Telefon, Rundfunkbeitrag, Hausratversicherung und Stellplatz/Garage (sofern separat ausgewiesen). Reparaturen am Gebäude trägt grundsätzlich der Vermieter, nicht die Nebenkosten — Verwaltungskosten dürfen ebenfalls nicht umgelegt werden. Über Vorauszahlungen muss der Vermieter jährlich abrechnen. Einwände gegen die Abrechnung können Sie bis zum Ende des zwölften Monats nach ihrem Zugang erheben (§ 556 Abs. 3 BGB).',
       },
       {
         frage: 'Wie hoch darf die Kaution sein?',
@@ -507,7 +507,7 @@ export const wohnenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Indexmiete vs. Staffelmiete — wo liegen die Unterschiede?',
-        antwort: 'Bei der Indexmiete (§ 557b BGB) steigt die Miete mit dem Verbraucherpreisindex (VPI) — der Vermieter kann die Miete frühestens nach 12 Monaten mit dem aktuellen Index erhöhen, indem er den Anstieg und die neue Miete in Textform mitteilt (eine E-Mail genügt). Bei der Staffelmiete (§ 557a BGB) sind die Erhöhungen schon im Vertrag fest vereinbart (z. B. +20 €/Jahr oder +3 % alle zwei Jahre) und werden ohne weitere Zustimmung wirksam. Beide Varianten schließen reguläre Mieterhöhungen nach § 558 BGB (Anpassung an ortsübliche Vergleichsmiete) aus. Praxis-Vergleich: Indexmiete ist bei niedriger Inflation günstiger für Mieter, bei hoher Inflation ungünstiger; Staffelmiete bietet Planungssicherheit für beide Seiten, kann aber bei moderaterer Inflation deutlich über dem ortsüblichen Niveau enden. Mietpreisbremse gilt bei beiden Varianten für die Anfangsmiete.',
+        antwort: 'Bei der Indexmiete (§ 557b BGB) steigt die Miete mit dem Verbraucherpreisindex (VPI) — der Vermieter kann die Miete frühestens nach 12 Monaten mit dem aktuellen Index erhöhen, indem er den Anstieg und die neue Miete in Textform mitteilt (eine E-Mail genügt). Bei der Staffelmiete (§ 557a BGB) stehen die Erhöhungen schon schriftlich im Vertrag und werden ohne weitere Zustimmung wirksam. Für jede Staffel muss dort die neue Miete oder die Erhöhung in Euro stehen, etwa 20 € mehr ab dem zweiten Jahr; ein Prozentsatz genügt nicht. Jede Staffel gilt mindestens ein Jahr. Beide Varianten schließen reguläre Mieterhöhungen nach § 558 BGB (Anpassung an ortsübliche Vergleichsmiete) aus. Praxis-Vergleich: Indexmiete ist bei niedriger Inflation günstiger für Mieter, bei hoher Inflation ungünstiger; Staffelmiete bietet Planungssicherheit für beide Seiten, kann aber bei moderaterer Inflation deutlich über dem ortsüblichen Niveau enden. Die Mietpreisbremse gilt bei der Indexmiete nur für die Miete zu Beginn (§ 557b Abs. 4 BGB), bei der Staffelmiete für jede einzelne Staffel (§ 557a Abs. 4 BGB).',
       },
     ],
     contentBloecke: [
@@ -607,7 +607,7 @@ export const wohnenRechner: RechnerConfig[] = [
         zeilen: [
           { kriterium: 'Was in der Anzeige steht', a: 'ein Betrag, alles drin', b: 'Kaltmiete plus „zzgl. NK"' },
           { kriterium: 'Vergleichbarkeit', a: 'direkt mit anderer Warmmiete', b: 'erst nach Addition vergleichbar' },
-          { kriterium: 'Risiko', a: 'Pauschale kann Nachzahlung verdecken', b: 'NK-Vorauszahlung evtl. zu niedrig angesetzt' },
+          { kriterium: 'Risiko', a: 'bei einer Pauschale keine Nachzahlung, aber auch keine Rückzahlung', b: 'Vorauszahlung zu niedrig angesetzt, dann Nachzahlung' },
           { kriterium: 'Worauf achten', a: 'Pauschale oder Vorauszahlung?', b: 'NK realistisch? Jahresabrechnung prüfen' },
           { kriterium: 'Fürs Budget zählt', a: 'die Warmmiete', b: 'Kaltmiete + realistische NK' },
         ],
@@ -2901,7 +2901,7 @@ export const wohnenRechner: RechnerConfig[] = [
   },
   {
     slug: 'mietpreisbremse-rechner',
-    letzteAktualisierung: '2026-12-26',
+    letzteAktualisierung: '2026-12-27',
     titel: 'Mietpreisbremse-Rechner',
     beschreibung: 'Mietpreisbremse prüfen: Ist Ihre Miete zulässig und wie viel können Sie zurückfordern?',
     kategorie: 'Wohnen & Energie',

@@ -54,6 +54,8 @@ export default function MietpreisbremseRechner() {
   const vormieteZaehlt = ausnahme === 'vormiete' && ergebnis.maxProM2 === nVormiete;
   const grenzeName = vormieteZaehlt ? 'Vormiete' : '110 %';
   const aktAusnahme = AUSNAHMEN.find(a => a.key === ausnahme)!;
+  // Ohne Bremse gibt es keine Höchstmiete: Aufschlüsselung, Kopiertext und KI-Angaben nennen dann nur den Grund.
+  const grundOhneBremse = giltBremse ? aktAusnahme.label : 'am Ort gilt keine Mietpreisbremse';
 
   const fehlend = fehlendeFelder(
     ['Ortsübliche Vergleichsmiete', vergleichsmiete, '>0'],
@@ -160,23 +162,36 @@ export default function MietpreisbremseRechner() {
               <td className="py-2">Ortsübliche Vergleichsmiete</td>
               <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(nVergleich)} €/m²</td>
             </tr>
-            <tr className="text-gray-600 dark:text-gray-400">
-              <td className="py-2">Max. zulässige Miete ({grenzeName})</td>
-              <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(ergebnis.maxProM2)} €/m²</td>
-            </tr>
-            <tr className="text-gray-600 dark:text-gray-400">
-              <td className="py-2">Max. Kaltmiete/Monat ({formatEingabe(nFlaeche)} m²)</td>
-              <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(ergebnis.maxMonat)} €</td>
-            </tr>
+            {ergebnis.greiftBremse && (
+              <>
+                <tr className="text-gray-600 dark:text-gray-400">
+                  <td className="py-2">Max. zulässige Miete ({grenzeName})</td>
+                  <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(ergebnis.maxProM2)} €/m²</td>
+                </tr>
+                <tr className="text-gray-600 dark:text-gray-400">
+                  <td className="py-2">Max. Kaltmiete/Monat ({formatEingabe(nFlaeche)} m²)</td>
+                  <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(ergebnis.maxMonat)} €</td>
+                </tr>
+              </>
+            )}
             <tr className="text-gray-600 dark:text-gray-400">
               <td className="py-2">Ihre aktuelle Kaltmiete/Monat</td>
               <td className="py-2 text-right font-medium text-gray-800 dark:text-gray-200 tabular-nums">{fmt(ergebnis.istMonat)} €</td>
             </tr>
             <tr className="border-t-2 border-primary-200 dark:border-primary-500/40 font-bold">
-              <td className="py-2 text-primary-700 dark:text-primary-300">Differenz / Monat</td>
-              <td className={`py-2 text-right tabular-nums ${zuHoch ? 'text-red-700 dark:text-red-300' : 'text-green-700 dark:text-green-400'}`}>
-                {zuHoch ? '+' : ''}{fmt(ergebnis.ueberhoehungMonat)} €
-              </td>
+              {ergebnis.greiftBremse ? (
+                <>
+                  <td className="py-2 text-primary-700 dark:text-primary-300">Differenz / Monat</td>
+                  <td className={`py-2 text-right tabular-nums ${zuHoch ? 'text-red-700 dark:text-red-300' : 'text-green-700 dark:text-green-400'}`}>
+                    {zuHoch ? '+' : ''}{fmt(ergebnis.ueberhoehungMonat)} €
+                  </td>
+                </>
+              ) : (
+                <>
+                  <td className="py-2 text-primary-700 dark:text-primary-300">Grenze der Mietpreisbremse</td>
+                  <td className="py-2 text-right text-gray-800 dark:text-gray-200">gilt hier nicht</td>
+                </>
+              )}
             </tr>
           </tbody>
         </table>
@@ -199,7 +214,7 @@ export default function MietpreisbremseRechner() {
       <ErgebnisAktionen
         ergebnisText={
           !ergebnis.greiftBremse
-            ? `Mietpreisbremse greift nicht: ${aktAusnahme.label}`
+            ? `Mietpreisbremse greift nicht: ${grundOhneBremse}`
             : zuHoch
               ? `Mietpreisbremse: Ihre Miete ist ${fmt(ergebnis.ueberhoehungMonat)} €/Monat zu hoch (${fmt0(ergebnis.ueberhoehungJahr)} €/Jahr). Max. zulässig: ${fmt(ergebnis.maxProM2)} €/m²`
               : `Mietpreisbremse: Miete ist zulässig (${fmt(nMiete)} €/m² ≤ ${fmt(ergebnis.maxProM2)} €/m²)`
@@ -218,12 +233,16 @@ export default function MietpreisbremseRechner() {
           ...(ausnahme === 'vormiete' ? { vormieteEuroProM2: fmt(nVormiete) } : {}),
         }}
         ergebnis={{
-          maxZulaessigEuroProM2: fmt(ergebnis.maxProM2),
-          maxMietMonatEuro: fmt(ergebnis.maxMonat),
+          bremseGreift: ergebnis.greiftBremse ? 'Ja' : `Nein: ${grundOhneBremse}`,
           aktuellMonatEuro: fmt(ergebnis.istMonat),
-          ueberhoehungMonatEuro: fmt(ergebnis.ueberhoehungMonat),
-          ueberhoehungJahrEuro: fmt0(ergebnis.ueberhoehungJahr),
-          bremseGreift: ergebnis.greiftBremse ? 'Ja' : 'Nein',
+          ...(ergebnis.greiftBremse
+            ? {
+                maxZulaessigEuroProM2: fmt(ergebnis.maxProM2),
+                maxMietMonatEuro: fmt(ergebnis.maxMonat),
+                ueberhoehungMonatEuro: fmt(ergebnis.ueberhoehungMonat),
+                ueberhoehungJahrEuro: fmt0(ergebnis.ueberhoehungJahr),
+              }
+            : {}),
         }}
       />
       </ErgebnisBereich>

@@ -5,7 +5,8 @@
  *   - DGE, Referenzwert: 0,8 g/kg für Erwachsene unter 65 Jahren, 1,0 g/kg ab 65 Jahren (Schätzwert).
  *   - DGE, Positionspapier „Proteinzufuhr im Sport“, Ernährungs Umschau 7/2020: bis etwa fünf Stunden Sport in der Woche
  *     kein höherer Bedarf, darüber 1,2 bis 2,0 g/kg. Ab 2 g/kg auf Dauer sind Schäden an den Nieren nicht auszuschließen.
- *   - EFSA: keine Obergrenze; das Doppelte des Referenzwerts (1,6 g/kg) gilt bei Erwachsenen als sicher.
+ *   - EFSA: keine Obergrenze; das Doppelte ihres Referenzwerts von 0,83 g/kg, also rund 1,7 g/kg, gilt bei Erwachsenen als sicher
+ *     (EFSA Journal 2012;10(2):2557).
  *   - ISSN, Position Stand 2017: 1,4 bis 2,0 g/kg genügen den meisten Sporttreibenden; 20 bis 40 g je Portion.
  * Die Werte je Aktivität innerhalb der Spanne und die Zuschläge für die Ziele sind Rechenannahmen von rechenfix.
  */
@@ -18,8 +19,11 @@ export const DGE_PROTEIN = { bis64: 0.8, ab65: 1.0 };
 /** Spanne der DGE für Menschen, die mehr als etwa fünf Stunden in der Woche trainieren. */
 export const DGE_SPORT = { von: 1.2, bis: 2.0, abStundenProWoche: 5 };
 
-/** Vom EFSA-Gremium als sicher eingestuft: das Doppelte des Referenzwerts. */
-export const EFSA_SICHER = 2 * DGE_PROTEIN.bis64;
+/** Referenzwert der EFSA für Erwachsene in g je kg; die DGE rundet auf 0,8. */
+export const EFSA_REFERENZ = 0.83;
+
+/** Vom EFSA-Gremium als sicher eingestuft: das Doppelte des eigenen Referenzwerts. */
+export const EFSA_SICHER = 2 * EFSA_REFERENZ;
 
 /** Mehr gibt der Rechner nicht aus, auch nicht mit Zuschlag (vorher bis 2,3 g/kg). */
 export const PROTEIN_OBERGRENZE = DGE_SPORT.bis;

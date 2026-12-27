@@ -1304,7 +1304,7 @@ export const alltagRechner: RechnerConfig[] = [
   },
   {
     slug: 'kaffee-kosten-rechner',
-    letzteAktualisierung: '2026-12-26',
+    letzteAktualisierung: '2026-12-27',
     titel: 'Kaffee-Kosten-Rechner',
     beschreibung: 'Berechnen Sie Ihre täglichen, monatlichen und jährlichen Kaffeekosten — mit Spartipps und Vergleichen.',
     kategorie: 'Alltag',
@@ -1356,7 +1356,7 @@ export const alltagRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Welche Kosten beim Kaffee zusammenkommen',
-        html: `<p>Was eine Tasse kostet, hängt stark von der Zubereitung ab. Beim <strong>Filterkaffee</strong> oder in der French Press zählen praktisch nur die Bohnen — gemahlener Kaffee aus dem Supermarkt liegt grob bei 15 Cent pro Tasse. <strong>Kapseln und Pads</strong> sind bequem, aber deutlich teurer: Pro Portion kommen schnell 30 bis 40 Cent zusammen, weil man Kaffee und Verpackung mitbezahlt.</p><p>Hinzu kommt bei Vollautomaten und Maschinen die <strong>Anschaffung</strong>, die sich über die Nutzungsdauer auf jede Tasse verteilt, sowie <strong>Strom</strong>, Entkalker und Reinigung. Den größten Sprung macht der <strong>Café-Aufschlag</strong>: Ein Kaffee außer Haus kostet ein Vielfaches der Zutaten, weil Personal, Miete, Service und Marge eingepreist sind — 3,50 Euro und mehr sind üblich, bei großen Ketten auch 5 Euro. Für die ehrliche Kostenrechnung lohnt es sich, alle diese Posten zu sehen statt nur den Bohnenpreis. Dieser Rechner arbeitet mit dem Preis pro fertiger Tasse, in den Sie Ihre realen Kosten einsetzen können. Der größte Hebel liegt fast immer beim Kaffee außer Haus.</p>`,
+        html: `<p>Was eine Tasse kostet, hängt stark von der Zubereitung ab. Beim <strong>Filterkaffee</strong> oder in der French Press zählen praktisch nur die Bohnen — gemahlener Kaffee aus dem Supermarkt liegt grob bei 15 Cent pro Tasse. <strong>Kapseln und Pads</strong> sind bequem, aber deutlich teurer: Pro Portion kommen schnell 30 bis 50 Cent zusammen, weil man Kaffee und Verpackung mitbezahlt.</p><p>Hinzu kommt bei Vollautomaten und Maschinen die <strong>Anschaffung</strong>, die sich über die Nutzungsdauer auf jede Tasse verteilt, sowie <strong>Strom</strong>, Entkalker und Reinigung. Den größten Sprung macht der <strong>Café-Aufschlag</strong>: Ein Kaffee außer Haus kostet ein Vielfaches der Zutaten, weil Personal, Miete, Service und Marge eingepreist sind — 3,50 Euro und mehr sind üblich, bei großen Ketten auch 5 Euro. Für die ehrliche Kostenrechnung lohnt es sich, alle diese Posten zu sehen statt nur den Bohnenpreis. Dieser Rechner arbeitet mit dem Preis pro fertiger Tasse, in den Sie Ihre realen Kosten einsetzen können. Der größte Hebel liegt fast immer beim Kaffee außer Haus.</p>`,
       },
       {
         typ: 'beispielrechnung',
@@ -1416,13 +1416,13 @@ export const alltagRechner: RechnerConfig[] = [
           { label: '1 Jahr', wert: '≈ 2.555 €', hinweis: 'Café to go, 2 Tassen/Tag als Beispiel' },
           { label: '5 Jahre', wert: '≈ 12.775 €' },
           { label: '10 Jahre', wert: '≈ 25.550 €' },
-          { label: '30 Jahre', wert: '≈ 76.650 €', hinweis: 'Größenordnung eines Kleinwagens oder mehrerer Urlaube' },
+          { label: '30 Jahre', wert: '≈ 76.650 €', hinweis: 'nur wenn der Preis 30 Jahre gleich bleibt' },
         ],
       },
       {
         typ: 'text',
         titel: 'Was die Hochrechnung zeigt — und was nicht',
-        html: `<p>Große Mehrjahressummen wirken eindrucksvoll, lassen sich aber leicht missverstehen. Die rund 76.000 Euro für 30 Jahre Café-Kaffee entstehen nur, wenn man jeden Tag zwei Tassen außer Haus kauft und der Preis konstant bleibt — beides sind Annahmen, keine Vorhersagen. Schon wer am Wochenende zu Hause bleibt oder gelegentlich pausiert, liegt deutlich darunter. Die Zahl ist also eine Obergrenze des Modells, kein Schicksal.</p><p>Sinnvoll ist die Hochrechnung trotzdem: Sie übersetzt eine unscheinbare Gewohnheit in eine greifbare Größenordnung und macht Entscheidungen vergleichbar. Ob dieses Geld besser angelegt wäre, ist eine persönliche Frage — für manche ist der tägliche Café-Besuch ein fester Bestandteil von Lebensqualität, für andere ein leicht verzichtbarer Posten. Der Rechner trifft diese Wertung nicht. Er zeigt nur die Summe, damit Sie sie bewusst gegen den Nutzen abwägen können. Genau darin liegt der praktische Wert: nicht im Verzicht um seiner selbst willen, sondern in der informierten Wahl.</p>`,
+        html: `<p>Große Mehrjahressummen wirken eindrucksvoll, lassen sich aber leicht missverstehen. Die rund 77.000 Euro für 30 Jahre Café-Kaffee entstehen nur, wenn man jeden Tag zwei Tassen außer Haus kauft und der Preis konstant bleibt — beides sind Annahmen, keine Vorhersagen. Schon wer am Wochenende zu Hause bleibt oder gelegentlich pausiert, liegt deutlich darunter. Die Zahl ist also eine Obergrenze des Modells, kein Schicksal.</p><p>Sinnvoll ist die Hochrechnung trotzdem: Sie übersetzt eine unscheinbare Gewohnheit in eine greifbare Größenordnung und macht Entscheidungen vergleichbar. Ob dieses Geld besser angelegt wäre, ist eine persönliche Frage — für manche ist der tägliche Café-Besuch ein fester Bestandteil von Lebensqualität, für andere ein leicht verzichtbarer Posten. Der Rechner trifft diese Wertung nicht. Er zeigt nur die Summe, damit Sie sie bewusst gegen den Nutzen abwägen können. Genau darin liegt der praktische Wert: nicht im Verzicht um seiner selbst willen, sondern in der informierten Wahl.</p>`,
       },
       {
         typ: 'checkliste',

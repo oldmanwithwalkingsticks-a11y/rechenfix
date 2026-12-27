@@ -15,7 +15,7 @@ type Typ = WertverlustTyp;
 
 const TYP_LABEL: Record<Typ, string> = {
   verbrenner: 'Verbrenner (Volumen)',
-  premium:    'Premium / SUV (wertstabil)',
+  premium:    'Besonders wertstabiles Modell',
   elektro:    'Elektro (Volumen)',
 };
 
@@ -92,6 +92,12 @@ export default function WertverlustAutoRechner() {
             <option key={t} value={t}>{TYP_LABEL[t]}</option>
           ))}
         </select>
+        {typ === 'premium' && (
+          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+            Nur wenige Modelle halten ihren Wert so gut, 2026 etwa Dacia Jogger, Porsche 911 und Mercedes G-Klasse.
+            Für alle anderen Benziner und Diesel, auch teure, passt „Verbrenner (Volumen)“ besser.
+          </p>
+        )}
       </div>
 
       <ErgebnisBereich fehlend={fehlend}>

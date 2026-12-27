@@ -41,6 +41,31 @@ const GII = 'https://www.gesetze-im-internet.de';
 export const AENDERUNGEN: Aenderung[] = [
   // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
   {
+    datum: '2026-12-27',
+    art: 'korrektur',
+    titel: 'Elf Rechner: Aussagen zu Urlaub, Miete, Teilzeit und Autos berichtigt',
+    text:
+      'Bei einer eigenen Nachprüfung sind falsche Aussagen in den Texten aufgefallen. Zwei Stellen betreffen auch die Anzeige: ' +
+      'Der Mietpreisbremse-Rechner nannte in manchen Fällen eine Höchstmiete, die nicht gilt, und der Wertverlust-Rechner ' +
+      'behandelte jedes Premiumauto und jeden SUV als besonders wertstabil.',
+    punkte: [
+      { rechner: ['urlaubstage-rechner'], text: 'Wer während des Jahres von Vollzeit auf weniger Arbeitstage wechselt, behält den bis dahin erworbenen Urlaub ungekürzt. Dort stand, er sei umzurechnen. Bei 30 Tagen und einem Wechsel von fünf auf drei Tage zum 1. Juli sind es 24 Tage.' },
+      { rechner: ['mietrechner'], text: 'Eine Staffelmiete muss jede Erhöhung in Euro nennen, „+3 %“ genügt nicht. Die Mietpreisbremse gilt für jede Staffel, nicht nur für die Miete zu Beginn. Bei einer Nebenkostenpauschale gibt es keine Nachzahlung.' },
+      { rechner: ['mietpreisbremse-rechner'], text: 'Bei Neubau und anderen Ausnahmen zeigte die Aufschlüsselung trotzdem eine Höchstmiete und eine Differenz. Jetzt steht dort, dass die Grenze nicht gilt.' },
+      { rechner: ['teilzeit-rechner', 'elternzeit-rechner'], text: 'Der Anspruch auf Teilzeit gilt ab mehr als 15 Beschäftigten beim Arbeitgeber, nicht im einzelnen Betrieb. Wer in der Elternzeit bei einem anderen Arbeitgeber arbeiten will, braucht die Zustimmung des eigenen.' },
+      { rechner: ['reichweiten-rechner', 'spritkosten-rechner'], text: 'Verbrenner brauchen im Alltag im Schnitt 17 bis 21 % mehr als vom Hersteller angegeben, so Messungen der EU-Kommission. Auf der einen Seite stand „meist nah am Normwert“, auf der anderen 15 bis 30 % ohne Quelle.' },
+      { rechner: ['leasingfaktor-rechner', 'wertverlust-auto-rechner'], text: 'Teure Autos galten als wertstabiler, Kleinwagen als weniger wertstabil. Prognosen von JD Power Schwacke zeigen das nicht. Die Auswahl „Premium / SUV“ heißt jetzt „Besonders wertstabiles Modell“ und passt nur für wenige Autos.' },
+      { rechner: ['protein-rechner'], text: 'Als sicher nennt die europäische Behörde EFSA rund 1,7 g je kg Körpergewicht am Tag, nicht 1,6.' },
+      { rechner: ['kaffee-kosten-rechner'], text: 'Zwei Tassen Café to go am Tag kosten in 30 Jahren rund 77.000 €, im Text standen 76.000.' },
+    ],
+    quellen: [
+      { titel: 'Bundesarbeitsgericht, 10.02.2015, 9 AZR 53/14 (F)', url: 'https://www.bundesarbeitsgericht.de/wp-content/uploads/2021/01/9-AZR-53-14--F.pdf' },
+      { titel: '§ 557a BGB: Staffelmiete', url: `${GII}/bgb/__557a.html` },
+      { titel: '§ 8 TzBfG: Anspruch auf Teilzeit', url: `${GII}/tzbfg/__8.html` },
+      { titel: 'EU-Kommission: Verbrauch von Pkw im Alltag', url: 'https://climate.ec.europa.eu/news-other-reads/news/publication-real-world-co2-emissions-and-fuel-consumption-cars-and-vans-collected-2022-2024-07-26_en' },
+    ],
+  },
+  {
     datum: '2026-12-26',
     art: 'korrektur',
     titel: 'Zwölf Rechner: Urlaub, Miete, Preise und Vergleiche berichtigt',

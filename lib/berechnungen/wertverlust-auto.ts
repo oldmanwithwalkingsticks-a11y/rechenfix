@@ -8,7 +8,12 @@
  *
  *   elektro     0,68 × 0,84 × 0,87 = 49,7 %   (bis 23.12.2026: 0,70 × 0,86 × 0,89 = 53,6 %, das war zu hoch)
  *   verbrenner  0,76 × 0,87 × 0,90 = 59,5 %   (Volumenmodelle; Benziner und Diesel zusammen)
- *   premium     0,80 × 0,89 × 0,91 = 64,8 %   (wertstabile Modelle)
+ *   premium     0,80 × 0,89 × 0,91 = 64,8 %   (besonders wertstabile Modelle; bis 26.12.2026 „Premium / SUV“)
+ *
+ * „premium“ steht für die besten Modelle am Markt, nicht für eine Preisklasse: Die Prognosen von AUTO BILD und JD Power
+ * Schwacke nennen nach drei Jahren und 60.000 km 69,5 % (G-Klasse), 65,2 % (Dacia Jogger) und 64,9 % (Porsche 911), für
+ * die beste Oberklasse aber 54,5 % und den besten Kleinwagen 61,9 %. Stand: 15.10.2026, jährlich im Oktober.
+ * Quelle: https://www.autobild.de/artikel/wertmeister-2026-28853349.html
  *
  * Halbjährlich gegen die DAT halten: Termin `eauto-verbrenner-annahmen` in lib/termine.ts. Ändern sich Raten, die Texte
  * des wertverlust-auto-rechner in lib/rechner-config/auto.ts nachziehen (dort stehen Beispiele mit festen Zahlen) und den
