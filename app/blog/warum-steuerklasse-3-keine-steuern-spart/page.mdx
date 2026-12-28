@@ -14,6 +14,7 @@ export const metadata = {
     type: 'article',
     locale: 'de_DE',
     publishedTime: artikel.datum,
+    modifiedTime: artikel.aktualisiert,
     images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: artikel.titel }],
   },
   twitter: {
@@ -29,7 +30,7 @@ export const metadata = {
   headline: artikel.titel,
   description: artikel.beschreibung,
   datePublished: artikel.datum,
-  dateModified: artikel.datum,
+  dateModified: artikel.aktualisiert ?? artikel.datum,
   image: '/blog/steuerklassen-titelbild.png',
 })} />
 
@@ -41,7 +42,7 @@ export const metadata = {
 
 # Steuerklasse 3 spart keine Steuern – und warum das trotzdem nicht die ganze Wahrheit ist
 
-<ArtikelDatum datum={artikel.datum} />
+<ArtikelDatum datum={artikel.datum} aktualisiert={artikel.aktualisiert} />
 
 <Bild src="/blog/steuerklassen-titelbild.png" alt="Ein aufgeschlagener Kalender auf einem Schreibtisch, daneben zwölf unterschiedlich hohe Münzstapel in einer Reihe und am Ende ein einzelner größerer Stapel" caption="Zwölf Monate, zwölf verschiedene Beträge – und am Jahresende trotzdem dieselbe Summe." width={1200} height={675} />
 
@@ -153,7 +154,7 @@ handfest praktisches Problem.
 Der Gesetzgeber weiß, dass III/V eine Lücke zwischen Vorauszahlung und tatsächlicher
 Steuer erzeugt. Deshalb hat er den Ausgleich nicht dem Zufall überlassen.
 
-§ 46 Absatz 2 Nummer 3 Buchstabe a EStG ordnet an, dass eine Veranlagung
+§ 46 Absatz 2 Nummer 3a EStG ordnet an, dass eine Veranlagung
 durchzuführen ist, wenn beide Ehegatten Arbeitslohn bezogen haben und bei einem von
 ihnen der Steuerabzug nach der Steuerklasse V oder VI vorgenommen wurde. Dasselbe
 gilt beim Faktorverfahren nach § 39f EStG.
@@ -203,7 +204,7 @@ anderen.
 
 Der Preis dafür ist Bürokratie. Der Faktor muss beantragt werden, er gilt für
 das laufende und das folgende Kalenderjahr, danach neu. Und die Pflicht zur
-Steuererklärung bleibt: § 46 Absatz 2 Nummer 3 Buchstabe a EStG erfasst das
+Steuererklärung bleibt: § 46 Absatz 2 Nummer 3a EStG erfasst das
 Faktorverfahren genauso wie III/V.
 
 <RechnerLoader slug="steuerklassen-vergleich-rechner" />
@@ -264,24 +265,36 @@ Beides zusammen heißt: Die Faustregel ist eine brauchbare Sicherheitsmarge, abe
 ist nicht das Gesetz. Wer sich auf sie verlässt, liegt meistens richtig. Wer sie für
 die Vorschrift hält, kann sich in beide Richtungen irren.
 
-### Arbeitslosengeld: der 1. Januar
+### Arbeitslosengeld: der 1. Januar und was danach kommt
 
-Beim ALG I gilt etwas völlig anderes. § 153 Absatz 2 SGB III:
+Beim ALG I gilt etwas völlig anderes. § 153 Absatz 2 SGB III beginnt so:
 
 > Die Feststellung der Lohnsteuer richtet sich nach der Lohnsteuerklasse, die zu
 > Beginn des Jahres, in dem der Anspruch entstanden ist, als
 > Lohnsteuerabzugsmerkmal gebildet war.
 
-Kein Zwölf-Monats-Zeitraum. Keine überwiegende Zahl von Monaten. Ein einziger
-Stichtag: der 1. Januar des Jahres, in dem der Anspruch entsteht.
+Kein Zwölf-Monats-Zeitraum. Keine überwiegende Zahl von Monaten. Ausgangspunkt ist
+ein einziger Tag: der 1. Januar des Jahres, in dem der Anspruch entsteht. Gilt die
+neue Klasse schon an diesem Tag, zählt sie sofort, ohne jede Wartezeit.
 
-Wer im März arbeitslos wird, für den zählt die Klasse, die am 1. Januar eingetragen
-war — selbst wenn er sie im Februar gewechselt hat. Und wer im Dezember gewechselt
-hat, profitiert ab dem 1. Januar sofort, ohne jede Wartezeit.
+Dabei bleibt es aber nicht. Nach dem nächsten Satz des Gesetzes zählen spätere
+Änderungen ab dem Tag, an dem ihre Voraussetzungen vorliegen. Ein Beispiel ist der
+Wechsel in die Klasse II, wenn jemand sein Kind inzwischen allein erzieht.
 
-Absatz 3 lässt spätere Wechsel unter Bedingungen zu und verlangt dabei
-ausdrücklich, den Faktor nach § 39f EStG zu berücksichtigen. Aber der Grundfall ist
-der Jahresbeginn.
+Tauschen Eheleute ihre Klassen, stellt Absatz 3 eine Bedingung. Die neuen Klassen
+zählen ab dem Tag, an dem sie wirksam werden, wenn sie zum Verhältnis der beiden Löhne
+passen. Maßgeblich ist dabei der Lohn vor der Arbeitslosigkeit. Nach den Weisungen der
+Bundesagentur für Arbeit genügt es, dass das Paar mit der neuen Kombination weniger
+Lohnsteuer zahlt als mit der alten; ein Wechsel ins Faktorverfahren wird immer
+anerkannt. Passen die Klassen nicht, zählt der Tausch nur, wenn er das
+Arbeitslosengeld senkt.
+
+Wer im Februar von V in III wechselt und im April arbeitslos wird, bekommt sein
+Arbeitslosengeld also nach der III, wenn er in der Ehe mehr verdient hat. Hat der
+Partner mehr verdient, bleibt es bei der V vom Jahresanfang. In die andere Richtung
+zählt der Tausch immer: Geht der Arbeitslose von III in V, damit der Partner mehr
+Netto hat, sinkt sein Arbeitslosengeld ab diesem Tag. Die Frage gehört deshalb vor
+dem Tausch an die Agentur für Arbeit, nicht danach.
 
 Die Sieben-Monats-Regel hat hier schlicht keine Grundlage. Sie stammt aus einem
 anderen Gesetz.
@@ -354,15 +367,25 @@ Kinderfreibetrag und Kindergeld, Anhebung des Alleinerziehenden-Entlastungsbetra
 Zu Steuerklassen: nichts. Auch nicht in der Liste der ausdrücklich nicht
 übernommenen Vorhaben. Das Thema kommt schlicht nicht vor.
 
-Der Stand ist damit: Die Steuerklassen III und V gelten unverändert. Es gibt keinen
-Gesetzentwurf, kein Datum und keine Zusage im Regierungsprogramm. Wer heute liest,
-die Abschaffung sei beschlossen, liest die Beschreibung eines Entwurfs, der vor über
-anderthalb Jahren gestrichen wurde.
+Im November 2026 kam das Vorhaben trotzdem zurück. Das Bundesfinanzministerium hat
+einen Referentenentwurf für ein Steuervereinfachungsgesetz 2027 geschrieben, datiert
+auf den 10. November. Er liegt den Verbänden vor, veröffentlicht hat ihn das
+Ministerium bisher nicht. Nach der Zusammenfassung der Wirtschaftsprüfer von KPMG
+sollen die Klassen III und V zum 1. Januar 2030 in die Klasse IV mit Faktor übergehen.
+
+Ein Referentenentwurf ist die erste Fassung aus einem Ministerium, noch kein Vorschlag
+der Bundesregierung. Danach kommen Kabinett, Bundestag und Bundesrat, und genau auf
+diesem Weg wurde dasselbe Vorhaben 2024 gestrichen.
+
+Der Stand im Dezember 2026 ist damit: Die Steuerklassen III und V gelten unverändert.
+Es gibt wieder einen Entwurf und ein geplantes Datum, aber keinen Beschluss. Wer heute
+schreibt, die Abschaffung sei beschlossen, hält einen Entwurf für ein Gesetz.
 
 Das Bemerkenswerte daran ist nicht der Irrtum. Das Bemerkenswerte ist, wie schnell er
-sich verfestigt hat. Eine Legende, die üblicherweise Jahrzehnte braucht, ist hier in
-achtzehn Monaten entstanden — weil ein Gesetzentwurf breit berichtet wurde und seine
-Streichung nicht.
+sich verfestigt hat. Eine Legende, die üblicherweise Jahrzehnte braucht, war hier nach
+achtzehn Monaten fertig — weil ein Gesetzentwurf breit berichtet wurde und seine
+Streichung nicht. Dass der neue Entwurf dasselbe Datum nennt, macht sie nicht
+nachträglich wahr.
 
 ## Der Sonderfall, den kaum ein Ratgeber behandelt
 
@@ -405,12 +428,13 @@ Effekt ist die Verteilung über das Jahr — und die Pflicht, am Ende abzurechne
 
 **Zweitens:** Für Lohnersatzleistungen ist die Wahl sehr wohl relevant, und zwar mit
 drei verschiedenen Fristenlogiken. Wer plant, muss wissen, welche Leistung ansteht:
-Elterngeld verlangt Vorlauf über den größeren Teil eines Jahres, ALG I hängt
-am 1. Januar, Krankengeld an den letzten Wochen.
+Elterngeld verlangt Vorlauf über den größeren Teil eines Jahres. Beim ALG I zählt die
+Klasse vom Jahresanfang, ein späterer Tausch unter Eheleuten nur unter Bedingungen.
+Krankengeld hängt an den letzten Wochen.
 
 Und daraus folgt etwas, das in den Fristen selbst versteckt liegt. Elterngeld lässt
 sich planen — man weiß Monate vorher Bescheid, und das Gesetz verlangt genau diesen
-Vorlauf. Arbeitslosengeld lässt sich oft teilweise planen, und der Stichtag ist ein
+Vorlauf. Arbeitslosengeld lässt sich oft teilweise planen, und der Ausgangspunkt ist ein
 Datum im Kalender. Krankengeld lässt sich überhaupt nicht planen — und ausgerechnet
 dort ist das Fenster am kürzesten.
 
@@ -463,6 +487,13 @@ zufällig richtig — aber aus dem falschen Grund. Ich hatte nicht gelesen, dass
 Regelung gestrichen wurde. Ich hatte nur aufgehört, davon zu hören.
 </KarstenSagt>
 
+Karstens Zeilen sind vom August 2026. Der neue Entwurf kam erst danach.
+
+**Berichtigt im Dezember 2026:** Im Artikel und in der Grafik stand, beim
+Arbeitslosengeld zähle nur die Klasse vom 1. Januar. Spätere Änderungen zählen mit, der
+Tausch zwischen Eheleuten unter Bedingungen. Neu ist der Stand zum Entwurf vom November
+2026.
+
 <Quellen eintraege={[
   {
     titel: '§ 32a EStG — Einkommensteuertarif, Absatz 5 Splittingverfahren',
@@ -487,7 +518,7 @@ Regelung gestrichen wurde. Ich hatte nur aufgehört, davon zu hören.
   {
     titel: '§ 46 EStG — Veranlagung bei Bezug von Einkünften aus nichtselbständiger Arbeit',
     url: 'https://www.gesetze-im-internet.de/estg/__46.html',
-    hinweis: 'Absatz 2 Nummer 3 Buchstabe a macht die Steuererklärung bei III/V zur Pflicht, nicht zur Möglichkeit. Das ist der Mechanismus, über den die unterjährige Vorwegnahme wieder eingesammelt wird.',
+    hinweis: 'Absatz 2 Nummer 3a macht die Steuererklärung bei III/V zur Pflicht, nicht zur Möglichkeit. Das ist der Mechanismus, über den die unterjährige Vorwegnahme wieder eingesammelt wird.',
   },
   {
     titel: '§ 26b EStG — Zusammenveranlagung von Ehegatten',
@@ -502,7 +533,12 @@ Regelung gestrichen wurde. Ich hatte nur aufgehört, davon zu hören.
   {
     titel: '§ 153 SGB III — Leistungsentgelt beim Arbeitslosengeld',
     url: 'https://www.gesetze-im-internet.de/sgb_3/__153.html',
-    hinweis: 'Absatz 2 nennt einen einzigen Stichtag: den Beginn des Jahres, in dem der Anspruch entsteht. Absatz 3 lässt spätere Wechsel unter Bedingungen zu und verweist dabei auf den Faktor nach § 39f EStG. Belegt, dass die Sieben-Monats-Regel hier keine Grundlage hat.',
+    hinweis: 'Absatz 2 nennt den Ausgangspunkt, die Klasse zu Beginn des Jahres, in dem der Anspruch entsteht; spätere Änderungen zählen ab ihrem Tag. Absatz 3 regelt den Tausch zwischen Eheleuten: Er zählt, wenn die neuen Klassen dem Verhältnis der Arbeitsentgelte entsprechen oder das Arbeitslosengeld dadurch sinkt. Belegt auch, dass die Sieben-Monats-Regel hier keine Grundlage hat.',
+  },
+  {
+    titel: 'Bundesagentur für Arbeit — Fachliche Weisungen zu § 153 SGB III, gültig ab 21.11.2025',
+    url: 'https://www.arbeitsagentur.de/datei/fw-sgb-iii-153_ba043041.pdf',
+    hinweis: 'Abschnitt 153.3 zum Tausch der Klassen: ab wann er zählt, auch zwischen Jahresbeginn und Anspruch (Absatz 3), dass ein geringerer Lohnsteuerabzug als vorher genügt (Absatz 6) und dass der Wechsel ins Faktorverfahren immer zu berücksichtigen ist (Absatz 10).',
   },
   {
     titel: '§ 47 SGB V — Höhe und Berechnung des Krankengeldes',
@@ -517,7 +553,12 @@ Regelung gestrichen wurde. Ich hatte nur aufgehört, davon zu hören.
   {
     titel: 'Koalitionsvertrag zwischen CDU, CSU und SPD vom 9. April 2025',
     url: 'https://www.bundesregierung.de/breg-de/aktuelles/koalitionsvertrag-2025-2340970',
-    hinweis: 'Das Steuerkapitel listet zahlreiche Einzelmaßnahmen für Arbeitnehmer auf. Steuerklassen kommen darin nicht vor — weder als Vorhaben noch unter den ausdrücklich nicht übernommenen Punkten. Damit fehlt der Abschaffungsbehauptung auch die politische Grundlage.',
+    hinweis: 'Das Steuerkapitel listet zahlreiche Einzelmaßnahmen für Arbeitnehmer auf. Steuerklassen kommen darin nicht vor — weder als Vorhaben noch unter den ausdrücklich nicht übernommenen Punkten. Der Entwurf vom November 2026 geht darüber hinaus.',
+  },
+  {
+    titel: 'KPMG — Steuervereinfachungsgesetz 2027, Referentenentwurf (25.11.2026)',
+    url: 'https://kpmg.com/de/de/themen/2026/11/stvereinfg2027.html',
+    hinweis: 'Zusammenfassung des Entwurfs des Bundesfinanzministeriums vom 10.11.2026: Überführung der Klassen III und V in die Klasse IV mit Faktor zum 01.01.2030. Das Ministerium selbst hat den Entwurf nicht veröffentlicht, deshalb steht hier eine Sekundärquelle.',
   },
   {
     titel: 'BSG, Urteil vom 25.06.2009 — B 10 EG 3/08 R',

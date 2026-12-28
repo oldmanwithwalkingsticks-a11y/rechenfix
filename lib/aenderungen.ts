@@ -42,6 +42,20 @@ export const AENDERUNGEN: Aenderung[] = [
   // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
   {
     datum: '2026-12-28',
+    art: 'verbesserung',
+    titel: 'Kündigungsfrist-Rechner: Wochenenden und halbe Monate',
+    text:
+      'Fällt der letzte Tag für die Klage oder für die Meldung innerhalb von drei Tagen auf ein Wochenende oder einen Feiertag, ' +
+      'genügt der nächste Werktag. Das steht jetzt dabei. Und wer bei der Frist aus dem Vertrag „2,5“ einträgt, bekommt einen ' +
+      'Hinweis; vorher rechnete der Rechner mit 2.',
+    rechner: ['kuendigungsfrist-rechner'],
+    quellen: [
+      { titel: '§ 222 ZPO: Fristberechnung', url: `${GII}/zpo/__222.html` },
+      { titel: '§ 26 SGB X: Fristen und Termine', url: `${GII}/sgb_10/__26.html` },
+    ],
+  },
+  {
+    datum: '2026-12-28',
     art: 'korrektur',
     titel: 'Kündigungsfrist-Rechner: Vertrag, Meldefrist und Hinweise richtiggestellt',
     text:

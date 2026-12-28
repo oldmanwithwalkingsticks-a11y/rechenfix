@@ -11,7 +11,9 @@
  *
  * Arbeitslosengeld — § 153 Abs. 2 SGB III: Die Feststellung der Lohnsteuer
  * richtet sich nach der Lohnsteuerklasse, die zu Beginn des Jahres, in dem der
- * Anspruch entstanden ist, als Lohnsteuerabzugsmerkmal gebildet war.
+ * Anspruch entstanden ist, als Lohnsteuerabzugsmerkmal gebildet war. Spätere
+ * Änderungen zählen ab ihrem Tag (Abs. 2 Satz 2), der Tausch zwischen Eheleuten
+ * nur unter den Bedingungen des Abs. 3.
  *
  * Krankengeld — § 47 Abs. 2 Satz 1 SGB V: Bemessungsgrundlage ist das im
  * letzten vor Beginn der Arbeitsunfähigkeit abgerechneten
@@ -25,10 +27,11 @@
  * sichtbar, dass dieselbe Frage je nach Leistung an drei verschiedenen Stellen
  * beantwortet wird.
  *
- * Beim ALG I ist bewusst ein PUNKT gezeichnet, kein Fenster, und er sitzt
+ * Beim ALG I ist der 1. Januar bewusst als PUNKT gezeichnet, und er sitzt
  * bewusst an wechselnder Stelle: Der 1. Januar liegt je nach Eintritt des
- * Ereignisses zwischen einem Tag und zwölf Monaten zurück. Ein Fenster hätte
- * eine Dauer suggeriert, die es dort nicht gibt.
+ * Ereignisses zwischen einem Tag und zwölf Monaten zurück. Das helle Band vom
+ * Punkt bis zum Ereignis (v5, Dezember 2026) steht für spätere Änderungen der
+ * Klasse; vorher sagte die Grafik, nach dem 1. Januar zähle nichts mehr.
  *
  * v3 (27.08.2026) — GEOMETRIE-KORREKTUR nach Sichtprüfung im Inkognito.
  * In v1/v2 standen Leistungsname und Norm links NEBEN der Bahn, bei x=24, die
@@ -51,7 +54,7 @@
  * die Regel- und Planbar-Zeilen unter den Bahnen durchgerechnet worden.
  *
  * v4 setzt den Abstand Kopfzeile→Bahn von 26 auf 40 px. Zwischen Kopfzeile und
- * Label liegen damit 22 px. Blockhöhe 100 → 118 px, viewBox-Höhe 520 → 572.
+ * Label liegen damit 22 px. Blockhöhe 100 → 118 px, viewBox-Höhe 520 → 572 (v5: 588).
  *
  * LEHRE: Eine Beschriftung links neben einem Diagrammfeld braucht eine
  * gemessene Spaltenbreite — und jedes Element, das nur in EINER von mehreren
@@ -82,11 +85,12 @@ const bahnen = [
   {
     id: 'alg',
     leistung: 'Arbeitslosengeld',
-    norm: '§ 153 Abs. 2 SGB III',
+    norm: '§ 153 Abs. 2 und 3 SGB III',
     kopf: 286,
     punkt: 0.18,
-    regel: 'die Klasse am 1. Januar des Anspruchsjahres',
-    planbar: 'teils planbar — ein Datum im Kalender',
+    band: 'spätere Änderungen',
+    regel: 'die Klasse am 1. Januar des Anspruchsjahres, danach Änderungen ab ihrem Tag',
+    planbar: 'teils planbar — ein Tausch unter Eheleuten zählt nur unter Bedingungen',
     ton: 'neutral',
   },
   {
@@ -105,7 +109,7 @@ const bahnen = [
 export default function DreiFensterDreiRegeln() {
   return (
     <figure className="my-8">
-      <svg width="100%" viewBox="0 0 680 572" role="img" xmlns="http://www.w3.org/2000/svg" className="rounded-xl text-gray-900 dark:text-gray-100">
+      <svg width="100%" viewBox="0 0 680 588" role="img" xmlns="http://www.w3.org/2000/svg" className="rounded-xl text-gray-900 dark:text-gray-100">
         <style>{`
           .f-gut { fill: #0F6E56; }
           .f-neutral { fill: #185FA5; }
@@ -127,7 +131,8 @@ export default function DreiFensterDreiRegeln() {
           zwölfmonatigen Bemessungszeitraums vor der Geburt gegolten hat. Beim Arbeitslosengeld
           richtet sich die Feststellung der Lohnsteuer nach Paragraf 153 Absatz 2 des Dritten
           Buches Sozialgesetzbuch nach der Steuerklasse, die zu Beginn des Jahres gebildet war, in
-          dem der Anspruch entstanden ist — ein einzelner Stichtag am 1. Januar. Beim Krankengeld
+          dem der Anspruch entstanden ist. Spätere Änderungen zählen ab ihrem Tag, ein Tausch unter
+          Eheleuten nach Absatz 3 nur unter Bedingungen. Beim Krankengeld
           ist nach Paragraf 47 Absatz 2 des Fünften Buches Sozialgesetzbuch der letzte vor Beginn
           der Arbeitsunfähigkeit abgerechnete Entgeltabrechnungszeitraum maßgeblich, mindestens die
           letzten abgerechneten vier Wochen. Elterngeld lässt sich planen, Arbeitslosengeld
@@ -182,6 +187,15 @@ export default function DreiFensterDreiRegeln() {
                 </>
               ) : (
                 <>
+                  <rect
+                    x={X_START + b.punkt * SPANNE}
+                    y={yBahn - 5}
+                    width={(1 - b.punkt) * SPANNE}
+                    height="10"
+                    className={fk}
+                    opacity="0.22"
+                  />
+                  <text x={X_START + ((1 + b.punkt) / 2) * SPANNE} y={yBahn - 18} fontSize="11" textAnchor="middle" fill="#9ca3af">{b.band}</text>
                   <circle cx={X_START + b.punkt * SPANNE} cy={yBahn} r="7" className={fk} />
                   <text x={X_START + b.punkt * SPANNE} y={yBahn - 18} fontSize="11" textAnchor="middle" className={tk}>1. Januar</text>
                 </>
@@ -194,14 +208,14 @@ export default function DreiFensterDreiRegeln() {
         })}
 
         <line x1="24" y1="532" x2="656" y2="532" stroke="#d1d5db" strokeWidth="1" />
-        <text x="24" y="554" fontSize="12" fill="#9ca3af">
-          Elterngeld lässt sich planen. Arbeitslosengeld teilweise. Krankengeld gar nicht — und dort
-          ist das Fenster am kürzesten.
-        </text>
+        {/* zwei Zeilen: in einer war der Text 701 px breit und am rechten Rand abgeschnitten */}
+        <text x="24" y="554" fontSize="12" fill="#9ca3af">Elterngeld lässt sich planen. Arbeitslosengeld teilweise.</text>
+        <text x="24" y="571" fontSize="12" fill="#9ca3af">Krankengeld gar nicht — und dort ist das Fenster am kürzesten.</text>
       </svg>
       <figcaption className="mt-2 text-sm text-gray-600 dark:text-gray-400">
         Die verbreitete Faustregel „sieben Monate vorher wechseln“ stammt aus dem Elterngeldrecht.
-        Für das Arbeitslosengeld zählt der 1. Januar, für das Krankengeld der letzte Lohnzettel.
+        Für das Arbeitslosengeld zählen der 1. Januar und spätere Änderungen, für das Krankengeld
+        der letzte Lohnzettel.
         Beim Krankengeld entscheidet deshalb nicht die Klasse, die man gewählt hat, sondern die, in
         der man ohnehin steht.
       </figcaption>

@@ -80,9 +80,9 @@ export interface KuendigungsfristErgebnis {
   istProbezeit: boolean;
   /** Ende nach dem Arbeitsvertrag, wenn dessen Frist hinter der gesetzlichen zurücktritt. */
   endeNachVertrag: Date | null;
-  /** § 38 Abs. 1 SGB III */
+  /** § 38 Abs. 1 SGB III. Nicht auf den nächsten Werktag verschoben, das sagt der Hinweis (Feiertage hängen am Bundesland). */
   arbeitsuchendBis: Date;
-  /** § 4 Satz 1 KSchG, nur bei Kündigung durch den Arbeitgeber */
+  /** § 4 Satz 1 KSchG, nur bei Kündigung durch den Arbeitgeber. Auch hier ohne Verschiebung. */
   klageBis: Date | null;
   hinweise: KuendigungsfristHinweis[];
 }
@@ -263,7 +263,7 @@ export function berechneKuendigungsfrist(eingabe: KuendigungsfristEingabe): Kuen
   if (klageBis) {
     hinweise.push({
       titel: 'Klagefrist',
-      text: `Wer sich gegen die Kündigung wehren will, muss innerhalb von drei Wochen nach dem Zugang beim Arbeitsgericht klagen, hier bis ${langesDatum(klageBis)} (§ 4 KSchG). Danach gilt sie als wirksam (§ 7 KSchG), auch in kleinen Betrieben.`,
+      text: `Wer sich gegen die Kündigung wehren will, muss innerhalb von drei Wochen nach dem Zugang beim Arbeitsgericht klagen, hier bis ${langesDatum(klageBis)} (§ 4 KSchG). Ist das ein Samstag, Sonntag oder Feiertag, genügt der nächste Werktag (§ 222 Abs. 2 ZPO). Danach gilt sie als wirksam (§ 7 KSchG), auch in kleinen Betrieben.`,
     });
     // „länger als sechs Monate“: ab dem Tag nach sechs vollen Monaten. Vorher `> 6`, also erst ab sieben Monaten.
     if (begonnen && zugehoerigkeit.totalMonate >= KSCHG_WARTEZEIT_MONATE) {
@@ -283,7 +283,7 @@ export function berechneKuendigungsfrist(eingabe: KuendigungsfristEingabe): Kuen
   hinweise.push({
     titel: 'Arbeitsuchend melden',
     text: meldung.dreiTage
-      ? `Bis zum Ende bleiben weniger als drei Monate. Melden Sie sich deshalb innerhalb von drei Tagen, nachdem Sie davon erfahren haben, bei der Agentur für Arbeit, hier bis ${langesDatum(meldung.bis)} (§ 38 SGB III). Sonst droht beim Arbeitslosengeld eine Sperrzeit von einer Woche.`
+      ? `Bis zum Ende bleiben weniger als drei Monate. Melden Sie sich deshalb innerhalb von drei Tagen, nachdem Sie davon erfahren haben, bei der Agentur für Arbeit, hier bis ${langesDatum(meldung.bis)} (§ 38 SGB III). Ist das ein Samstag, Sonntag oder Feiertag, genügt der nächste Werktag (§ 26 Abs. 3 SGB X). Sonst droht beim Arbeitslosengeld eine Sperrzeit von einer Woche.`
       : `Melden Sie sich spätestens drei Monate vor dem Ende bei der Agentur für Arbeit, hier bis ${langesDatum(meldung.bis)} (§ 38 SGB III). Sonst droht beim Arbeitslosengeld eine Sperrzeit von einer Woche.`,
   });
 

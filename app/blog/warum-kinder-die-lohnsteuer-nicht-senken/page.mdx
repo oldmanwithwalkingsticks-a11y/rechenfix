@@ -14,6 +14,7 @@ export const metadata = {
     type: 'article',
     locale: 'de_DE',
     publishedTime: artikel.datum,
+    modifiedTime: artikel.aktualisiert,
     images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: artikel.titel }],
   },
   twitter: {
@@ -29,7 +30,7 @@ export const metadata = {
   headline: artikel.titel,
   description: artikel.beschreibung,
   datePublished: artikel.datum,
-  dateModified: artikel.datum,
+  dateModified: artikel.aktualisiert ?? artikel.datum,
   image: '/blog/kinder-lohnsteuer-titelbild.png',
 })} />
 
@@ -41,7 +42,7 @@ export const metadata = {
 
 # Kinder senken die Lohnsteuer nicht – und das Netto steigt trotzdem
 
-<ArtikelDatum datum={artikel.datum} />
+<ArtikelDatum datum={artikel.datum} aktualisiert={artikel.aktualisiert} />
 
 <Bild src="/blog/kinder-lohnsteuer-titelbild.png" alt="Zwei gleich aufgebaute Gehaltsabrechnungen nebeneinander auf einem hellen Holztisch. Auf der rechten ist eine Kinderzeichnung von einem Haus mit zwei Figuren, daneben liegen ein Holzauto und ein Kinderbecher; neben der linken stehen nur eine Kaffeetasse und ein Kugelschreiber, dazwischen liegt ein Taschenrechner" caption="Dasselbe Brutto auf beiden Blättern. Was die Kinder ändern, steht nicht dort, wo man es sucht." width={1200} height={675} />
 
@@ -353,8 +354,9 @@ Bundesregierung, über den Bundestag und Bundesrat erst noch entscheiden, und bi
 Verkündung kann sich jede dieser Zahlen ändern. Trotzdem liest man vielerorts schon
 heute, was „ab 2027 gilt“. Wie schnell sich ein Entwurf als beschlossene Sache verfestigt,
 haben wir an den angeblich zum Jahr 2030 abgeschafften Steuerklassen III und V
-[beschrieben](/blog/warum-steuerklasse-3-keine-steuern-spart) – einem Vorhaben, das im
-parlamentarischen Verfahren gestrichen wurde und trotzdem weiter zitiert wird.
+[beschrieben](/blog/warum-steuerklasse-3-keine-steuern-spart) – einem Vorhaben, das 2024 im
+parlamentarischen Verfahren gestrichen und trotzdem weiter zitiert wurde. Seit November
+2026 steht es in einem neuen Entwurf, beschlossen ist auch der nicht.
 
 Ein Blick auf den Entwurf lohnt sich für die Lohnabrechnung dennoch, weil er die Mechanik
 dieses Artikels bestätigt. Von den genannten Punkten senken der höhere Grundfreibetrag,

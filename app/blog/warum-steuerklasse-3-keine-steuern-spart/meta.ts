@@ -10,6 +10,7 @@ export const artikel: Omit<BlogArtikel, 'slug'> = {
   beschreibung:
     'Die Steuerklasse regelt nur den Lohnsteuerabzug, nicht die Jahressteuer. Trotzdem ist die Wahl nicht egal: Elterngeld, Arbeitslosengeld und Krankengeld hängen daran – mit drei völlig verschiedenen Stichtagsregeln.',
   datum: '2026-08-27',
+  aktualisiert: '2026-12-28',
   rechnerSlug: 'steuerklassen-vergleich-rechner',
   rechnerPfad: '/finanzen/steuerklassen-vergleich-rechner',
 };

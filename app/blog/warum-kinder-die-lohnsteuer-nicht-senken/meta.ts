@@ -10,6 +10,7 @@ export const artikel: Omit<BlogArtikel, 'slug'> = {
   beschreibung:
     'Der Kinderfreibetrag wirkt beim Lohnsteuerabzug nur auf Soli und Kirchensteuer, der niedrigere Pflegebeitrag hebt die Lohnsteuer von Eltern sogar an. Dazu ein Soli mit Freigrenze statt Freibetrag und Sozialabgaben mit Deckel.',
   datum: '2026-09-23',
+  aktualisiert: '2026-12-28',
   rechnerSlug: 'brutto-netto-rechner',
   rechnerPfad: '/finanzen/brutto-netto-rechner',
 };

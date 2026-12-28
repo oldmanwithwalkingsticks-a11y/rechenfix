@@ -7,6 +7,7 @@ export type BlogArtikel = {
   titel: string;
   beschreibung: string;
   datum: string;          // ISO YYYY-MM-DD
+  aktualisiert?: string;  // ISO YYYY-MM-DD, wenn eine Aussage später geändert wurde
   rechnerSlug?: string;   // verlinkter Rechner, für Teaser-Badge
   rechnerPfad?: string;   // z. B. /mathe/einheiten-umrechner
 };

@@ -6,6 +6,7 @@
  *   - §§ 187, 188 BGB: Der Tag des Zugangs zählt nicht mit; fehlt der gleichnamige Tag, endet die Frist am Monatsletzten.
  *   - BAG 29.01.2015, 2 AZR 280/14: Eine Vertragsfrist geht der gesetzlichen nur vor, wenn sie in jedem Fall später endet.
  *   - § 38 Abs. 1 SGB III (Meldung), § 4 KSchG (Klagefrist), § 1 Abs. 1 KSchG (länger als sechs Monate).
+ *   - § 222 Abs. 2 ZPO, § 26 Abs. 3 SGB X: Endet die Frist an Samstag, Sonntag oder Feiertag, zählt der nächste Werktag.
  *   - BAG 25.03.2004, 2 AZR 324/03: Kündigung vor dem ersten Arbeitstag, Frist im Zweifel ab Zugang.
  *
  * Bis 27.12.2026 standen hier 33 Fälle, alle zum Enddatum. Der Hinweis auf den Kündigungsschutz kam trotzdem erst ab sieben
@@ -147,6 +148,8 @@ for (const [zugang, soll] of [['2026-06-30', false], ['2026-07-01', true], ['202
   gleich(`Kündigungsschutz bei Beginn 01.01.2026 und Zugang ${zugang}`, titel(ag('2026-01-01', zugang)).includes('Kündigungsschutz'), soll);
 }
 gleich('Klagefrist drei Wochen nach Zugang', tag(ag('2014-01-01', '2026-06-15').klageBis), '2026-07-06');
+const klagetext = ag('2014-01-01', '2026-12-27').hinweise.find(h => h.titel === 'Klagefrist')!.text; // Sonntag + 21 Tage = Sonntag
+gleich('Klagefrist endet am Sonntag: Datum bleibt, dazu der Satz zum Werktag', /bis Sonntag, 17\. Januar 2027 .*Ist das ein Samstag, Sonntag oder Feiertag, genügt der nächste Werktag \(§ 222 Abs\. 2 ZPO\)/.test(klagetext), true);
 gleich('Klagefrist nur bei Kündigung durch den Arbeitgeber', [an('2014-01-01', '2026-06-15').klageBis, titel(an('2014-01-01', '2026-06-15')).includes('Klagefrist')], [null, false]);
 gleich('Schriftform auf beiden Seiten', [ag('2014-01-01', '2026-06-15'), an('2014-01-01', '2026-06-15')].map(r => titel(r).includes('Schriftform')), [true, true]);
 
@@ -164,6 +167,8 @@ for (const [zugang, ende, bis, dreiTage] of [
 }
 const meldetext = (r: { hinweise: { titel: string; text: string }[] }) => r.hinweise.find(h => h.titel === 'Arbeitsuchend melden')!.text;
 gleich('lange Frist: keine drei Tage', /drei Tagen/.test(meldetext(ag('2014-01-01', '2026-06-15'))), false);
+// § 26 Abs. 3 SGB X verschiebt nur ein Fristende; „spätestens drei Monate vor dem Ende“ zählt rückwärts und bleibt ohne den Satz.
+gleich('Werktag nur bei den drei Tagen', [an('2014-01-01', '2026-06-15'), ag('2014-01-01', '2026-06-15')].map(r => /nächste Werktag \(§ 26 Abs\. 3 SGB X\)/.test(meldetext(r))), [true, false]);
 gleich('kurze Frist: drei Tage', /innerhalb von drei Tagen.*18\. Juni 2026/.test(meldetext(an('2014-01-01', '2026-06-15'))), true);
 
 // --- 9. Wochenende und fehlende Angaben ---

@@ -7,8 +7,9 @@ import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
 import CrossLink from '@/components/ui/CrossLink';
+import NummerEingabe from '@/components/ui/NummerEingabe';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
-import { clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
+import { clampInputValue, clampInputValueOnBlur, parseDeutscheZahl } from '@/lib/zahlenformat';
 import { isoLokal } from '@/lib/datum-lokal';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
@@ -56,7 +57,9 @@ export default function KuendigungsfristRechner() {
 
   const arbeitgeber = kuendiger === 'arbeitgeber';
   const ausVertrag = grundlage === 'vertrag';
-  const anzahl = parseInt(fristAnzahl) || 0;
+  const fristZahl = parseDeutscheZahl(fristAnzahl);
+  const ganzeFrist = Number.isInteger(fristZahl);
+  const anzahl = ganzeFrist ? fristZahl : 0; // vorher parseInt: aus „2,5“ wurde still 2
 
   const ergebnis = useMemo(
     () =>
@@ -93,7 +96,7 @@ export default function KuendigungsfristRechner() {
   const fehlend = fehlendeFelder(
     mounted && ['Beschäftigt seit', beschaeftigtSeit, 'datum'],
     mounted && ['Zugang der Kündigung', kuendigungsDatum, 'datum'],
-    ausVertrag && ['Länge der Frist', fristAnzahl, '>0'],
+    ausVertrag && (ganzeFrist ? ['Länge der Frist', fristAnzahl, '>0'] : ['Länge der Frist (nur ganze Wochen oder Monate)', '']),
   );
 
   return (
@@ -205,13 +208,11 @@ export default function KuendigungsfristRechner() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
             <div>
               <label htmlFor="kuendigungsfrist-anzahl" className={LABEL}>Länge der Frist</label>
-              <input
+              <NummerEingabe
                 id="kuendigungsfrist-anzahl"
-                type="number"
-                inputMode="numeric"
                 value={fristAnzahl}
-                onChange={e => setFristAnzahl(clampInputValue(e.target.value, 1, MAX_ANZAHL[fristEinheit]))}
-                onBlur={e => setFristAnzahl(clampInputValueOnBlur(e.target.value, 1, MAX_ANZAHL[fristEinheit]))}
+                onChange={v => setFristAnzahl(clampInputValue(v, 1, MAX_ANZAHL[fristEinheit]))}
+                onBlur={v => setFristAnzahl(clampInputValueOnBlur(v, 1, MAX_ANZAHL[fristEinheit]))}
                 min={1}
                 max={MAX_ANZAHL[fristEinheit]}
                 className={FELD}

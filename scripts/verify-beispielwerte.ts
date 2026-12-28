@@ -15,6 +15,9 @@
  * Vierter Anlass (Bestandsprüfung vom 27.12.2026): Der Kündigungsfrist-Rechner gab § 622 Abs. 6 BGB viermal verkehrt herum
  * wieder und nannte die Meldefrist bei der Agentur für Arbeit falsch, der Arbeitslosengeld-Rechner ebenso.
  *
+ * Fünfter Anlass (28.12.2026): Der Blogartikel zu Steuerklasse 3 und seine Grafik ließen beim Arbeitslosengeld nur die Klasse
+ * vom 1. Januar gelten und widersprachen damit dem berichtigten Rechner. Deshalb liest Teil 2 auch Blogartikel und Grafiken.
+ *
  * Die Sollwerte hier sind von Hand aus Gesetz, Preisliste oder Physik gerechnet, nicht aus dem Rechenkern übernommen:
  *  1. Rechenkerne: Preise aus einer Liste, Protein höchstens 2,0 g/kg, Reichweite, Leasingskala, Vormiete.
  *  2. Texte: Jeder Rechner nennt den richtigen Wert (DRIN) und keinen der alten (NIE).
@@ -186,6 +189,25 @@ for (const [slug, { drin, nie }] of Object.entries(TEXTE)) {
   for (const t of drin) gleich(`${slug} nennt „${t}“`, text.includes(t), true);
   for (const m of nie) gleich(`${slug} ohne ${m}`, m.exec(text)?.[0] ?? null, null);
 }
+// Blogartikel und Grafiken, die eine Regel aus einem Rechner wiederholen. Zeilenumbrüche im Quelltext zählen wie Leerzeichen.
+const BLOG: Record<string, { drin: string[]; nie: RegExp[] }> = {
+  'app/blog/warum-steuerklasse-3-keine-steuern-spart/page.mdx': {
+    drin: ['zählen spätere Änderungen ab dem Tag, an dem ihre Voraussetzungen vorliegen', 'wenn sie zum Verhältnis der beiden Löhne passen', 'zählt der Tausch nur, wenn er das Arbeitslosengeld senkt',
+      'Es gibt wieder einen Entwurf und ein geplantes Datum, aber keinen Beschluss', '§ 46 Absatz 2 Nummer 3a EStG'],
+    nie: [/Ein einziger Stichtag/, /selbst wenn er sie im Februar gewechselt hat/, /ALG I hängt am 1\. Januar/, /Es gibt keinen Gesetzentwurf/, /Nummer 3 Buchstabe a/],
+  },
+  'app/blog/warum-kinder-die-lohnsteuer-nicht-senken/page.mdx': { drin: ['Seit November 2026 steht es in einem neuen Entwurf, beschlossen ist auch der nicht'], nie: [/trotzdem weiter zitiert wird/] },
+  'components/blog/grafik/DreiFensterDreiRegeln.tsx': {
+    drin: ['danach Änderungen ab ihrem Tag', 'zählen der 1. Januar und spätere Änderungen'], nie: [/ein einzelner Stichtag/, /Für das Arbeitslosengeld zählt der 1\. Januar/],
+  },
+};
+for (const [datei, { drin, nie }] of Object.entries(BLOG)) {
+  const text = readFileSync(datei, 'utf-8').replace(/\s+/g, ' ');
+  for (const t of drin) gleich(`${datei} nennt „${t}“`, text.includes(t), true);
+  for (const m of nie) gleich(`${datei} ohne ${m}`, m.exec(text)?.[0] ?? null, null);
+}
+gleich('Steuerklassen III und V: Termin, solange der Artikel „keinen Beschluss“ sagt', TERMINE.some(t => t.id === 'steuerklassen-2030')
+  || !readFileSync('app/blog/warum-steuerklasse-3-keine-steuern-spart/page.mdx', 'utf-8').includes('aber keinen Beschluss'), true);
 // Quellen ohne Adresse kann niemand nachsehen (bis 26.12.2026: „ADAC: Durchschnittsverbrauch und Spritspar-Tipps“).
 gleich('Spritkosten: jede Quelle hat eine Adresse', rechner.find(r => r.slug === 'spritkosten-rechner')!.quellen!.filter(q => !q.url).map(q => q.titel), []);
 gleich('Termin für die Autobahnpreise, jährlich', TERMINE.some(t => t.id === 'autobahn-spritpreise' && t.wiederholungMonate === 12), true);
