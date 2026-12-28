@@ -6,6 +6,67 @@
 
 ---
 
+## 28.12.2026 — Welle 255: Nebenjob-Rechner berichtigt, Beschriftungen im Brutto-Netto-Rechner — ✅ ABGESCHLOSSEN 28.12.2026
+
+**Anlass:** Karolas Nachprüfung der Welle 254 vom 28.12.2026 (Nebenjob-Rechner gesperrt, Brutto-Netto-Rechner nachbessern); Karstens OK am 28.12.2026, 14:18. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Sie behebt Karolas Befunde aus dieser Nachprüfung und was beim Lesen der beiden ganzen Seiten dazukam. Keine Mediendatei, kein Affiliate-Link, keine `socialHeadline` ändert sich.
+
+| Punkt | vorher | jetzt |
+|---|---|---|
+| Nebenjob: Bezeichnung | „Steuerbelastung Nebenjob“ mit Sozialabgaben darin, beim Minijob 3,6 % | „Abzüge vom Nebenjob“, dazu „nach der Steuererklärung X %“; auch in Kopie, PDF und KI-Übergabe |
+| Nebenjob: Minijob unter 175 € | Mindestbeitrag aus 175 € abgezogen (100 €: 17,55 €) | 3,6 % (3,60 €); der Mindestbeitrag gilt neben einem rentenversicherungspflichtigen Hauptjob nicht. Ebenso Brutto-Netto-Rechner in Klasse VI |
+| Nebenjob: Hauptjob bis 2.000 € und Steuerkarte | jeder Job für sich (1.000 + 700 €: 152,25 €) | beide zusammen im Übergangsbereich (§ 20 Abs. 2 SGB IV): 216,78 € |
+| Nebenjob: über der Beitragsbemessungsgrenze | volle Beiträge (7.000 + 1.000 €: 217,50 €) | nur bis zur Grenze (§ 22 Abs. 2 SGB IV): 106,00 € |
+| Nebenjob: Hauptjob bis 603 € | Ergebnis, als wäre es ein Hauptjob | Hinweis: selbst ein Minijob, § 8 Abs. 2 SGB IV |
+| Nebenjob: Texte | 14,8 %, rund 21 %, Verbot „nur bei direkter Konkurrenz“, zweiter Minijob ungenau | 16,3 %, 21,75 %, berechtigte Interessen, § 27 Abs. 2 SGB III, § 40a Abs. 2a EStG, § 2 ArbZG |
+| Brutto-Netto: Feld „Höhe“ | dieselbe Kennung wie „Kinder unter 25 Jahren“; ein Klick auf „Höhe“ sprang dorthin | eigene Kennung |
+| Brutto-Netto: Zusatzbeitrag | Feld „(AN-Anteil)“, gerechnet wird aber mit dem vollen Satz | „KV-Zusatzbeitrag Ihrer Krankenkasse“ mit Hinweis auf den vollen Satz |
+| Brutto-Netto: Texte | Zusatzbeitrag „1,5 % bis über 3 %“, in Klasse 3 „fast keine Lohnsteuer“, 1.100 € Erstattung, Freibeträge „separat eintragen“ | gut 2 % bis über 4 %, Jahressteuer in jeder Kombination gleich, 1.240 € aus `STEUERERSTATTUNG_DURCHSCHNITT`, Verweis auf den Lohnsteuer-Rechner |
+
+**Entscheidungen:**
+- Als Abzug des Nebenjobs zählt der Unterschied zwischen den Sozialabgaben auf beide Jobs und denen auf den Hauptjob allein; so stimmt der Netto-Zuwachs, auch wenn ein Teil davon auf der Abrechnung des Hauptjobs steht. Ein Hinweis nennt diesen Teil.
+- Bis zur Minijob-Grenze rechnet „Steuerkarte“ den ersten Minijob neben dem Hauptjob; der zweite steht nur als Hinweis da.
+- Bei einem Hauptjob bis 603 € gibt es kein Ergebnis, weil dann alle Minijobs zusammenzählen.
+
+**Quellen (gelesen am 28.12.2026):** §§ 8, 20, 22 und 26 SGB IV, § 27 SGB III, §§ 6, 76b und 163 SGB VI, §§ 40a und 46 EStG, §§ 2 und 3 ArbZG, Minijob-Zentrale (Rentenversicherungspflicht, mehrere Jobs), Destatis (Steuererstattung 2022).
+
+**Lehre:** Ein Rechner für zwei Jobs, der jeden Job für sich rechnet, stimmt nur in der Mitte. Fehler lagen an den Rändern: unter 175 €, unter 2.000 € und über der Beitragsbemessungsgrenze. Randfälle gehören in die Abnahme, nicht nur Startwerte. Und: Eine Beschriftung ist Teil der Rechnung. „AN-Anteil“ an einem Feld, das den vollen Satz erwartet, macht das Ergebnis falsch, obwohl der Rechenkern stimmt.
+
+**Geändert** (Commit `14ff7f49`, 12 Dateien, 350 Einfügungen, 76 Löschungen):
+- Neue Datei: `scripts/verify-nebenjob.ts` (35 Prüfungen, darunter 192 Paare aus Haupt- und Nebenjob gegen eine eigene Rechnung); `verify:alle` zählt jetzt 108 Prüfskripte.
+- Rechenkern: `lib/berechnungen/nebenjob.ts`, `minijob.ts` und `brutto-netto.ts`.
+- `components/rechner/NebenjobRechner.tsx`, `components/rechner/BruttoNettoRechner.tsx`, Texte beider Rechner in `lib/rechner-config/finanzen.ts`.
+- `lib/aenderungen.ts`: ein Eintrag (jetzt 117, einschließlich der sieben Nutzerwünsche); zwei Rechner bekommen das neue Datum.
+- `CLAUDE.md`: zwei Zeilen bei den Anti-Patterns.
+- `scripts/verify-barrierefreiheit.ts` (Regel 11: jede feste `id` nur einmal je Datei), `scripts/verify-minijob.ts`; `scripts/verify-beispielwerte.ts` hat jetzt 717 Prüfungen.
+
+**Gegenproben:**
+- Mindestbeitrag zurück (`verify-nebenjob`): Exit 1, „32 Prüfungen grün, 3 rot“.
+- Zusammenrechnung aus (`verify-nebenjob`): Exit 1, „23 Prüfungen grün, 12 rot“.
+- Alter Prozentwert (`verify-beispielwerte`): Exit 1, „715 Prüfungen grün, 2 rot“.
+- Alte Bezeichnung (`verify-beispielwerte`): Exit 1, „712 Prüfungen grün, 5 rot“.
+- Doppelte Kennung (`verify-barrierefreiheit`): Exit 1, „11/12 grün“.
+- Alte Beschriftung (`verify-beispielwerte`): Exit 1, „715 Prüfungen grün, 2 rot“; danach wieder 35 und 717 Prüfungen und 12/12 grün.
+
+**Gates (28.12.2026, Windows, Git Bash):**
+- Phase 0: Zuerst STOP, weil 77 versionierte Dateien in `docs/audit-arbeitspapiere/` gelöscht waren. Karsten hatte sie absichtlich gelöscht; diese Historie und drei Nachweise kamen aus Git zurück, die Löschung der übrigen 73 steht in `44dc215b` (nur Doku). Danach `git status` leer, Stand `44dc215`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 107/107 grün.“
+- Phase 1: „OK — 70 Ersetzungen in 11 Dateien, 1 neue Dateien.“, „11 files changed, 257 insertions(+), 76 deletions(-)“, 35, 717, 12/12, 32/32, 57 und 15/15 grün, eslint ohne Meldung.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten beider Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 108/108 grün.“; Build Exit 0, „(275/275)“; 117 Einträge auf `/aktualisierungen`, kein Platzhalter im HTML, 12 geänderte Dateien.
+
+- **Erster Anlauf am selben Tag zurückgesetzt, ohne Commit:** Ein `verify:alle`-Lauf mit `TZ=UTC` war rot (`verify-leere-felder`: „Countdown.eigenDatum (Start): eigener Hinweis fehlt“). Fehlalarm: Das Skript zeichnet den Countdown-Rechner zweimal; springt dazwischen die Sekunde um, hält es das verborgene Datumsfeld für sichtbar. Mit springender Uhr nachgestellt, auch ohne diese Welle; mit stehender Uhr grün. Karsten hat den Neustart freigegeben, alle Werte oben stammen aus dem zweiten Anlauf.
+
+**Probelauf in der Chat-Sitzung (28.12.2026, Linux, Stand `bb27c7f`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien derselbe Baum; `verify:alle` 108/108 in Berlin, UTC, New York und Tokio, auch mit Uhr auf dem 01.01.2027; 6.000 Zufallsfälle gegen eine eigene Rechnung, Abweichung höchstens zwei Cent in zwei Fällen (Kirchensteuer beim selbstständigen Nebenjob, Rundung); Build 275 Seiten; 65 Browserprüfungen (1280, 390, 320 px); axe in 36 Läufen ohne Verstoß; Jahreswechsel-Vorlage auf diesen Stand umgesetzt.
+
+**Commits:** `14ff7f49` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung beider Rechner durch Karola Rechner steht aus.
+- Im Minijob-Rechner stehen drei überholte Aussagen (Befreiung „ein Widerruf ist nicht möglich“ und „erst ab dem Folgemonat“, Mindestbeitrag ohne die Ausnahme bei rentenversicherungspflichtigem Hauptjob); Karsten entscheidet.
+- `verify-leere-felder` hängt von der Uhr ab (siehe Gates) und kann jeden `verify:alle`-Lauf grundlos rot machen, auch den täglichen auf GitHub.
+
+---
+
 ## 28.12.2026 — Welle 254: Sachsen in der Pflegeversicherung, Steuerklassen-Vergleich berichtigt — ✅ ABGESCHLOSSEN 28.12.2026
 
 **Anlass:** Karolas Bestandsprüfung des Steuerklassen-Vergleichs vom 28.12.2026 (gesperrt, 3 A, 8 B, 9 C); Karstens OK am 28.12.2026, 02:08. Karsten hat den Lauf selbst gestartet.
