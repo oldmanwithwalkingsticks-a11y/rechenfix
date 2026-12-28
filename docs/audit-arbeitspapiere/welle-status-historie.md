@@ -6,6 +6,64 @@
 
 ---
 
+## 28.12.2026 — Welle 253: Blogartikel zu Steuerklasse 3 berichtigt, zwei Hinweise im Kündigungsfrist-Rechner — ✅ ABGESCHLOSSEN 28.12.2026
+
+**Anlass:** Nachprüfung der Welle 252 vom 28.12.2026 (0 A, 0 B, 2 C, dazu der Widerspruch im Artikel); Karstens OK am 28.12.2026, 01:22. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Der Artikel `/blog/warum-steuerklasse-3-keine-steuern-spart` widersprach seit Welle 252 dem Arbeitslosengeld-Rechner. Beim Gegenlesen des ganzen Artikels kamen drei weitere Punkte dazu. Keine Mediendatei, kein Affiliate-Link, keine `socialHeadline` ändert sich.
+
+| Punkt | vorher | jetzt |
+|---|---|---|
+| Arbeitslosengeld | nur die Klasse vom 1. Januar zählt, „selbst wenn er sie im Februar gewechselt hat“ | spätere Änderungen zählen ab ihrem Tag, der Tausch zwischen Eheleuten nur, wenn er zum Verhältnis der Löhne passt oder das ALG senkt (§ 153 Abs. 2 und 3 SGB III, Weisungen der Bundesagentur) |
+| Grafik „Drei Stichtage“ | derselbe Fehler; die Fußzeile war rechts abgeschnitten (701 von 680 px) | Band für spätere Änderungen, Fußzeile in zwei Zeilen |
+| Abschaffung von III und V | „kein Gesetzentwurf, kein Datum“ | Referentenentwurf vom 10.11.2026 mit Datum 01.01.2030, nicht beschlossen (Quelle KPMG, das Ministerium hat ihn nicht veröffentlicht); ein Satz dazu auch im Artikel `warum-kinder-die-lohnsteuer-nicht-senken` |
+| Pflichtveranlagung | § 46 Abs. 2 Nummer 3 Buchstabe a EStG, dreimal | § 46 Abs. 2 Nummer 3a EStG |
+| Datum am Artikel | nur „Veröffentlicht am“ | bei geänderten Artikeln dazu „aktualisiert am“, auch im Schema (`dateModified`); Feld `aktualisiert` in `meta.ts` |
+| Kündigungsfrist-Rechner: Klage und Meldung | letzter Tag ohne Hinweis auf Wochenenden | „Ist das ein Samstag, Sonntag oder Feiertag, genügt der nächste Werktag“ (§ 222 Abs. 2 ZPO, § 26 Abs. 3 SGB X); bei „spätestens drei Monate vorher“ bewusst nicht, die Frist zählt rückwärts |
+| Kündigungsfrist-Rechner: „2,5“ als Länge der Frist | zählte still als 2 | „Bitte ausfüllen: Länge der Frist (nur ganze Wochen oder Monate)“ |
+
+Unter dem Artikel steht ein Satz, was berichtigt wurde. Karstens eigener Absatz ist unverändert, darunter steht, dass er vom August 2026 ist.
+
+**Entscheidungen:**
+- Der Entwurf steht mit einer Sekundärquelle (KPMG) im Artikel, weil das Ministerium ihn nicht veröffentlicht hat; der Termin verlangt den Tausch gegen die amtliche Quelle.
+- Der Rechner nennt bei Klage und Meldung weiter den rechnerischen Tag und verschiebt ihn nicht, weil Feiertage vom Bundesland abhängen; der frühere Tag ist die sichere Seite.
+- Karstens Absatz bleibt, wie er ist.
+- Dass ein Tausch mit III für den höheren Lohn immer weniger Lohnsteuer kostet als umgekehrt, ist an 17.496 Lohnpaaren mit dem Programmablaufplan 2026 geprüft.
+
+**Lehre:** Welle 252 berichtigte eine Rechtsaussage im Rechner, dieselbe Aussage stand im Blog und in einer Grafik weiter falsch. Und ein Artikel mit „Stand heute“ altert: Der Satz „kein Gesetzentwurf“ war seit dem 10.11.2026 überholt, ohne Termin fiel es niemandem auf.
+
+**Geändert** (Commit `b6dad466`, 15 Dateien, 183 Einfügungen, 65 Löschungen):
+- Die beiden Artikel (`page.mdx` und `meta.ts`), die Grafik `components/blog/grafik/DreiFensterDreiRegeln.tsx`, dazu `components/blog/ArtikelDatum.tsx` und `lib/blog.ts` für das Datum der Aktualisierung.
+- `lib/berechnungen/kuendigungsfrist.ts`, `components/rechner/KuendigungsfristRechner.tsx` und der Eintrag `kuendigungsfrist-rechner` in `lib/rechner-config/arbeit.ts`.
+- `lib/termine.ts`: neuer Termin `steuerklassen-2030` (15.02.2027). `lib/aenderungen.ts`: ein Eintrag zum Kündigungsfrist-Rechner (jetzt 114, einschließlich der sieben Nutzerwünsche); der Artikel steht dort nicht, das Protokoll führt nur Rechner.
+- `CLAUDE.md` (Pflicht 11): Rechtsaussagen nach einer Berichtigung auch in Blog und Grafiken suchen.
+- `scripts/verify-beispielwerte.ts` liest jetzt drei Dateien des Blogs mit (485 Prüfungen), `scripts/verify-kuendigungsfrist.ts` prüft die beiden neuen Sätze (106 Fälle).
+
+**Gegenproben:**
+- Klagefrist ohne den Satz zum Werktag (`verify-kuendigungsfrist`): Exit 1, „105 Fälle grün, 1 rot“.
+- Meldung ohne den Satz zum Werktag (`verify-kuendigungsfrist`): Exit 1, „105 Fälle grün, 1 rot“.
+- Alter Stand zum Entwurf (`verify-beispielwerte`): Exit 1, „483 Prüfungen grün, 2 rot“.
+- Alte Fundstelle (`verify-beispielwerte`): Exit 1, „484 Prüfungen grün, 1 rot“.
+- Grafik ohne spätere Änderungen (`verify-beispielwerte`): Exit 1, „484 Prüfungen grün, 1 rot“.
+- Termin fehlt (`verify-beispielwerte`): Exit 1, „484 Prüfungen grün, 1 rot“.
+- „2,5“ ohne Hinweis (`verify-leere-felder`): Exit 1, „9976 Prüfungen grün, 2 rot“; danach wieder 106 Fälle, 485 und 9978 Prüfungen grün.
+
+**Gates (28.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `dfe915c`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 106/106 grün.“
+- Phase 1: „OK — 48 Ersetzungen in 15 Dateien.“, „15 files changed, 183 insertions(+), 65 deletions(-)“, 106 Fälle, 485 und 9978 Prüfungen, Änderungsprotokoll 15/15 grün, rund 1.705 Wörter beim Rechner (Ziel 1.500), 3.415 und 3.183 Wörter bei den Artikeln, kein Platzhalter übrig.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 106/106 grün.“; Build Exit 0, „(275/275)“; 114 Einträge auf `/aktualisierungen`, kein Platzhalter im HTML, 15 geänderte Dateien.
+
+**Probelauf in der Chat-Sitzung (28.12.2026, Linux, Stand `dfe915c`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien derselbe Baum; `verify:alle` 106/106 in Berlin, UTC, New York und Tokio; Build 275 Seiten; im Browser 121 Prüfungen an beiden Artikeln (1280, 390, 320 px, hell und dunkel, Grafik auf Überlappung gemessen) und am Rechner; axe in 24 Läufen ohne Verstoß; Jahreswechsel-Vorlage danach unverändert lauffähig (106/106 und Build mit Uhr auf dem 01.01.2027).
+
+**Commits:** `b6dad466` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner (Kündigungsfrist-Rechner) steht aus.
+- FAQ „Hat die Steuerklasse Einfluss auf das Elterngeld?“ im Steuerklassen-Vergleich: ALG I und Krankengeld hängen nicht am „Netto der letzten 12 Monate vor der Geburt“; der Stand zum Entwurf fehlt dort.
+- Termin `steuerklassen-2030` am 15.02.2027.
+
+---
+
 ## 28.12.2026 — Welle 252: Kündigungsfrist-Rechner berichtigt, Arbeitslosengeld-Texte, Hinweis bei leerem Datum — ✅ ABGESCHLOSSEN 28.12.2026
 
 **Anlass:** Karolas Bestandsprüfung vom 27.12.2026 (Kündigungsfrist-Rechner gesperrt, 7 A, 3 B, 9 C; `karola-berichte/2026-12-27-kuendigungsfrist-rechner.md`); Karstens OK am 28.12.2026, 00:06. Karsten hat den Lauf selbst gestartet.
