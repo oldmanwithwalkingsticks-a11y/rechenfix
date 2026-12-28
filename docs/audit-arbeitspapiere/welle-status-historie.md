@@ -6,6 +6,65 @@
 
 ---
 
+## 28.12.2026 — Welle 254: Sachsen in der Pflegeversicherung, Steuerklassen-Vergleich berichtigt — ✅ ABGESCHLOSSEN 28.12.2026
+
+**Anlass:** Karolas Bestandsprüfung des Steuerklassen-Vergleichs vom 28.12.2026 (gesperrt, 3 A, 8 B, 9 C); Karstens OK am 28.12.2026, 02:08. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Sie behebt Karolas Befunde zum Steuerklassen-Vergleich. Der erste Befund betrifft zehn Rechner. Keine Mediendatei, kein Affiliate-Link, keine `socialHeadline` ändert sich.
+
+| Punkt | vorher | jetzt |
+|---|---|---|
+| Sachsen, zehn Rechner | Sachsen stand zur Auswahl, gerechnet wurde mit 1,8 % Pflegebeitrag | 2,3 % für Beschäftigte, 1,3 % für den Arbeitgeber (§ 58 Abs. 3 SGB XI), auch in der Vorsorgepauschale der Lohnsteuer; 3.500 € in Klasse I: 2.320,84 € statt 2.333,25 € |
+| Nebenjob, Midijob, GmbH-Geschäftsführer | Bundesland nur bei Kirchensteuer wählbar | immer sichtbar |
+| Gehaltsseiten 2.000, 2.500, 3.500 € | Beispiele aus Chemnitz, Leipzig, Dresden mit dem Netto der anderen Länder, getippt | Netto für Sachsen aus der Lib |
+| KI-Rechner | fragt nicht nach Sachsen | Feld `sachsen` beim Brutto-Netto-Werkzeug |
+| Beiträge bei halben Cent | 5.812,50 € × 1,8 % = 104,62 € | kaufmännisch gerundet 104,63 € (`anteilCent`) |
+| Brutto-Netto-Tabelle | Spitzensteuersatz ab „ca. 66.761 €“, „ca. 5.560 €“ brutto | ab 69.879 €, rund 7.230 € brutto |
+| Steuerklassen-Vergleich: Ergebnis | „Empfohlene Kombination“ nach Monatsnetto, die Nachzahlung fehlte | „Höchstes Monatsnetto“, dazu Nachzahlung oder Erstattung je Kombination; IV/IV ohne Faktor als eigene Zeile |
+| Faktor | auch bei gleichen Gehältern empfohlen | Zeile nur bei Faktor unter 1 (§ 39f Abs. 1 EStG) |
+| Kinder in der Pflegeversicherung | aus den Kinderfreibeträgen; Eltern erwachsener Kinder zahlten den Zuschlag | eigene Auswahl, folgt den Freibeträgen, bis sie geändert wird |
+| Minijob, 0 und 0 | kein Hinweis | Hinweis; bei 0 und 0 „Noch kein Ergebnis“ |
+| Texte | Antrag „formlos“, Faktor „zwei Jahre“, eine Stichtagsregel für alle Leistungen, „ab 80:20“ | Vordruck oder Mein ELSTER, 30. November, Ende des Folgejahres, eigene Regel je Leistung, 60:40 |
+
+**Entscheidungen:**
+- Es zählt der Beschäftigungsort; die Rechner fragen nach dem Bundesland und erklären das im Hinweis, statt ein zweites Feld einzuführen.
+- Beim beherrschenden GmbH-Geschäftsführer ändert Sachsen nichts, weil er den vollen Beitrag allein trägt.
+- Das Kurzarbeitergeld selbst bleibt gleich, es rechnet mit pauschalen 20 % Sozialabgaben.
+- Der Steuerklassen-Vergleich empfiehlt keine Klasse mehr, weil die Jahressteuer in jeder Kombination dieselbe ist.
+- Die kaufmännische Rundung halber Cent ist aus der Jahreswechsel-Vorlage vorgezogen.
+
+**Lehre:** Der Hinweis „TODO Sachsen“ stand seit Monaten im Kopf von `pflegeversicherung.ts`, während zehn Rechner das Land schon anboten. Eine Auswahl, die nichts bewirkt, ist ein falsches Ergebnis. Ein TODO zu einem Rechtswert gehört in `lib/termine.ts`.
+
+**Geändert** (Commit `9fd1de61`, 36 Dateien, 772 Einfügungen, 271 Löschungen):
+- Neue Dateien: `components/ui/SachsenHinweis.tsx`, `scripts/verify-sachsen.ts` (57 Prüfungen); `verify:alle` zählt jetzt 107 Prüfskripte.
+- Rechenkern: `lib/berechnungen/pflegeversicherung.ts`, `brutto-netto.ts`, `lohnsteuer.ts`, `_lohnsteuer-pap-2026.ts`, `kurzarbeitergeld.ts`, `nebenjob.ts`, `steuerklassen-vergleich.ts` und `_helpers.ts`; dazu `lib/ki-rechner/tools.ts`.
+- Die Komponenten der zehn Rechner, die drei Gehaltsseiten, `brutto-netto-tabelle` und `mindestlohn-netto`; Texte in `lib/rechner-config/finanzen.ts`, KI-Anweisung in `app/api/explain/route.ts`.
+- `lib/aenderungen.ts`: zwei Einträge (jetzt 116, einschließlich der sieben Nutzerwünsche); zehn Rechner bekommen das neue Datum.
+- `CLAUDE.md`: Abschnitt „Bundesland-Dropdown für KiSt und Pflegeversicherung“.
+- `scripts/verify-steuerklassen-vergleich.ts` (75 Prüfungen), `scripts/verify-kurzarbeitergeld.ts`; `scripts/verify-beispielwerte.ts` prüft 23 Rechnertexte mit 641 Prüfungen.
+
+**Gegenproben:**
+- Mehranteil 0 (`verify-sachsen`): Exit 1, „32 Prüfungen grün, 25 rot“.
+- Bundesland nicht durchgereicht (`verify-sachsen`): Exit 1, „42 Prüfungen grün, 15 rot“.
+- Falsche Nachzahlung im Text (`verify-beispielwerte`): Exit 1, „640 Prüfungen grün, 1 rot“.
+- „formlos“ (`verify-beispielwerte`): Exit 1, „639 Prüfungen grün, 2 rot“.
+- Hinweis fehlt im Nebenjob-Rechner (`verify-beispielwerte`): Exit 1, „640 Prüfungen grün, 1 rot“.
+- Rechner fehlt im Protokoll (`verify-aenderungen`): Exit 1, „14/15 grün“; danach wieder 57 und 641 Prüfungen und 15/15 grün.
+
+**Gates (28.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `a72a73a`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 106/106 grün.“
+- Phase 1: „OK — 177 Ersetzungen in 34 Dateien, 2 neue Dateien.“, „34 files changed, 652 insertions(+), 271 deletions(-)“, 57, 75/75, 641, 15/15, 15/15 und 9992 Prüfungen grün, eslint ohne Meldung.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten aller zehn Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 107/107 grün.“; Build Exit 0, „(275/275)“; 116 Einträge auf `/aktualisierungen`, kein Platzhalter im HTML, 36 geänderte Dateien.
+
+**Probelauf in der Chat-Sitzung (28.12.2026, Linux, Stand `a72a73a`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien derselbe Baum; `verify:alle` 107/107 in Berlin, UTC, New York und Tokio, auch mit Uhr auf dem 01.01.2027; 4.003 Zufallsfälle gegen eine eigene Rechnung ohne Abweichung; Build 275 Seiten; 79 Browserprüfungen (1280, 390, 320 px); axe in 68 Läufen ohne Verstoß; Jahreswechsel-Vorlage auf diesen Stand umgesetzt.
+
+**Commits:** `9fd1de61` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung der zehn Rechner durch Karola Rechner steht aus.
+
+---
+
 ## 28.12.2026 — Welle 253: Blogartikel zu Steuerklasse 3 berichtigt, zwei Hinweise im Kündigungsfrist-Rechner — ✅ ABGESCHLOSSEN 28.12.2026
 
 **Anlass:** Nachprüfung der Welle 252 vom 28.12.2026 (0 A, 0 B, 2 C, dazu der Widerspruch im Artikel); Karstens OK am 28.12.2026, 01:22. Karsten hat den Lauf selbst gestartet.
