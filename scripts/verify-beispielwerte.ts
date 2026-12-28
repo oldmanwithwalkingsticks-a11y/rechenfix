@@ -12,6 +12,9 @@
  * Dritter Anlass (Nachprüfung der Welle 248, 27.12.2026): Text und Rechner einer Seite widersprachen sich. „Der Mutterschutz wird
  * vollständig angerechnet“ stand über einem Rechner, der nichts abzog. Deshalb prüft Teil 3 auch Elternzeit und Mutterschutz.
  *
+ * Vierter Anlass (Bestandsprüfung vom 27.12.2026): Der Kündigungsfrist-Rechner gab § 622 Abs. 6 BGB viermal verkehrt herum
+ * wieder und nannte die Meldefrist bei der Agentur für Arbeit falsch, der Arbeitslosengeld-Rechner ebenso.
+ *
  * Die Sollwerte hier sind von Hand aus Gesetz, Preisliste oder Physik gerechnet, nicht aus dem Rechenkern übernommen:
  *  1. Rechenkerne: Preise aus einer Liste, Protein höchstens 2,0 g/kg, Reichweite, Leasingskala, Vormiete.
  *  2. Texte: Jeder Rechner nennt den richtigen Wert (DRIN) und keinen der alten (NIE).
@@ -132,6 +135,18 @@ const TEXTE: Record<string, { drin: string[]; nie: RegExp[] }> = {
       'Kündigungsschutz und Mutterschaftsgeld nach dem MuSchG gibt es für sie nicht', 'nach einer Fehlgeburt nach der 12. Schwangerschaftswoche', 'innerhalb von zwei Wochen nach Zugang der Kündigung'],
     nie: [/✓/, /403 €/, /ohne AG-Zuschuss/, /kein Zuschuss/, /kein Einkommensverlust/, /wegen einer späten Geburt/, /ab der 12\. (?:SSW|Woche|Schwangerschaftswoche)/, /Muster 9/, /ohne jeden Schutz/, /analog zum Beschäftigungsverhältnis/, /Bonus/],
   },
+  'kuendigungsfrist-rechner': {
+    // Von Hand: 10.03. + 28 = 07.04. → 15.04.; 17.02. + 42 = 31.03. gegen 17.04. → 30.04.; 10.02. + 7 Monate → 30.09.; 10.02. + 14 = 24.02.
+    drin: ['Für den Arbeitnehmer darf keine längere Frist vereinbart sein als für den Arbeitgeber', 'aber für den Arbeitnehmer nie über die Frist des Arbeitgebers hinaus', 'spätestens drei Monate vor dem Ende arbeitsuchend',
+      'haben Sie dafür drei Tage', 'Es fehlte der Auslieferungsbeleg', 'Seit dem 1. Januar 2019 ist der Satz gestrichen', '15.04.2026', '31.03.2026', '30.04.2026', '15.07.2026', '30. November 2026', '30. September 2026', '24.02.2026',
+      'Das sind 9 Jahre und 9 Monate, also gelten 3 Monate zum Monatsende: Ende am 30. Juni 2026', '4 Monate zum Monatsende, das Ende ist der 31. Oktober 2026', 'wenn Arbeits- oder Tarifvertrag das vorsieht', 'wenn Sie zum Ende der Elternzeit kündigen'],
+    nie: [/arbeitssuchend/, /[Aa]rbeitgeber darf (?:dabei )?nicht (?:schlechter|kürzer)/, /innerhalb von (?:3|drei) Tagen bei der Agentur/, /Rückschein/, /nicht mehr angewendet/, /immer zugunsten des Arbeitnehmers/, /letzter Arbeitstag ist der/, /undefined|NaN/],
+  },
+  'arbeitslosengeld-rechner': {
+    drin: ['Spätestens drei Monate vor dem Ende arbeitsuchend melden. Bleibt weniger Zeit: innerhalb von drei Tagen', 'online im Fachportal der Bundesagentur oder persönlich', 'mindestens aber um ein Viertel', 'mindestens zwölf Monate lang neben der Hauptstelle',
+      'zählt die neue Klasse ab dem Tag der Änderung', 'höchstens ein Jahr (§ 158 SGB III)', 'eine Woche lang kein ALG', 'von 6 bis 24 Monaten'],
+    nie: [/persönliche Arbeitslosmeldung/, /persönlich arbeitslos melden/, /verspätete Arbeitslosmeldung/, /ein bis drei Wochen/, /bis zu ein Viertel/, /mindestens 18 Monate vor/, /ändert das ALG für dieses Jahr nicht/, /nicht mehr auf das ALG des laufenden Jahres/, /Spätestens drei Tage nach Kenntnis/, /verdoppelt sich von 6/],
+  },
   'mietpreisbremse-rechner': {
     drin: ['Möblierte Wohnungen fallen unter die Bremse', '17.12.2026', 'höchstens 1 % des Zeitwerts', 'Die Rüge braucht Textform', 'Spätestens am 31.12.2029'],
     nie: [/Miete frei (?:oder erhöht )?festsetzen/, /nicht beschlossen/, /Rüge muss schriftlich/, /oft ausgenommen/, /höchstens fünf Jahre/],
@@ -248,6 +263,12 @@ const ANZEIGEN: [string, Record<string, unknown>, string[], string[]][] = [
   ['MutterschutzRechner', { geburtstermin: '2026-08-15', nettoGehalt: '2500', beschaeftigung: 'privat' }, ['210 € (einmalig)', 'im Mutterschutz 2.110 €/Monat', '−390 €/Monat'], ['Krankenkasse 13']],
   ['MutterschutzRechner', { geburtstermin: '2026-08-15', nettoGehalt: '500', beschaeftigung: 'minijob', minijobVersicherung: 'eigen' }, ['110 €/Monat', 'im Mutterschutz 500 €/Monat'], ['entfällt']],
   ['MutterschutzRechner', { geburtstermin: '2026-08-15', tatsaechlich: '2026-08-11' }, ['+4 Tage', '10. Oktober 2026'], ['Längere Frist']],
+  ['KuendigungsfristRechner', { beschaeftigtSeit: '2014-01-01', kuendigungsDatum: '2026-06-15' }, ['Mittwoch, 15. Juli 2026', '12 Jahre, 5 Monate', '§ 622 Abs. 1 BGB', '18. Juni 2026'], ['Klagefrist', 'NaN']],
+  ['KuendigungsfristRechner', { kuendiger: 'arbeitgeber', beschaeftigtSeit: '2014-01-01', kuendigungsDatum: '2026-06-15' }, ['Montag, 30. November 2026', '5 Monate zum Monatsende', '6. Juli 2026', '31. August 2026', 'Kündigungsschutz'], ['laut Vertrag auch für Sie']],
+  ['KuendigungsfristRechner', { kuendiger: 'arbeitgeber', beschaeftigtSeit: '2020-01-01', kuendigungsDatum: '2026-02-17', grundlage: 'vertrag', fristAnzahl: '6', fristEinheit: 'wochen', fristTermin: 'quartalsende' }, ['Donnerstag, 30. April 2026', '31. März 2026'], []],
+  ['KuendigungsfristRechner', { beschaeftigtSeit: '2026-05-01', kuendigungsDatum: '2026-03-01' }, ['noch nicht begonnen', 'Dienstag, 31. März 2026'], ['10 Monate']],
+  ['KuendigungsfristRechner', { grundlage: 'vertrag', fristAnzahl: '' }, ['Noch kein Ergebnis', 'Länge der Frist'], ['NaN']],
+  ['ArbeitslosengeldRechner', {}, ['verringert sich um mindestens ein Viertel'], ['bis zu ein Viertel']],
   ['SpritkostenRechner', {}, ['laut ADAC bis zu 20 % weniger'], []],
   ['LieferserviceRechner', {}, [`angenommen ${SELBST_KOCHEN_PRO_MAHLZEIT},00 € je Mahlzeit`], []],
 ];

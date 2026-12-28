@@ -2,6 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder, istDatum } from '@/lib/pflichtfelder';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import { zaehleArbeitstageZeitraum, type Bundesland } from '@/lib/berechnungen/feiertage';
@@ -55,14 +57,20 @@ export default function ArbeitstageRechner() {
       // W189: vorher new Date(von/bis) = UTC-Mitternacht (01:00/02:00 Uhr deutscher Zeit). Lag der
       // Beginn in der Sommer- und das Ende in der Winterzeit, fiel der letzte Tag heraus:
       // 01.10.–30.10.2026 ergab 21 statt 22 Arbeitstage.
+      if (!istDatum(von) || !istDatum(bis) || bis < von) return zaehleArbeitstageZeitraum(new Date(j, 0, 1), new Date(j, 0, 1), bl, tage); // nicht zu sehen, siehe fehlend
       start = parseIsoLokal(von);
       end = parseIsoLokal(bis);
-      if (end < start) end = start;
     }
     return zaehleArbeitstageZeitraum(start, end, bl, tage);
   }, [modus, jahr, monat, von, bis, bl, tage]);
 
   const toggleTag = (t: number) => setTage(prev => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t].sort());
+
+  const fehlend = fehlendeFelder(
+    modus === 'zeitraum' && ['Von', von, 'datum'],
+    modus === 'zeitraum' && ['Bis', bis, 'datum'],
+    modus === 'zeitraum' && istDatum(bis) && bis < von && ['Bis (nicht vor „Von“)', '', 'datum'],
+  );
 
   return (
     <div>
@@ -136,6 +144,7 @@ export default function ArbeitstageRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       <div className="result-box mb-6">
         <p className="text-white/80 text-sm mb-1">Arbeitstage</p>
         <p className="text-5xl font-bold">{ergebnis.arbeitstage}</p>
@@ -180,6 +189,7 @@ export default function ArbeitstageRechner() {
           'Feiertage abgezogen': String(ergebnis.feiertage),
         }}
       />
+      </ErgebnisBereich>
     </div>
   );
 }

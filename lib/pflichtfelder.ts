@@ -9,6 +9,8 @@
  *     ['Zinssatz', zinssatz],                     // 0 ist erlaubt, leer nicht
  *     modus === 'direkt' && ['Fläche', flaeche],  // Feld nur in dieser Betriebsart sichtbar
  *     ['Menge der Zutaten', zutaten.map(z => z.menge)], // Zeilenliste: ein leeres Feld genügt
+ *     mounted && ['Einzugsdatum', einzug, 'datum'],     // Datumsfeld; `mounted`, wenn erst ein useEffect den Startwert setzt
+ *     ['Beginn', beginn, 'zeit'],                       // Uhrzeitfeld
  *   );
  *   …
  *   <ErgebnisBereich fehlend={fehlend}>…Ergebnis, Kopieren, „Fix erklärt“…</ErgebnisBereich>
@@ -18,7 +20,14 @@
  */
 import { parseDeutscheZahl } from './zahlenformat';
 
-export type Pflichtfeld = readonly [name: string, wert: string | readonly string[], regel?: '>0'];
+export type Pflichtfeld = readonly [name: string, wert: string | readonly string[], regel?: '>0' | 'datum' | 'zeit'];
+
+/**
+ * Brauchbares Datum aus <input type="date">: leer ist keins, und ein Jahr vor 1000 entsteht nur, solange jemand die Jahreszahl
+ * noch tippt („0002“, „0020“, „0202“).
+ */
+export const istDatum = (wert: string): boolean => /^[1-9]\d{3}-\d{2}-\d{2}$/.test(wert);
+const istZeit = (wert: string): boolean => /^\d{2}:\d{2}/.test(wert);
 
 const istLeer = (wert: string): boolean => {
   const text = wert.trim();
@@ -35,7 +44,8 @@ export function fehlendeFelder(...felder: (Pflichtfeld | false | null | undefine
     if (!feld) continue;
     const [name, angabe, regel] = feld;
     const werte = typeof angabe === 'string' ? [angabe] : angabe;
-    const text = werte.some(istLeer) ? name
+    const leer = regel === 'datum' ? (w: string) => !istDatum(w) : regel === 'zeit' ? (w: string) => !istZeit(w) : istLeer;
+    const text = werte.some(leer) ? name
       : regel === '>0' && werte.some(wert => !(parseDeutscheZahl(wert) > 0)) ? `${name} (größer als 0)` : null;
     if (text && !namen.includes(text)) namen.push(text);
   }

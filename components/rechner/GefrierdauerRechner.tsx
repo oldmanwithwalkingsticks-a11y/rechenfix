@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 import AiExplain from '@/components/rechner/AiExplain';
 import { addMonateAnteilig, parseIsoLokal } from '@/lib/datum-lokal';
 
@@ -354,6 +356,7 @@ export default function GefrierdauerRechner() {
   };
 
   const ac = ampelConfig[ampel];
+  const fehlend = fehlendeFelder(mounted && ['Einfriedatum', einfrierDatum, 'datum']);
 
   return (
     <div className="space-y-6">
@@ -433,6 +436,7 @@ export default function GefrierdauerRechner() {
         </div>
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* ── Ergebnis ──────────────────────────────────────────────────── */}
       {mounted && lm && vp && einfrierDatum && haltbarBisMin && haltbarBisMax && (
         <div
@@ -519,6 +523,8 @@ export default function GefrierdauerRechner() {
           }}
         />
       )}
+
+      </ErgebnisBereich>
 
       {/* ── Richtwerte-Tabelle ─────────────────────────────────────────── */}
       <RichtwertTabelle aktuelleKategorie={kategorie} aktuellerKey={lebensmittelKey} />

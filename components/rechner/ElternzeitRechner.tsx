@@ -16,6 +16,7 @@ import { isoLokal, parseIsoLokal } from '@/lib/datum-lokal';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
+import { useMounted } from '@/lib/hooks/useMounted';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -123,6 +124,7 @@ export default function ElternzeitRechner() {
   const [p2Monate, setP2Monate] = useState('2');
   const [teilzeit, setTeilzeit] = useState(false);
   const [teilzeitStunden, setTeilzeitStunden] = useState('20');
+  const mounted = useMounted();
 
   useEffect(() => {
     setGeburt(defaultGeburt());
@@ -146,6 +148,7 @@ export default function ElternzeitRechner() {
   }), [geburt, termin, zwoelfWochen, effP1Beginn, effP2Beginn, p1Monate, p2Monate]);
 
   const fehlend = fehlendeFelder(
+    mounted && ['Geburtsdatum des Kindes', geburt, 'datum'],
     ['Dauer der Mutter', p1Monate],
     teilzeit && ['Stunden/Woche', teilzeitStunden],
   );

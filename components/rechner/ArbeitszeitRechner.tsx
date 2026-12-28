@@ -6,6 +6,8 @@ import { clampInputValue, clampInputValueOnBlur } from '@/lib/zahlenformat';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
 
 // Tag plus der getippte Text des Pausenfelds — nur für die Eingabe; die Lib
 // rechnet weiter mit der Zahl aus WochenTag.
@@ -137,6 +139,13 @@ export default function ArbeitszeitRechner() {
     setPausen(prev => prev.filter((_, i) => i !== idx));
   };
 
+  // Ein Arbeitstag ohne Zeiten stand vorher als „Frei“ in der Wochenübersicht, die Summe war zu niedrig.
+  const fehlend = fehlendeFelder(
+    modus === 'tag' && ['Arbeitsbeginn', beginn, 'zeit'],
+    modus === 'tag' && ['Arbeitsende', ende, 'zeit'],
+    ...tage.map(t => modus === 'woche' && !t.frei && ([`Zeiten am ${t.label}`, [t.beginn, t.ende], 'zeit'] as const)),
+  );
+
   return (
     <div>
       {/* Tabs */}
@@ -198,6 +207,7 @@ export default function ArbeitszeitRechner() {
             </button>
           )}
 
+          <ErgebnisBereich fehlend={fehlend}>
           {tagesErgebnis && (
             <div className="space-y-4 mt-6">
               <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 dark:from-primary-500/15 dark:to-primary-600/10 rounded-2xl p-6 text-center">
@@ -244,6 +254,7 @@ export default function ArbeitszeitRechner() {
               />
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
 
@@ -342,6 +353,7 @@ export default function ArbeitszeitRechner() {
             ))}
           </div>
 
+          <ErgebnisBereich fehlend={fehlend}>
           {wochenErgebnis && (
             <div className="space-y-4">
               <div className="bg-gradient-to-br from-primary-50 to-primary-100/50 dark:from-primary-500/15 dark:to-primary-600/10 rounded-2xl p-6 text-center">
@@ -426,6 +438,7 @@ export default function ArbeitszeitRechner() {
               />
             </div>
           )}
+          </ErgebnisBereich>
         </div>
       )}
 

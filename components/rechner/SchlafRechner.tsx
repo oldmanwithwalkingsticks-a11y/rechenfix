@@ -49,6 +49,7 @@ export default function SchlafRechner() {
   const empfohlen = useMemo(() => getEmpfohleneSchlafdauer(alterNum), [alterNum]);
 
   const fehlend = fehlendeFelder(
+    ['Gewünschte Aufwachzeit', aufwachzeit, 'zeit'],
     ['Alter', alter, '>0'],
     ['Einschlafzeit', einschlafzeit],
   );

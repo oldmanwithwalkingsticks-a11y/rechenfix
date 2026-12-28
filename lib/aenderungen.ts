@@ -41,6 +41,44 @@ const GII = 'https://www.gesetze-im-internet.de';
 export const AENDERUNGEN: Aenderung[] = [
   // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
   {
+    datum: '2026-12-28',
+    art: 'korrektur',
+    titel: 'Kündigungsfrist-Rechner: Vertrag, Meldefrist und Hinweise richtiggestellt',
+    text:
+      'Das berechnete Ende stimmte, einige Aussagen daneben nicht. Der Text erlaubte im Vertrag längere Fristen nur für ' +
+      'Arbeitnehmer; das Gesetz verbietet genau das. Neu ist: Der Rechner nimmt auch Fristen wie „sechs Wochen zum ' +
+      'Quartalsende“ aus dem Vertrag und prüft, ob sie der gesetzlichen Frist vorgehen.',
+    punkte: [
+      { rechner: ['kuendigungsfrist-rechner'], text: 'Arbeitsuchend melden müssen Sie sich spätestens drei Monate vor dem Ende. Die drei Tage gelten nur, wenn weniger Zeit bleibt. Der Rechner nennt jetzt das Datum, bei einer Kündigung durch den Arbeitgeber auch den letzten Tag für eine Klage.' },
+      { rechner: ['kuendigungsfrist-rechner'], text: 'Der Hinweis auf den Kündigungsschutz kam erst nach sieben Monaten. Nach dem Gesetz genügt es, dass das Arbeitsverhältnis länger als sechs Monate besteht.' },
+      { rechner: ['kuendigungsfrist-rechner'], text: 'Ging die Kündigung vor dem ersten Arbeitstag zu, stand dort eine falsche Betriebszugehörigkeit. Jetzt heißt es „noch nicht begonnen“.' },
+      { rechner: ['kuendigungsfrist-rechner'], text: 'Fehlt ein Datum, steht dort jetzt, welche Angabe fehlt. Vorher verschwand das Ergebnis ohne Erklärung. Dasselbe gilt für alle anderen Rechner mit Datum oder Uhrzeit.' },
+    ],
+    quellen: [
+      { titel: '§ 622 BGB: Kündigungsfristen bei Arbeitsverhältnissen', url: `${GII}/bgb/__622.html` },
+      { titel: '§ 1 KSchG: Sozial ungerechtfertigte Kündigungen', url: `${GII}/kschg/__1.html` },
+      { titel: 'Bundesarbeitsgericht, 29.01.2015, 2 AZR 280/14: vertragliche gegen gesetzliche Frist', url: 'https://www.bundesarbeitsgericht.de/entscheidung/2-azr-280-14/' },
+    ],
+  },
+  {
+    datum: '2026-12-28',
+    art: 'korrektur',
+    titel: 'Arbeitslosengeld: Meldung, Steuerklasse und Nebenjob richtig erklärt',
+    text:
+      'Die berechneten Beträge stimmten, im Text standen mehrere Regeln falsch. Arbeitslos melden können Sie sich auch online, ' +
+      'nicht nur persönlich. Wer sich zu spät arbeitsuchend meldet, bekommt eine Woche lang kein Arbeitslosengeld, nicht bis zu drei Wochen.',
+    punkte: [
+      { rechner: ['arbeitslosengeld-rechner'], text: 'Eine geänderte Steuerklasse zählt ab dem Tag der Änderung, bei Ehepaaren unter Bedingungen. Der Text sagte, sie wirke erst bei einem späteren Anspruch.' },
+      { rechner: ['arbeitslosengeld-rechner'], text: 'Für einen höheren Freibetrag muss der Nebenjob in den letzten 18 Monaten mindestens zwölf Monate lang gelaufen sein, nicht 18.' },
+      { rechner: ['arbeitslosengeld-rechner'], text: 'Eine Sperrzeit von zwölf Wochen kürzt die Bezugsdauer um mindestens ein Viertel, nicht um höchstens ein Viertel.' },
+    ],
+    quellen: [
+      { titel: '§ 38 SGB III: Rechte und Pflichten der Arbeitsuchenden', url: `${GII}/sgb_3/__38.html` },
+      { titel: '§ 153 SGB III: Leistungsentgelt', url: `${GII}/sgb_3/__153.html` },
+      { titel: '§ 159 SGB III: Ruhen bei Sperrzeit', url: `${GII}/sgb_3/__159.html` },
+    ],
+  },
+  {
     datum: '2026-12-27',
     art: 'korrektur',
     titel: 'Elterngeld: Monate mit Mutterschaftsgeld auf den Tag genau',

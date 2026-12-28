@@ -14,7 +14,10 @@
  *  4. Am Quelltext: Jedes Zahlenfeld mit Startwert steht in `fehlendeFelder(…)` oder in FREIWILLIG. Das deckt auch
  *     Felder ab, die erst bei zwei geänderten Auswahlen sichtbar sind.
  *  5. FREIWILLIG enthält nichts Überholtes.
- *  6. `fehlendeFelder` selbst: leer, Minuszeichen, 0, Zeilenlisten, Doppelte.
+ *  6. `fehlendeFelder` selbst: leer, Minuszeichen, 0, Zeilenlisten, Doppelte, Datum und Uhrzeit.
+ *  7. Jedes Datums- und Uhrzeitfeld wird geleert, in jeder Betriebsart (seit 28.12.2026). Vorher prüfte das Skript nur
+ *     Zahlenfelder: Der Arbeitstage-Rechner zeigte ohne Datum „0 Arbeitstage“, der Alkohol-Abbau-Rechner ohne Uhrzeit
+ *     „Invalid Date“, der AfA-Rechner rechnete still mit Januar 2026.
  *
  * Neuer Rechner: Pflichtfelder in `fehlendeFelder` aufzählen, das Ergebnis mit <ErgebnisBereich> umschließen. Ist ein
  * Feld wirklich freiwillig (das Ergebnis stimmt auch ohne Angabe), kommt es mit Grund nach FREIWILLIG.
@@ -82,6 +85,26 @@ const FREIWILLIG: Record<string, Record<string, string>> = {
   },
 };
 
+/** Datums- und Uhrzeitfelder, die leer bleiben dürfen, mit Grund. */
+const DATUM_FREIWILLIG: Record<string, string> = {
+  'EautoFoerderung.erstzulassung': 'Zusatzangabe: Ohne sie entfallen nur die Fristen zum Antrag',
+  'Elterngeld.geburtInput': 'Zusatzangabe: Ohne sie rechnet er mit dem Regelfall, das steht dort',
+  'Elterngeld.terminInput': 'Nur bei Geburt vor dem Termin',
+  'Elternzeit.termin': 'Nur, wenn das Kind früher kam',
+  'Indexmiete.datumLetzteAnpassung': 'Zusatzangabe: Ohne sie entfällt nur der Hinweis zur Wartefrist',
+  'Mutterschutz.tatsaechlich': 'Steht als optional am Feld',
+  'Urlaubstage.beschaeftigungsBeginn': 'Leer heißt ganzjährig beschäftigt, das steht am Feld',
+  'Urlaubstage.beschaeftigungsEnde': 'Leer heißt ganzjährig beschäftigt, das steht am Feld',
+};
+/** Datumsfelder, bei denen die Seite selbst sagt, was fehlt: Feld → Text. */
+const DATUM_EIGENER_HINWEIS: Record<string, string> = {
+  'Countdown.eigenDatum': 'Bitte wählen Sie ein Datum aus',
+  'Ssw.periodeDatum': 'Bitte gültiges Datum',
+  'Ssw.terminDatum': 'Bitte gültigen Geburtstermin',
+};
+/** Datumsfelder ohne eigenen Zustand (der Kalender neben dem Textfeld) oder mit Knopf „Berechnen“, von Hand geprüft. */
+const DATUM_OHNE_PRUEFUNG = ['Tage.startIso', 'Tage.endIso', 'Lebenszeit.geburtsdatum'];
+
 /** Rechner, die ihre Eingaben selbst prüfen und den Fehler benennen: Für sie gilt Regel 2, Regel 4 entfällt. */
 const EIGENE_PRUEFUNG = ['Bruch', 'EautoVerbrenner', 'Umzugskosten'];
 /** Felder eines zweiten Rechenteils: Ihr Hinweis steht dort, das Hauptergebnis bleibt stehen. */
@@ -132,7 +155,8 @@ async function pruefeRechner(datei: string) {
   const quelle = readFileSync(`components/rechner/${datei}`, 'utf-8');
   const komponente = (await import(`../components/rechner/${datei}`)).default as React.ComponentType;
   const haupt = quelle.slice(quelle.indexOf('export default function'));
-  const namen = [...haupt.matchAll(/const \[(\w+)[^\]]*\]\s*=\s*useState/g)].map(m => m[1]);
+  // useMounted enthält selbst ein useState und verschiebt sonst die Zählung der folgenden Zustände
+  const namen = [...haupt.matchAll(/const (?:\[(\w+)[^\]]*\]\s*=\s*useState|(\w+)\s*=\s*useMounted\(\))/g)].map(m => m[1] ?? m[2]);
 
   const start = rendere(komponente);
   const werte = [...startwerte];
@@ -141,7 +165,15 @@ async function pruefeRechner(datei: string) {
 
   // Ansichten: Start, dazu jeder umgelegte Schalter und jede andere Betriebsart. Deren Werte stehen im Quelltext: in
   // Vergleichen (`modus === 'raum'`), in `case 'kasten':` und im Typ des Zustands (`useState<'text' | 'felder'>`).
-  const ansichten: { titel: string; werte: Map<number, unknown> }[] = [{ titel: 'Start', werte: new Map() }];
+  // Leere Datumsfelder füllt im Browser oft erst ein useEffect. Alle Ansichten rechnen deshalb mit gesetztem Datum und
+  // `mounted`, sonst stünde dort statt des Ergebnisses der Hinweis und die Zahlenfelder blieben ungeprüft.
+  const datum = datumsZustaende(haupt, namen);
+  const basis = new Map<number, unknown>();
+  namen.forEach((z, i) => {
+    if (z === 'mounted') basis.set(i, true);
+    else if (datum.includes(z) && werte[i] === '' && !DATUM_FREIWILLIG[`${name}.${z}`]) basis.set(i, MUSTERDATUM);
+  });
+  const ansichten: { titel: string; werte: Map<number, unknown> }[] = [{ titel: 'Start', werte: basis }];
   const literale = (t: string) => [...t.matchAll(/'([^']+)'/g)].map(m => m[1]);
   const typen = new Map([...haupt.matchAll(/const \[(\w+)[^\]]*\]\s*=\s*useState<([^>()]*)>/g)].map(m => {
     const alias = /^\w+$/.test(m[2]) ? new RegExp(`type ${m[2]}\\s*=([^;]*);`).exec(quelle) : null;
@@ -151,7 +183,8 @@ async function pruefeRechner(datei: string) {
     new Set([...weitere, ...[...quelle.matchAll(new RegExp(`${ausdruck} [!=]== '([^']+)'`, 'g'))].map(m => m[1])].filter(w => w !== wert));
   namen.forEach((zustand, i) => {
     const wert = werte[i];
-    const ansicht = (titel: string, neu: unknown) => ansichten.push({ titel, werte: new Map([[i, neu]]) });
+    const ansicht = (titel: string, neu: unknown) => ansichten.push({ titel, werte: new Map([...basis, [i, neu]]) });
+    if (zustand === 'mounted') return;
     if (typeof wert === 'boolean') ansicht(`${zustand}=${!wert}`, !wert);
     else if (typeof wert === 'string') for (const w of andereWerte(`\\b${zustand}`, wert, typen.get(zustand))) ansicht(`${zustand}=${w}`, w);
     else if (wert && typeof wert === 'object') {
@@ -209,6 +242,8 @@ async function pruefeRechner(datei: string) {
     });
   }
 
+  pruefeDatum(name, komponente, namen, werte, ansichten, datum);
+
   // Regel 4 am Quelltext
   const listen = [...haupt.matchAll(/fehlendeFelder\(([\s\S]*?)\n\s*\)/g)].map(m => m[1]).join('\n');
   if (!EIGENE_PRUEFUNG.includes(name)) for (const m of haupt.matchAll(/<NummerEingabe\b[^>]*?\bvalue=\{(\w+)\}/g)) {
@@ -219,6 +254,51 @@ async function pruefeRechner(datei: string) {
   }
 }
 
+/** Regel 7: Datums- und Uhrzeitfelder. Startwerte setzt oft erst ein useEffect, deshalb hier von Hand; `mounted` gilt als wahr. */
+let datumsfelder = 0;
+const datumGesehen = new Set<string>();
+const MUSTERDATUM = '2026-03-10';
+function datumsZustaende(haupt: string, namen: string[]): string[] {
+  const eingaben = [...haupt.matchAll(/<input\b(?:(?!\/>)[\s\S])*?\/>|<ZeitEingabe\b[^>]*>/g)].map(m => m[0])
+    .filter(t => /type="(?:date|time)"|^<ZeitEingabe/.test(t));
+  return [...new Set(eingaben.map(t => /\bvalue=\{(\w+)\}/.exec(t)?.[1]).filter((z): z is string => !!z && namen.includes(z)))];
+}
+function pruefeDatum(
+  name: string, komponente: React.ComponentType, namen: string[], werte: unknown[],
+  ansichten: { titel: string; werte: Map<number, unknown> }[], zustaende: string[],
+) {
+  // Ein freiwilliges Feld kann erst nach einem anderen erscheinen (Termin nach Geburtsdatum): dann sind alle gefüllt.
+  const alle = new Map(zustaende.filter(z => werte[namen.indexOf(z)] === '').map(z => [namen.indexOf(z), MUSTERDATUM] as [number, unknown]));
+  for (const zustand of zustaende) {
+    const schluessel = `${name}.${zustand}`;
+    datumGesehen.add(schluessel);
+    if (DATUM_OHNE_PRUEFUNG.includes(schluessel)) continue;
+    const i = namen.indexOf(zustand);
+    let gezeigt = false;
+    for (const ansicht of [...ansichten, ...ansichten.map(a => ({ titel: `${a.titel}, alle Daten`, werte: new Map([...a.werte, ...alle]) }))]) {
+      if (gezeigt && ansicht.titel.endsWith(', alle Daten')) break;
+      let voll: string, leer: string;
+      try {
+        voll = rendere(komponente, new Map([...ansicht.werte, [i, werte[i] || MUSTERDATUM]]));
+        leer = rendere(komponente, new Map([...ansicht.werte, [i, '']]));
+      } catch { continue; }
+      if (voll === leer) continue; // Feld in dieser Betriebsart nicht zu sehen
+      gezeigt = true;
+      datumsfelder++;
+      const stelle = `${schluessel} (${ansicht.titel})`;
+      pruefe(!UNSINN.test(voll), `${stelle}: Infinity, NaN oder „Invalid Date“`);
+      pruefe(!UNSINN.test(leer), `${stelle}: leer ergibt Infinity, NaN oder „Invalid Date“`);
+      if (DATUM_FREIWILLIG[schluessel]) pruefe(!hinweis(leer) || hinweis(voll), `${stelle}: freiwillig, zeigt aber den Hinweis`);
+      else if (DATUM_EIGENER_HINWEIS[schluessel]) pruefe(text(leer).includes(DATUM_EIGENER_HINWEIS[schluessel]), `${stelle}: eigener Hinweis fehlt`);
+      else if (!hinweis(voll)) {
+        pruefe(/Noch kein Ergebnis/.test(leer), `${stelle}: leer, aber kein Hinweis${ergebnis(leer) ? ' und ein Ergebnis' : ''}`);
+        pruefe(!ergebnis(leer), `${stelle}: leer und trotzdem ein Ergebnis`);
+      }
+    }
+    pruefe(gezeigt, `${schluessel}: Feld in keiner Ansicht gefunden`);
+  }
+}
+
 (async () => {
   const gleich = (ist: string[], soll: string[], was: string) => pruefe(JSON.stringify(ist) === JSON.stringify(soll), `fehlendeFelder ${was}: ${JSON.stringify(ist)}`);
   gleich(fehlendeFelder(['A', ''], ['B', ' '], ['C', '-'], ['D', '5'], ['E', '0']), ['A', 'B', 'C'], 'leer und Minuszeichen');
@@ -226,14 +306,19 @@ async function pruefeRechner(datei: string) {
   gleich(fehlendeFelder(['A', ['1', '']], ['B', ['1', '0'], '>0'], ['C', [], '>0'], ['D', ['0', '2']]), ['A', 'B (größer als 0)'], 'Zeilenlisten');
   gleich(fehlendeFelder(false, null, undefined, ['A', ''], ['A', '']), ['A'], 'Betriebsart und Doppelte');
 
+  gleich(fehlendeFelder(['A', '', 'datum'], ['B', '2026-12-28', 'datum'], ['C', '0202-12-28', 'datum'], ['D', '', 'zeit'], ['E', '08:30', 'zeit'], ['F', ['08:00', ''], 'zeit']), ['A', 'C', 'D', 'F'], 'Datum und Uhrzeit');
+
   const dateien = readdirSync('components/rechner').filter(d => /\.tsx$/.test(d) && !/^(AiExplain|ContentBlockRenderer|RechnerLoader|WasserfallSvg)/.test(d))
     .filter(d => nur.length === 0 || nur.some(n => d.startsWith(n)));
   for (const datei of dateien) {
     try { await pruefeRechner(datei); } catch (e) { fehler.push(`${datei}: ${String(e).slice(0, 200)}`); }
   }
+  if (nur.length === 0) for (const schluessel of [...Object.keys(DATUM_FREIWILLIG), ...Object.keys(DATUM_EIGENER_HINWEIS), ...DATUM_OHNE_PRUEFUNG]) {
+    pruefe(datumGesehen.has(schluessel), `Datumsfeld ${schluessel}: überholt, das Feld gibt es nicht mehr`);
+  }
   if (nur.length === 0) for (const [schluessel, gebraucht] of frei) pruefe(gebraucht, `FREIWILLIG ${schluessel}: überholt (Feld fehlt oder zeigt inzwischen den Hinweis)`);
 
   for (const f of fehler) console.error('  ✗ ' + f);
-  console.log(`Leere Felder: ${dateien.length} Rechner, ${ansichtenGesamt} Ansichten, ${felderGesamt} geleerte Felder; ${ok} Prüfungen grün, ${fehler.length} rot`);
+  console.log(`Leere Felder: ${dateien.length} Rechner, ${ansichtenGesamt} Ansichten, ${felderGesamt} geleerte Zahlenfelder, ${datumsfelder} geleerte Datums- und Uhrzeitfelder; ${ok} Prüfungen grün, ${fehler.length} rot`);
   process.exit(fehler.length > 0 ? 1 : 0);
 })();

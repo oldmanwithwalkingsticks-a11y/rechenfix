@@ -126,18 +126,18 @@ async function main(): Promise<void> {
 
   // --- Kündigungsfrist ---
   const kf = (kuendiger: 'arbeitnehmer' | 'arbeitgeber', seit: string, zugang: string, probezeit = false) =>
-    berechneKuendigungsfrist({ kuendiger, beschaeftigtSeit: seit, probezeit, probezeitDauer: 6, kuendigungsDatum: zugang, abweichendeFrist: false, individuelleFristWochen: 4 })!;
-  f('KF AN Zugang 17.09.2026 → zum 15.10.2026', tag(kf('arbeitnehmer', '2024-05-01', '2026-09-17').letzterArbeitstag), '2026-10-15');
-  f('KF AN Zugang 03.10.2026 → zum 31.10.2026 (über 25.10.)', tag(kf('arbeitnehmer', '2024-05-01', '2026-10-03').letzterArbeitstag), '2026-10-31');
-  f('KF AN Zugang 03.03.2026 → zum 31.03.2026 (über 29.03.)', tag(kf('arbeitnehmer', '2024-05-01', '2026-03-03').letzterArbeitstag), '2026-03-31');
-  f('KF AN Zugang 01.06.2025 → zum 30.06.2025 (Kontrolle)', tag(kf('arbeitnehmer', '2024-01-01', '2025-06-01').letzterArbeitstag), '2025-06-30');
-  f('KF AG 20 J. Zugang 31.01.2026 → zum 31.08.2026', tag(kf('arbeitgeber', '2006-01-15', '2026-01-31').letzterArbeitstag), '2026-08-31');
-  f('KF AG 4 J. Zugang 31.05.2026 → zum 30.06.2026', tag(kf('arbeitgeber', '2021-11-30', '2026-05-31').letzterArbeitstag), '2026-06-30');
-  f('KF AG 4 J. Zugang 30.01.2026 → zum 28.02.2026', tag(kf('arbeitgeber', '2021-11-30', '2026-01-30').letzterArbeitstag), '2026-02-28');
+    berechneKuendigungsfrist({ kuendiger, beschaeftigtSeit: seit, probezeit, probezeitDauer: 6, kuendigungsDatum: zugang })!;
+  f('KF AN Zugang 17.09.2026 → zum 15.10.2026', tag(kf('arbeitnehmer', '2024-05-01', '2026-09-17').ende), '2026-10-15');
+  f('KF AN Zugang 03.10.2026 → zum 31.10.2026 (über 25.10.)', tag(kf('arbeitnehmer', '2024-05-01', '2026-10-03').ende), '2026-10-31');
+  f('KF AN Zugang 03.03.2026 → zum 31.03.2026 (über 29.03.)', tag(kf('arbeitnehmer', '2024-05-01', '2026-03-03').ende), '2026-03-31');
+  f('KF AN Zugang 01.06.2025 → zum 30.06.2025 (Kontrolle)', tag(kf('arbeitnehmer', '2024-01-01', '2025-06-01').ende), '2025-06-30');
+  f('KF AG 20 J. Zugang 31.01.2026 → zum 31.08.2026', tag(kf('arbeitgeber', '2006-01-15', '2026-01-31').ende), '2026-08-31');
+  f('KF AG 4 J. Zugang 31.05.2026 → zum 30.06.2026', tag(kf('arbeitgeber', '2021-11-30', '2026-05-31').ende), '2026-06-30');
+  f('KF AG 4 J. Zugang 30.01.2026 → zum 28.02.2026', tag(kf('arbeitgeber', '2021-11-30', '2026-01-30').ende), '2026-02-28');
   f('KF Probezeit ab 01.04.2026: Zugang 01.10. nicht mehr Probezeit', kf('arbeitnehmer', '2026-04-01', '2026-10-01', true).istProbezeit, false);
   f('KF Probezeit ab 01.04.2026: Zugang 30.09. noch Probezeit', kf('arbeitnehmer', '2026-04-01', '2026-09-30', true).istProbezeit, true);
   f('KF Probezeit ab 01.02.2026: Zugang 01.08. nicht mehr Probezeit', kf('arbeitnehmer', '2026-02-01', '2026-08-01', true).istProbezeit, false);
-  f('KF Probezeit ab 01.02.2026: Zugang 31.07. → zum 14.08.2026', tag(kf('arbeitnehmer', '2026-02-01', '2026-07-31', true).letzterArbeitstag), '2026-08-14');
+  f('KF Probezeit ab 01.02.2026: Zugang 31.07. → zum 14.08.2026', tag(kf('arbeitnehmer', '2026-02-01', '2026-07-31', true).ende), '2026-08-14');
 
   // --- Geburtstag: Meilensteine (Startwert 15.06.1990) ---
   const gb = berechneGeburtstag('1990-06-15')!;

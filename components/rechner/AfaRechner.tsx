@@ -95,6 +95,7 @@ export default function AfaRechner() {
     ['Anschaffungskosten', kosten, '>0'],
     ['Nutzungsdauer', nutzungsdauer, '>0'],
     methode === 'degressiv' && ['Degressiver Satz', degSatz, '>0'],
+    ['Anschaffungsdatum', datum, 'datum'],
   );
 
   return (

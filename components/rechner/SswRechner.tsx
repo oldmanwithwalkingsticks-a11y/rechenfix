@@ -13,7 +13,7 @@ import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 
 export default function SswRechner() {
-  const [methode, setMethode] = useState<SswMethode>('periode');
+  const [methode, setMethode] = useState<'periode' | 'termin'>('periode');
   // SSG-Hydration-Guard: Datums-Defaults leer, client-seitig setzen.
   const [periodeDatum, setPeriodeDatum] = useState('');
   const [zyklusLaenge, setZyklusLaenge] = useState(28);

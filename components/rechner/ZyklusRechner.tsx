@@ -10,6 +10,7 @@ import { isoLokal } from '@/lib/datum-lokal';
 import { berechneZyklen, zyklusTagesArt, type ZyklusTagesArt } from '@/lib/berechnungen/zyklus';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
+import { useMounted } from '@/lib/hooks/useMounted';
 
 type Modus = 1 | 3 | 6;
 
@@ -40,6 +41,7 @@ export default function ZyklusRechner() {
   const [laenge, setLaenge] = useState('28');
   const [periode, setPeriode] = useState('5'); // P3.6: Perioden-Dauer in Tagen, Default 5
   const [modus, setModus] = useState<Modus>(3);
+  const mounted = useMounted();
 
   useEffect(() => {
     setStartDatum(defaultStart());
@@ -92,6 +94,7 @@ export default function ZyklusRechner() {
   heute.setHours(0, 0, 0, 0);
 
   const fehlend = fehlendeFelder(
+    mounted && ['Erster Tag der letzten Periode', startDatum, 'datum'],
     ['Länge der Periode', periode, '>0'],
   );
 

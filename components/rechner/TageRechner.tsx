@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { berechneTage, formatDatum, parseDeutschesDatum } from '@/lib/berechnungen/tage';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
+import { EingabeFehlt } from '@/components/ui/ErgebnisBereich';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
@@ -34,14 +35,15 @@ export default function TageRechner() {
     setStartIso(datumZuIso(heute));
   }, []);
 
-  // Start-Datum aus Text oder Datepicker
-  const startDatum = useMemo(() => {
-    return parseDeutschesDatum(startText) ?? isoZuDate(startIso);
-  }, [startText, startIso]);
-
-  const endDatum = useMemo(() => {
-    return parseDeutschesDatum(endText) ?? isoZuDate(endIso);
-  }, [endText, endIso]);
+  // Es zählt, was im Textfeld steht; der Kalender schreibt sein Datum dorthin. Vorher galt bei leerem oder unlesbarem Text
+  // das zuletzt gewählte Datum weiter: Der Rechner zeigte Tage zu einem Datum, das nicht mehr im Feld stand.
+  const startDatum = useMemo(() => parseDeutschesDatum(startText.trim()), [startText]);
+  const endDatum = useMemo(() => parseDeutschesDatum(endText.trim()), [endText]);
+  // Ohne Enddatum startet die Seite, das ist noch keine fehlende Angabe.
+  const fehlend = endText.trim() === '' ? [] : [
+    ...(startDatum ? [] : ['Startdatum (TT.MM.JJJJ)']),
+    ...(endDatum ? [] : ['Enddatum (TT.MM.JJJJ)']),
+  ];
 
   const handleStartTextChange = useCallback((val: string) => {
     setStartText(val);
@@ -175,6 +177,8 @@ export default function TageRechner() {
           +1 Jahr
         </button>
       </div>
+
+      {fehlend.length > 0 && <EingabeFehlt fehlend={fehlend} />}
 
       {/* Ergebnis */}
       {ergebnis && (

@@ -56,6 +56,7 @@ export default function KfzSteuerRechner() {
   const fehlend = fehlendeFelder(
     !istElektro && ['Hubraum', hubraum, '>0'],
     !istElektro && zulassung !== 'vor-2009' && ['CO₂-Ausstoß', co2],
+    istElektro && ['Erstzulassung', erstzulassung, 'datum'],
   );
 
   return (

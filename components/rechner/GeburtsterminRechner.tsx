@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { berechneGeburtstermin, type Methode } from '@/lib/berechnungen/schwangerschaft';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
+import { useMounted } from '@/lib/hooks/useMounted';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import { isoLokal } from '@/lib/datum-lokal';
@@ -51,6 +54,7 @@ export default function GeburtsterminRechner() {
   const [ultraschallDatum, setUltraschallDatum] = useState('');
   const [usWochen, setUsWochen] = useState(8);
   const [usTage, setUsTage] = useState(0);
+  const mounted = useMounted();
 
   useEffect(() => {
     setPeriodeDatum(defaultPeriodeDatum());
@@ -67,6 +71,12 @@ export default function GeburtsterminRechner() {
     ultraschallWochen: usWochen,
     ultraschallTage: usTage,
   }), [methode, periodeDatum, zyklusLaenge, empfaengnisDatum, ultraschallDatum, usWochen, usTage]);
+
+  const fehlend = fehlendeFelder(
+    mounted && methode === 'periode' && ['Erster Tag der letzten Periode', periodeDatum, 'datum'],
+    mounted && methode === 'empfaengnis' && ['Datum der Empfängnis', empfaengnisDatum, 'datum'],
+    mounted && methode === 'ultraschall' && ['Ultraschall-Datum', ultraschallDatum, 'datum'],
+  );
 
   const TRIMESTER_FARBEN = ['bg-pink-400', 'bg-purple-400', 'bg-blue-400'];
   const TRIMESTER_LABELS = ['1. Trimester', '2. Trimester', '3. Trimester'];
@@ -169,6 +179,7 @@ export default function GeburtsterminRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {ergebnis && (
         <>
@@ -353,6 +364,7 @@ export default function GeburtsterminRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

@@ -64,7 +64,8 @@ export default function UrlaubstageRechner() {
   const fehlend = fehlendeFelder(
     modus === 'anspruch' && ['Vertragliche Urlaubstage/Jahr', vertraglicheTage, '>0'],
     modus === 'anspruch' && teilzeit && ['Arbeitstage pro Woche', teilzeitTage, '>0'],
-    modus === 'resturlaub' && ['Urlaubstage pro Jahr', urlaubstageProJahr],
+    modus === 'resturlaub' && ['Austrittsdatum', kuendigungsDatum, 'datum'],
+    modus === 'resturlaub' && ['Urlaubstage pro Jahr', urlaubstageProJahr, '>0'],
     modus === 'resturlaub' && ['Bereits genommene Tage', bereitsGenommen],
   );
 
@@ -442,14 +443,6 @@ export default function UrlaubstageRechner() {
             </div>
           )}
           </ErgebnisBereich>
-
-          {!resturlaubErgebnis && kuendigungsDatum && (
-            <div className="bg-yellow-50 dark:bg-yellow-500/10 border border-yellow-200 dark:border-yellow-500/30 rounded-xl p-4 mt-4">
-              <p className="text-sm text-yellow-800 dark:text-yellow-300">
-                Bitte geben Sie ein gültiges Austrittsdatum und positive Urlaubstage ein.
-              </p>
-            </div>
-          )}
         </div>
       )}
 

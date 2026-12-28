@@ -173,7 +173,7 @@ export default function ArbeitslosengeldRechner() {
 
       <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
         <p className="text-amber-800 dark:text-amber-300 text-xs">
-          <strong>⚠️ Sperrzeit:</strong> Bei Eigenkündigung oder Aufhebungsvertrag ohne wichtigen Grund droht eine <strong>Sperrzeit von 12 Wochen</strong> — in dieser Zeit wird kein ALG gezahlt und die Gesamtanspruchsdauer verringert sich um bis zu ein Viertel.
+          <strong>⚠️ Sperrzeit:</strong> Bei Eigenkündigung oder Aufhebungsvertrag ohne wichtigen Grund droht eine <strong>Sperrzeit von 12 Wochen</strong> — in dieser Zeit wird kein ALG gezahlt und die Anspruchsdauer verringert sich um mindestens ein Viertel.
         </p>
       </div>
 

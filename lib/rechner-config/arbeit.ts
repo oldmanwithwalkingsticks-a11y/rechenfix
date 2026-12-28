@@ -1,6 +1,10 @@
 import type { RechnerConfig } from './types';
 import { VPI_AKTUELL, VPI_JAHRESDURCHSCHNITTE } from '@/lib/berechnungen/vpi';
 import { berechneFreelancerStundensatz } from '@/lib/berechnungen/freelancer-stundensatz';
+import {
+  ARBEITGEBER_STAFFEL, GRUNDFRIST, KLEINBETRIEB_MAX, KSCHG_BETRIEBSGROESSE, berechneKuendigungsfrist, fristText,
+  type KuendigungsfristEingabe,
+} from '@/lib/berechnungen/kuendigungsfrist';
 
 // Zugewinnausgleich-Beispiel (W180): Werte aus der VPI-SSOT, damit Texte und Rechner nach jedem
 // monatlichen VPI-Update übereinstimmen (vorher fest „Stand Mai 2026, VPI 125,0"). Heirat 2010,
@@ -37,6 +41,24 @@ const FL = berechneFreelancerStundensatz({
 });
 const FL_STD = fmtZ(FL.fakturierbareStundenJahr);
 const FL_SATZ = fmtZ(FL.stundensatzNetto, 2);
+
+// Kündigungsfrist-Rechner: Staffel, Fristen und alle Beispieldaten aus dem Rechenkern (28.12.2026, vorher getippt).
+const kf = (kuendiger: KuendigungsfristEingabe['kuendiger'], beschaeftigtSeit: string, kuendigungsDatum: string, rest: Partial<KuendigungsfristEingabe> = {}) =>
+  berechneKuendigungsfrist({ kuendiger, beschaeftigtSeit, kuendigungsDatum, probezeit: false, probezeitDauer: 6, ...rest })!;
+const kfKurz = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+const kfLang = (d: Date) => `${d.getDate()}. ${ZG_MONATE[d.getMonth()]} ${d.getFullYear()}`;
+const KF_6J = kf('arbeitgeber', '2020-01-01', '2026-03-10');
+const KF_GRUND = kf('arbeitnehmer', '2024-01-01', '2026-03-10');
+const KF_MAERZ = kf('arbeitnehmer', '2024-01-01', '2026-03-01');
+const KF_AG12 = kf('arbeitgeber', '2014-01-01', '2026-06-15');
+const KF_AN12 = kf('arbeitnehmer', '2014-01-01', '2026-06-15');
+const KF_AN12_VERTRAG = kf('arbeitnehmer', '2014-01-01', '2026-06-15', { staffelFuerBeide: true });
+const KF_PROBE = kf('arbeitnehmer', '2025-12-01', '2026-02-10', { probezeit: true });
+const KF_VOR10 = kf('arbeitgeber', '2016-06-01', '2026-03-10');
+const KF_AB10 = kf('arbeitgeber', '2016-06-01', '2026-06-01');
+const KF_20J = kf('arbeitgeber', '2004-01-01', '2026-02-10');
+// Vertrag „sechs Wochen zum Quartalsende“ nach sechs Jahren: Die gesetzliche Frist geht vor (BAG 2 AZR 280/14).
+const KF_QUARTAL = kf('arbeitgeber', '2020-01-01', '2026-02-17', { eigeneFrist: { anzahl: 6, einheit: 'wochen', termin: 'quartalsende', quelle: 'arbeitsvertrag' } });
 
 export const arbeitRechner: RechnerConfig[] = [
   {
@@ -1300,217 +1322,215 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'kuendigungsfrist-rechner',
-    letzteAktualisierung: '2026-10-21',
+    letzteAktualisierung: '2026-12-28',
     titel: 'Kündigungsfrist-Rechner',
-    beschreibung: 'Gesetzliche Kündigungsfrist berechnen: Für Arbeitnehmer und Arbeitgeber, mit frühestmöglichem Austrittsdatum und relevanten Fristen.',
+    beschreibung: 'Kündigungsfrist berechnen: nach Gesetz, Arbeits- oder Tarifvertrag, für Arbeitnehmer und Arbeitgeber, mit dem frühesten Ende des Arbeitsverhältnisses.',
     kategorie: 'Arbeit & Recht',
     kategorieSlug: 'arbeit',
     metaTitle: 'Kündigungsfrist-Rechner — § 622 BGB',
-    metaDescription: 'Kündigungsfrist berechnen: Gesetzliche Fristen für Arbeitnehmer & Arbeitgeber — mit frühestmöglichem Austrittsdatum und KI-Erklärung.',
+    metaDescription: 'Kündigungsfrist berechnen: gesetzliche Fristen für Arbeitnehmer und Arbeitgeber oder die Frist aus dem Vertrag — mit Enddatum und KI-Erklärung.',
     keywords: ['kündigungsfrist berechnen', 'kündigungsfrist rechner', 'gesetzliche kündigungsfrist', 'kündigungsfrist arbeitnehmer', 'kündigungsfrist arbeitgeber', '622 bgb', 'letzter arbeitstag berechnen', 'kündigungsfrist probezeit'],
     icon: '📋',
-    beispiel: 'Arbeitgeber kündigt, 6 Jahre Betriebszugehörigkeit, Kündigung am 10. März 2026 → Frist: 2 Monate zum Monatsende → Letzter Arbeitstag: 31. Mai 2026',
-    // W19-Goldstandard (YMYL): kuendigungsfrist-rechner auf volle Tiefe (15 Bausteine,
-    // ~1.560 W), Leitformat „beispielrechnung" 5× dominant. SSOT aus kuendigungsfrist.ts /
-    // § 622 BGB gespiegelt: Grundfrist 4 Wo zum 15./Monatsende (Abs. 1); AG-Staffel Abs. 2
-    // 2/5/8/10/12/15/20 J → 1/2/3/4/5/6/7 Monate zum Monatsende (NUR AG-Kündigung); AN immer
-    // Grundfrist; Probezeit 2 Wo (Abs. 3). BZ beim Zugang der Kündigung maßgeblich (W189: vorher
-    // „zum Fristende, BAG 10 AZR 64/17“; das Urteil ist nicht auffindbar).
-    // Beispiele lib-exakt (10.03→15.04; AG 12 J 15.06→30.11; AN 12 J 15.06→15.07; Probezeit
-    // 10.02→24.02). Keine Rechtsberatung; AG-Staffel NICHT auf AN angewandt. erklaerung Fallback.
+    beispiel: `Der Arbeitgeber kündigt nach 6 Jahren, das Schreiben geht am 10. März 2026 zu: ${KF_6J.kuendigungsFristText}, das Arbeitsverhältnis endet am ${kfLang(KF_6J.ende)}.`,
+    // Rechtsaussagen am 28.12.2026 im Wortlaut geprüft (§§ 130, 187, 188, 622, 623, 626 BGB, KSchG, § 38 SGB III, §§ 151, 168 bis
+    // 174 SGB IX, § 113 InsO, § 22 BBiG, §§ 18, 19 BEEG, § 17 MuSchG, § 15 TzBfG). Zahlen und Daten kommen aus kuendigungsfrist.ts.
     contentBloecke: [
       {
         typ: 'text',
-        titel: 'Kündigungsfristen — die Grundregel des § 622 BGB',
-        html: `<p>Wie lange ein Arbeitsverhältnis nach einer Kündigung noch läuft, regelt <strong>§ 622 BGB</strong>. Die gesetzliche <strong>Grundfrist</strong> beträgt <strong>vier Wochen</strong> — und zwar „zum 15. oder zum Ende eines Kalendermonats". Das Arbeitsverhältnis endet also nicht einfach vier Wochen nach der Kündigung, sondern am nächsten 15. oder Monatsletzten, der mindestens vier Wochen entfernt liegt.</p><p>Wichtig ist der Unterschied zwischen <strong>Frist</strong> und <strong>Termin</strong>: Die Frist ist die Mindestdauer (vier Wochen = 28 Tage), der Termin ist der zulässige Endtag (15. oder Monatsende). Beide müssen zusammen erfüllt sein — fällt das Datum dazwischen, verschiebt sich das Ende auf den nächsten dieser Termine.</p><p>Diese Grundfrist gilt für <strong>beide Seiten</strong>, solange keine Verlängerung greift. Maßgeblich ist außerdem der <strong>Zugang</strong> der Kündigung beim Empfänger, nicht das Datum auf dem Brief. Der Rechner ermittelt aus Kündigungsdatum, Betriebszugehörigkeit und Kündiger den korrekten letzten Arbeitstag samt Rechtsgrundlage.</p>`,
+        titel: 'Kündigungsfristen: die Grundregel des § 622 BGB',
+        html: `<p>Wie lange ein Arbeitsverhältnis nach einer Kündigung noch läuft, regelt <strong>§ 622 BGB</strong>. Die gesetzliche <strong>Grundfrist</strong> beträgt <strong>vier Wochen</strong>, und zwar „zum Fünfzehnten oder zum Ende eines Kalendermonats“. Das Arbeitsverhältnis endet also nicht einfach vier Wochen nach der Kündigung, sondern am nächsten 15. oder Monatsletzten, der mindestens vier Wochen entfernt liegt.</p><p>Wichtig ist der Unterschied zwischen <strong>Frist</strong> und <strong>Termin</strong>: Die Frist ist die Mindestdauer (vier Wochen sind 28 Tage), der Termin ist der zulässige Endtag. Beides muss erfüllt sein. Liegt das Ende der vier Wochen dazwischen, läuft das Arbeitsverhältnis bis zum nächsten Termin weiter.</p><p>Die Grundfrist gilt für <strong>beide Seiten</strong>. Für den Arbeitgeber wird sie länger, sobald das Arbeitsverhältnis zwei Jahre besteht. Gerechnet wird ab dem Tag, an dem die Kündigung <strong>zugeht</strong>. Dieser Tag selbst zählt nicht mit.</p>`,
       },
       {
         typ: 'beispielrechnung',
-        titel: 'Grundfrist: 4 Wochen zum 15.',
+        titel: 'Grundfrist: vier Wochen zum 15.',
         schritte: [
-          { label: 'Kündigung geht zu am', formel: '10. März', ergebnis: '10.03.' },
-          { label: '+ 4 Wochen (28 Tage)', formel: '10.03. + 28 Tage', ergebnis: '07.04.' },
-          { label: 'Zum nächsten 15. oder Monatsende', formel: 'nächster Termin ≥ 07.04.', ergebnis: '15.04.' },
+          { label: 'Kündigung geht zu am', formel: '10. März 2026', ergebnis: '10.03.2026' },
+          { label: '+ 4 Wochen (28 Tage)', formel: '10.03. + 28 Tage', ergebnis: '07.04.2026' },
+          { label: 'Nächster 15. oder Monatsletzter', formel: 'ab dem 07.04.', ergebnis: kfKurz(KF_GRUND.ende) },
         ],
-        fazit: 'Eine am 10. März zugegangene Kündigung (Grundfrist) beendet das Arbeitsverhältnis zum 15. April. Die vier Wochen sind die Mindestdauer; der Endtag muss zusätzlich ein 15. oder ein Monatsletzter sein — hier der 15. April.',
+        fazit: `Eine am 10. März zugegangene Kündigung beendet das Arbeitsverhältnis zum ${kfLang(KF_GRUND.ende)}. Die vier Wochen sind schon am 7. April um, der nächste zulässige Endtag ist aber erst der 15.`,
       },
       {
         typ: 'tabelle',
-        titel: 'AG-Kündigung: verlängerte Fristen nach Betriebszugehörigkeit (§ 622 Abs. 2)',
-        kopf: ['Betriebszugehörigkeit', 'Frist (Arbeitgeber kündigt)', 'Rechtsgrundlage'],
+        titel: 'Der Arbeitgeber kündigt: Fristen nach Betriebszugehörigkeit (§ 622 Abs. 2)',
+        kopf: ['Betriebszugehörigkeit beim Zugang', 'Frist für den Arbeitgeber', 'Rechtsgrundlage'],
         zeilen: [
-          ['unter 2 Jahre', '4 Wochen zum 15./Monatsende', '§ 622 Abs. 1'],
-          ['ab 2 Jahre', '1 Monat zum Monatsende', '§ 622 Abs. 2 Nr. 1'],
-          ['ab 5 Jahre', '2 Monate zum Monatsende', '§ 622 Abs. 2 Nr. 2'],
-          ['ab 8 Jahre', '3 Monate zum Monatsende', '§ 622 Abs. 2 Nr. 3'],
-          ['ab 10 Jahre', '4 Monate zum Monatsende', '§ 622 Abs. 2 Nr. 4'],
-          ['ab 12 Jahre', '5 Monate zum Monatsende', '§ 622 Abs. 2 Nr. 5'],
-          ['ab 15 Jahre', '6 Monate zum Monatsende', '§ 622 Abs. 2 Nr. 6'],
-          ['ab 20 Jahre', '7 Monate zum Monatsende', '§ 622 Abs. 2 Nr. 7'],
+          [`unter ${ARBEITGEBER_STAFFEL[0].abJahren} Jahre`, fristText(GRUNDFRIST), '§ 622 Abs. 1'],
+          ...ARBEITGEBER_STAFFEL.map((s, i) => [
+            `ab ${s.abJahren} Jahre`,
+            fristText({ anzahl: s.monate, einheit: 'monate', termin: 'monatsende' }),
+            `§ 622 Abs. 2 Nr. ${i + 1}`,
+          ]),
         ],
-        fussnote: 'Diese verlängerten Fristen gelten NUR für die Kündigung durch den Arbeitgeber. Maßgeblich ist die Betriebszugehörigkeit an dem Tag, an dem die Kündigung zugeht. Ab 2 Jahren endet die Frist stets zum Monatsende, nicht mehr zum 15. Die längste gesetzliche Frist sind 7 Monate zum Monatsende ab 20 Jahren Betriebszugehörigkeit — eine im Februar zugegangene Kündigung endet dann erst zum 30. September.',
+        fussnote: `Diese längeren Fristen gelten nach dem Gesetz nur, wenn der Arbeitgeber kündigt. Maßgeblich ist die Betriebszugehörigkeit an dem Tag, an dem die Kündigung zugeht. Ab zwei Jahren endet das Arbeitsverhältnis immer an einem Monatsletzten. Beispiel für die längste Frist: Zugang am 10. Februar 2026 nach 22 Jahren, Ende am ${kfLang(KF_20J.ende)}.`,
       },
       {
         typ: 'beispielrechnung',
-        titel: 'Arbeitgeber kündigt nach 12 Jahren',
+        titel: 'Der Arbeitgeber kündigt nach 12 Jahren',
         schritte: [
-          { label: 'Betriebszugehörigkeit', formel: '12 Jahre', ergebnis: '≥ 12 J' },
-          { label: 'AG-Frist (§ 622 Abs. 2 Nr. 5)', formel: '5 Monate zum Monatsende', ergebnis: '5 Monate' },
-          { label: 'Kündigung am 15.06.2026 + 5 Monate', formel: '→ 15.11., dann Monatsende', ergebnis: '30.11.2026' },
+          { label: 'Betriebszugehörigkeit beim Zugang', formel: '01.01.2014 bis 15.06.2026', ergebnis: KF_AG12.betriebszugehoerigkeitText },
+          { label: 'Frist nach § 622 Abs. 2 Nr. 5', formel: 'ab 12 Jahren', ergebnis: KF_AG12.kuendigungsFristText },
+          { label: 'Zugang am 15.06.2026 + 5 Monate', formel: '15.11.2026, dann Monatsende', ergebnis: kfKurz(KF_AG12.ende) },
         ],
-        fazit: 'Kündigt der Arbeitgeber nach 12 Jahren Betriebszugehörigkeit, gilt eine Frist von 5 Monaten zum Monatsende. Eine Kündigung am 15. Juni beendet das Arbeitsverhältnis damit erst zum 30. November — fünf volle Kalendermonate.',
+        fazit: `Kündigt der Arbeitgeber nach zwölf Jahren, gelten fünf Monate zum Monatsende. Aus dem 15. Juni wird so der ${kfLang(KF_AG12.ende)}.`,
       },
       {
         typ: 'text',
-        titel: 'Wer kündigt? AG-Staffel vs. AN-Grundfrist',
-        html: `<p>Ein entscheidender Punkt wird oft übersehen: Die <strong>verlängerten Fristen</strong> des § 622 Abs. 2 BGB gelten <strong>nur für die Kündigung durch den Arbeitgeber</strong>. Je länger jemand im Betrieb ist, desto länger muss der Arbeitgeber ihn vorwarnen — von einem Monat (ab 2 Jahren) bis zu sieben Monaten (ab 20 Jahren).</p><p>Kündigt dagegen der <strong>Arbeitnehmer</strong> selbst, bleibt es grundsätzlich bei der <strong>Grundfrist von vier Wochen</strong> — unabhängig davon, wie lange er schon im Betrieb ist. Wer nach zwölf Jahren selbst kündigt, ist also in der Regel schon nach vier Wochen frei, während der Arbeitgeber bei derselben Person fünf Monate Frist einhalten müsste.</p><p>Diese Asymmetrie ist gewollt: Sie schützt langjährige Beschäftigte vor einem überraschend schnellen Jobverlust, hält ihnen aber die eigene Wechselmöglichkeit offen. Ausnahme: Im Arbeits- oder Tarifvertrag kann eine längere AN-Frist vereinbart sein — sie darf jedoch nie kürzer sein als die des Arbeitgebers (§ 622 Abs. 6 BGB).</p>`,
+        titel: 'Wer kündigt? Die längeren Fristen binden nur den Arbeitgeber',
+        html: `<p>Die verlängerten Fristen des § 622 Abs. 2 BGB gelten <strong>nur für die Kündigung durch den Arbeitgeber</strong>. Je länger jemand im Betrieb ist, desto früher muss der Arbeitgeber Bescheid geben, von einem Monat (ab zwei Jahren) bis zu sieben Monaten (ab 20 Jahren).</p><p>Kündigt der <strong>Arbeitnehmer</strong> selbst, bleibt es nach dem Gesetz bei <strong>vier Wochen</strong>, egal wie lange er schon im Betrieb ist. Das schützt vor einem plötzlichen Verlust der Stelle, ohne den eigenen Wechsel zu erschweren.</p><p><strong>Achtung beim Vertrag:</strong> In vielen Arbeitsverträgen steht, dass die längeren Fristen für beide Seiten gelten. Das ist erlaubt. Dann gilt auch für die eigene Kündigung die Staffel aus der Tabelle, nach zwölf Jahren also fünf Monate statt vier Wochen. Im Rechner stellen Sie das unter „Gelten die längeren Fristen des Arbeitgebers laut Vertrag auch für Sie?“ ein. Verboten ist nur das Umgekehrte: Für den Arbeitnehmer darf <strong>keine längere Frist</strong> vereinbart sein als für den Arbeitgeber (§ 622 Abs. 6 BGB).</p>`,
       },
       {
         typ: 'vergleich',
-        titel: 'Arbeitnehmer kündigt vs. Arbeitgeber kündigt',
+        titel: 'Arbeitnehmer kündigt oder Arbeitgeber kündigt',
         spalteA: 'Arbeitnehmer kündigt',
         spalteB: 'Arbeitgeber kündigt',
         zeilen: [
-          { kriterium: 'Frist', a: 'immer Grundfrist (4 Wochen)', b: 'Grundfrist, ab 2 J verlängert (1–7 Monate)' },
-          { kriterium: 'Hängt von der Dauer ab?', a: 'nein', b: 'ja — je länger, desto länger' },
-          { kriterium: 'Termin', a: 'zum 15. oder Monatsende', b: 'ab 2 J nur zum Monatsende' },
-          { kriterium: 'Kündigungsschutz (KSchG)', a: 'nicht relevant', b: 'ab 6 Mon. + > 10 AN' },
-          { kriterium: 'Grund erforderlich?', a: 'nein', b: 'ja, wenn KSchG greift' },
+          { kriterium: 'Gesetzliche Frist', a: '4 Wochen', b: '4 Wochen, ab 2 Jahren 1 bis 7 Monate' },
+          { kriterium: 'Hängt von der Dauer ab?', a: 'nein, außer der Vertrag sagt es', b: 'ja, je länger, desto länger' },
+          { kriterium: 'Endtag', a: '15. oder Monatsende', b: 'ab 2 Jahren nur Monatsende' },
+          { kriterium: 'Grund nötig?', a: 'nein', b: `ja, nach mehr als 6 Monaten in Betrieben mit mehr als ${KSCHG_BETRIEBSGROESSE} Arbeitnehmern` },
+          { kriterium: 'Schriftform', a: 'Papier und Unterschrift', b: 'Papier und Unterschrift' },
         ],
       },
       {
         typ: 'beispielrechnung',
-        titel: 'Arbeitnehmer kündigt nach 12 Jahren (trotzdem 4 Wochen)',
+        titel: 'Der Arbeitnehmer kündigt nach 12 Jahren',
         schritte: [
-          { label: 'Arbeitnehmer kündigt selbst', formel: 'gleiche 12 Jahre', ergebnis: 'AN-Kündigung' },
-          { label: 'Frist: Grundfrist § 622 Abs. 1', formel: '4 Wochen zum 15./Monatsende', ergebnis: '4 Wochen' },
-          { label: 'Kündigung am 15.06.2026 + 28 Tage', formel: '→ 13.07., nächster 15.', ergebnis: '15.07.2026' },
+          { label: 'Zugang der eigenen Kündigung', formel: 'beschäftigt seit 01.01.2014', ergebnis: '15.06.2026' },
+          { label: 'Gesetzliche Frist: 4 Wochen', formel: '15.06. + 28 Tage = 13.07., dann der 15.', ergebnis: kfKurz(KF_AN12.ende) },
+          { label: 'Längere Fristen laut Vertrag für beide', formel: KF_AN12_VERTRAG.kuendigungsFristText, ergebnis: kfKurz(KF_AN12_VERTRAG.ende) },
         ],
-        fazit: 'Dieselbe Person, aber AN kündigt: Trotz 12 Jahren bleibt es bei den 4 Wochen — letzter Arbeitstag 15. Juli. Die verlängerte 5-Monats-Frist gilt nur, wenn der Arbeitgeber kündigt. Wer selbst geht, ist deutlich schneller frei.',
+        fazit: `Ein Satz im Arbeitsvertrag macht hier viereinhalb Monate aus. Sehen Sie nach, bevor Sie beim neuen Arbeitgeber einen Beginn zusagen.`,
       },
       {
         typ: 'beispielrechnung',
-        titel: 'Kündigung in der Probezeit (2 Wochen)',
+        titel: 'Kündigung in der Probezeit',
         schritte: [
-          { label: 'Kündigung während der Probezeit', formel: '§ 622 Abs. 3 BGB', ergebnis: '2 Wochen' },
-          { label: 'Kündigung am 10.02.2026 + 14 Tage', formel: '10.02. + 14 Tage', ergebnis: '24.02.2026' },
+          { label: 'Zugang in der vereinbarten Probezeit', formel: 'beschäftigt seit 01.12.2025', ergebnis: '10.02.2026' },
+          { label: 'Frist nach § 622 Abs. 3', formel: '10.02. + 14 Tage', ergebnis: kfKurz(KF_PROBE.ende) },
         ],
-        fazit: 'In der Probezeit (höchstens sechs Monate) gilt eine verkürzte Frist von zwei Wochen — ohne festen 15.- oder Monatsende-Termin, zu jedem beliebigen Tag. Eine Kündigung am 10. Februar beendet das Arbeitsverhältnis zum 24. Februar. Das gilt für beide Seiten.',
+        fazit: 'In der Probezeit gelten zwei Wochen, ohne festen Endtag und für beide Seiten. Die Probezeit muss vereinbart sein und darf höchstens sechs Monate dauern. Es genügt, wenn die Kündigung am letzten Tag der Probezeit zugeht.',
       },
       {
         typ: 'text',
-        titel: 'Was Fristen verlängern oder verkürzen kann',
-        html: `<p>Die gesetzlichen Fristen sind nicht in Stein gemeißelt — <strong>Tarif- und Arbeitsverträge</strong> können sie verändern. Ein <strong>Tarifvertrag</strong> hat dabei Vorrang und kann sowohl längere als auch kürzere Fristen festlegen (§ 622 Abs. 4 BGB). Wer tarifgebunden ist, sollte daher immer zuerst in den Tarifvertrag schauen.</p><p>Im <strong>Arbeitsvertrag</strong> sind Verlängerungen zulässig, Verkürzungen dagegen nur in engen Grenzen — und eine für den Arbeitnehmer vereinbarte Frist darf nie kürzer sein als die für den Arbeitgeber (§ 622 Abs. 6 BGB).</p><p>In der <strong>Probezeit</strong> (höchstens sechs Monate) gilt die verkürzte Frist von zwei Wochen. <strong>Befristete Verträge</strong> enden grundsätzlich automatisch zum vereinbarten Datum und sind ordentlich nur kündbar, wenn das im Vertrag ausdrücklich vorgesehen ist. Und bei der <strong>fristlosen Kündigung</strong> aus wichtigem Grund (§ 626 BGB) entfällt die Frist ganz — sie ist aber nur in Ausnahmefällen zulässig.</p>`,
+        titel: 'Was im Arbeits- oder Tarifvertrag stehen darf',
+        html: `<p>Ein <strong>Tarifvertrag</strong> darf von allen gesetzlichen Fristen abweichen, auch nach unten (§ 622 Abs. 4 BGB). Er gilt, wenn beide Seiten tarifgebunden sind oder wenn der Arbeitsvertrag auf ihn verweist.</p><p>Ein <strong>Arbeitsvertrag</strong> darf die Fristen verlängern. Kürzer als vier Wochen zum 15. oder Monatsende geht nur in zwei Fällen (§ 622 Abs. 5 BGB): bei Aushilfen in den ersten drei Monaten und in Betrieben mit in der Regel höchstens ${KLEINBETRIEB_MAX} Arbeitnehmern. Dort müssen es trotzdem mindestens vier Wochen sein, nur der feste Endtag darf entfallen. Auszubildende zählen nicht mit, Teilzeitkräfte bis 20 Wochenstunden mit 0,5 und bis 30 Stunden mit 0,75. Die Staffel ab zwei Jahren kann der Arbeitsvertrag dem Arbeitgeber auch dort nicht abnehmen.</p><p>Nennt der Vertrag eine eigene Frist mit eigenem Endtag, muss man vergleichen. Nach dem <strong>Bundesarbeitsgericht</strong> (Urteil vom 29.01.2015, 2 AZR 280/14) geht sie der gesetzlichen Frist nur vor, wenn sie in jedem Fall zu einem späteren Ende führt. Es genügt nicht, dass sie an den meisten Tagen des Jahres günstiger ist. Der Rechner prüft das für jeden möglichen Zugangstag.</p>`,
+      },
+      {
+        typ: 'beispielrechnung',
+        titel: 'Vertrag gegen Gesetz: sechs Wochen zum Quartalsende',
+        schritte: [
+          { label: 'Arbeitgeber kündigt nach 6 Jahren', formel: 'Zugang am 17.02.2026', ergebnis: '17.02.2026' },
+          { label: 'Vertrag: 6 Wochen zum Quartalsende', formel: '17.02. + 42 Tage', ergebnis: kfKurz(KF_QUARTAL.endeNachVertrag!) },
+          { label: 'Gesetz: 2 Monate zum Monatsende', formel: '17.04., dann Monatsende', ergebnis: kfKurz(KF_QUARTAL.ende) },
+        ],
+        fazit: `An diesem Tag wäre die Vertragsfrist kürzer als die gesetzliche. Deshalb tritt sie ganz zurück, und es gilt der ${kfLang(KF_QUARTAL.ende)}. In den ersten fünf Jahren wäre es anders: Gegen vier Wochen oder einen Monat setzen sich die sechs Wochen zum Quartalsende immer durch.`,
       },
       {
         typ: 'tabelle',
         titel: 'Sonderfälle im Überblick',
-        kopf: ['Situation', 'Frist', 'Hinweis'],
+        kopf: ['Situation', 'Frist', 'Was zu beachten ist'],
         zeilen: [
-          ['Probezeit (max. 6 Monate)', '2 Wochen', '§ 622 Abs. 3, ohne festen Termin'],
-          ['Arbeitnehmer kündigt', '4 Wochen zum 15./Monatsende', 'unabhängig von der Dauer'],
-          ['Tarifvertrag', 'tarifliche Frist', 'geht vor (§ 622 Abs. 4)'],
-          ['Befristeter Vertrag', 'endet automatisch', 'ordentlich nur, wenn vereinbart'],
-          ['Fristlose Kündigung', 'sofort', '§ 626 BGB, nur aus wichtigem Grund'],
-          ['Aufhebungsvertrag', 'frei vereinbar', 'einvernehmlich, ggf. Sperrzeit beim ALG'],
+          ['Fristlose Kündigung', 'keine', 'nur aus wichtigem Grund und innerhalb von zwei Wochen, nachdem er bekannt ist (§ 626 BGB)'],
+          ['Befristeter Vertrag', 'endet von selbst', 'vorher ordentlich kündbar nur, wenn Arbeits- oder Tarifvertrag das vorsieht (§ 15 Abs. 4 TzBfG)'],
+          ['Ausbildung', 'in der Probezeit keine, danach 4 Wochen', 'nach der Probezeit kann nur noch der Auszubildende ordentlich kündigen, wenn er die Ausbildung aufgibt oder den Beruf wechselt (§ 22 BBiG)'],
+          ['Schwangerschaft und Mutterschutz', 'Kündigung durch den Arbeitgeber unzulässig', 'bis mindestens vier Monate nach der Entbindung (§ 17 MuSchG)'],
+          ['Elternzeit', '3 Monate, wenn Sie zum Ende der Elternzeit kündigen', 'der Arbeitgeber darf während der Elternzeit nicht kündigen (§§ 18, 19 BEEG)'],
+          ['Schwerbehinderung', 'mindestens 4 Wochen', 'das Integrationsamt muss vorher zustimmen (§§ 168, 169 SGB IX)'],
+          ['Insolvenz des Arbeitgebers', 'höchstens 3 Monate zum Monatsende', 'auch wenn sonst eine längere Frist gilt; eine kürzere bleibt (§ 113 InsO)'],
+          ['Aufhebungsvertrag', 'frei vereinbar', 'braucht beide Unterschriften und kann eine Sperrzeit beim Arbeitslosengeld auslösen'],
         ],
-        fussnote: 'Im Zweifel haben Tarif- und Arbeitsvertrag Vorrang vor der gesetzlichen Grundregel — aber eine AN-Frist nie unter der des Arbeitgebers (§ 622 Abs. 6 BGB).',
+        fussnote: 'Diese Fälle rechnet der Rechner nicht. Für Auszubildende gelten andere Fristen als im Ergebnis oben.',
       },
       {
         typ: 'beispielrechnung',
-        titel: 'Der Zugang zählt — nicht das Absendedatum',
+        titel: 'Der Zugang zählt, nicht das Datum im Brief',
         schritte: [
-          { label: 'Kündigungsschreiben abgeschickt', formel: '28. Juni (Post)', ergebnis: '28.06.' },
-          { label: 'Zugang im Briefkasten', formel: '1. Juli', ergebnis: '01.07.' },
-          { label: 'Frist beginnt mit dem Zugang', formel: 'maßgeblich: 01.07.', ergebnis: 'nicht 28.06.' },
+          { label: 'Brief geschrieben und abgeschickt', formel: '28. Juni', ergebnis: '28.06.' },
+          { label: 'Zugang beim Empfänger', formel: '1. Juli', ergebnis: '01.07.' },
+          { label: 'Die Frist läuft ab dem Zugang', formel: 'erster Tag der Frist', ergebnis: '02.07.' },
         ],
-        fazit: 'Für den Fristbeginn zählt der Zugang beim Empfänger, nicht das Absende- oder Briefdatum. Wird die Kündigung erst am 1. Juli zugestellt, beginnt die Frist auch erst dann — selbst wenn der Brief „zum 30. Juni" gedacht war. Wenige Tage Verzögerung können den Endtermin um einen ganzen Monat verschieben.',
+        fazit: 'Wird die Kündigung erst am 1. Juli zugestellt, zählt dieser Tag, auch wenn im Brief „zum 30. Juni“ steht. Bei einer Frist zum Monatsende kann ein Tag Verspätung einen ganzen Monat ausmachen.',
       },
       {
         typ: 'text',
-        titel: 'Maßgeblich ist der Zugang der Kündigung',
-        html: `<p>Eine Feinheit der AG-Staffel sorgt regelmäßig für Streit: Welche Stufe gilt, richtet sich nach der Betriebszugehörigkeit an dem Tag, an dem die Kündigung <strong>zugeht</strong>, nicht nach der am <strong>Ende der Kündigungsfrist</strong>. Das Gesetz fragt, ob das Arbeitsverhältnis zwei, fünf, acht oder mehr Jahre „bestanden hat“, und zwar im Zeitpunkt der Kündigung.</p><p>Praktisch heißt das: Wer eine Stufengrenze — etwa die 10-Jahres-Marke — erst <strong>während</strong> der laufenden Frist erreicht, bekommt dadurch keine längere Frist. Beispiel: beschäftigt seit 1. Juni 2016, die Kündigung des Arbeitgebers geht am 10. März 2026 zu. Das sind 9 Jahre und 9 Monate, also gelten 3 Monate zum Monatsende: Ende am 30. Juni 2026. Die zehn Jahre am 1. Juni 2026 ändern daran nichts. Geht die Kündigung erst am 1. Juni 2026 zu, gelten 4 Monate zum Monatsende bis zum 31. Oktober 2026.</p><p>Der Rechner zählt die Betriebszugehörigkeit deshalb bis zum Tag des Zugangs. Kündigt ein Arbeitgeber gezielt kurz vor einer Stufengrenze, nur um die längere Frist zu vermeiden, kann das im Einzelfall gegen Treu und Glauben verstoßen; das klärt eine Fachanwältin oder ein Fachanwalt für Arbeitsrecht.</p>`,
+        titel: 'Welche Stufe gilt, wenn ein Jubiläum bevorsteht',
+        html: `<p>Welche Frist der Arbeitgeber einhalten muss, richtet sich nach der Betriebszugehörigkeit an dem Tag, an dem die Kündigung <strong>zugeht</strong>, nicht am <strong>Ende der Kündigungsfrist</strong>. Das Gesetz fragt, ob das Arbeitsverhältnis zwei, fünf, acht oder mehr Jahre „bestanden hat“.</p><p>Wer eine Grenze erst <strong>während</strong> der laufenden Frist erreicht, bekommt dadurch keine längere Frist. Beispiel: beschäftigt seit 1. Juni 2016, die Kündigung des Arbeitgebers geht am 10. März 2026 zu. Das sind ${KF_VOR10.betriebszugehoerigkeitJahre} Jahre und ${KF_VOR10.betriebszugehoerigkeitMonate} Monate, also gelten ${KF_VOR10.kuendigungsFristText}: Ende am ${kfLang(KF_VOR10.ende)}. Geht die Kündigung erst am 1. Juni 2026 zu, sind es zehn Jahre und ${KF_AB10.kuendigungsFristText}, das Ende ist der ${kfLang(KF_AB10.ende)}.</p><p>Kündigt ein Arbeitgeber gezielt kurz vor einer Grenze, nur um die längere Frist zu vermeiden, kann das im Einzelfall gegen Treu und Glauben verstoßen. Das klärt eine Fachanwältin oder ein Fachanwalt für Arbeitsrecht.</p>`,
       },
       {
         typ: 'text',
-        titel: 'Nach der Kündigung: Meldepflicht, Form & Kündigungsschutz',
-        html: `<p>Mit der Kündigung beginnen ein paar wichtige Uhren zu laufen. Die dringendste: Wer gekündigt wird, muss sich <strong>spätestens drei Tage nach Kenntnis</strong> der Kündigung bei der Agentur für Arbeit <strong>arbeitssuchend melden</strong> (§ 38 SGB III) — sonst droht eine Sperrzeit beim Arbeitslosengeld.</p><p>Zweiter Punkt: der <strong>Kündigungsschutz</strong>. In Betrieben mit mehr als zehn Arbeitnehmern und nach mehr als sechs Monaten Betriebszugehörigkeit greift das Kündigungsschutzgesetz (KSchG) — eine Arbeitgeber-Kündigung braucht dann einen anerkannten Grund (betriebs-, personen- oder verhaltensbedingt). Wer die Kündigung für unwirksam hält, muss innerhalb von <strong>drei Wochen</strong> Kündigungsschutzklage erheben.</p><p>Und drittens die <strong>Form</strong>: Jede Kündigung muss <strong>schriftlich</strong> und eigenhändig unterschrieben erfolgen (§ 623 BGB). Eine Kündigung per E-Mail, SMS, Messenger oder mündlich ist unwirksam — egal von welcher Seite.</p>`,
+        titel: 'Nach der Kündigung: Klagefrist, Meldung und Form',
+        html: `<p><strong>Klagefrist:</strong> Wer sich gegen eine Kündigung wehren will, muss innerhalb von <strong>drei Wochen</strong> nach dem Zugang beim Arbeitsgericht klagen (§ 4 KSchG). Danach gilt die Kündigung als wirksam, auch wenn sie fehlerhaft war (§ 7 KSchG). Das betrifft auch kleine Betriebe.</p><p><strong>Kündigungsschutz:</strong> Besteht das Arbeitsverhältnis länger als sechs Monate und beschäftigt der Betrieb in der Regel mehr als ${KSCHG_BETRIEBSGROESSE} Arbeitnehmer, braucht der Arbeitgeber einen Grund, der in der Person, im Verhalten oder in dringenden betrieblichen Erfordernissen liegt (§§ 1, 23 KSchG).</p><p><strong>Meldung bei der Agentur für Arbeit:</strong> Melden Sie sich spätestens <strong>drei Monate vor dem Ende</strong> arbeitsuchend. Bleiben weniger als drei Monate, haben Sie dafür <strong>drei Tage</strong>, nachdem Sie vom Ende erfahren haben (§ 38 SGB III). Das gilt auch, wenn Sie selbst kündigen oder gegen die Kündigung klagen. Wer sich zu spät meldet, bekommt eine Woche lang kein Arbeitslosengeld. Wer ohne wichtigen Grund selbst kündigt, muss in der Regel mit zwölf Wochen rechnen (§ 159 SGB III).</p><p><strong>Form:</strong> Eine Kündigung braucht Papier und eine Unterschrift von Hand (§ 623 BGB). Per E-Mail, SMS, Messenger oder mündlich ist sie unwirksam, egal von welcher Seite.</p>`,
       },
       {
         typ: 'checkliste',
-        titel: 'Kündigungsfrist korrekt bestimmen',
+        titel: 'Kündigungsfrist richtig bestimmen',
         punkte: [
-          'Wer kündigt? Die AG-Staffel gilt nur bei Kündigung durch den Arbeitgeber.',
-          'Betriebszugehörigkeit bis zu dem Tag bestimmen, an dem die Kündigung zugeht.',
-          'Zuerst Tarif- und Arbeitsvertrag prüfen (gehen der Grundregel vor).',
-          'Probezeit? Dann 2 Wochen, ohne festen 15.-/Monatsende-Termin.',
-          'Frist ab dem Zugang der Kündigung rechnen, nicht ab dem Briefdatum.',
-          'Endtermin auf den nächsten zulässigen 15. oder Monatsletzten legen.',
-          'Schriftform mit Originalunterschrift einhalten (§ 623 BGB).',
+          'Zuerst in Arbeits- und Tarifvertrag sehen: Welche Frist steht dort, und gilt sie für beide Seiten?',
+          'Wer kündigt? Die gesetzliche Staffel gilt nur für den Arbeitgeber.',
+          'Betriebszugehörigkeit bis zu dem Tag zählen, an dem die Kündigung zugeht.',
+          'Probezeit vereinbart und noch nicht vorbei? Dann zwei Wochen ohne festen Endtag.',
+          'Frist ab dem Zugang rechnen, nicht ab dem Datum im Brief.',
+          'Auf den nächsten zulässigen Endtag gehen: 15. oder Monatsende, ab zwei Jahren beim Arbeitgeber nur Monatsende.',
+          'Kündigung ausdrucken, von Hand unterschreiben und den Zugang beweisbar machen.',
         ],
       },
       {
         typ: 'infobox',
         variante: 'warnung',
-        titel: 'Verlängerte Fristen gelten AG-seitig — AN nicht schlechter stellen',
-        text: 'Achtung vor einem häufigen Irrtum: Die langen Fristen aus § 622 Abs. 2 BGB (bis zu 7 Monate) gelten nur, wenn der ARBEITGEBER kündigt. Kündigen Sie als Arbeitnehmer selbst, bleibt es grundsätzlich bei 4 Wochen — Sie müssen also nicht monatelang warten. Umgekehrt darf eine vertraglich vereinbarte Kündigungsfrist für Sie nie kürzer sein als die für den Arbeitgeber (§ 622 Abs. 6 BGB). Dieser Rechner liefert eine Orientierung anhand des Gesetzes und ersetzt keine Rechtsberatung — im Streitfall helfen eine Fachanwältin für Arbeitsrecht oder die Gewerkschaft.',
+        titel: 'Was der Rechner nicht ersetzt',
+        text: 'Der Rechner wendet das Gesetz und Ihre Angaben zum Vertrag an. Ob eine Klausel wirksam ist, ob ein Tarifvertrag gilt oder ob besonderer Kündigungsschutz besteht, prüft er nicht. Im Streitfall helfen eine Fachanwältin oder ein Fachanwalt für Arbeitsrecht oder die Gewerkschaft, und zwar innerhalb der drei Wochen für die Klage.',
       },
       {
         typ: 'infobox',
         variante: 'tipp',
-        titel: 'Kündigung nachweisbar zustellen',
-        text: 'Weil für die Frist der Zugang zählt, sollten Sie die Kündigung nachweisbar zustellen. Am sichersten ist die persönliche Übergabe mit Empfangsbestätigung oder die Zustellung durch einen Boten, der den Einwurf bezeugen kann. Ein Einwurf-Einschreiben gilt als guter Nachweis; beim klassischen Übergabe-Einschreiben besteht das Risiko, dass der Empfänger es nicht abholt. Laut Rechtsprechung reicht der bloße Online-Sendungsstatus als Zugangsnachweis nicht aus — entscheidend ist der belegte Einwurf bzw. die Übergabe. Heben Sie eine Kopie samt Zustellnachweis auf.',
+        titel: 'Kündigung beweisbar zustellen',
+        text: 'Am sichersten ist die Übergabe gegen eine unterschriebene Empfangsbestätigung oder ein Bote, der den Brief gelesen hat und den Einwurf bezeugen kann. Beim Einwurf-Einschreiben brauchen Sie den Auslieferungsbeleg der Post, auf dem der Zusteller den Einwurf bestätigt. Einlieferungsbeleg und Sendungsstatus aus dem Internet genügen nicht. Beim Übergabe-Einschreiben besteht das Risiko, dass der Empfänger es nicht abholt.',
       },
     ],
     faq: [
       {
         frage: 'Wie lang ist die gesetzliche Kündigungsfrist?',
-        antwort: 'Die Grundkündigungsfrist beträgt 4 Wochen (28 Tage) zum 15. oder zum Ende eines Kalendermonats. Für Arbeitgeber verlängert sich die Frist mit zunehmender Betriebszugehörigkeit des Arbeitnehmers auf bis zu 7 Monate zum Monatsende (ab 20 Jahren). Für Arbeitnehmer gilt grundsätzlich die 4-Wochen-Frist.',
+        antwort: 'Für Arbeitnehmer beträgt sie vier Wochen zum 15. oder zum Monatsende, egal wie lange sie im Betrieb sind. Für den Arbeitgeber gilt dasselbe in den ersten zwei Jahren. Danach steigt seine Frist von einem Monat (ab 2 Jahren) auf bis zu sieben Monate (ab 20 Jahren), jeweils zum Monatsende. Im Arbeits- oder Tarifvertrag kann etwas anderes stehen.',
       },
       {
-        frage: 'Ist die Kündigungsfrist für Arbeitnehmer und Arbeitgeber gleich?',
-        antwort: 'Nein. Arbeitnehmer können grundsätzlich mit 4 Wochen zum 15. oder Monatsende kündigen — unabhängig von der Betriebszugehörigkeit. Arbeitgeber müssen dagegen die verlängerten Fristen nach § 622 Abs. 2 BGB einhalten, die mit der Betriebszugehörigkeit steigen (von 1 Monat ab 2 Jahren bis 7 Monate ab 20 Jahren).',
+        frage: 'Was bedeutet „zum 15. oder zum Monatsende“?',
+        antwort: `Das Arbeitsverhältnis muss an einem 15. oder am letzten Tag eines Monats enden. Beispiel: Geht die Kündigung am 1. März 2026 zu, sind die vier Wochen am 29. März um. Der nächste zulässige Tag ist der ${kfLang(KF_MAERZ.ende)}.`,
       },
       {
-        frage: 'Was bedeutet „zum 15. oder zum Monatsende"?',
-        antwort: 'Die Kündigungsfrist muss so berechnet werden, dass der letzte Arbeitstag auf einen 15. oder den letzten Tag eines Monats fällt. Beispiel: Kündigung am 1. März mit 4 Wochen Frist → 28 Tage = 29. März → nächster zulässiger Termin = 31. März (Monatsende). Ab 2 Jahren Betriebszugehörigkeit (bei AG-Kündigung) gilt nur noch das Monatsende.',
+        frage: 'Welche Kündigungsfrist gilt in der Probezeit?',
+        antwort: 'Zwei Wochen, für beide Seiten und zu jedem beliebigen Tag. Die Probezeit muss vereinbart sein und darf höchstens sechs Monate dauern. Entscheidend ist, dass die Kündigung noch in der Probezeit zugeht. Das Ende darf danach liegen.',
       },
       {
-        frage: 'Wie berechne ich die Kündigungsfrist in der Probezeit?',
-        antwort: 'In der Probezeit (maximal 6 Monate) beträgt die Kündigungsfrist nur 2 Wochen (14 Tage). Anders als bei der regulären Frist kann zu jedem beliebigen Tag gekündigt werden — es muss nicht der 15. oder das Monatsende sein. Die Probezeit muss im Arbeitsvertrag ausdrücklich vereinbart sein.',
-      },
-      {
-        frage: 'Kann die Kündigungsfrist im Arbeitsvertrag verlängert oder verkürzt werden?',
-        antwort: 'Die Frist kann im Arbeitsvertrag verlängert werden, allerdings darf die Frist des Arbeitnehmers nicht länger sein als die des Arbeitgebers. Eine Verkürzung der gesetzlichen Fristen ist nur durch Tarifvertrag möglich, nicht durch Einzelarbeitsvertrag. Ausnahme: In den ersten 2 Jahren kann einzelvertraglich eine kürzere Frist vereinbart werden, aber nicht unter 4 Wochen ohne Terminbindung.',
+        frage: 'Darf der Arbeitsvertrag die Kündigungsfrist verlängern oder verkürzen?',
+        antwort: `Verlängern ja, aber für den Arbeitnehmer nie über die Frist des Arbeitgebers hinaus (§ 622 Abs. 6 BGB). Kürzer als vier Wochen zum 15. oder Monatsende geht im Arbeitsvertrag nur bei Aushilfen in den ersten drei Monaten und in Betrieben mit höchstens ${KLEINBETRIEB_MAX} Arbeitnehmern. Dort darf der feste Endtag entfallen, vier Wochen müssen es trotzdem sein (§ 622 Abs. 5 BGB). Tarifverträge dürfen auch kürzere Fristen festlegen.`,
       },
       {
         frage: 'Was muss ich tun, wenn mir gekündigt wird?',
-        antwort: 'Drei Sofortmaßnahmen: 1. Melden Sie sich innerhalb von 3 Tagen bei der Agentur für Arbeit arbeitssuchend (sonst droht Sperrzeit). 2. Prüfen Sie die Kündigung auf Formfehler (muss schriftlich sein, § 623 BGB). 3. Wenn Sie die Kündigung anfechten möchten, reichen Sie innerhalb von 3 Wochen eine Kündigungsschutzklage beim Arbeitsgericht ein.',
+        antwort: 'Erstens die Klagefrist notieren: drei Wochen nach dem Zugang beim Arbeitsgericht (§ 4 KSchG). Zweitens bei der Agentur für Arbeit arbeitsuchend melden, spätestens drei Monate vor dem Ende. Bleibt weniger Zeit, innerhalb von drei Tagen, nachdem Sie davon erfahren haben (§ 38 SGB III). Drittens die Form prüfen: Ohne Papier und Unterschrift ist die Kündigung unwirksam (§ 623 BGB). Der Rechner nennt Ihnen beide Daten.',
       },
       {
-        frage: 'Werden Beschäftigungszeiten vor dem 25. Lebensjahr mitgezählt?',
-        antwort: 'Ja. § 622 Abs. 2 Satz 2 BGB sieht zwar vor, dass Beschäftigungszeiten vor Vollendung des 25. Lebensjahres bei der Berechnung der gestaffelten Kündigungsfristen unberücksichtigt bleiben. Diese Regelung wurde aber vom Europäischen Gerichtshof in der Entscheidung Kücükdeveci (C-555/07 vom 19.01.2010) für unionsrechtswidrig erklärt — sie verstößt gegen das Verbot der Altersdiskriminierung. Praktisch bedeutet das: Alle Beschäftigungszeiten zählen, auch die vor dem 25. Lebensjahr. Der Rechner berücksichtigt das automatisch, wenn Sie Ihre vollständige Beschäftigungsdauer eingeben.',
-      },
-      {
-        frage: 'Gibt es Sonderregelungen für kleine Betriebe?',
-        antwort: 'Ja. Nach § 622 Abs. 5 Nr. 2 BGB können Arbeitgeber mit höchstens 20 Arbeitnehmern (Auszubildende zählen nicht mit) in den ersten zwei Jahren der Beschäftigung eine vereinfachte Kündigungsfrist von vier Wochen ohne Termin-Bindung vereinbaren — also kein Zwang, zum 15. oder Monatsende zu kündigen. Die Vereinbarung muss arbeits- oder tarifvertraglich erfolgen; sie greift nicht automatisch.',
+        frage: 'Zählen Jahre vor dem 25. Geburtstag mit?',
+        antwort: 'Ja, alle Jahre im Betrieb zählen. Früher stand im Gesetz, dass Zeiten vor dem 25. Geburtstag nicht zählen. Der Europäische Gerichtshof hat das 2010 als Benachteiligung wegen des Alters verworfen (Kücükdeveci, C-555/07). Seit dem 1. Januar 2019 ist der Satz gestrichen.',
       },
       {
         frage: 'Wie weise ich nach, dass die Kündigung zugegangen ist?',
-        antwort: 'Maßgeblich ist die tatsächliche Zustellung an den Empfänger, nicht das Absenden. Das Bundesarbeitsgericht hat im Urteil vom 30.01.2025 (Az. 2 AZR 68/24) klargestellt: Der Online-Sendungsstatus eines Postdienstleisters reicht als Zugangsbeweis nicht aus. Erforderlich ist der unterschriebene Auslieferungsbeleg (Einschreiben mit Rückschein) oder die persönliche Übergabe gegen Empfangsquittung. Wichtig ist das insbesondere für die Berechnung der dreiwöchigen Klagefrist nach § 4 KSchG, die mit dem Zugang zu laufen beginnt.',
+        antwort: 'Am sichersten mit einer unterschriebenen Empfangsbestätigung oder einem Boten als Zeugen. Zum Einwurf-Einschreiben hat das Bundesarbeitsgericht am 30.01.2025 entschieden (2 AZR 68/24): Einlieferungsbeleg und Sendungsstatus beweisen den Zugang nicht. Es fehlte der Auslieferungsbeleg, auf dem der Zusteller den Einwurf bestätigt. Fordern Sie ihn bald bei der Post an, sie bewahrt ihn nicht unbegrenzt auf.',
       },
       {
-        frage: 'Welche Kündigungsfrist gilt für schwerbehinderte Arbeitnehmer?',
-        antwort: 'Bei schwerbehinderten Arbeitnehmern (Grad der Behinderung mindestens 50) gilt eine Mindestkündigungsfrist von 4 Wochen (§ 169 SGB IX) — sie kann nicht durch Tarif- oder Einzelarbeitsvertrag verkürzt werden. Wichtiger noch: Vor jeder ordentlichen Kündigung muss der Arbeitgeber die Zustimmung des Integrationsamts einholen (§ 168 SGB IX). Ohne diese Zustimmung ist die Kündigung unwirksam — unabhängig davon, ob die Frist eingehalten wurde. Der besondere Kündigungsschutz greift, sobald das Arbeitsverhältnis länger als sechs Monate besteht.',
-      },
-      {
-        frage: 'Was passiert mit der Kündigungsfrist im Insolvenzverfahren?',
-        antwort: 'Im eröffneten Insolvenzverfahren kann der Insolvenzverwalter Arbeitsverhältnisse mit einer Höchstfrist von drei Monaten zum Monatsende kündigen (§ 113 InsO) — auch dann, wenn arbeits- oder tarifvertraglich eine längere Frist vereinbart ist. § 113 InsO ist ein Frist-Cap nach oben, kein Cap nach unten: Greift nach § 622 BGB ohnehin eine kürzere Frist (z. B. zwei Monate bei fünf Jahren Betriebszugehörigkeit), bleibt diese bestehen.',
+        frage: 'Welche Kündigungsfrist gilt bei Schwerbehinderung?',
+        antwort: 'Mindestens vier Wochen (§ 169 SGB IX), längere gesetzliche oder vertragliche Fristen gehen vor. Wichtiger ist: Der Arbeitgeber braucht vorher die Zustimmung des Integrationsamts, auch für eine fristlose Kündigung (§§ 168, 174 SGB IX). Ohne sie ist die Kündigung unwirksam. Der Schutz gilt auch für Gleichgestellte und beginnt, wenn das Arbeitsverhältnis länger als sechs Monate besteht.',
       },
     ],
     quellen: [
-      { titel: '§ 622 BGB: Kündigungsfristen bei Arbeitsverhältnissen', url: 'https://www.gesetze-im-internet.de/bgb/__622.html', hinweis: 'Grundfrist (Abs. 1), verlängerte AG-Fristen (Abs. 2), Probezeit (Abs. 3)' },
-      { titel: '§ 623 BGB: Schriftform der Kündigung', url: 'https://www.gesetze-im-internet.de/bgb/__623.html', hinweis: 'Kündigung nur schriftlich wirksam' },
+      { titel: '§ 622 BGB: Kündigungsfristen bei Arbeitsverhältnissen', url: 'https://www.gesetze-im-internet.de/bgb/__622.html', hinweis: 'Grundfrist (Abs. 1), Staffel (Abs. 2), Probezeit (Abs. 3), Tarif- und Arbeitsvertrag (Abs. 4 bis 6)' },
+      { titel: '§ 623 BGB: Schriftform der Kündigung', url: 'https://www.gesetze-im-internet.de/bgb/__623.html', hinweis: 'Papier und Unterschrift, elektronische Form ausgeschlossen' },
+      { titel: '§ 4 KSchG: Anrufung des Arbeitsgerichts', url: 'https://www.gesetze-im-internet.de/kschg/__4.html', hinweis: 'Klage innerhalb von drei Wochen' },
+      { titel: '§ 38 SGB III: Rechte und Pflichten der Arbeitsuchenden', url: 'https://www.gesetze-im-internet.de/sgb_3/__38.html', hinweis: 'Meldung drei Monate vor dem Ende, sonst innerhalb von drei Tagen' },
+      { titel: '§ 168 SGB IX: Zustimmung des Integrationsamts', url: 'https://www.gesetze-im-internet.de/sgb_9_2018/__168.html', hinweis: 'Besonderer Schutz bei Schwerbehinderung' },
+      { titel: '§ 113 InsO: Kündigung eines Dienstverhältnisses', url: 'https://www.gesetze-im-internet.de/inso/__113.html', hinweis: 'Drei Monate zum Monatsende' },
+      { titel: 'Bundesarbeitsgericht, 29.01.2015, 2 AZR 280/14', url: 'https://www.bundesarbeitsgericht.de/entscheidung/2-azr-280-14/', hinweis: 'Vertragliche gegen gesetzliche Frist' },
+      { titel: 'Bundesarbeitsgericht, 30.01.2025, 2 AZR 68/24', url: 'https://www.bundesarbeitsgericht.de/entscheidung/2-azr-68-24/', hinweis: 'Beweis des Zugangs beim Einwurf-Einschreiben' },
     ],
   },
   {

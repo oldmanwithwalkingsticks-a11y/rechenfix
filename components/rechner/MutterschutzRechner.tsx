@@ -8,6 +8,7 @@ import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
 import { fehlendeFelder } from '@/lib/pflichtfelder';
+import { useMounted } from '@/lib/hooks/useMounted';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
@@ -64,6 +65,7 @@ export default function MutterschutzRechner() {
   const [nettoGehalt, setNettoGehalt] = useState('2500');
   const [beschaeftigung, setBeschaeftigung] = useState<Beschaeftigung>('gesetzlich');
   const [minijobVersicherung, setMinijobVersicherung] = useState<MinijobVersicherung>('familie');
+  const mounted = useMounted();
 
   useEffect(() => {
     setGeburtstermin(defaultET());
@@ -90,6 +92,7 @@ export default function MutterschutzRechner() {
   const minijobGrenze = getMinijobGrenzeMonat();
   const vomBundesamt = beschaeftigung === 'privat' || (beschaeftigung === 'minijob' && minijobVersicherung === 'familie');
   const fehlend = fehlendeFelder(
+    mounted && ['Errechneter Geburtstermin', geburtstermin, 'datum'],
     ['Netto-Monatsgehalt', nettoGehalt],
   );
 

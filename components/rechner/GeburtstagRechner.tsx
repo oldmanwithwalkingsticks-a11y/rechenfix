@@ -7,6 +7,8 @@ import { useMounted } from '@/lib/hooks/useMounted';
 // MEZ bzw. 02:00 Uhr MESZ) war der heutige Tag gesperrt, am 20.10.2026 um 00:30 Uhr max = 19.10.2026.
 import { isoLokal } from '@/lib/datum-lokal';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder, istDatum } from '@/lib/pflichtfelder';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 
@@ -58,6 +60,11 @@ export default function GeburtstagRechner() {
     [geburtsdatum],
   );
 
+  const fehlend = fehlendeFelder(
+    mounted && ['Geburtsdatum', geburtsdatum, 'datum'],
+    mounted && istDatum(geburtsdatum) && !ergebnis && ['Geburtsdatum (vor dem heutigen Tag)', '', 'datum'],
+  );
+
   return (
     <div>
       {/* Geburtsdatum */}
@@ -73,6 +80,7 @@ export default function GeburtstagRechner() {
         />
       </div>
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis — erst nach Mount (SSG-Hydration-Guard) */}
       {mounted && ergebnis && (
         <>
@@ -200,6 +208,7 @@ export default function GeburtstagRechner() {
           />
         </>
       )}
+      </ErgebnisBereich>
     </div>
   );
 }

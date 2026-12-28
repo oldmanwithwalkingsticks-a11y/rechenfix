@@ -117,6 +117,7 @@ export default function AlkoholAbbauRechner() {
 
   const fehlend = fehlendeFelder(
     ['Körpergewicht', gewicht, '>0'],
+    ['Trinkbeginn', trinkBeginn, 'zeit'],
     ['Anzahl der Getränke', getraenke.map(g => g.anzahl)],
     ['Menge des eigenen Getränks', getraenke.filter(g => g.art === 'eigen').map(g => g.ml)],
     ['Alkoholgehalt des eigenen Getränks', getraenke.filter(g => g.art === 'eigen').map(g => g.vol)],

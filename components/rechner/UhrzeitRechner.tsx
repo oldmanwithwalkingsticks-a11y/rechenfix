@@ -3,6 +3,9 @@
 import { useState, useMemo, useEffect } from 'react';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
+import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
+import { fehlendeFelder } from '@/lib/pflichtfelder';
+import { useMounted } from '@/lib/hooks/useMounted';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import {
@@ -61,6 +64,7 @@ export default function UhrzeitRechner() {
   const [nachZone, setNachZone] = useState('est');
   // Datum leer im SSG-HTML, „heute“ erst client-seitig (Hydration, vgl. TageRechner)
   const [zoneDatum, setZoneDatum] = useState('');
+  const mounted = useMounted();
   useEffect(() => {
     setZoneDatum(heuteIso());
   }, []);
@@ -115,6 +119,14 @@ export default function UhrzeitRechner() {
   const zonenOffsetText = (tz: string) =>
     zonenErg ? ` · ${formatUtcOffset(offsetMinuten(tz, zonenErg.utcMs))}` : '';
   const fmtStd = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+
+  const fehlend = fehlendeFelder(
+    tab === 'diff' && ['Startzeit', startZeit, 'zeit'],
+    tab === 'diff' && ['Endzeit', endZeit, 'zeit'],
+    tab === 'addsub' && ['Ausgangszeit', basisZeit, 'zeit'],
+    tab === 'zone' && mounted && ['Datum', zoneDatum, 'datum'],
+    tab === 'zone' && ['Uhrzeit', zoneZeit, 'zeit'],
+  );
 
   const inputClass = 'w-full min-h-[48px] px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200';
 
@@ -226,6 +238,7 @@ export default function UhrzeitRechner() {
         </div>
       )}
 
+      <ErgebnisBereich fehlend={fehlend}>
       {/* Ergebnis */}
       {tab === 'diff' && diffErg && (
         <div className="result-box mb-6">
@@ -306,6 +319,7 @@ export default function UhrzeitRechner() {
                 : {}
         }
       />
+      </ErgebnisBereich>
     </div>
   );
 }
