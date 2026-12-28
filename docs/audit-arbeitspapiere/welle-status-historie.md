@@ -6,6 +6,65 @@
 
 ---
 
+## 28.12.2026 — Welle 256: Brutto-Netto- und Minijob-Rechner berichtigt — ✅ ABGESCHLOSSEN 28.12.2026
+
+**Anlass:** Karolas Bestandsprüfungen vom 28.12.2026 (beide Rechner gesperrt, je sechs A-Befunde); Karstens OK am 28.12.2026, 15:35 und 16:15. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Sie behebt die Befunde aus beiden Bestandsprüfungen. Für die meisten gesetzlich Versicherten ändert sich kein Betrag. Keine Mediendatei, kein Affiliate-Link, keine `socialHeadline` ändert sich.
+
+| Punkt | vorher | jetzt |
+|---|---|---|
+| Brutto-Netto: Kinder über 25 oder Alter unter 23 | „0 (kinderlos)“ mit Zuschlag, 3.500 €: 2.333,25 € | eigene Auswahl, 2.348,17 € |
+| Brutto-Netto: privat versichert | gesetzlicher Pflegebeitrag abgezogen (7.000 €: 139,50 €), Arbeitgeberzuschuss unbekannt | voller Beitrag wird eingetragen, der Rechner zieht den Zuschuss ab; 560 + 60 € bei 7.000 €: 4.383,92 € netto |
+| Brutto-Netto: Beamte | Arbeitslosen- und Pflegeversicherung abgezogen, 5.000 € und 300 €: 3.482,00 € | 3.667,00 € |
+| Brutto-Netto: Versorgungswerk | „RV-befreit“ ließ den Beitrag weg | rechnet als Angestellter, Hinweis am Feld |
+| Brutto-Netto: Texte und Tipps | Kirchensteuer „25–40 €“, Klasse 5 „höchste Abzüge“, private Versicherung ab der Beitragsbemessungsgrenze, Jobticket als Sachbezug | aus dem Rechenkern oder nach dem Gesetz berichtigt |
+| Lohnsteuer: Jahresbrutto | wurde bei manchen Beträgen einen Cent zu klein (8.166,90 €) | volle Cent |
+| Minijob: Befreiung | „0 Rentenpunkte“ | Zuschläge nach § 76b SGB VI, 603 €: 0,112 im Jahr |
+| Minijob: unter 175 € | Punkte aus dem Verdienst (100 €: 0,023) | aus dem Mindestbeitrag (0,040) |
+| Minijob: Auswahl | nur gesetzlich versichert, bis 30 Beschäftigte | dazu privat versichert, über 30 Beschäftigte, volle Altersrente, Mindestbeitrag neben einem Hauptjob |
+| Minijob: Texte | Widerruf nicht möglich, Befreiung ab Folgemonat, Jahresgrenze nie überschreitbar | nach §§ 5, 6 SGB VI und § 8 SGB IV |
+
+**Entscheidungen:**
+- Privat Versicherte tragen den vollen Beitrag ein, nicht ihren Anteil; so steht er auf dem Versicherungsschein. Ohne Basisbeitrag zählt der ganze Beitrag bei der Lohnsteuer, der Hinweis am Feld sagt das.
+- Freiwillig gesetzlich versicherte Beamte, Werkstudenten und Beschäftigte nach der Regelaltersgrenze bildet der Rechner nicht ab; eine neue Frage nennt sie.
+- Der Minijob-Rechner startet mit 600 €, damit der Startwert unter beiden Grenzen liegt.
+
+**Quellen (gelesen am 28.12.2026):** §§ 5, 6, 11, 43, 52, 70, 76b, 163, 168 und 172 SGB VI, §§ 8, 20 und 23a SGB IV, §§ 6, 249b und 257 SGB V, §§ 20, 23, 55, 58 und 61 SGB XI, §§ 27 und 28 SGB III, §§ 35a, 39b und 40a EStG, § 1 AAG, amtlicher Lohnsteuerrechner des Bundesfinanzministeriums, Bundesagentur für Arbeit (Minijobs Juni 2026).
+
+**Lehre:** Ein Rechner, der für den Startwert stimmt, kann für ganze Gruppen falsch sein. Die Prüfskripte waren grün, weil sie mit gesetzlich versicherten Angestellten und dem Regelfall im Minijob rechneten. Zu jeder Auswahl im Formular gehört ein eigener Sollwert.
+
+**Geändert** (Commit `d17c1976`, 16 Dateien, 862 Einfügungen, 392 Löschungen):
+- Neue Datei: `scripts/verify-brutto-netto.ts` (24 Prüfungen, davon sieben gegen den amtlichen Rechner des Bundesfinanzministeriums); `verify:alle` zählt jetzt 109 Prüfskripte.
+- Rechenkern: `lib/berechnungen/brutto-netto.ts`, `minijob.ts` (Insolvenzgeldumlage 0,12 % für 2027 per Stichtag) und `_lohnsteuer-pap-2026.ts`.
+- `components/rechner/BruttoNettoRechner.tsx`, `MinijobRechner.tsx` und `SchnellCheck.tsx`; `NebenjobRechner.tsx`: Beim selbstständigen Nebenjob heißt die Zeile „Einkommensteuer“.
+- Texte beider Rechner in `lib/rechner-config/finanzen.ts`; die Beträge im Minijob-Text kommen aus dem Rechenkern (`MJ_*`). Deshalb entfallen in `lib/termine.ts` die Termine `minijob-umlagen-2027` und `minijob-texte-2027`.
+- `app/api/explain/route.ts`: Anweisungen für beide Rechner zu den neuen Eingaben.
+- `lib/aenderungen.ts`: zwei Einträge (jetzt 119, einschließlich der sieben Nutzerwünsche); beide Rechner tragen das Datum der Welle.
+- `CLAUDE.md`: zwei Zeilen in der Lib-Tabelle.
+- `scripts/verify-minijob.ts` (jetzt 65 Prüfungen), `scripts/verify-stichtag-2027.ts` und `scripts/verify-beispielwerte.ts` (jetzt 800 Prüfungen).
+
+**Gegenproben:**
+- Beamte wieder mit Sozialabgaben (`verify-brutto-netto`): Exit 1, „21 Prüfungen grün, 3 rot“.
+- Zuschlag wieder für alle (`verify-brutto-netto`): Exit 1, „22 Prüfungen grün, 2 rot“.
+- 0 Punkte bei Befreiung (`verify-minijob`): Exit 1, „61/65 grün“.
+- Höchststunden gerundet (`verify-minijob`): Exit 1, „63/65 grün“.
+- Falscher Tipp für privat Versicherte (`verify-beispielwerte`): Exit 1, „799 Prüfungen grün, 1 rot“.
+- Alte Rechtsaussage (`verify-minijob`): Exit 1, „64/65 grün“; danach wieder 24 und 800 Prüfungen und 65/65 grün.
+
+**Gates (28.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `d1c3803`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 108/108 grün.“
+- Phase 1: „OK — 117 Ersetzungen in 15 Dateien, 1 neue Dateien.“, „15 files changed, 781 insertions(+), 392 deletions(-)“, 24, 800, 65/65, 38/38, 15/15 und 12/12 grün, eslint ohne Meldung.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten der drei Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 109/109 grün.“; Build Exit 0, „(275/275)“; 119 Einträge auf `/aktualisierungen`, kein Platzhalter im HTML, 16 geänderte Dateien.
+
+**Probelauf in der Chat-Sitzung (28.12.2026, Linux, Stand `d1c3803`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien derselbe Baum; `verify:alle` 109/109 in Berlin, UTC, New York und Tokio, auch mit Uhr auf dem 01.01.2027; 40.000 Zufallsfälle Brutto-Netto und 20.000 Minijob gegen eine eigene Rechnung ohne Abweichung; Build 275 Seiten; 70 Browserprüfungen (1280, 390, 320 px) samt PDF und Kopiertext; axe in 48 Läufen ohne Verstoß; Jahreswechsel-Vorlage auf diesen Stand umgesetzt.
+
+**Commits:** `d17c1976` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Nachprüfung beider Rechner durch Karola Rechner steht aus.
+
+---
+
 ## 28.12.2026 — Welle 255: Nebenjob-Rechner berichtigt, Beschriftungen im Brutto-Netto-Rechner — ✅ ABGESCHLOSSEN 28.12.2026
 
 **Anlass:** Karolas Nachprüfung der Welle 254 vom 28.12.2026 (Nebenjob-Rechner gesperrt, Brutto-Netto-Rechner nachbessern); Karstens OK am 28.12.2026, 14:18. Karsten hat den Lauf selbst gestartet.
