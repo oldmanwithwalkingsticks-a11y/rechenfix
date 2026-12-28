@@ -11,6 +11,7 @@ import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
+import SachsenHinweis from '@/components/ui/SachsenHinweis';
 
 const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtEuro0 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
@@ -55,12 +56,13 @@ export default function LohnsteuerRechner() {
       steuerklasse,
       kirchensteuer,
       kirchensteuersatz,
+      bundesland,
       kinderfreibetraege: parseFloat(kinder) || 0,
       kinderUnter25: Math.max(0, Math.min(10, parseInt(kinderUnter25, 10) || 0)),
       jahresfreibetrag: parseDeutscheZahl(jahresfreibetrag),
       zeitraum,
     }),
-    [brutto, steuerklasse, kirchensteuer, kirchensteuersatz, kinder, kinderUnter25, jahresfreibetrag, zeitraum],
+    [brutto, steuerklasse, kirchensteuer, kirchensteuersatz, bundesland, kinder, kinderUnter25, jahresfreibetrag, zeitraum],
   );
 
   const fehlend = fehlendeFelder(
@@ -127,6 +129,10 @@ export default function LohnsteuerRechner() {
             <option key={bl.kuerzel} value={bl.kuerzel}>{bl.name} (KiSt {bl.kirchensteuersatz} %)</option>
           ))}
         </select>
+        <SachsenHinweis bundesland={bundesland} />
+        {bundesland === 'SN' && (
+          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Die Lohnsteuer sinkt dadurch etwas, weil die Vorsorgepauschale steigt.</p>
+        )}
       </div>
 
       {/* === 4: Kirchensteuer === */}

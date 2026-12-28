@@ -1,6 +1,7 @@
 import { berechneEStMitSplitting } from './einkommensteuer';
 import { berechneBruttoNetto } from './brutto-netto';
 import { berechneLohnsteuerMitZuschlaegenJahr, monatsanteilPAP, kirchensteuerAusBmg, type VorsorgeParams } from './lohnsteuer';
+import { istSachsen } from './pflegeversicherung';
 import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from './sv-parameter';
 
 export type Steuerklasse = 1 | 3 | 4 | 5;
@@ -11,7 +12,14 @@ export interface SteuerklassenVergleichEingabe {
   kirchensteuer1: boolean;
   kirchensteuer2: boolean;
   kirchensteuersatz: 8 | 9;
-  kinderfreibetraege: number; // 0, 0.5, 1, 1.5, 2, 2.5, 3
+  kinderfreibetraege: number; // 0, 0.5, 1 … 5 (nur Soli und Kirchensteuer)
+  /**
+   * Kinder für die Pflegeversicherung (§ 55 Abs. 3 SGB XI): 0 = kinderlos (Zuschlag), 1 = Eltern mit höchstens einem Kind
+   * unter 25 (kein Zuschlag, kein Abschlag), ab 2 = Zahl der Kinder unter 25. Fehlt das Feld, gilt pvKinderAus().
+   */
+  kinderUnter25?: number;
+  /** Arbeitsort. In Sachsen zahlen Beschäftigte 0,5 Prozentpunkte mehr zur Pflegeversicherung (§ 58 Abs. 3 SGB XI). */
+  bundesland?: string;
 }
 
 export interface KombinationErgebnis {
@@ -30,12 +38,20 @@ export interface KombinationErgebnis {
   nettoGesamtMonat: number;
   nettoGesamtJahr: number;
   faktor?: number;           // Nur bei IV/IV mit Faktor
-  differenzZurSplitting: number; // Jahressumme LSt − tatsächliche Splitting-ESt
+  /** Über das Jahr einbehaltene Lohnsteuer minus Jahressteuer: negativ = Nachzahlung, positiv = Erstattung. */
+  differenzZurSplitting: number;
 }
 
 export interface SteuerklassenVergleichErgebnis {
+  /** III/V, V/III, IV/IV und, wenn der Faktor kleiner als 1 ist, IV/IV mit Faktor. */
   kombinationen: KombinationErgebnis[];
-  empfehlung: string; // name der höchsten Kombination
+  /** Namen der Kombinationen mit dem höchsten Netto im Monat (mehrere, wenn sie gleichauf liegen). */
+  hoechstesMonatsnetto: string[];
+  /** Faktor nach § 39f EStG; 1 heißt: Das Finanzamt trägt keinen ein. */
+  faktor: number;
+  /** Verdienst höchstens an der Minijob-Grenze? Pauschal versteuerte Minijobs gehören nicht in diesen Vergleich. */
+  minijob1: boolean;
+  minijob2: boolean;
   jahressteuerSplitting: number;
   bruttoJahr1: number;
   bruttoJahr2: number;
@@ -52,21 +68,23 @@ export interface SteuerklassenVergleichErgebnis {
 
 const ZUSATZBEITRAG = KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT;
 
-// W183: Kinder für die Pflegeversicherung aus der Kinder-Eingabe; vorher immer kinderUnter25 = 1
-// (kein Kinderlosenzuschlag). 0 Kinderfreibeträge → kinderlos, Zuschlag 0,6 % (§ 55 Abs. 3 SGB XI);
-// 0,5 oder 1 → ein Kind; ab 2 Kindern Abschlag 0,25 % je Kind (2. bis 5. Kind).
-function kinderUnter25Aus(kinderfreibetraege: number): number {
-  return kinderfreibetraege > 0 ? Math.max(1, Math.floor(kinderfreibetraege)) : 0;
+/**
+ * Vorgabe für die Kinder in der Pflegeversicherung aus den Kinderfreibeträgen: 0 → kinderlos mit Zuschlag (§ 55 Abs. 3
+ * SGB XI), 0,5 oder 1 → ein Kind, ab 2 Kindern Abschlag 0,25 % je Kind (2. bis 5. Kind). Eltern erwachsener Kinder haben
+ * keinen Freibetrag mehr und zahlen trotzdem keinen Zuschlag; dafür gibt es das eigene Feld `kinderUnter25`.
+ */
+export function pvKinderAus(kinderfreibetraege: number): number {
+  return kinderfreibetraege > 0 ? Math.min(5, Math.max(1, Math.floor(kinderfreibetraege))) : 0;
 }
 
 // Vorsorgepauschale wie in berechneBruttoNetto (buildVorsorgeParams, W147/W176): Kinderlosenzuschlag
 // in der PV, im Minijob ohne KV-, PV- und AV-Teilbetrag. scripts/verify-steuerklassen-vergleich.ts
 // vergleicht III/V und V/III mit berechneBruttoNetto, damit beide Stellen gleich bleiben.
-function vorsorgeFuer(minijob: boolean, kinderUnter25: number): VorsorgeParams {
+function vorsorgeFuer(minijob: boolean, kinderUnter25: number, pvSachsen: boolean): VorsorgeParams {
   if (minijob) {
     return { kvArt: 'privat', kvZusatzbeitragProzent: ZUSATZBEITRAG, kinderUnter25, kvPrivatBeitragJahr: 0, rvBefreit: false, pvKinderlosZuschlag: false, avFrei: true };
   }
-  return { kvArt: 'gesetzlich', kvZusatzbeitragProzent: ZUSATZBEITRAG, kinderUnter25, kvPrivatBeitragJahr: 0, rvBefreit: false, pvKinderlosZuschlag: kinderUnter25 === 0 };
+  return { kvArt: 'gesetzlich', kvZusatzbeitragProzent: ZUSATZBEITRAG, kinderUnter25, kvPrivatBeitragJahr: 0, rvBefreit: false, pvKinderlosZuschlag: kinderUnter25 === 0, pvSachsen };
 }
 
 interface PersonWerte {
@@ -77,6 +95,7 @@ interface PersonWerte {
   kistMonat: number;
   svMonat: number;
   nettoMonat: number;
+  minijob: boolean;
 }
 
 function berechnePerson(
@@ -87,9 +106,10 @@ function berechnePerson(
   faktor?: number,
 ): PersonWerte {
   if (bruttoJahr <= 0) {
-    return { lstJahrPAP: 0, zvE: 0, lstMonat: 0, soliMonat: 0, kistMonat: 0, svMonat: 0, nettoMonat: 0 };
+    return { lstJahrPAP: 0, zvE: 0, lstMonat: 0, soliMonat: 0, kistMonat: 0, svMonat: 0, nettoMonat: 0, minijob: false };
   }
-  const kinderUnter25 = kinderUnter25Aus(e.kinderfreibetraege);
+  const kinderUnter25 = e.kinderUnter25 ?? pvKinderAus(e.kinderfreibetraege);
+  const bundesland = e.bundesland ?? '';
   // Kinderfreibeträge zählen in den Klassen III und IV (§ 38b Abs. 2 EStG), nicht in V.
   const zkf = sk === 5 ? 0 : e.kinderfreibetraege;
 
@@ -101,14 +121,15 @@ function berechnePerson(
     kirchensteuersatz: e.kirchensteuersatz,
     kinderfreibetraege: zkf,
     kinderUnter25,
-    bundesland: '',
+    bundesland,
     kvArt: 'gesetzlich',
     kvZusatzbeitrag: ZUSATZBEITRAG,
     kvPrivatBeitrag: 0,
     rvBefreit: false,
     abrechnungszeitraum: 'monat',
   });
-  const vorsorge = vorsorgeFuer(bn.svZone === 'minijob', kinderUnter25);
+  const minijob = bn.svZone === 'minijob';
+  const vorsorge = vorsorgeFuer(minijob, kinderUnter25, istSachsen(bundesland));
 
   // Ohne Kinderfreibeträge und ohne Faktor: Jahreslohnsteuer und zvE für § 39f EStG.
   const basis = berechneLohnsteuerMitZuschlaegenJahr(bruttoJahr, sk, 0, 0, vorsorge);
@@ -120,7 +141,7 @@ function berechnePerson(
   const svMonat = bn.sozialabgabenGesamt;
   const nettoMonat = Math.round((bruttoJahr / 12 - lstMonat - soliMonat - kistMonat - svMonat) * 100) / 100;
 
-  return { lstJahrPAP: basis.lstJahr, zvE: Math.max(0, basis.zvE), lstMonat, soliMonat, kistMonat, svMonat, nettoMonat };
+  return { lstJahrPAP: basis.lstJahr, zvE: Math.max(0, basis.zvE), lstMonat, soliMonat, kistMonat, svMonat, nettoMonat, minijob };
 }
 
 /**
@@ -132,17 +153,18 @@ function berechnePerson(
  *  - X: Summe der Jahreslohnsteuer beider Ehegatten in Klasse IV.
  * Liefert auch Y, damit Nachzahlung und Erstattung auf dieselbe Jahressteuer bezogen sind.
  */
-function berechneFaktor(e: SteuerklassenVergleichEingabe): { faktor: number; y: number } {
+function berechneFaktor(e: SteuerklassenVergleichEingabe): { faktor: number; y: number; minijob1: boolean; minijob2: boolean } {
   const p1 = berechnePerson(e.bruttoJahr1, 4, false, e);
   const p2 = berechnePerson(e.bruttoJahr2, 4, false, e);
   const y = berechneEStMitSplitting(p1.zvE + p2.zvE, true, 2026);
   const x = p1.lstJahrPAP + p2.lstJahrPAP;
-  // Klasse IV (und damit der Faktor) setzt voraus, dass beide Ehegatten Arbeitslohn beziehen
-  // (§ 38b Abs. 1 Satz 2 Nr. 4 EStG). Ohne zweiten Lohn bleibt es beim Faktor 1.
-  if (x <= 0 || e.bruttoJahr1 <= 0 || e.bruttoJahr2 <= 0) return { faktor: 1, y };
+  const minijobs = { minijob1: p1.minijob, minijob2: p2.minijob };
+  // Klasse IV gibt es auch ohne zweiten Lohn (§ 38b Abs. 1 Satz 2 Nr. 4 Halbsatz 2 EStG), den Faktor nicht: § 39f Abs. 1
+  // Satz 1 verweist nur auf den ersten Halbsatz.
+  if (x <= 0 || e.bruttoJahr1 <= 0 || e.bruttoJahr2 <= 0) return { faktor: 1, y, ...minijobs };
   // W183: vorher Math.min(1, Y / X) ungekürzt; jetzt auf drei Stellen abgeschnitten.
   const faktor = Math.floor((y * 1000) / x) / 1000;
-  return { faktor: Math.min(1, faktor), y };
+  return { faktor: Math.min(1, faktor), y, ...minijobs };
 }
 
 function berechneKombination(
@@ -153,7 +175,6 @@ function berechneKombination(
   splitting: { faktor: number; y: number },
   mitFaktor = false,
 ): KombinationErgebnis {
-  // Faktor kleiner 1 wird im PAP auf die Lohnsteuer angewendet; bei 1 bleibt es bei IV/IV.
   const faktor = mitFaktor ? splitting.faktor : undefined;
   const p1 = berechnePerson(e.bruttoJahr1, sk1, e.kirchensteuer1, e, faktor);
   const p2 = berechnePerson(e.bruttoJahr2, sk2, e.kirchensteuer2, e, faktor);
@@ -189,16 +210,21 @@ export function berechneSteuerklassenVergleich(
   const splitting = berechneFaktor(e);
   const k1 = berechneKombination(e, 3, 5, 'III/V', splitting);
   const k2 = berechneKombination(e, 5, 3, 'V/III', splitting);
-  const k3 = berechneKombination(e, 4, 4, 'IV/IV mit Faktor', splitting, true);
-
+  const k3 = berechneKombination(e, 4, 4, 'IV/IV', splitting);
   const kombinationen = [k1, k2, k3];
+  // Ein Faktor wird nur eingetragen, wenn er kleiner als 1 ist (§ 39f Abs. 1 Satz 1 EStG). Sonst gibt es diese Zeile nicht.
+  if (splitting.faktor < 1) kombinationen.push(berechneKombination(e, 4, 4, 'IV/IV mit Faktor', splitting, true));
 
-  // Empfehlung: höchstes monatliches Gesamtnetto
-  const beste = kombinationen.reduce((a, b) => b.nettoGesamtMonat > a.nettoGesamtMonat ? b : a);
+  // Das höchste Netto im Monat ist keine Empfehlung: Die Jahressteuer ist überall gleich, der Rest kommt als Nachzahlung
+  // oder Erstattung (differenzZurSplitting).
+  const maximum = Math.max(...kombinationen.map(k => k.nettoGesamtMonat));
 
   return {
     kombinationen,
-    empfehlung: beste.name,
+    hoechstesMonatsnetto: kombinationen.filter(k => k.nettoGesamtMonat === maximum).map(k => k.name),
+    faktor: splitting.faktor,
+    minijob1: splitting.minijob1,
+    minijob2: splitting.minijob2,
     // Jahressteuer nach dem Splittingtarif mit den Abzugsbeträgen des Lohnsteuerabzugs (Y nach § 39f EStG).
     jahressteuerSplitting: splitting.y,
     bruttoJahr1: e.bruttoJahr1,

@@ -4,9 +4,13 @@ import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnun
 import type { Metadata } from 'next';
 
 const BRUTTO = 2500;
-const LETZTE_AKTUALISIERUNG = '2026-05-22';
+const LETZTE_AKTUALISIERUNG = '2026-12-28';
 const n = (sk: 1|2|3|4|5|6) => berechneBruttoNetto({ bruttoMonat: BRUTTO, steuerklasse: sk, kirchensteuer: false, kirchensteuersatz: 9, kinderfreibetraege: 0, bundesland: 'NW', kvArt: 'gesetzlich', kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, kvPrivatBeitrag: 0, rvBefreit: false, abrechnungszeitraum: 'monat' });
+/** Netto für die sächsischen Beispiele im Text: 2,3 % statt 1,8 % Pflegeversicherung (§ 58 Abs. 3 SGB XI), mit Kind ohne Zuschlag für Kinderlose. */
+const nSachsen = (sk: 1|3, kinder: 0|1 = 0) => berechneBruttoNetto({ bruttoMonat: BRUTTO, steuerklasse: sk, kirchensteuer: false, kirchensteuersatz: 9, kinderfreibetraege: kinder, kinderUnter25: kinder, bundesland: 'SN', kvArt: 'gesetzlich', kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, kvPrivatBeitrag: 0, rvBefreit: false, abrechnungszeitraum: 'monat' }).nettoMonat;
 const fmt = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Gerundete Beträge in den Texten, aus derselben Rechnung wie die Tabelle. */
+const rund = (v: number) => Math.round(v).toLocaleString('de-DE');
 
 const BRUTTO_FMT = BRUTTO.toLocaleString('de-DE');
 const TITEL = `${BRUTTO_FMT} € brutto = ${fmt(n(1).nettoMonat)} € netto (2026)`;
@@ -46,11 +50,11 @@ const faq = [
   },
   {
     frage: 'Reicht 2.500 Euro brutto für eine Familie in Leipzig?',
-    antwort: `Als Alleinverdiener mit 1 Kind in Leipzig: In Steuerklasse 3 bleiben ca. ${fmt(n(3).nettoMonat)} € netto + 259 € Kindergeld 2026 = ${fmt(n(3).nettoMonat + 259)} € verfügbar. Warmmiete 75 m² in Leipzig ~1.030 € + Familien-Lebenshaltung ~1.400 € = ~2.430 € Bedarf. Knapp ausgeglichen, ggf. Kinderzuschlag und Wohngeld prüfen. Bei 2 Verdienern mit je 2.500 € (5.000 € HH-Brutto) entspannt sich die Lage deutlich.`,
+    antwort: `Als Alleinverdiener mit 1 Kind in Leipzig: In Steuerklasse 3 bleiben in Sachsen ca. ${fmt(nSachsen(3, 1))} € netto + 259 € Kindergeld 2026 = ${fmt(nSachsen(3, 1) + 259)} € verfügbar. Warmmiete 75 m² in Leipzig ~1.030 € + Familien-Lebenshaltung ~1.400 € = ~2.430 € Bedarf. Das reicht nicht ganz; Kinderzuschlag und Wohngeld prüfen. Bei 2 Verdienern mit je 2.500 € (5.000 € HH-Brutto) entspannt sich die Lage deutlich.`,
   },
   {
     frage: 'Welche Sparquote ist bei 2.500 Euro brutto realistisch?',
-    antwort: 'Solo in Leipzig: Netto SK1 ca. 1.770 €, Warmmiete 50 m² ~680 €. Verbleibt für Lebenshaltung 1.090 € (Solo-Minimum 570 €). Realistisches Sparpotenzial 100-200 € pro Monat (5-10 % des Nettos). Empfehlung: Notgroschen weiter aufbauen (3 Nettogehälter), parallel kleinen ETF-Sparplan starten mit 50-100 €/Monat als Einstieg.',
+    antwort: `Solo in Leipzig: Netto SK1 in Sachsen ca. ${rund(nSachsen(1))} €, Warmmiete 50 m² ~680 €. Verbleibt für Lebenshaltung ${rund(nSachsen(1) - 680)} € (Solo-Minimum 570 €). Realistisches Sparpotenzial 100-200 € pro Monat (5-10 % des Nettos). Empfehlung: Notgroschen weiter aufbauen (3 Nettogehälter), parallel kleinen ETF-Sparplan starten mit 50-100 €/Monat als Einstieg.`,
   },
   {
     frage: 'Wo liegt 2.500 Euro brutto im deutschen Lohngefüge?',
@@ -100,7 +104,7 @@ const spezifischerContent = (
 
       <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Was bleibt Solo in Leipzig</h3>
       <p>
-        Nach Lohnsteuer und Sozialabgaben (Steuerklasse 1, kinderlos, GKV, ohne Kirchensteuer) bleiben rund 1.770 € netto. Bei einer 50-m²-Wohnung in mittlerer Leipziger Lage mit Warmmiete ~680 € (500 € kalt + 180 € Nebenkosten) verbleiben etwa 1.090 € für Lebenshaltung, Sparen und Freizeit. Lebenshaltung Solo Minimum ~570 €. Sparpotenzial 100-200 €/Monat oder 5-10 % des Nettos.
+        Nach Lohnsteuer und Sozialabgaben (Steuerklasse 1, kinderlos, GKV, ohne Kirchensteuer) bleiben rund {rund(nSachsen(1))} € netto, etwas weniger als in anderen Bundesländern, weil Beschäftigte in Sachsen 0,5 Prozentpunkte mehr zur Pflegeversicherung zahlen. Bei einer 50-m²-Wohnung in mittlerer Leipziger Lage mit Warmmiete ~680 € (500 € kalt + 180 € Nebenkosten) verbleiben etwa {rund(nSachsen(1) - 680)} € für Lebenshaltung, Sparen und Freizeit. Lebenshaltung Solo Minimum ~570 €. Sparpotenzial 100-200 €/Monat oder 5-10 % des Nettos.
       </p>
 
       <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Erwerbstätigen-Freibetrag § 11b SGB II — auch bei 2.500 €</h3>
@@ -113,7 +117,7 @@ const spezifischerContent = (
 
       <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Familie mit einem Kind in Leipzig</h3>
       <p>
-        Als Alleinverdiener mit einem Kind in Steuerklasse 3 bleiben ca. 1.990 € netto. Plus Kindergeld 2026 (259 €) ergibt 2.249 € verfügbar. Eine 75-m²-Familienwohnung in mittlerer Leipziger Lage kostet warm ~1.030 €. Mit Familien-Lebenshaltung von 1.370-2.600 € (Destatis-Verbrauchsstichprobe) wird das Budget eng bis sehr eng. Anspruch auf Kinderzuschlag und ggf. Wohngeld unbedingt prüfen.
+        Als Alleinverdiener mit einem Kind in Steuerklasse 3 bleiben ca. {rund(nSachsen(3, 1))} € netto. Plus Kindergeld 2026 (259 €) ergibt {rund(nSachsen(3, 1) + 259)} € verfügbar. Eine 75-m²-Familienwohnung in mittlerer Leipziger Lage kostet warm ~1.030 €. Mit Familien-Lebenshaltung von 1.370-2.600 € (Destatis-Verbrauchsstichprobe) wird das Budget eng bis sehr eng. Anspruch auf Kinderzuschlag und ggf. Wohngeld unbedingt prüfen.
       </p>
       <p>
         Bei 2 Verdienern mit je 2.500 € (HH-Brutto 5.000 €) entspannt sich die finanzielle Lage deutlich — das ist das in Leipzig häufige Modell.

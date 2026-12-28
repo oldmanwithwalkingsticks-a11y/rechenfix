@@ -8,14 +8,14 @@ import StructuredData from '@/components/seo/StructuredData';
 import { generateBreadcrumbSchema, generateFAQSchema } from '@/lib/seo';
 import type { Metadata } from 'next';
 
-function calc(brutto: number, sk: 1 | 3 | 4) {
+function calc(brutto: number, sk: 1 | 3 | 4, bundesland: 'NW' | 'SN' = 'NW') {
   return berechneBruttoNetto({
     bruttoMonat: brutto,
     steuerklasse: sk,
     kirchensteuer: false,
     kirchensteuersatz: 9,
     kinderfreibetraege: 0,
-    bundesland: 'NW',
+    bundesland,
     kvArt: 'gesetzlich',
     kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT,
     kvPrivatBeitrag: 0,
@@ -55,7 +55,7 @@ const faq = [
   { frage: 'Wie lese ich die Brutto-Netto-Tabelle?', antwort: 'Suchen Sie Ihr Bruttogehalt in der linken Spalte und lesen Sie das entsprechende Nettogehalt in der Spalte Ihrer Steuerklasse ab. Die Werte gelten ohne Kirchensteuer, mit gesetzlicher KV und ohne Kinder.' },
   { frage: 'Warum unterscheidet sich das Netto je nach Steuerklasse?', antwort: 'Die Steuerklasse bestimmt die Höhe der monatlichen Lohnsteuer. In SK3 (Verheiratete, Hauptverdiener) ist die Steuer am niedrigsten, in SK5/6 am höchsten. Die Jahressteuerlast bleibt über die Steuererklärung gleich.' },
   { frage: 'Stimmen die Werte in der Tabelle exakt?', antwort: 'Die Tabelle zeigt Näherungswerte zur Orientierung. Die exakte Berechnung hängt von weiteren Faktoren ab (Bundesland, Kirchensteuer, KV-Zusatzbeitrag, Kinderfreibeträge). Nutzen Sie unseren Brutto-Netto-Rechner für Ihre individuelle Berechnung.' },
-  { frage: 'Ab welchem Gehalt zahlt man den Spitzensteuersatz?', antwort: 'Der Spitzensteuersatz von 42% greift ab einem zu versteuernden Einkommen von ca. 66.761 € jährlich (ca. 5.560 € monatlich brutto in SK1). Ab 277.826 € gilt der Reichensteuersatz von 45%.' },
+  { frage: 'Ab welchem Gehalt zahlt man den Spitzensteuersatz?', antwort: 'Der Spitzensteuersatz von 42% greift 2026 ab einem zu versteuernden Einkommen von 69.879 € im Jahr. In Steuerklasse 1 ohne Kinder entspricht das rund 7.230 € brutto im Monat. Ab 277.826 € gilt der Reichensteuersatz von 45%.' },
   { frage: 'Welche Steuerklasse ist für mich die beste?', antwort: 'Ledige: SK1. Alleinerziehende: SK2. Verheiratete mit ähnlichem Einkommen: SK4/4. Verheiratete mit großem Gehaltsunterschied: SK3/5 (Hauptverdiener in 3, Partner in 5). Die Kombination 3/5 bringt monatlich mehr Netto für den Hauptverdiener.' },
 ];
 
@@ -135,7 +135,7 @@ export default function BruttoNettoTabelle() {
             </div>
 
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-3">
-              Werte gerundet, ohne Kirchensteuer, GKV mit 2,9 % durchschnittlichem Zusatzbeitrag (AN-Anteil 1,45 %), keine Kinder, NRW. Stand 2026.
+              Werte gerundet, ohne Kirchensteuer, GKV mit 2,9 % durchschnittlichem Zusatzbeitrag (AN-Anteil 1,45 %), keine Kinder, NRW. Stand 2026. In Sachsen bleibt etwas weniger, weil Beschäftigte dort 0,5 Prozentpunkte mehr zur Pflegeversicherung zahlen: bei {fmtK(3500)} € brutto in Steuerklasse 1 sind es {fmt(calc(3500, 1).nettoMonat - calc(3500, 1, 'SN').nettoMonat)} € im Monat.
             </p>
 
             {/* CTA */}

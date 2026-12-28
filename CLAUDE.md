@@ -175,7 +175,9 @@ Wenn ein Rechner Nutzer mit möglicher Zusammenveranlagung erreicht (GF, Freiber
 
 Referenz-Implementation: [components/rechner/GmbhGfRechner.tsx](components/rechner/GmbhGfRechner.tsx) (seit Prompt 99b)
 
-### Bundesland-Dropdown für KiSt
+### Bundesland-Dropdown für KiSt und Pflegeversicherung
+**Sachsen (seit Dezember 2026):** Beschäftigte zahlen dort 0,5 Prozentpunkte mehr zur Pflegeversicherung (§ 58 Abs. 3 SGB XI). Jeder Rechner mit Netto oder Lohnsteuer reicht das gewählte Bundesland an die Lib durch (`berechneBruttoNetto({ bundesland })`, `berechneArbeitgeberSvMonat(…, bundesland)`, `VorsorgeParams.pvSachsen`), zeigt die Auswahl auch ohne Kirchensteuer und darunter `<SachsenHinweis bundesland={…} />`. Nie `bundesland: ''` übergeben, wenn es eine Auswahl gibt. Prüfung: `scripts/verify-sachsen.ts`.
+
 Jeder Rechner mit KiSt-Anzeige braucht Bundesland-Input:
 - State `bundesland: Bundesland`, Default `'Nordrhein-Westfalen'`
 - 16-Länder-Dropdown, erscheint konditional nur wenn Kirche=Ja
@@ -378,7 +380,7 @@ export function getAktuelleXxxParameter(stichtag: Date = new Date()): XxxParamet
 | JAEG / Versicherungspflichtgrenze | 77.400 € / Jahr (6.450 € / Monat) | 01.01.2027 | `sv-parameter.ts` als `JAEG_2026_*` | BMG |
 | GKV allgemeiner Beitragssatz | 14,6 % | offen | `sv-parameter.ts` | § 241 SGB V |
 | GKV-Zusatzbeitrag Ø | 2,9 % (AN-Anteil 1,45 %) | offen | `sv-parameter.ts` | § 242a SGB V |
-| PV-Beitrag AN-Anteil | 1,8 % (Standard) / 2,4 % (kinderlos >23) | offen | `pflegeversicherung.ts` | § 55 SGB XI |
+| PV-Beitrag AN-Anteil | 1,8 % (Standard) / 2,4 % (kinderlos >23), in Sachsen je 0,5 Punkte mehr | offen | `pflegeversicherung.ts` | § 55 SGB XI |
 | PV-Kinderabschlag ab Kind 2 | 1,55 / 1,30 / 1,05 / 0,80 % | offen | `pflegeversicherung.ts` | § 55 Abs. 3 SGB XI (PUEG 2023) |
 | Rentenwert | 40,79 € (ab 01.07.2026: 42,52 €) | **01.07.2026 Switch automatisch** | `rente.ts` als `getAktuellerRentenwert()` | § 68 SGB VI, BMAS 05.03.2026 |
 | Durchschnittsentgelt | 51.944 € (vorläufig) | 01.01.2027 | `rente.ts` (`DURCHSCHNITTSENTGELT_2026`) | § 69 SGB VI + Anlage 1 |

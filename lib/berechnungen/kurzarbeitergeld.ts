@@ -52,6 +52,11 @@ export interface KurzarbeitergeldEingabe {
   mitKind: boolean;
   kirchensteuer: boolean;
   kirchensteuersatz: 8 | 9;
+  /**
+   * Beschäftigungsort. In Sachsen sinkt das tatsächliche Netto um den höheren Pflegebeitrag (§ 58 Abs. 3 SGB XI). Das
+   * Kurzarbeitergeld selbst rechnet mit der Pauschale von 20 % (§ 153 Abs. 1 SGB III) und bleibt gleich.
+   */
+  bundesland?: string;
 }
 
 export interface KurzarbeitergeldErgebnis {
@@ -88,7 +93,7 @@ export function berechneKurzarbeitergeld(e: KurzarbeitergeldEingabe): Kurzarbeit
     kirchensteuersatz: e.kirchensteuersatz,
     kinderfreibetraege: e.mitKind ? 1 : 0,
     kinderUnter25: e.mitKind ? 1 : 0,
-    bundesland: '',
+    bundesland: e.bundesland ?? '',
     kvArt: 'gesetzlich',
     kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT,
     kvPrivatBeitrag: 0,

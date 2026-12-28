@@ -594,7 +594,7 @@ export const TERMINE: Termin[] = [
     vorlaufTage: 0,
     bereich: 'Gesetzeswerte',
     projekt: 'rechenfix.de',
-    was: 'Der Referentenentwurf für das Steuervereinfachungsgesetz 2027 (BMF, 10.11.2026) will die Klassen III und V zum 01.01.2030 in die Klasse IV mit Faktor überführen. Prüfen: Hat das Kabinett beschlossen, liegt der Entwurf im Bundestag, ist er verkündet? Den Stand in zwei Blogartikeln nachziehen und dort `aktualisiert` in meta.ts neu setzen: warum-steuerklasse-3-keine-steuern-spart (Abschnitt „2030 ist Schluss“, „Der Stand im Dezember 2026“, Quelle KPMG gegen die amtliche tauschen, sobald es eine gibt) und warum-kinder-die-lohnsteuer-nicht-senken (Abschnitt „Was 2027 kommen soll“). Noch offen: Termin um drei Monate verschieben.',
+    was: 'Der Referentenentwurf für das Steuervereinfachungsgesetz 2027 (BMF, 10.11.2026) will die Klassen III und V zum 01.01.2030 in die Klasse IV mit Faktor überführen. Prüfen: Hat das Kabinett beschlossen, liegt der Entwurf im Bundestag, ist er verkündet? Den Stand in zwei Blogartikeln nachziehen und dort `aktualisiert` in meta.ts neu setzen: warum-steuerklasse-3-keine-steuern-spart (Abschnitt „2030 ist Schluss“, „Der Stand im Dezember 2026“, Quelle KPMG gegen die amtliche tauschen, sobald es eine gibt) und warum-kinder-die-lohnsteuer-nicht-senken (Abschnitt „Was 2027 kommen soll“), dazu die FAQ „Werden die Steuerklassen III und V abgeschafft?“ im Steuerklassen-Vergleich-Rechner (finanzen.ts). Noch offen: Termin um drei Monate verschieben.',
     quelle: 'https://kpmg.com/de/de/themen/2026/11/stvereinfg2027.html',
   },
   {

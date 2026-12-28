@@ -42,6 +42,41 @@ export const AENDERUNGEN: Aenderung[] = [
   // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
   {
     datum: '2026-12-28',
+    art: 'korrektur',
+    titel: 'Netto in Sachsen: Pflegeversicherung richtiggestellt',
+    text:
+      'Wer in Sachsen arbeitet, zahlt 2,3 % statt 1,8 % zur Pflegeversicherung, weil dort der Buß- und Bettag Feiertag geblieben ist. ' +
+      'Zehn Rechner boten Sachsen zur Auswahl an, rechneten aber mit dem Satz der anderen Länder. Bei 3.500 € brutto in ' +
+      'Steuerklasse 1 bleiben 2.320,84 € statt 2.333,25 €.',
+    punkte: [
+      { rechner: ['brutto-netto-rechner', 'gehaltserhoehung-rechner', 'teilzeit-rechner', 'ueberstunden-rechner'], text: 'Das Netto berücksichtigt Sachsen, auch bei der Lohnsteuer.' },
+      { rechner: ['nebenjob-rechner', 'midijob-rechner', 'gmbh-geschaeftsfuehrer-rechner'], text: 'Das Bundesland lässt sich jetzt auch ohne Kirchensteuer wählen.' },
+      { rechner: ['lohnsteuer-rechner'], text: 'In Sachsen ist die Lohnsteuer etwas niedriger, weil der höhere Pflegebeitrag mitzählt: 400,41 € statt 405,50 € bei 3.500 €.' },
+      { rechner: ['kurzarbeitergeld-rechner'], text: 'Das Netto mit und ohne Kurzarbeit berücksichtigt Sachsen. Das Kurzarbeitergeld selbst ändert sich nicht.' },
+    ],
+    quellen: [{ titel: '§ 58 SGB XI: Tragung der Beiträge', url: `${GII}/sgb_11/__58.html` }],
+  },
+  {
+    datum: '2026-12-28',
+    art: 'korrektur',
+    titel: 'Steuerklassen-Vergleich: Nachzahlung sichtbar, Regeln berichtigt',
+    text:
+      'Der Rechner nannte die Kombination mit dem höchsten Monatsnetto „empfohlen“ und zeigte nicht, was bei der Steuererklärung ' +
+      'nachkommt. Jetzt steht zu jeder Kombination die Nachzahlung oder Erstattung dabei, und IV/IV ohne Faktor ist als eigene Zeile da.',
+    punkte: [
+      { rechner: ['steuerklassen-vergleich-rechner'], text: 'Bei gleichen Gehältern empfahl er manchmal „IV/IV mit Faktor“. Einen Faktor gibt es dann nicht; die Zeile entfällt.' },
+      { rechner: ['steuerklassen-vergleich-rechner'], text: 'Elterngeld, Arbeitslosengeld, Krankengeld und Kurzarbeitergeld haben eigene Stichtage. Vorher stand dort für alle dieselbe Regel.' },
+      { rechner: ['steuerklassen-vergleich-rechner'], text: 'Der Wechsel braucht den amtlichen Vordruck oder Mein ELSTER, nicht nur ein formloses Schreiben. Der Faktor gilt bis zum Ende des Folgejahres.' },
+      { rechner: ['steuerklassen-vergleich-rechner'], text: 'Neu: eigene Angabe zu Kindern in der Pflegeversicherung, Hinweis bei Minijobs, Rechnung für Sachsen.' },
+    ],
+    quellen: [
+      { titel: '§ 39f EStG: Faktorverfahren', url: `${GII}/estg/__39f.html` },
+      { titel: '§ 39 EStG: Lohnsteuerabzugsmerkmale', url: `${GII}/estg/__39.html` },
+      { titel: '§ 153 SGB III: Leistungsentgelt', url: `${GII}/sgb_3/__153.html` },
+    ],
+  },
+  {
+    datum: '2026-12-28',
     art: 'verbesserung',
     titel: 'Kündigungsfrist-Rechner: Wochenenden und halbe Monate',
     text:

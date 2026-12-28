@@ -8,6 +8,7 @@ import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
+import SachsenHinweis from '@/components/ui/SachsenHinweis';
 import { BUNDESLAENDER } from '@/lib/berechnungen/einkommensteuer';
 import { berechneKurzarbeitergeld } from '@/lib/berechnungen/kurzarbeitergeld';
 
@@ -36,11 +37,11 @@ export default function KurzarbeitergeldRechner() {
 
   const ergebnis = useMemo(() => {
     const r = berechneKurzarbeitergeld({
-      sollBrutto: sB, istBrutto: iB, steuerklasse: SK_MAP[steuerklasse], mitKind, kirchensteuer, kirchensteuersatz: kstSatz,
+      sollBrutto: sB, istBrutto: iB, steuerklasse: SK_MAP[steuerklasse], mitKind, kirchensteuer, kirchensteuersatz: kstSatz, bundesland,
     });
     if (!r) return null;
     return { ...r, sollNetto: r.nettoSoll, istNetto: r.nettoIst };
-  }, [sB, iB, steuerklasse, mitKind, kirchensteuer, kstSatz]);
+  }, [sB, iB, steuerklasse, mitKind, kirchensteuer, kstSatz, bundesland]);
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const fmtP = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -121,8 +122,9 @@ export default function KurzarbeitergeldRechner() {
             {BUNDESLAENDER.map(b => <option key={b} value={b}>{b}</option>)}
           </select>
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-            Nur für den Kirchensteuer-Satz Ihres echten Nettos (Bayern/BW 8 %, sonst 9 %). Das Kurzarbeitergeld selbst rechnet ohne Kirchensteuer.
+            Nur für Ihr echtes Netto: Kirchensteuer-Satz (Bayern/BW 8 %, sonst 9 %) und Pflegeversicherung (Sachsen). Das Kurzarbeitergeld selbst rechnet ohne Kirchensteuer und mit pauschal 20 % Sozialabgaben.
           </p>
+          <SachsenHinweis bundesland={bundesland} />
         </div>
         <div>
           <label id="kurzarbeitergeld-kirchensteuer-frage" htmlFor="kurzarbeitergeld-kirchensteuer" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kirchensteuerpflichtig?</label>

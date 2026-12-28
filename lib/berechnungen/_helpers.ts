@@ -53,15 +53,16 @@ export const VOLLZEIT_STUNDEN_MONAT = VOLLZEIT_WOCHENSTUNDEN * WOCHEN_PRO_MONAT;
 
 /**
  * W206: Beitrag als Anteil eines Entgelts, kaufmännisch auf Cent gerundet und ohne Gleitkommafehler.
- * Gerechnet wird in ganzen Zahlen: Entgelt in Cent mal Satz in Hundertstelprozent. `satz` ist ein
- * Anteil (0,175 für 17,5 %), höchstens vier Nachkommastellen.
+ * Gerechnet wird in ganzen Zahlen: Entgelt in Cent mal Satz in Millionsteln. `satz` ist ein Anteil
+ * (0,175 für 17,5 %), höchstens sechs Nachkommastellen; so passt auch der halbe Zusatzbeitrag einer
+ * Krankenkasse mit zwei Nachkommastellen (2,69 % ÷ 2 = 0,01345) hinein.
  * Vorher hieß es Math.round(entgelt × satz × 100) ÷ 100. Das rundet bei einem halben Cent falsch ab,
  * wenn das Produkt knapp darunter dargestellt wird: 175 × 0,175 ergibt 30,624999…, also 30,62 € statt 30,63 €.
  */
 export function anteilCent(entgelt: number, satz: number): number {
   const cent = Math.round(entgelt * 100);
-  const hundertstelProzent = Math.round(satz * 10000);
-  const produkt = cent * hundertstelProzent;
-  const gerundet = produkt >= 0 ? Math.floor((produkt + 5000) / 10000) : -Math.floor((-produkt + 5000) / 10000);
+  const millionstel = Math.round(satz * 1_000_000);
+  const produkt = cent * millionstel;
+  const gerundet = produkt >= 0 ? Math.floor((produkt + 500_000) / 1_000_000) : -Math.floor((-produkt + 500_000) / 1_000_000);
   return gerundet / 100;
 }

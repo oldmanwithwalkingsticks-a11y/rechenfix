@@ -38,7 +38,7 @@ const cases: TestCase[] = [];
 const calc = (params: {
   b1?: number; b2?: number;
   k1?: boolean; k2?: boolean;
-  satz?: 8 | 9; kfb?: number;
+  satz?: 8 | 9; kfb?: number; pv?: number; land?: string;
 }) => berechneSteuerklassenVergleich({
   bruttoJahr1: params.b1 ?? 50000,
   bruttoJahr2: params.b2 ?? 30000,
@@ -46,17 +46,26 @@ const calc = (params: {
   kirchensteuer2: params.k2 ?? false,
   kirchensteuersatz: params.satz ?? 9,
   kinderfreibetraege: params.kfb ?? 0,
+  kinderUnter25: params.pv,
+  bundesland: params.land,
 });
+type Vergleich = ReturnType<typeof calc>;
+/** Kombination nach Namen; fehlt sie, bricht das Skript ab statt die falsche Zeile zu prüfen. */
+const kombi = (v: Vergleich, name: string) => {
+  const k = v.kombinationen.find(x => x.name === name);
+  if (!k) throw new Error(`Kombination ${name} fehlt`);
+  return k;
+};
+const namen = (v: Vergleich) => v.kombinationen.map(k => k.name).join(' | ');
 
 // === Cluster A: Output-Struktur ===
 
 const a1 = calc({ b1: 60000, b2: 30000 });
 cases.push(
-  { name: 'A-01 Output: 3 Kombinationen (III/V, V/III, IV/IV mit Faktor)', actual: a1.kombinationen.length, expected: 3, tolerance: 0 },
-  { name: 'A-02 Empfehlung-Name ist eines der drei Kombi-Namen',          actual: ['III/V', 'V/III', 'IV/IV mit Faktor'].includes(a1.empfehlung) ? 1 : 0, expected: 1, tolerance: 0 },
+  { name: 'A-01 Output: III/V | V/III | IV/IV | IV/IV mit Faktor',        actual: namen(a1) === 'III/V | V/III | IV/IV | IV/IV mit Faktor' ? 1 : 0, expected: 1, tolerance: 0 },
+  { name: 'A-02 60.000 + 30.000: höchstes Monatsnetto nur III/V',         actual: a1.hoechstesMonatsnetto.join() === 'III/V' ? 1 : 0, expected: 1, tolerance: 0 },
   { name: 'A-03 bruttoGesamt = brutto1 + brutto2',                         actual: a1.bruttoGesamt, expected: 60000 + 30000 },
   { name: 'A-04 Kombination-Reihenfolge: III/V | V/III | IV/IV mit Faktor', actual: a1.kombinationen[0].name === 'III/V' ? 1 : 0, expected: 1 },
-  { name: 'A-04: kombinationen[2].name = IV/IV mit Faktor',                actual: a1.kombinationen[2].name === 'IV/IV mit Faktor' ? 1 : 0, expected: 1 },
 );
 
 // === Cluster B: Faktor-Verfahren § 39f EStG ===
@@ -64,14 +73,22 @@ cases.push(
 cases.push(
   { name: 'B-01 III/V: faktor = undefined',                            actual: a1.kombinationen[0].faktor === undefined ? 1 : 0, expected: 1 },
   { name: 'B-02 V/III: faktor = undefined',                             actual: a1.kombinationen[1].faktor === undefined ? 1 : 0, expected: 1 },
-  { name: 'B-03 IV/IV mit Faktor: faktor definiert',                    actual: a1.kombinationen[2].faktor !== undefined ? 1 : 0, expected: 1 },
-  { name: 'B-04 IV/IV-Faktor in [0, 1]',                                actual: (a1.kombinationen[2].faktor! >= 0 && a1.kombinationen[2].faktor! <= 1) ? 1 : 0, expected: 1 },
-  { name: 'B-05 Faktor hat höchstens drei Nachkommastellen',            actual: Math.abs(a1.kombinationen[2].faktor! * 1000 - Math.round(a1.kombinationen[2].faktor! * 1000)), expected: 0, tolerance: 1e-9 },
+  { name: 'B-03 IV/IV ohne Faktor: faktor = undefined',                 actual: kombi(a1, 'IV/IV').faktor === undefined ? 1 : 0, expected: 1 },
+  { name: 'B-04 IV/IV-Faktor in [0, 1) und gleich dem Faktor im Ergebnis', actual: (a1.faktor >= 0 && a1.faktor < 1 && kombi(a1, 'IV/IV mit Faktor').faktor === a1.faktor) ? 1 : 0, expected: 1 },
+  { name: 'B-05 Faktor hat höchstens drei Nachkommastellen',            actual: Math.abs(a1.faktor * 1000 - Math.round(a1.faktor * 1000)), expected: 0, tolerance: 1e-9 },
 );
 // Gleiche Bruttolöhne: Y = X, kein Faktor unter 1 (§ 39f: nur wenn kleiner als 1)
 const b6 = calc({ b1: 45000, b2: 45000 });
 cases.push(
-  { name: 'B-06 45.000 + 45.000: Faktor = 1 (kein Splittingvorteil)',  actual: b6.kombinationen[2].faktor!, expected: 1, tolerance: 0 },
+  { name: 'B-06 45.000 + 45.000: Faktor = 1 (kein Splittingvorteil)',  actual: b6.faktor, expected: 1, tolerance: 0 },
+  { name: 'B-07 45.000 + 45.000: keine Zeile „IV/IV mit Faktor“',       actual: namen(b6) === 'III/V | V/III | IV/IV' ? 1 : 0, expected: 1, tolerance: 0 },
+);
+// 110.000 + 110.000 €: III/V bringt im Monat mehr als IV/IV, weil zu wenig einbehalten wird. Das Finanzamt fordert es nach.
+const b8 = calc({ b1: 110000, b2: 110000 });
+cases.push(
+  { name: 'B-08 110.000 + 110.000: III/V und V/III gleichauf vorn',     actual: b8.hoechstesMonatsnetto.join() === 'III/V,V/III' ? 1 : 0, expected: 1, tolerance: 0 },
+  { name: 'B-09 110.000 + 110.000: III/V mit 2.232 € Nachzahlung',      actual: kombi(b8, 'III/V').differenzZurSplitting, expected: -2232 },
+  { name: 'B-10 110.000 + 110.000: IV/IV ohne Ausgleich',               actual: kombi(b8, 'IV/IV').differenzZurSplitting, expected: 0 },
 );
 
 // === Cluster C: Splitting-ESt-Wert ist Lib-konstant über Kombinationen ===
@@ -169,18 +186,20 @@ cases.push(
   { name: 'F-01 zvE 35.000 € von Hand = 26.681 €',                       actual: fZvE2, expected: 26681, tolerance: 0 },
   { name: 'F-02 Jahressteuer Splitting (Y) = von Hand',                  actual: fr.jahressteuerSplitting, expected: fY, tolerance: 0 },
   { name: 'F-02 Y = 11.140 €',                                           actual: fY, expected: 11140, tolerance: 0 },
-  { name: 'F-03 Faktor = Y : X, drei Stellen abgeschnitten',             actual: fr.kombinationen[2].faktor!, expected: fFaktor, tolerance: 0 },
+  { name: 'F-03 Faktor = Y : X, drei Stellen abgeschnitten',             actual: fr.faktor, expected: fFaktor, tolerance: 0 },
   { name: 'F-03 Faktor = 0,980',                                         actual: fFaktor, expected: 0.98, tolerance: 0 },
   { name: 'F-04 LSt III (55.000 €) = 2 × ESt(zvE / 2) / 12',            actual: fr.kombinationen[0].lohnsteuer1Monat, expected: monat(2 * estTarif2026(Math.floor(fZvE1 / 2))) },
   { name: 'F-04 LSt III = 316,83 €/Monat',                               actual: fr.kombinationen[0].lohnsteuer1Monat, expected: 316.83 },
-  { name: 'F-05 LSt IV mit Faktor (55.000 €) = ESt(zvE) × f / 12',      actual: fr.kombinationen[2].lohnsteuer1Monat, expected: monat(Math.floor(estTarif2026(fZvE1) * fFaktor)) },
-  { name: 'F-05 LSt IV mit Faktor (35.000 €) = ESt(zvE) × f / 12',      actual: fr.kombinationen[2].lohnsteuer2Monat, expected: monat(Math.floor(estTarif2026(fZvE2) * fFaktor)) },
+  { name: 'F-05 LSt IV mit Faktor (55.000 €) = ESt(zvE) × f / 12',      actual: kombi(fr, 'IV/IV mit Faktor').lohnsteuer1Monat, expected: monat(Math.floor(estTarif2026(fZvE1) * fFaktor)) },
+  { name: 'F-05 LSt IV mit Faktor (35.000 €) = ESt(zvE) × f / 12',      actual: kombi(fr, 'IV/IV mit Faktor').lohnsteuer2Monat, expected: monat(Math.floor(estTarif2026(fZvE2) * fFaktor)) },
+  { name: 'F-05 LSt IV ohne Faktor (55.000 €) = ESt(zvE) / 12',          actual: kombi(fr, 'IV/IV').lohnsteuer1Monat, expected: monat(estTarif2026(fZvE1)) },
+  { name: 'F-05 LSt IV ohne Faktor (35.000 €) = ESt(zvE) / 12',          actual: kombi(fr, 'IV/IV').lohnsteuer2Monat, expected: monat(estTarif2026(fZvE2)) },
   { name: 'F-06 III/V: einbehalten − Y = −122,08 € (Nachzahlung)',       actual: fr.kombinationen[0].differenzZurSplitting, expected: -122.08 },
 );
 // Nach dem Abschneiden des Faktors bleibt höchstens 0,1 % von X plus Monatsrundung offen.
 const f1 = calc({ b1: 60000, b2: 40000 });
 const f1_iiiV = f1.kombinationen[0];
-const f2 = f1.kombinationen[2];
+const f2 = kombi(f1, 'IV/IV mit Faktor');
 cases.push(
   { name: 'F-07 IV/IV mit Faktor: |einbehalten − Y| ≤ 0,1 % von X + 1 €', actual: Math.abs(f2.differenzZurSplitting) <= f2.lohnsteuerGesamtJahr / f2.faktor! * 0.001 + 1 ? 1 : 0, expected: 1 },
   { name: 'F-08 III/V: nettoGesamtJahr ≈ nettoGesamtMonat × 12',          actual: f1_iiiV.nettoGesamtJahr, expected: Math.round(f1_iiiV.nettoGesamtMonat * 12 * 100) / 100, tolerance: 0.5 },
@@ -201,11 +220,12 @@ cases.push(
   { name: 'H-01: jahressteuerSplitting = 0',                            actual: h1.jahressteuerSplitting, expected: 0 },
   { name: 'H-01: kombinationen[0].lohnsteuerGesamtJahr = 0',            actual: h1.kombinationen[0].lohnsteuerGesamtJahr, expected: 0 },
 );
-// Alleinverdiener: Klasse IV setzt zwei Arbeitslöhne voraus (§ 38b Abs. 1 Satz 2 Nr. 4 EStG) → kein Faktor.
+// Alleinverdiener: Klasse IV gibt es auch ohne zweiten Lohn (§ 38b Abs. 1 Satz 2 Nr. 4 Halbsatz 2 EStG), den Faktor nicht.
 const h2 = calc({ b1: 100000, b2: 0 });
 cases.push(
-  { name: 'H-02 Single-Earner P1=100k: empfehlung = III/V',             actual: h2.empfehlung === 'III/V' ? 1 : 0, expected: 1 },
-  { name: 'H-03 Single-Earner P1=100k: Faktor = 1',                     actual: h2.kombinationen[2].faktor!, expected: 1, tolerance: 0 },
+  { name: 'H-02 Single-Earner P1=100k: empfehlung = III/V',             actual: h2.hoechstesMonatsnetto.join() === 'III/V' ? 1 : 0, expected: 1 },
+  { name: 'H-03 Single-Earner P1=100k: Faktor = 1',                     actual: h2.faktor, expected: 1, tolerance: 0 },
+  { name: 'H-03 Single-Earner: Zeile IV/IV ohne Faktor vorhanden',      actual: namen(h2) === 'III/V | V/III | IV/IV' ? 1 : 0, expected: 1, tolerance: 0 },
   { name: 'H-04 Single-Earner: III/V-LSt = Y (keine Nachzahlung)',      actual: h2.kombinationen[0].differenzZurSplitting, expected: 0, tolerance: 0.12 },
 );
 
@@ -220,6 +240,30 @@ cases.push(
   // Netto mit Kind höher: 45 € weniger PV, aber etwas mehr Lohnsteuer (kleinere Vorsorgepauschale)
   // und weniger Soli/KiSt-Freibetragseffekt — Spanne statt Punktwert.
   { name: 'K-02 III/V Netto mit 1 Kind − kinderlos zwischen 25 und 45 €', actual: nettoDiff > 25 && nettoDiff < 45 ? 1 : 0, expected: 1 },
+);
+
+// Eigenes Feld für die Pflegeversicherung: Eltern erwachsener Kinder haben keinen Freibetrag und zahlen keinen Zuschlag.
+const k3 = calc({ b1: 55000, b2: 35000, kfb: 0, pv: 1 });
+const k4 = calc({ b1: 55000, b2: 35000, kfb: 5 });
+cases.push(
+  { name: 'K-03 Eltern ohne Freibetrag: SV 45,00 €/Monat weniger',       actual: (k3.kombinationen[0].nettoGesamtMonat + (k3.kombinationen[0].lohnsteuerGesamtJahr / 12)) - (k0.kombinationen[0].nettoGesamtMonat + (k0.kombinationen[0].lohnsteuerGesamtJahr / 12)), expected: 45, tolerance: 0.02 },
+  { name: 'K-04 Vorgabe aus 5 Freibeträgen = 5 Kinder unter 25',         actual: k4.kombinationen[0].nettoGesamtMonat, expected: calc({ b1: 55000, b2: 35000, kfb: 5, pv: 5 }).kombinationen[0].nettoGesamtMonat },
+);
+
+// === Cluster M: Minijob und Sachsen ===
+const m1 = calc({ b1: 70000, b2: 7236 }); // 7.236 ÷ 12 = 603 € (Grenze 2026)
+const m2 = calc({ b1: 70000, b2: 7248 }); // 604 €
+cases.push(
+  { name: 'M-01 603 € im Monat: Minijob gemeldet, nur bei Person 2',     actual: !m1.minijob1 && m1.minijob2 ? 1 : 0, expected: 1, tolerance: 0 },
+  { name: 'M-02 604 € im Monat: kein Minijob',                           actual: m2.minijob2 ? 1 : 0, expected: 0, tolerance: 0 },
+  { name: 'M-03 0 € ist kein Minijob',                                   actual: h2.minijob2 ? 1 : 0, expected: 0, tolerance: 0 },
+);
+// Sachsen: 2,3 statt 1,8 % Pflegebeitrag (§ 58 Abs. 3 SGB XI); Jahressteuer laut BMF-Steuerrechner (Faktorverfahren) 11.006 €.
+const s1 = calc({ b1: 55000, b2: 35000, land: 'SN' });
+cases.push(
+  { name: 'S-01 55.000 + 35.000 in Sachsen: III/V 4.923,93 €',           actual: s1.kombinationen[0].nettoGesamtMonat, expected: 4923.93 },
+  { name: 'S-02 Jahressteuer in Sachsen 11.006 €',                       actual: s1.jahressteuerSplitting, expected: 11006, tolerance: 0 },
+  { name: 'S-03 Andere Länder wie ohne Angabe',                          actual: calc({ b1: 55000, b2: 35000, land: 'TH' }).kombinationen[0].nettoGesamtMonat, expected: k0.kombinationen[0].nettoGesamtMonat, tolerance: 0 },
 );
 
 // === Ausgabe ===

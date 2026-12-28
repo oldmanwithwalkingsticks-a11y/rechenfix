@@ -78,7 +78,7 @@ function bruttoNetto(brutto: number, steuerklasse: 1 | 6, kirchensteuer: boolean
     kirchensteuersatz: kirchensteuersatzFuer(bundesland),
     kinderfreibetraege: 0,
     kinderUnter25: 0,
-    bundesland: '',
+    bundesland,
     kvArt: 'gesetzlich',
     kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT,
     kvPrivatBeitrag: 0,

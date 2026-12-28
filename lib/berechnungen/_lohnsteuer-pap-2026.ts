@@ -921,6 +921,8 @@ export interface VorsorgeParams {
   rvBefreit?: boolean;
   /** PV-Kinderlos-Zuschlag (+0,6 pp) aktivieren. Default false, analog zum BMF-Steuerrechner-Default. */
   pvKinderlosZuschlag?: boolean;
+  /** true bei Beschäftigungsort Sachsen (§ 58 Abs. 3 SGB XI): 2,3 % statt 1,8 % Pflegebeitrag → PVS = 1. Default false. */
+  pvSachsen?: boolean;
   /** W176: true, wenn in der Arbeitslosenversicherung versicherungsfrei (z. B. Minijob) → ALV = 1. */
   avFrei?: boolean;
 }
@@ -965,7 +967,7 @@ export function berechneLohnsteuerPAP2026(params: {
     PKV: kvPrivat ? 1 : 0,
     PVA: new Decimal(pvaAbschlaege),
     PVZ: pvz,
-    PVS: 0,
+    PVS: vorsorge.pvSachsen ? 1 : 0,
     ALV: vorsorge.avFrei ? 1 : 0,
     PKPV: kvPrivat ? new Decimal((vorsorge.kvPrivatBeitragJahr ?? 0) / 12).times(100) : new Decimal(0),
     PKPVAGZ: new Decimal(0),

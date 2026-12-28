@@ -1,5 +1,5 @@
 import { WK_PAUSCHALE_AN_2026 } from './einkommensteuer';
-import { pvAnteilAnVorsorge2026 } from './pflegeversicherung';
+import { istSachsen, pvAnteilAnVorsorge2026 } from './pflegeversicherung';
 import { berechneLohnsteuerPAP2026 } from './_lohnsteuer-pap-2026';
 
 export type Steuerklasse = 1 | 2 | 3 | 4 | 5 | 6;
@@ -16,6 +16,8 @@ export interface LohnsteuerEingabe {
    * 0 = Kinderloszuschlag (sofern Alter > 23), 2-5 = Kinderabschlag.
    */
   kinderUnter25?: number;
+  /** Kürzel oder Name. Nur Sachsen wirkt: höherer Pflegebeitrag, größere Vorsorgepauschale (PAP-Eingang PVS). */
+  bundesland?: string;
   jahresfreibetrag: number;   // eingetragener Freibetrag (z.B. Werbungskosten)
   zeitraum: 'monat' | 'jahr';
 }
@@ -39,6 +41,11 @@ export interface VorsorgeParams {
    * Default false (bestehende Konsumenten unverändert).
    */
   pvKinderlosZuschlag?: boolean;
+  /**
+   * true bei Beschäftigungsort Sachsen: 2,3 % statt 1,8 % Pflegebeitrag in der Vorsorgepauschale (PAP-Eingang PVS,
+   * § 58 Abs. 3 SGB XI). Muss gesetzt werden, wenn der PV-Abzug den höheren Anteil enthält. Default false.
+   */
+  pvSachsen?: boolean;
   /**
    * W176: true, wenn der Arbeitnehmer in der Arbeitslosenversicherung versicherungsfrei ist (Minijob,
    * § 27 Abs. 2 SGB III). Dann kein Teilbetrag AV (BMF-Schreiben vom 14.08.2025, Rn. 22; PAP-Eingang
@@ -106,6 +113,7 @@ export function berechneVorsorgepauschale2026(
     kinderUnter25 = 0,
     kvPrivatBeitragJahr = 0,
     rvBefreit = false,
+    pvSachsen = false,
   } = params;
 
   if (bruttoJahr <= 0) return 0;
@@ -121,7 +129,8 @@ export function berechneVorsorgepauschale2026(
   //   - Kinderlos: 2,1 % (1,8 % + halber Zuschlag 0,3 pp — BMF-Rundung)
   //   - 1 Kind (Elterneigenschaft): 1,8 %
   //   - 2 Kinder: 1,55 % / 3: 1,30 % / 4: 1,05 % / 5+: 0,80 % (gekappt)
-  const pvSatz = pvAnteilAnVorsorge2026(kinderUnter25);
+  //   - Sachsen: jeweils 0,5 pp mehr
+  const pvSatz = pvAnteilAnVorsorge2026(kinderUnter25, true, false, pvSachsen);
   let tbKVuPV: number;
   if (kvArt === 'privat') {
     // PKV: tatsächlicher Jahresbeitrag, gedeckelt auf den GKV-Vergleichswert.
@@ -231,7 +240,7 @@ export function berechneLohnsteuer(e: LohnsteuerEingabe): LohnsteuerErgebnis {
   // (§ 55 Abs. 3 SGB XI). Ohne Kinder unter 25: Beitragszuschlag für Kinderlose
   // (Annahme: älter als 23, wie im PV-Abzug des Brutto-Netto-Rechners).
   const kinderUnter25 = e.kinderUnter25 ?? 0;
-  const vorsorge: VorsorgeParams = { kinderUnter25, pvKinderlosZuschlag: kinderUnter25 === 0 };
+  const vorsorge: VorsorgeParams = { kinderUnter25, pvKinderlosZuschlag: kinderUnter25 === 0, pvSachsen: istSachsen(e.bundesland) };
 
   const jahr = berechneLohnsteuerMitZuschlaegenJahr(bruttoJahr, e.steuerklasse, e.jahresfreibetrag, e.kinderfreibetraege, vorsorge);
   const lstJahr = jahr.lstJahr;

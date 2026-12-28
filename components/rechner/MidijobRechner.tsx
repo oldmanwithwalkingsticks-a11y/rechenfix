@@ -8,6 +8,7 @@ import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
+import SachsenHinweis from '@/components/ui/SachsenHinweis';
 import {
   kirchensteuersatzFuer,
   BUNDESLAENDER,
@@ -32,7 +33,7 @@ import {
   KV_ZUSATZBEITRAG_AN_DURCHSCHNITT_2026,
   KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT,
 } from '@/lib/berechnungen/sv-parameter';
-import { pvAnteilAn2026 } from '@/lib/berechnungen/pflegeversicherung';
+import { istSachsen, pvAnteilAn2026 } from '@/lib/berechnungen/pflegeversicherung';
 
 // W167: ohne Steuerklasse VI. Beim Zweitjob zählen für den Übergangsbereich alle versicherungspflichtigen
 // Entgelte zusammen (§ 20 Abs. 2 Halbsatz 2 SGB IV); mit Hauptjob über 2.000 € gibt es keinen Midijob.
@@ -77,8 +78,8 @@ export default function MidijobRechner() {
 
     // PV-AN-Satz inkl. Kinderlos-Zuschlag / Kinderabschlag nach § 55/59 SGB XI.
     // Annahme anzahlKinder = 0 → kinderlos (Zuschlag, Alter > 23). Ab Kind 2
-    // greift Kinderabschlag 0,25 pp pro Kind (bis Kind 5 gedeckelt).
-    const pvAnSatz = pvAnteilAn2026(anzahlKinder, true, false);
+    // greift Kinderabschlag 0,25 pp pro Kind (bis Kind 5 gedeckelt). In Sachsen 0,5 pp mehr (§ 58 Abs. 3 SGB XI).
+    const pvAnSatz = pvAnteilAn2026(anzahlKinder, true, false, istSachsen(bundesland));
     const anSvSatz = SV_AN_OHNE_PV + pvAnSatz;
 
     // W163: Arbeitnehmeranteil, Lohnsteuer, Soli und Kirchensteuer aus der zentralen
@@ -94,7 +95,7 @@ export default function MidijobRechner() {
       kirchensteuersatz: kirchensteuersatzFuer(bundesland),
       kinderfreibetraege: 0,
       kinderUnter25: anzahlKinder,
-      bundesland: '',
+      bundesland,
       kvArt: 'gesetzlich',
       kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT,
       kvPrivatBeitrag: 0,
@@ -105,10 +106,10 @@ export default function MidijobRechner() {
     // § 20 Abs. 2a SGB IV: Der Gesamtbeitrag je Zweig kommt aus BE_gesamt (halber Satz, gerundet,
     // verdoppelt), der AG trägt Gesamtbeitrag − AN-Anteil (= deutlich mehr als die Hälfte bei
     // niedrigem AE). Der PV-Zuschlag für Kinderlose belastet nur den AN. W166: zentral berechnet.
-    const agSv = berechneArbeitgeberSvMonat(b, KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT);
+    const agSv = berechneArbeitgeberSvMonat(b, KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, undefined, bundesland);
     // W183: Vergleichswert AG-Anteil einer regulären Stelle mit demselben Brutto (halbe Sätze). Die
     // Funktion rechnet bei Steuerklasse VI ohne Übergangsbereich — genau diese Rechnung brauchen wir hier.
-    const agSvRegulaer = berechneArbeitgeberSvMonat(b, KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, 6);
+    const agSvRegulaer = berechneArbeitgeberSvMonat(b, KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, 6, bundesland);
     const gesamtSv = Math.round((agSv + anSv) * 100) / 100;
     const lohnsteuer = bn.lohnsteuer;
     const soli = bn.solidaritaet;
@@ -201,12 +202,29 @@ export default function MidijobRechner() {
         </p>
       </div>
 
-      {/* 4: Kirchensteuer */}
+      {/* 4: Bundesland (auch ohne Kirchensteuer: Pflegeversicherung in Sachsen) und Kirchensteuer */}
       <div className="mb-6">
         <h2 className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-3 flex items-center gap-2">
           <span className="w-6 h-6 bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded-full flex items-center justify-center text-xs font-bold">4</span>
-          Kirchensteuer
+          Bundesland und Kirchensteuer
         </h2>
+        <div className="mb-3">
+          <label htmlFor="midijob-bundesland" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
+            Bundesland
+          </label>
+          <select
+            id="midijob-bundesland"
+            value={bundesland}
+            onChange={e => setBundesland(e.target.value as Bundesland)}
+            className="w-full px-4 py-3 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-400 min-h-[48px]"
+          >
+            {BUNDESLAENDER.map(bl => (
+              <option key={bl} value={bl}>{bl}</option>
+            ))}
+          </select>
+          <SachsenHinweis bundesland={bundesland} />
+        </div>
+        <p className="text-xs text-gray-600 dark:text-gray-400 mb-1">Kirchensteuer (8 % in Bayern und Baden-Württemberg, sonst 9 %)</p>
         <div className="flex gap-2">
           {([[true, 'Ja'], [false, 'Nein']] as const).map(([val, label]) => (
             <button type="button" aria-pressed={kirchensteuer === val}
@@ -218,23 +236,6 @@ export default function MidijobRechner() {
             </button>
           ))}
         </div>
-        {kirchensteuer && (
-          <div className="mt-3">
-            <label htmlFor="midijob-bundesland" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-              Bundesland (8 % in Bayern und Baden-Württemberg, sonst 9 %)
-            </label>
-            <select
-              id="midijob-bundesland"
-              value={bundesland}
-              onChange={e => setBundesland(e.target.value as Bundesland)}
-              className="w-full px-4 py-3 text-sm border border-gray-200 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-400 min-h-[48px]"
-            >
-              {BUNDESLAENDER.map(bl => (
-                <option key={bl} value={bl}>{bl}</option>
-              ))}
-            </select>
-          </div>
-        )}
       </div>
 
       <ErgebnisBereich fehlend={fehlend}>
@@ -405,6 +406,7 @@ export default function MidijobRechner() {
           brutto: `${fmtEuro(ergebnis.b)} €`,
           steuerklasse: klasse,
           kinderUnter25: anzahlKinder,
+          bundesland,
           kirchensteuer: kirchensteuer ? 'ja' : 'nein',
         }}
         ergebnis={{

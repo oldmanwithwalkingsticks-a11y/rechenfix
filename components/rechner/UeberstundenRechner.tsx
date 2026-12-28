@@ -12,6 +12,7 @@ import { fehlendeFelder } from '@/lib/pflichtfelder';
 import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
+import SachsenHinweis from '@/components/ui/SachsenHinweis';
 
 const BUNDESLAENDER = [
   { kuerzel: 'BW', name: 'Baden-Württemberg' },
@@ -401,6 +402,7 @@ export default function UeberstundenRechner() {
                   <option key={bl.kuerzel} value={bl.kuerzel}>{bl.name}</option>
                 ))}
               </select>
+              <SachsenHinweis bundesland={bundesland} />
             </div>
             <div>
               <label htmlFor="ueberstunden-select-kst" className="block text-xs text-gray-600 dark:text-gray-400 mb-1">Kirchensteuer</label>

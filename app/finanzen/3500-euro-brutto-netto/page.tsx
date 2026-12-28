@@ -4,9 +4,13 @@ import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnun
 import type { Metadata } from 'next';
 
 const BRUTTO = 3500;
-const LETZTE_AKTUALISIERUNG = '2026-05-22';
+const LETZTE_AKTUALISIERUNG = '2026-12-28';
 const n = (sk: 1|2|3|4|5|6) => berechneBruttoNetto({ bruttoMonat: BRUTTO, steuerklasse: sk, kirchensteuer: false, kirchensteuersatz: 9, kinderfreibetraege: 0, bundesland: 'NW', kvArt: 'gesetzlich', kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, kvPrivatBeitrag: 0, rvBefreit: false, abrechnungszeitraum: 'monat' });
+/** Netto für die sächsischen Beispiele im Text: 2,3 % statt 1,8 % Pflegeversicherung (§ 58 Abs. 3 SGB XI), mit Kind ohne Zuschlag für Kinderlose. */
+const nSachsen = (sk: 1|3, kinder: 0|1 = 0) => berechneBruttoNetto({ bruttoMonat: BRUTTO, steuerklasse: sk, kirchensteuer: false, kirchensteuersatz: 9, kinderfreibetraege: kinder, kinderUnter25: kinder, bundesland: 'SN', kvArt: 'gesetzlich', kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, kvPrivatBeitrag: 0, rvBefreit: false, abrechnungszeitraum: 'monat' }).nettoMonat;
 const fmt = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Gerundete Beträge in den Texten, aus derselben Rechnung wie die Tabelle. */
+const rund = (v: number) => Math.round(v).toLocaleString('de-DE');
 
 const BRUTTO_FMT = BRUTTO.toLocaleString('de-DE');
 const TITEL = `${BRUTTO_FMT} € brutto = ${fmt(n(1).nettoMonat)} € netto (2026)`;
@@ -42,11 +46,11 @@ const faq = [
   },
   {
     frage: 'Reicht 3.500 Euro brutto für eine Familie in Dresden?',
-    antwort: `Als Alleinverdiener mit 1 Kind in Dresden: In Steuerklasse 3 bleiben ca. ${fmt(n(3).nettoMonat)} € netto + 259 € Kindergeld 2026 = ${fmt(n(3).nettoMonat + 259)} € verfügbar. Warmmiete 75 m² in Dresden durchschnittlich ~1.005 € (9,55 €/m² Angebot Q1 2026 + Nebenkosten). Familien-Lebenshaltung 1.400-1.700 €. Sparpotenzial 300-400 € pro Monat — komfortable Lage dank Ost-Niedrigmieten.`,
+    antwort: `Als Alleinverdiener mit 1 Kind in Dresden: In Steuerklasse 3 bleiben in Sachsen ca. ${fmt(nSachsen(3, 1))} € netto + 259 € Kindergeld 2026 = ${fmt(nSachsen(3, 1) + 259)} € verfügbar. Warmmiete 75 m² in Dresden durchschnittlich ~1.005 € (9,55 €/m² Angebot Q1 2026 + Nebenkosten). Familien-Lebenshaltung 1.400-1.700 €. Zum Sparen bleiben je nach Lebenshaltung ${rund(nSachsen(3, 1) + 259 - 1005 - 1700)} bis ${rund(nSachsen(3, 1) + 259 - 1005 - 1400)} € pro Monat — dank der niedrigeren Mieten im Osten.`,
   },
   {
     frage: 'Welche Sparquote ist bei 3.500 Euro brutto realistisch?',
-    antwort: 'Solo in Dresden mit 3.500 € brutto: Netto SK1 ca. 2.330 €, Warmmiete 50 m² ~680 €. Verbleibt 1.650 €. Sparpotenzial 350-470 €/Monat oder 15-20 % des Nettos — schon klar in der Vermögensaufbau-Phase. Empfehlung: ETF-Sparplan 300-400 €/Monat, Notgroschen halten. In günstigen Ost-Städten wie Dresden lassen sich höhere Sparquoten erreichen als in vergleichbaren West-Städten.',
+    antwort: `Solo in Dresden mit 3.500 € brutto: Netto SK1 in Sachsen ca. ${rund(nSachsen(1))} €, Warmmiete 50 m² ~680 €. Verbleiben ${rund(nSachsen(1) - 680)} €. Sparpotenzial 350-470 €/Monat oder 15-20 % des Nettos — schon klar in der Vermögensaufbau-Phase. Empfehlung: ETF-Sparplan 300-400 €/Monat, Notgroschen halten. In günstigen Ost-Städten wie Dresden lassen sich höhere Sparquoten erreichen als in vergleichbaren West-Städten.`,
   },
   {
     frage: 'Wo liegt 3.500 Euro brutto im deutschen Lohngefüge?',
@@ -100,12 +104,12 @@ const spezifischerContent = (
 
       <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Was bleibt Solo in Dresden</h3>
       <p>
-        Nach Lohnsteuer und Sozialabgaben (Steuerklasse 1, kinderlos, GKV, ohne Kirchensteuer) bleiben rund 2.330 € netto. Bei einer 50-m²-Wohnung in mittlerer Dresdner Lage mit Warmmiete ~680 € (480 € kalt + 200 € Nebenkosten Angebotsmieten) verbleiben etwa 1.650 € für Lebenshaltung, Sparen und Freizeit. Sparpotenzial 350-470 €/Monat oder 15-20 % des Nettos — klar in der Vermögensaufbau-Phase.
+        Nach Lohnsteuer und Sozialabgaben (Steuerklasse 1, kinderlos, GKV, ohne Kirchensteuer) bleiben rund {rund(nSachsen(1))} € netto, etwas weniger als in anderen Bundesländern, weil Beschäftigte in Sachsen 0,5 Prozentpunkte mehr zur Pflegeversicherung zahlen. Bei einer 50-m²-Wohnung in mittlerer Dresdner Lage mit Warmmiete ~680 € (480 € kalt + 200 € Nebenkosten Angebotsmieten) verbleiben etwa {rund(nSachsen(1) - 680)} € für Lebenshaltung, Sparen und Freizeit. Sparpotenzial 350-470 €/Monat oder 15-20 % des Nettos — klar in der Vermögensaufbau-Phase.
       </p>
 
       <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Familie mit einem Kind in Dresden</h3>
       <p>
-        Als Alleinverdiener mit einem Kind in Steuerklasse 3 bleiben rund 2.610 € netto. Plus Kindergeld 2026 (259 €) ergibt 2.869 € verfügbar. Eine 75-m²-Familienwohnung in mittlerer Dresdner Lage kostet warm ~1.005 € (Angebotsmieten). Mit durchschnittlicher Familien-Lebenshaltung von 1.400-1.700 € bleibt ein Sparpotenzial von etwa 360 €/Monat (12-15 %).
+        Als Alleinverdiener mit einem Kind in Steuerklasse 3 bleiben rund {rund(nSachsen(3, 1))} € netto. Plus Kindergeld 2026 (259 €) ergibt {rund(nSachsen(3, 1) + 259)} € verfügbar. Eine 75-m²-Familienwohnung in mittlerer Dresdner Lage kostet warm ~1.005 € (Angebotsmieten). Bei einer Familien-Lebenshaltung von 1.400-1.700 € bleiben {rund(nSachsen(3, 1) + 259 - 1005 - 1700)} bis {rund(nSachsen(3, 1) + 259 - 1005 - 1400)} € im Monat zum Sparen.
       </p>
       <p>
         Dresden bietet damit mit 3.500 € Brutto für Familien deutlich mehr Spielraum als Köln oder München — die niedrigeren Mieten machen den entscheidenden Unterschied. Im Vergleich zu Hannover bei 3.000 € Brutto ist die Differenz noch komfortabler, weil der Brutto-Anstieg den progressiven Tarif nicht kompensiert.

@@ -22,7 +22,7 @@ const b = kug(3500, 1750, 1, true);
 faelle.push({ name: '3.500/1.750 StKl I mit Kind: KuG 67 %', ist: b.kug, soll: 689.10 });
 faelle.push({ name: '3.500/1.750 StKl I mit Kind: Gesamteinkommen', ist: b.gesamtEinkommen, soll: 2022.56 });
 faelle.push({ name: '3.500/0 StKl I (Kurzarbeit Null): KuG', ist: kug(3500, 0, 1).kug, soll: 1433.05 });
-faelle.push({ name: '3.500/875 StKl I: echtes Ist-Netto mit vollen Sätzen (kein Midijob)', ist: kug(3500, 875, 1).nettoIst, soll: 684.68 });
+faelle.push({ name: '3.500/875 StKl I: echtes Ist-Netto mit vollen Sätzen (kein Midijob)', ist: kug(3500, 875, 1).nettoIst, soll: 684.67 }); // 875 − 63,88 − 12,69 − 81,38 − 11,38 − 21,00; bis 28.12.2026 684,68 (halber Cent abgerundet)
 faelle.push({ name: '3.500/1.750 StKl III: KuG (Regression)', ist: kug(3500, 1750, 3).kug, soll: 766.50 });
 faelle.push({ name: '3.500/1.750 StKl V: KuG (Regression)', ist: kug(3500, 1750, 5).kug, soll: 495.65 });
 faelle.push({ name: 'Ist > Soll: kein Ergebnis', ist: berechneKurzarbeitergeld({ sollBrutto: 1000, istBrutto: 1200, steuerklasse: 1, mitKind: false, kirchensteuer: false, kirchensteuersatz: 9 }) === null ? 1 : 0, soll: 1 });

@@ -10,6 +10,7 @@ import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
 import CrossLink from '@/components/ui/CrossLink';
+import SachsenHinweis from '@/components/ui/SachsenHinweis';
 
 const BUNDESLAENDER = [
   { kuerzel: 'BW', name: 'Baden-Württemberg' },
@@ -145,6 +146,7 @@ export default function TeilzeitRechner() {
               <option key={bl.kuerzel} value={bl.kuerzel}>{bl.name}</option>
             ))}
           </select>
+          <SachsenHinweis bundesland={bundesland} />
         </div>
       </div>
 

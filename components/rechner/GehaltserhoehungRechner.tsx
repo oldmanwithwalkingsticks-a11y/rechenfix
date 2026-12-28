@@ -11,6 +11,7 @@ import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
 import CrossLink from '@/components/ui/CrossLink';
+import SachsenHinweis from '@/components/ui/SachsenHinweis';
 
 type StKl = 1 | 2 | 3 | 4 | 5 | 6;
 type Modus = 'euro' | 'prozent';
@@ -151,6 +152,7 @@ export default function GehaltserhoehungRechner() {
             <option key={b.kuerzel} value={b.kuerzel}>{b.name}</option>
           ))}
         </select>
+        <SachsenHinweis bundesland={bundesland} />
       </div>
 
       <ErgebnisBereich fehlend={fehlend}>

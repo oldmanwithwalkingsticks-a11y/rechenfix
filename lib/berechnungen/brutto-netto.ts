@@ -1,5 +1,5 @@
 import { berechneLohnsteuerMitZuschlaegenJahr, monatsanteilPAP, kirchensteuerAusBmg } from './lohnsteuer';
-import { pvAnteilAn2026, PV_BASIS_SATZ_2026 } from './pflegeversicherung';
+import { istSachsen, pvAnteilAg, pvAnteilAn2026, PV_BASIS_SATZ_2026 } from './pflegeversicherung';
 import { istImUebergangsbereich, berechneBemessungsgrundlageAN, berechneBemessungsgrundlageGesamt, getMidijobUntergrenze, MIDIJOB_OBERGRENZE_MONAT } from './midijob-uebergang';
 import { getAktuelleMidijobParameter } from './midijob-parameter';
 import { getMinijobGrenzeMonat } from './mindestlohn';
@@ -19,6 +19,10 @@ export interface BruttoNettoEingabe {
    * `kinderfreibetraege` abgeleitet (Math.floor).
    */
   kinderUnter25?: number;
+  /**
+   * Land des Beschäftigungsorts, Kürzel oder Name; '' = außerhalb Sachsens. Nur Sachsen ändert die Rechnung (0,5 pp mehr
+   * Pflegebeitrag, § 58 Abs. 3 SGB XI). Der Kirchensteuersatz kommt getrennt über `kirchensteuersatz`.
+   */
   bundesland: string;
   kvArt: 'gesetzlich' | 'privat';
   kvZusatzbeitrag: number;
@@ -105,6 +109,7 @@ function buildVorsorgeParams(eingabe: BruttoNettoEingabe): {
   kvPrivatBeitragJahr: number;
   rvBefreit: boolean;
   pvKinderlosZuschlag: boolean;
+  pvSachsen: boolean;
 } {
   const kinderUnter25 = eingabe.kinderUnter25 ?? Math.floor(eingabe.kinderfreibetraege);
   return {
@@ -116,6 +121,7 @@ function buildVorsorgeParams(eingabe: BruttoNettoEingabe): {
     // W147: Der PV-Abzug unten (pvAnteilAn2026) enthält bei 0 Kindern den Zuschlag für
     // Kinderlose. Die Vorsorgepauschale muss ihn dann ebenfalls enthalten (PAP-Eingang PVZ).
     pvKinderlosZuschlag: eingabe.kvArt === 'gesetzlich' && kinderUnter25 === 0,
+    pvSachsen: istSachsen(eingabe.bundesland),
   };
 }
 
@@ -216,10 +222,11 @@ export function berechneBruttoNetto(eingabe: BruttoNettoEingabe): BruttoNettoErg
   // Anzahl berücksichtigungsfähiger Kinder unter 25: bevorzugt das explizite Feld;
   // Fallback für Abwärtskompatibilität aus `kinderfreibetraege` (ganzzahlig gerundet).
   const kinderUnter25 = eingabe.kinderUnter25 ?? Math.floor(eingabe.kinderfreibetraege);
-  const pvSatz = pvAnteilAn2026(kinderUnter25);
+  const sachsen = istSachsen(eingabe.bundesland);
+  const pvSatz = pvAnteilAn2026(kinderUnter25, true, false, sachsen);
   // Zuschlag für Kinderlose getrennt, weil er im Übergangsbereich aus BE_gesamt berechnet wird
   // (pvAnteilAn2026 mit hatKindGehabt = true liefert denselben Satz ohne Zuschlag).
-  const pvZuschlag = pvSatz - pvAnteilAn2026(kinderUnter25, true, true);
+  const pvZuschlag = pvSatz - pvAnteilAn2026(kinderUnter25, true, true, sachsen);
 
   const lfd = anSvMonat(brutto, svZone, eingabe, pvSatz, pvZuschlag);
   const krankenversicherung = lfd.kv;
@@ -275,11 +282,11 @@ export function berechneBruttoNetto(eingabe: BruttoNettoEingabe): BruttoNettoErg
       const rvBasisWg = Math.min(wgBrutto, restRv);
       wgKV = eingabe.kvArt === 'privat'
         ? 0 // PKV: kein zusätzlicher Beitrag
-        : Math.round(kvBasisWg * 0.073 * 100) / 100 + Math.round(kvBasisWg * (eingabe.kvZusatzbeitrag / 200) * 100) / 100;
-      wgRV = eingabe.rvBefreit ? 0 : Math.round(rvBasisWg * 0.093 * 100) / 100;
-      wgAV = Math.round(rvBasisWg * 0.013 * 100) / 100;
+        : anteilCent(kvBasisWg, KV_BASISSATZ_AN_2026) + anteilCent(kvBasisWg, eingabe.kvZusatzbeitrag / 200);
+      wgRV = eingabe.rvBefreit ? 0 : anteilCent(rvBasisWg, RV_SATZ_AN_2026);
+      wgAV = anteilCent(rvBasisWg, AV_SATZ_AN_2026);
       // PV auf WG: gleiche Staffel nach § 55 Abs. 3 SGB XI wie beim Monatsbrutto
-      wgPV = Math.round(kvBasisWg * pvSatz * 100) / 100;
+      wgPV = anteilCent(kvBasisWg, pvSatz);
     } else {
       const monat = brutto + wgBrutto;
       const zoneMonat: SvZone = svZone === 'uebergang' && monat > MIDIJOB_OBERGRENZE_MONAT ? 'regulaer' : svZone;
@@ -345,6 +352,8 @@ function bestimmeSvZone(regelEntgelt: number, steuerklasse: number): SvZone {
  *    Untergrenze (nur möglich, wenn das Weihnachtsgeld die Zone hebt), gilt BE = Entgelt × F, und der
  *    Arbeitnehmer trägt nur den PV-Zuschlag (Gemeinsames Rundschreiben vom 20.12.2022, Ziffer 4.3.3.2).
  *  - regulaer: halbe Sätze bis zur monatlichen BBG.
+ * Jeder Beitrag wird mit anteilCent kaufmännisch auf Cent gerundet (§ 2 Abs. 1 BVV). Math.round allein
+ * traf den halben Cent nicht immer: 5.812,50 € × 1,8 % sind 104,625 €, also 104,63 €, nicht 104,62 €.
  */
 function anSvMonat(
   ae: number,
@@ -355,7 +364,7 @@ function anSvMonat(
 ): { kv: number; rv: number; av: number; pv: number } {
   const r = (x: number) => Math.round(x * 100) / 100;
   const privat = eingabe.kvArt === 'privat';
-  const kvHalb = (basis: number) => r(basis * 0.073) + r(basis * (eingabe.kvZusatzbeitrag / 200));
+  const kvHalb = (basis: number) => anteilCent(basis, KV_BASISSATZ_AN_2026) + anteilCent(basis, eingabe.kvZusatzbeitrag / 200);
   if (ae <= 0) return { kv: privat ? eingabe.kvPrivatBeitrag : 0, rv: 0, av: 0, pv: 0 };
 
   if (zone === 'minijob') {
@@ -368,7 +377,7 @@ function anSvMonat(
 
   if (zone === 'uebergang' && ae < getMidijobUntergrenze(SV_RECHENSTAND)) {
     const be = r(ae * getAktuelleMidijobParameter(SV_RECHENSTAND).faktorF);
-    return { kv: privat ? eingabe.kvPrivatBeitrag : 0, rv: 0, av: 0, pv: r(be * pvZuschlag) };
+    return { kv: privat ? eingabe.kvPrivatBeitrag : 0, rv: 0, av: 0, pv: anteilCent(be, pvZuschlag) };
   }
 
   if (zone === 'uebergang' && istImUebergangsbereich(ae, SV_RECHENSTAND)) {
@@ -376,9 +385,9 @@ function anSvMonat(
     const beGesamt = r(berechneBemessungsgrundlageGesamt(ae, SV_RECHENSTAND));
     return {
       kv: privat ? eingabe.kvPrivatBeitrag : kvHalb(Math.min(beAn, BBG_KV)),
-      rv: eingabe.rvBefreit ? 0 : r(Math.min(beAn, BBG_RV) * 0.093),
-      av: r(Math.min(beAn, BBG_RV) * 0.013),
-      pv: r(beAn * (pvSatz - pvZuschlag)) + r(beGesamt * pvZuschlag),
+      rv: eingabe.rvBefreit ? 0 : anteilCent(Math.min(beAn, BBG_RV), RV_SATZ_AN_2026),
+      av: anteilCent(Math.min(beAn, BBG_RV), AV_SATZ_AN_2026),
+      pv: anteilCent(beAn, pvSatz - pvZuschlag) + anteilCent(beGesamt, pvZuschlag),
     };
   }
 
@@ -386,9 +395,9 @@ function anSvMonat(
   const rvBasis = Math.min(ae, BBG_RV);
   return {
     kv: privat ? eingabe.kvPrivatBeitrag : kvHalb(kvBasis),
-    rv: eingabe.rvBefreit ? 0 : r(rvBasis * 0.093),
-    av: r(rvBasis * 0.013),
-    pv: r(kvBasis * pvSatz),
+    rv: eingabe.rvBefreit ? 0 : anteilCent(rvBasis, RV_SATZ_AN_2026),
+    av: anteilCent(rvBasis, AV_SATZ_AN_2026),
+    pv: anteilCent(kvBasis, pvSatz),
   };
 }
 
@@ -404,13 +413,17 @@ function anSvMonat(
  *    Zusatzbeitrag 3,0 % → 241,62 €.
  *  - sonst: halbe Beitragssätze bis zur jeweiligen Beitragsbemessungsgrenze; ebenso bei Steuerklasse VI
  *    (W167, Zweitjob: alle versicherungspflichtigen Entgelte zählen zusammen, § 20 Abs. 2 SGB IV).
+ *  - Sachsen (`bundesland`, § 58 Abs. 3 und 5 SGB XI): Der Arbeitnehmer trägt in der Pflegeversicherung 2,3 % statt 1,8 %,
+ *    der Arbeitgeber entsprechend weniger; im Minijob ohne Folge.
  */
 export function berechneArbeitgeberSvMonat(
   bruttoMonat: number,
   kvZusatzbeitragProzent: number,
   steuerklasse?: number,
+  bundesland: string = '',
 ): number {
   const r = (x: number) => Math.round(x * 100) / 100;
+  const pvAg = pvAnteilAg(istSachsen(bundesland));
   if (bruttoMonat <= 0) return 0;
   if (bruttoMonat <= getMinijobGrenzeMonat(SV_RECHENSTAND)) {
     return r(anteilCent(bruttoMonat, getMinijobKvPauschaleProzent(SV_RECHENSTAND) / 100) + anteilCent(bruttoMonat, 0.15));
@@ -420,17 +433,17 @@ export function berechneArbeitgeberSvMonat(
   if (steuerklasse !== 6 && istImUebergangsbereich(bruttoMonat, SV_RECHENSTAND)) {
     const g = r(berechneBemessungsgrundlageGesamt(bruttoMonat, SV_RECHENSTAND));
     const a = r(berechneBemessungsgrundlageAN(bruttoMonat, SV_RECHENSTAND));
-    const kv = r(g * halbKv) * 2 - (r(a * KV_BASISSATZ_AN_2026) + r(a * (kvZusatzbeitragProzent / 200)));
-    const pv = r(g * PV_BASIS_SATZ_2026) * 2 - r(a * PV_BASIS_SATZ_2026);
-    const rv = r(g * RV_SATZ_AN_2026) * 2 - r(a * RV_SATZ_AN_2026);
-    const av = r(g * AV_SATZ_AN_2026) * 2 - r(a * AV_SATZ_AN_2026);
+    const kv = anteilCent(g, halbKv) * 2 - (anteilCent(a, KV_BASISSATZ_AN_2026) + anteilCent(a, kvZusatzbeitragProzent / 200));
+    const pv = anteilCent(g, PV_BASIS_SATZ_2026) * 2 - anteilCent(a, 2 * PV_BASIS_SATZ_2026 - pvAg);
+    const rv = anteilCent(g, RV_SATZ_AN_2026) * 2 - anteilCent(a, RV_SATZ_AN_2026);
+    const av = anteilCent(g, AV_SATZ_AN_2026) * 2 - anteilCent(a, AV_SATZ_AN_2026);
     return r(kv + pv + rv + av);
   }
   const kvBasis = Math.min(bruttoMonat, BBG_KV);
   const rvBasis = Math.min(bruttoMonat, BBG_RV);
   return r(
-    r(kvBasis * KV_BASISSATZ_AN_2026) + r(kvBasis * (kvZusatzbeitragProzent / 200)) + r(kvBasis * PV_BASIS_SATZ_2026)
-    + r(rvBasis * RV_SATZ_AN_2026) + r(rvBasis * AV_SATZ_AN_2026),
+    anteilCent(kvBasis, KV_BASISSATZ_AN_2026) + anteilCent(kvBasis, kvZusatzbeitragProzent / 200) + anteilCent(kvBasis, pvAg)
+    + anteilCent(rvBasis, RV_SATZ_AN_2026) + anteilCent(rvBasis, AV_SATZ_AN_2026),
   );
 }
 

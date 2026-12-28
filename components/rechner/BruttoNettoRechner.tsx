@@ -17,6 +17,7 @@ import CrossLink from '@/components/ui/CrossLink';
 import { getMinijobGrenzeMonat } from '@/lib/berechnungen/mindestlohn';
 import { MIDIJOB_OBERGRENZE_MONAT } from '@/lib/berechnungen/midijob-uebergang';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
+import SachsenHinweis from '@/components/ui/SachsenHinweis';
 
 const TABELLEN_WERTE = [1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000];
 
@@ -34,7 +35,7 @@ const STATIC_FAQ: { frage: string; antwort: string }[] = [
   {
     frage: 'Was zählt zu den Sozialabgaben?',
     antwort:
-      'Vier Pflichtbeiträge: Krankenversicherung (paritätisch 7,3 % plus halber Zusatzbeitrag), Rentenversicherung (paritätisch 9,3 %), Arbeitslosenversicherung (paritätisch 1,3 %) und Pflegeversicherung (paritätisch 1,8 %, plus 0,6 % Kinderlosenzuschlag, den nur Sie tragen). Arbeitgeber und Arbeitnehmer teilen sich die Beiträge — Ihr Arbeitnehmer-Anteil liegt 2026 bei rund 21 % vom Brutto. Unter 2.000 € brutto (Midijob) ist er niedriger, im Minijob zahlen Sie nur 3,6 % zur Rentenversicherung.',
+      'Vier Pflichtbeiträge: Krankenversicherung (paritätisch 7,3 % plus halber Zusatzbeitrag), Rentenversicherung (paritätisch 9,3 %), Arbeitslosenversicherung (paritätisch 1,3 %) und Pflegeversicherung (paritätisch 1,8 %, in Sachsen 2,3 % für Sie und 1,3 % für den Arbeitgeber, plus 0,6 % Kinderlosenzuschlag, den nur Sie tragen). Arbeitgeber und Arbeitnehmer teilen sich die Beiträge — Ihr Arbeitnehmer-Anteil liegt 2026 bei rund 21 % vom Brutto. Unter 2.000 € brutto (Midijob) ist er niedriger, im Minijob zahlen Sie nur 3,6 % zur Rentenversicherung.',
   },
   {
     frage: 'Was ist die Beitragsbemessungsgrenze?',
@@ -49,7 +50,7 @@ const STATIC_FAQ: { frage: string; antwort: string }[] = [
   {
     frage: 'Warum unterscheidet sich mein Netto je nach Bundesland?',
     antwort:
-      'Es gibt einen Hauptgrund: Der Kirchensteuersatz beträgt in Bayern und Baden-Württemberg 8 %, in allen anderen Bundesländern 9 % — das wirkt sich nur bei Kirchenmitgliedschaft aus. Frühere Unterschiede bei der Beitragsbemessungsgrenze West/Ost wurden seit 2025 abgeschafft, die BBG gilt nun bundesweit einheitlich. Auch der Krankenkassen-Zusatzbeitrag variiert je nach Kasse zwischen etwa 1,5 % und über 3 %.',
+      'Aus zwei Gründen. Der Kirchensteuersatz beträgt in Bayern und Baden-Württemberg 8 %, in allen anderen Bundesländern 9 % — das wirkt sich nur bei Kirchenmitgliedschaft aus. Und wer in Sachsen arbeitet, zahlt 2,3 % statt 1,8 % zur Pflegeversicherung, weil dort der Buß- und Bettag Feiertag geblieben ist (§ 58 Abs. 3 SGB XI): Bei 3.500 € brutto sind das in Steuerklasse 1 rund 12 € netto weniger im Monat. Frühere Unterschiede bei der Beitragsbemessungsgrenze West/Ost wurden seit 2025 abgeschafft, die BBG gilt nun bundesweit einheitlich. Auch der Krankenkassen-Zusatzbeitrag variiert je nach Kasse zwischen etwa 1,5 % und über 3 %.',
   },
   {
     frage: 'Lohnt sich die Steuerklassenkombination 3/5?',
@@ -384,6 +385,7 @@ export default function BruttoNettoRechner() {
               <option key={bl.kuerzel} value={bl.kuerzel}>{bl.name}</option>
             ))}
           </select>
+          <SachsenHinweis bundesland={bundesland} />
         </div>
         <div>
           <label htmlFor="bruttonetto-select-3" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kinder (Freibeträge)</label>
@@ -828,7 +830,7 @@ export default function BruttoNettoRechner() {
                 <li><strong className="text-gray-800 dark:text-gray-100">Krankenversicherung (GKV):</strong> Allgemeiner Beitragssatz 14,6 % (Arbeitnehmeranteil: 7,3 %) + kassenindividueller Zusatzbeitrag (Durchschnitt 2026: 2,9 %, AN-Anteil: 1,45 %). Beitragsbemessungsgrenze: 5.812,50 €/Monat.</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Rentenversicherung:</strong> 18,6 % (Arbeitnehmeranteil: 9,3 %). BBG 2026 einheitlich: 8.450 €/Monat (seit 2025 keine West/Ost-Trennung mehr).</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Arbeitslosenversicherung:</strong> 2,6 % (Arbeitnehmeranteil: 1,3 %). Gleiche BBG wie RV.</li>
-                <li><strong className="text-gray-800 dark:text-gray-100">Pflegeversicherung:</strong> 3,6 % (Arbeitnehmeranteil: 1,8 %). Kinderlose ab 23 Jahren zahlen einen Zuschlag von 0,6 %. Ab dem 2. Kind Abschlag von 0,25 pp pro Kind (bis 5. Kind, unter 25 J.). BBG wie KV.</li>
+                <li><strong className="text-gray-800 dark:text-gray-100">Pflegeversicherung:</strong> 3,6 % (Arbeitnehmeranteil: 1,8 %, in Sachsen 2,3 %). Kinderlose ab 23 Jahren zahlen einen Zuschlag von 0,6 %. Ab dem 2. Kind Abschlag von 0,25 pp pro Kind (bis 5. Kind, unter 25 J.). BBG wie KV.</li>
               </ul>
 
               <h3 className="text-base font-bold text-gray-800 dark:text-gray-100 mt-6 mb-3">Die 6 Steuerklassen erklärt</h3>
@@ -867,7 +869,7 @@ export default function BruttoNettoRechner() {
                 <strong className="text-gray-800 dark:text-gray-100">2. Steuerklassen-Wechsel nach Heirat.</strong> Frisch verheiratete Paare können zwischen 4/4, 3/5 oder dem Faktorverfahren wählen. Bei großem Einkommensunterschied bringt 3/5 monatlich mehr Netto für den Hauptverdiener — die endgültige Steuerlast wird allerdings erst in der gemeinsamen Steuererklärung am Jahresende abgerechnet. Berechnen Sie beide Varianten, um die monatlich günstigere Kombination zu finden.
               </p>
               <p>
-                <strong className="text-gray-800 dark:text-gray-100">3. Umzug in ein anderes Bundesland.</strong> Bayern und Baden-Württemberg erheben 8 % Kirchensteuer, alle anderen Bundesländer 9 %. Auch der Krankenkassen-Zusatzbeitrag variiert je Kasse — von etwa 1,5 % bis über 3 %. Ein Umzug oder Kassenwechsel kann einige hundert Euro pro Jahr ausmachen.
+                <strong className="text-gray-800 dark:text-gray-100">3. Umzug in ein anderes Bundesland.</strong> Bayern und Baden-Württemberg erheben 8 % Kirchensteuer, alle anderen Bundesländer 9 %. Wer in Sachsen arbeitet, zahlt 0,5 Prozentpunkte mehr zur Pflegeversicherung. Auch der Krankenkassen-Zusatzbeitrag variiert je Kasse — von etwa 1,5 % bis über 3 %. Ein Umzug oder Kassenwechsel kann einige hundert Euro pro Jahr ausmachen.
               </p>
               <p>
                 <strong className="text-gray-800 dark:text-gray-100">4. Kirchenein- oder -austritt.</strong> Wer aus der Kirche austritt, spart die Kirchensteuer komplett. Bei 3.500 € Brutto sind das je nach Bundesland 25–40 € monatlich, bei höheren Einkommen schnell 60–100 €. Über 30 Jahre Berufsleben kommen so leicht 15.000 € oder mehr zusammen.
@@ -895,7 +897,7 @@ export default function BruttoNettoRechner() {
                 <strong className="text-gray-800 dark:text-gray-100">Beitragsbemessungsgrenze ignoriert.</strong> Bei Bruttogehältern über {BBG_KV_MONAT.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € pro Monat zahlen Sie nicht weiter mehr in Kranken- und Pflegeversicherung ein (RV und ALV: bis {BBG_RV_MONAT.toLocaleString('de-DE')} € pro Monat). Wer das nicht weiß, rechnet sein Netto bei hohen Gehältern zu niedrig.
               </li>
               <li>
-                <strong className="text-gray-800 dark:text-gray-100">Bundesland-Unterschiede vergessen.</strong> Kirchensteuer ist 8 % in Bayern und Baden-Württemberg, 9 % in allen anderen Bundesländern. Beim Umzug ändert sich das automatisch — auch ohne Kirchenwechsel.
+                <strong className="text-gray-800 dark:text-gray-100">Bundesland-Unterschiede vergessen.</strong> Kirchensteuer ist 8 % in Bayern und Baden-Württemberg, 9 % in allen anderen Bundesländern. Beim Umzug ändert sich das automatisch — auch ohne Kirchenwechsel. In Sachsen kommt der höhere Anteil an der Pflegeversicherung dazu; dort zählt der Arbeitsort.
               </li>
             </ul>
           </section>

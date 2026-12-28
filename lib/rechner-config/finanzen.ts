@@ -29,7 +29,7 @@ const EG_WENIG = EG(2000, 500);
 export const finanzenRechner: RechnerConfig[] = [
   {
     slug: 'brutto-netto-rechner',
-    letzteAktualisierung: '2026-10-27',
+    letzteAktualisierung: '2026-12-28',
     zeigtAuthorBio: true,
     titel: 'Brutto-Netto-Rechner',
     beschreibung: 'Nettogehalt berechnen: Mit Steuerklasse, Bundesland, Kirchensteuer, KV und allen Sozialabgaben.',
@@ -51,7 +51,7 @@ export const finanzenRechner: RechnerConfig[] = [
       },
       {
         frage: 'Warum unterscheidet sich mein Netto je nach Bundesland?',
-        antwort: 'Der Kirchensteuersatz ist in Baden-Württemberg und Bayern 8%, in allen anderen Bundesländern 9% — das ist der einzige bundeslandabhängige Faktor in der Brutto-Netto-Rechnung. Die früher unterschiedliche Beitragsbemessungsgrenze (BBG) Ost/West in der Rentenversicherung ist seit 2025 vereinheitlicht (8.450 €/Monat bzw. 101.400 €/Jahr bundesweit).',
+        antwort: 'Aus zwei Gründen. Der Kirchensteuersatz ist in Baden-Württemberg und Bayern 8%, in allen anderen Bundesländern 9%; das betrifft nur Kirchenmitglieder. Und wer in Sachsen arbeitet, zahlt 2,3% statt 1,8% zur Pflegeversicherung, der Arbeitgeber dafür 1,3% (§ 58 Abs. 3 SGB XI), weil dort der Buß- und Bettag Feiertag geblieben ist. Bei 3.500 € brutto in Steuerklasse 1 sind das rund 12 € netto weniger im Monat. Die früher unterschiedliche Beitragsbemessungsgrenze (BBG) Ost/West in der Rentenversicherung ist seit 2025 vereinheitlicht (8.450 €/Monat bzw. 101.400 €/Jahr bundesweit).',
       },
       {
         frage: 'Was ist der Solidaritätszuschlag?',
@@ -4030,7 +4030,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'gehaltserhoehung-rechner',
-    letzteAktualisierung: '2026-10-19',
+    letzteAktualisierung: '2026-12-28',
     titel: 'Gehaltserhöhung-Rechner',
     beschreibung: 'Gehaltserhöhung berechnen: Wie viel Netto bleibt von Ihrer Brutto-Erhöhung — mit Steuer- und Abgabeneffekt.',
     kategorie: 'Finanzen',
@@ -4384,7 +4384,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'gmbh-geschaeftsfuehrer-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-28',
     titel: 'GmbH-Geschäftsführer-Rechner',
     beschreibung: 'Netto-Gehalt des GmbH-Geschäftsführers berechnen: Mit Sozialversicherungsfreiheit, Firmenwagen, PKV und Einkommensteuer.',
     kategorie: 'Finanzen',
@@ -4557,7 +4557,7 @@ export const finanzenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Vereinfachte Schätzung — keine Steuer- oder Rechtsberatung',
-        text: 'Diese Berechnung ist eine vereinfachte Schätzung nach § 32a EStG 2026. Der PKV-Beitrag und die Vorsorgepauschale sind Näherungen; die Pflegepflichtversicherung und individuelle Sonderausgaben sind nur vereinfacht berücksichtigt. Der sozialversicherungsrechtliche Status ist verbindlich nur über das Statusfeststellungsverfahren der Clearingstelle (DRV Bund) zu klären, steuerliche Gestaltungen nur mit Steuerberater. Dies ist keine Steuer- oder Rechtsberatung.',
+        text: 'Diese Berechnung ist eine vereinfachte Schätzung nach § 32a EStG 2026. Der PKV-Beitrag und die Vorsorgepauschale sind Näherungen; die Pflegepflichtversicherung und individuelle Sonderausgaben sind nur vereinfacht berücksichtigt. In Sachsen zahlt der sozialversicherungspflichtige Geschäftsführer 0,5 Prozentpunkte mehr zur Pflegeversicherung (§ 58 Abs. 3 SGB XI), der beherrschende trägt den Beitrag ohnehin allein. Der sozialversicherungsrechtliche Status ist verbindlich nur über das Statusfeststellungsverfahren der Clearingstelle (DRV Bund) zu klären, steuerliche Gestaltungen nur mit Steuerberater. Dies ist keine Steuer- oder Rechtsberatung.',
       },
     ],
     faq: [
@@ -4778,7 +4778,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'midijob-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-28',
     titel: 'Midijob-Rechner',
     beschreibung: 'Midijob-Abgaben berechnen: Reduzierte Sozialversicherungsbeiträge im Übergangsbereich von 603,01 bis 2.000 Euro.',
     kategorie: 'Finanzen',
@@ -4897,7 +4897,7 @@ export const finanzenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Stand 2026 — Schätzung, keine Sozialberatung',
-        text: 'Dieser Rechner bildet den Übergangsbereich nach § 20 SGB IV mit den 2026 geltenden Werten ab (Untergrenze 603,01 €, Obergrenze 2.000 €, Faktor F 0,6619). Die Beiträge sind über die amtlichen Formeln der beitragspflichtigen Einnahme berechnet: 21,15 % auf die reduzierte Einnahme des Arbeitnehmers, für Kinderlose zusätzlich 0,6 % Pflege-Zuschlag auf die Gesamt-Bemessungsgrundlage; mit Kindern ändert sich der Pflegeanteil. Das Ergebnis ist eine gerundete Schätzung und ersetzt keine Sozial- oder Steuerberatung. Maßgeblich sind die Abrechnung des Arbeitgebers und die Bescheide der Sozialversicherungsträger. Die Untergrenze ist an den Mindestlohn gekoppelt und steigt zum 01.01.2027 voraussichtlich auf 633,01 € (Minijob-Grenze 633 €), sobald der Mindestlohn auf 14,60 € angehoben wird — die Obergrenze von 2.000 € bleibt davon unberührt.',
+        text: 'Dieser Rechner bildet den Übergangsbereich nach § 20 SGB IV mit den 2026 geltenden Werten ab (Untergrenze 603,01 €, Obergrenze 2.000 €, Faktor F 0,6619). Die Beiträge sind über die amtlichen Formeln der beitragspflichtigen Einnahme berechnet: 21,15 % auf die reduzierte Einnahme des Arbeitnehmers, für Kinderlose zusätzlich 0,6 % Pflege-Zuschlag auf die Gesamt-Bemessungsgrundlage; mit Kindern ändert sich der Pflegeanteil. Die Beispiele gelten außerhalb Sachsens; dort sind es 21,65 %, weil Beschäftigte 2,3 % statt 1,8 % zur Pflegeversicherung tragen (§ 58 Abs. 3 SGB XI). Der Rechner berücksichtigt das über die Auswahl des Bundeslands. Das Ergebnis ist eine gerundete Schätzung und ersetzt keine Sozial- oder Steuerberatung. Maßgeblich sind die Abrechnung des Arbeitgebers und die Bescheide der Sozialversicherungsträger. Die Untergrenze ist an den Mindestlohn gekoppelt und steigt zum 01.01.2027 voraussichtlich auf 633,01 € (Minijob-Grenze 633 €), sobald der Mindestlohn auf 14,60 € angehoben wird — die Obergrenze von 2.000 € bleibt davon unberührt.',
       },
       {
         typ: 'infobox',
@@ -5070,7 +5070,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'kurzarbeitergeld-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-28',
     titel: 'Kurzarbeitergeld-Rechner',
     beschreibung: 'Kurzarbeitergeld berechnen: KuG-Höhe basierend auf Ihrem Gehalt und der Arbeitszeitreduzierung.',
     kategorie: 'Finanzen',
@@ -6691,7 +6691,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'nebenjob-rechner',
-    letzteAktualisierung: '2026-11-25',
+    letzteAktualisierung: '2026-12-28',
     titel: 'Nebenjob-Rechner',
     beschreibung: 'Nebenjob-Steuer berechnen: Auswirkung eines Nebenjobs auf Steuern und Sozialversicherung neben dem Hauptjob.',
     kategorie: 'Finanzen',
@@ -6829,7 +6829,7 @@ export const finanzenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Stand 2026 — Schätzung, keine Steuerberatung',
-        text: 'Dieser Rechner schätzt den Netto-Zuwachs eines Nebenjobs neben einem Hauptjob (Steuerklasse I, kinderlos) mit den 2026 geltenden Werten (Minijob-Grenze 603 €, Sozialversicherungs-Sätze 2026). Die Lohnsteuer in Klasse VI folgt dem Programmablaufplan 2026, bis 603 € ohne Teilbetrag für Kranken- und Pflegeversicherung in der Vorsorgepauschale, weil im Minijob kein Arbeitnehmerbeitrag anfällt (BMF-Schreiben vom 14.08.2025); die Nachzahlung aus der Steuererklärung ist eine Schätzung mit dem Grundtarif, Pauschbeträgen und den Vorsorgebeiträgen aus dem Lohn. Das Ergebnis ist eine Orientierung und ersetzt keine Steuerberatung. Maßgeblich sind die Lohnabrechnung und der Steuerbescheid. Wer mehrere Jobs kombiniert, sollte die Auswirkungen mit dem Brutto-Netto-Rechner und gegebenenfalls einer Beratung prüfen. Auch die Beiträge zur Kranken- und Pflegeversicherung können bei der selbstständigen Variante je nach Status abweichen — der Rechner unterstellt hier, dass der Hauptjob die Versicherungspflicht abdeckt.',
+        text: 'Dieser Rechner schätzt den Netto-Zuwachs eines Nebenjobs neben einem Hauptjob (Steuerklasse I, kinderlos) mit den 2026 geltenden Werten (Minijob-Grenze 603 €, Sozialversicherungs-Sätze 2026). Für Sachsen rechnet er mit dem höheren Arbeitnehmeranteil zur Pflegeversicherung (2,3 % statt 1,8 %, § 58 Abs. 3 SGB XI); die Beispiele im Text gelten für die anderen Bundesländer. Die Lohnsteuer in Klasse VI folgt dem Programmablaufplan 2026, bis 603 € ohne Teilbetrag für Kranken- und Pflegeversicherung in der Vorsorgepauschale, weil im Minijob kein Arbeitnehmerbeitrag anfällt (BMF-Schreiben vom 14.08.2025); die Nachzahlung aus der Steuererklärung ist eine Schätzung mit dem Grundtarif, Pauschbeträgen und den Vorsorgebeiträgen aus dem Lohn. Das Ergebnis ist eine Orientierung und ersetzt keine Steuerberatung. Maßgeblich sind die Lohnabrechnung und der Steuerbescheid. Wer mehrere Jobs kombiniert, sollte die Auswirkungen mit dem Brutto-Netto-Rechner und gegebenenfalls einer Beratung prüfen. Auch die Beiträge zur Kranken- und Pflegeversicherung können bei der selbstständigen Variante je nach Status abweichen — der Rechner unterstellt hier, dass der Hauptjob die Versicherungspflicht abdeckt.',
       },
       {
         typ: 'infobox',
@@ -7348,43 +7348,45 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'steuerklassen-vergleich-rechner',
-    letzteAktualisierung: '2026-10-20',
+    letzteAktualisierung: '2026-12-28',
     titel: 'Steuerklassen-Vergleich-Rechner',
-    beschreibung: 'Steuerklassen-Kombinationen vergleichen: III/V, V/III und IV/IV mit Faktor — welche Wahl bringt das höchste monatliche Netto?',
+    beschreibung: 'III/V, IV/IV oder IV/IV mit Faktor: Netto im Monat und die Nachzahlung oder Erstattung bei der Steuererklärung im Vergleich.',
     kategorie: 'Finanzen',
     kategorieSlug: 'finanzen',
     metaTitle: 'Steuerklassenvergleich 2026 — III/V vs. IV/IV',
-    metaDescription: 'Steuerklassen-Kombinationen vergleichen: III/V, V/III, IV/IV mit Faktor — welche bringt Ehepaaren das höchste monatliche Netto? Kostenlos mit KI-Erklärung.',
+    metaDescription: 'Steuerklassen für Ehepaare kostenlos vergleichen: III/V, IV/IV und IV/IV mit Faktor. Mit Netto im Monat und Nachzahlung bei der Steuererklärung.',
     keywords: ['steuerklassen vergleich', 'steuerklasse 3 5', 'steuerklasse 4 4 faktor', 'steuerklasse ehepaar', 'faktorverfahren', 'steuerklasse wechseln', 'steuerklasse optimieren', 'beste steuerklasse ehepaar', 'iii v oder iv iv'],
     icon: '⚖️',
-    // W183: vorher 4.184 / 4.143 €, 496 € Nachzahlung, 9.422 € (Näherung mit 12 % Vorsorgepauschale); jetzt PAP 2026, kinderlos.
-    beispiel: 'Paar mit 50.000 € + 25.000 € Brutto/Jahr (2026, ohne Kirchensteuer, ohne Kinder): III/V ergibt ca. 4.331 € Haushaltsnetto/Monat, aber rund 973 € Nachzahlung bei der Veranlagung. IV/IV mit Faktor (0,957): ca. 4.250 €/Monat, der Ausgleich am Jahresende liegt bei rund 1 €. Die Jahressteuer (7.694 €) ist in beiden Fällen identisch.',
+    // Zahlen aus der Lib (PAP 2026, kinderlos, außerhalb Sachsens), geprüft in scripts/verify-beispielwerte.ts.
+    beispiel: 'Paar mit 50.000 € + 25.000 € Brutto/Jahr (2026, ohne Kirchensteuer, ohne Kinder): III/V ergibt ca. 4.331 € Haushaltsnetto/Monat, aber rund 973 € Nachzahlung bei der Veranlagung. IV/IV mit Faktor (0,957): ca. 4.250 €/Monat, der Ausgleich am Jahresende liegt bei rund 1 €. IV/IV ohne Faktor: ca. 4.221 €/Monat und rund 345 € Erstattung. Die Jahressteuer (7.694 €) ist in allen Fällen gleich.',
     faq: [
       {
         frage: 'Welche Steuerklassen-Kombination ist für uns am besten?',
-        antwort: 'Das hängt vom Gehaltsverhältnis ab: Bei ähnlichen Einkommen (bis 60:40) ist IV/IV einfach und fair. Bei größeren Unterschieden (60:40 bis 80:20) empfiehlt sich IV/IV mit Faktor — faire Verteilung ohne Nachzahlungen. Bei sehr großen Unterschieden (ab 80:20) liefert III/V das höchste monatliche Netto für den Hauptverdiener.',
+        antwort: 'Auf das Jahr gesehen keine: Die Einkommensteuer ist in jeder Kombination gleich, es geht nur um das Geld im Monat. Bei zusammen 50.000 bis 140.000 € brutto bringt bis etwa 60:40 IV/IV mit Faktor am meisten, bei größerem Abstand III/V. Bei zusammen 160.000 € und mehr liegt III/V schon bei fast gleichen Gehältern vorn. Das höhere Monatsnetto bei III/V holt sich das Finanzamt aber meist als Nachzahlung zurück. Wer am Jahresende keinen Ausgleich will, nimmt IV/IV mit Faktor, egal wie weit die Gehälter auseinanderliegen.',
       },
       {
         frage: 'Was ist das Faktorverfahren (IV/IV mit Faktor)?',
-        // W183: vorher „keine Nachzahlung oder Erstattung“, ohne Abschneiden des Faktors und ohne Erklärungspflicht.
-        antwort: 'Beim Faktorverfahren sind beide Partner in Klasse IV, aber die Lohnsteuer wird mit einem individuellen Faktor multipliziert (Faktor = voraussichtliche Splittingsteuer ÷ Summe der Lohnsteuer in IV/IV, auf drei Nachkommastellen abgeschnitten, § 39f EStG). Dadurch entspricht die einbehaltene Lohnsteuer fast genau der Jahressteuer — Nachzahlung oder Erstattung bleiben klein. Der Faktor gilt zwei Jahre und muss beim Finanzamt beantragt werden; wie bei III/V ist danach die Steuererklärung Pflicht (§ 46 Abs. 2 Nr. 3a EStG).',
+        antwort: 'Beide Partner sind in Klasse IV, ihre Lohnsteuer wird aber mit einem Faktor unter 1 multipliziert (voraussichtliche Splittingsteuer ÷ Summe der Lohnsteuer in IV/IV, auf drei Nachkommastellen abgeschnitten, § 39f EStG). Die einbehaltene Lohnsteuer entspricht dann fast genau der Jahressteuer, Nachzahlung oder Erstattung bleiben klein. Den Faktor beantragen beide zusammen beim Finanzamt. Er gilt bis zum Ende des folgenden Jahres und muss danach neu beantragt werden. Wie bei III/V ist die Steuererklärung Pflicht (§ 46 Abs. 2 Nr. 3a EStG). Hat nur einer Arbeitslohn, gibt es keinen Faktor.',
       },
       {
-        frage: 'Hat die Steuerklasse Einfluss auf das Elterngeld?',
-        antwort: 'Ja, erheblich. Elterngeld (und auch ALG I, Krankengeld, Kurzarbeitergeld) bemisst sich am Netto der letzten 12 Monate vor der Geburt. Wer vor dem Elterngeldbezug von Klasse V in Klasse III wechselt, kann das Bemessungsentgelt um mehrere hundert Euro pro Monat erhöhen. Wichtig: Der Wechsel muss mindestens 7 Monate vor Beginn des Mutterschutzes erfolgen.',
+        frage: 'Hat die Steuerklasse Einfluss auf Elterngeld, Arbeitslosengeld und Krankengeld?',
+        antwort: 'Ja, aber jede Leistung hat eigene Regeln. Elterngeld: Es zählt die Klasse, die im Bemessungszeitraum am längsten gegolten hat (§ 2c Abs. 3 BEEG). Das sind meist die zwölf Monate vor dem Mutterschutz, daher die Faustregel „sieben Monate vorher wechseln“. Arbeitslosengeld: Es zählt die Klasse vom 1. Januar des Jahres, in dem der Anspruch entsteht. Ein Tausch danach zählt nur, wenn die neuen Klassen zum Verhältnis der Löhne passen oder das Arbeitslosengeld senken (§ 153 Abs. 2 und 3 SGB III). Krankengeld: höchstens 90 % des Nettos aus dem letzten abgerechneten Monat vor der Krankheit (§ 47 SGB V). Kurzarbeitergeld: die Klasse im jeweiligen Monat.',
       },
       {
         frage: 'Wie oft kann man die Steuerklasse wechseln?',
-        antwort: 'Seit 2020 können Ehepaare die Steuerklasse beliebig oft im Jahr wechseln. Der Antrag ist formlos beim Finanzamt oder online über Elster möglich. Der Wechsel wirkt ab dem Monat nach Antragstellung. Vorher galt die Regel „einmal pro Jahr".',
+        antwort: 'So oft Sie wollen, seit 2020 auch mehrmals im Jahr. Den „Antrag auf Steuerklassenwechsel bei Ehegatten/Lebenspartnern“ stellen beide zusammen beim Finanzamt, auf dem amtlichen Vordruck oder online über Mein ELSTER. Für den Weg zurück von III/V zu IV/IV genügt der Antrag eines Partners (§ 38b Abs. 3 EStG). Die neue Klasse gilt ab dem Monat nach dem Antrag. Soll sie noch im laufenden Jahr gelten, muss der Antrag bis zum 30. November gestellt sein (§ 39 Abs. 6 EStG).',
       },
       {
         frage: 'Welche Steuerklasse bei großem Gehaltsunterschied?',
-        antwort: 'Bei einem Gehaltsunterschied ab etwa 60:40 lohnt sich III/V: Der Hauptverdiener in III zahlt deutlich weniger monatliche Lohnsteuer, der Partner in V trägt die Hauptlast. Alternativ IV/IV mit Faktor — das ist fast genauso gut und vermeidet Nachzahlungen bei der Steuererklärung.',
+        antwort: 'Im Monat bringt III/V dann am meisten. Beispiel 80.000 € und 20.000 € brutto (2026, kinderlos): mit III/V zusammen 5.669 € netto im Monat, mit IV/IV und Faktor 5.487 €. Dafür kommt bei III/V eine Nachzahlung von rund 2.194 €, beim Faktor sind es rund 4 €. Übers Jahr bleibt also dasselbe. III/V passt, wenn Sie das Geld im Monat brauchen und die Nachzahlung zurücklegen können.',
       },
       {
         frage: 'Muss ich bei III/V eine Steuererklärung abgeben?',
-        // W183: vorher „Bei IV/IV ohne Faktor oder mit Faktor … nur in bestimmten Fällen Pflicht“; § 46 Abs. 2 Nr. 3a EStG nennt den Faktor ausdrücklich.
-        antwort: 'Ja, bei der Kombination III/V ist die Steuererklärung Pflicht (§ 46 Abs. 2 Nr. 3a EStG). Grund: Die monatliche Lohnsteuer bei III/V entspricht meist nicht der Jahressteuer — oft resultiert eine Nachzahlung. Dieselbe Vorschrift gilt, wenn bei Klasse IV ein Faktor eingetragen ist. Bei IV/IV ohne Faktor ist die Erklärung nur in bestimmten Fällen Pflicht.',
+        antwort: 'Ja. Bei III/V ist sie Pflicht, wenn beide im selben Jahr Arbeitslohn hatten, ebenso bei IV/IV mit Faktor (§ 46 Abs. 2 Nr. 3a EStG). Bei IV/IV ohne Faktor ist sie nur in bestimmten Fällen Pflicht, lohnt sich aber oft, weil meist eine Erstattung herauskommt. Ist die Nachzahlung hoch, kann das Finanzamt für das nächste Jahr vierteljährliche Vorauszahlungen festsetzen, ab 400 € im Jahr (§ 37 Abs. 5 EStG).',
+      },
+      {
+        frage: 'Werden die Steuerklassen III und V abgeschafft?',
+        antwort: 'Beschlossen ist das nicht. Nach einem Referentenentwurf des Bundesfinanzministeriums vom 10. November 2026 sollen die Klassen III und V zum 1. Januar 2030 in die Klasse IV mit Faktor übergehen. Das Ministerium hat den Entwurf noch nicht veröffentlicht; der Inhalt ist aus einer Zusammenfassung der Wirtschaftsprüfer von KPMG bekannt (Stand Dezember 2026). Kabinett, Bundestag und Bundesrat müssten noch zustimmen, und 2024 wurde dasselbe Vorhaben auf diesem Weg gestrichen. Bis dahin gelten III und V unverändert. An der Höhe der Jahressteuer würde sich dadurch nichts ändern.',
       },
     ],
     affiliate: { programId: 'wiso', context: 'steuerklassen' },
@@ -7392,7 +7394,7 @@ export const finanzenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Was Steuerklassen sind und wofür sie dienen',
-        html: `<p>Die <strong>Steuerklasse</strong> (Lohnsteuerklasse, § 38b EStG) steuert nur eines: <strong>wie viel Lohnsteuer der Arbeitgeber Monat für Monat vom Bruttolohn einbehält</strong>. Sie ist eine Vorauszahlung auf die Einkommensteuer — nicht die Steuer selbst. Es gibt sechs Klassen (I bis VI), die sich nach Familienstand und Zahl der Beschäftigungen richten.</p><p>Für Arbeitnehmer ohne Besonderheiten gilt Klasse I, für Alleinerziehende II, für Verheiratete die Kombinationen III/V oder IV/IV, und Klasse VI greift für den zweiten Job. Für Ehepaare und eingetragene Lebenspartner ist die Wahl zwischen den Kombinationen <strong>III/V</strong>, <strong>V/III</strong> und <strong>IV/IV mit Faktor</strong> relevant — genau diese vergleicht der Rechner. Eingegeben werden die beiden Bruttojahresgehälter; daraus schätzt der Rechner für jede Kombination das monatliche Haushaltsnetto und zeigt, welche Variante während des Jahres am meisten übrig lässt.</p><p>Entscheidend ist dabei: Die Klasse verschiebt nur den Zeitpunkt der Zahlung über das Jahr, nicht die Höhe der am Ende geschuldeten Steuer. Wer das verinnerlicht, vermeidet den verbreitetsten Steuer-Irrtum überhaupt — dass sich mit der richtigen Klasse „Steuern sparen" ließe.</p>`,
+        html: `<p>Die <strong>Steuerklasse</strong> (Lohnsteuerklasse, § 38b EStG) steuert nur eines: <strong>wie viel Lohnsteuer der Arbeitgeber Monat für Monat vom Bruttolohn einbehält</strong>. Sie ist eine Vorauszahlung auf die Einkommensteuer — nicht die Steuer selbst. Es gibt sechs Klassen (I bis VI), die sich nach Familienstand und Zahl der Beschäftigungen richten.</p><p>Für Arbeitnehmer ohne Besonderheiten gilt Klasse I, für Alleinerziehende II, für Verheiratete die Kombinationen III/V oder IV/IV, und Klasse VI greift für den zweiten Job. Für Ehepaare und eingetragene Lebenspartner ist die Wahl zwischen den Kombinationen <strong>III/V</strong>, <strong>V/III</strong>, <strong>IV/IV</strong> und <strong>IV/IV mit Faktor</strong> relevant — genau diese vergleicht der Rechner. Eingegeben werden die beiden Bruttojahresgehälter; daraus berechnet der Rechner für jede Kombination das monatliche Haushaltsnetto und die Nachzahlung oder Erstattung, die bei der Steuererklärung folgt.</p><p>Entscheidend ist dabei: Die Klasse verschiebt nur den Zeitpunkt der Zahlung über das Jahr, nicht die Höhe der am Ende geschuldeten Steuer. Wer das verinnerlicht, vermeidet den verbreitetsten Steuer-Irrtum überhaupt — dass sich mit der richtigen Klasse „Steuern sparen" ließe.</p>`,
       },
       {
         typ: 'infobox',
@@ -7405,7 +7407,6 @@ export const finanzenRechner: RechnerConfig[] = [
         titel: 'III/V vs. IV/IV mit Faktor (Paar 50.000 € + 25.000 € brutto)',
         spalteA: 'III/V',
         spalteB: 'IV/IV mit Faktor',
-        // W183: vorher 2.967/2.640, 1.218/1.503, 4.184/4.143 €, 496 € Nachzahlung, Erklärung „meist freiwillig“; jetzt PAP 2026, kinderlos.
         zeilen: [
           { kriterium: 'Netto Hauptverdiener (50.000 €)', a: '≈ 3.026 €/Mon', b: '≈ 2.719 €/Mon' },
           { kriterium: 'Netto Zweitverdiener (25.000 €)', a: '≈ 1.304 €/Mon', b: '≈ 1.530 €/Mon' },
@@ -7417,7 +7418,7 @@ export const finanzenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Wann III/V sinnvoll ist — und das Nachzahlungsrisiko',
-        html: `<p>Die Kombination <strong>III/V</strong> lohnt sich, wenn die Einkommen <strong>stark unterschiedlich</strong> sind — als Faustregel ab einem Verhältnis von etwa 60:40. Der Hauptverdiener wählt Klasse III (doppelter Grundfreibetrag, niedriger Abzug), der andere Klasse V (ohne Grundfreibetrag, hoher Abzug). Das Ergebnis ist spürbar mehr monatliches Haushaltsnetto. Verdient der zweite Partner mehr, gilt spiegelbildlich die Variante V/III.</p><p>Der Haken: Bei III/V wird über das Jahr oft <strong>zu wenig Lohnsteuer</strong> einbehalten, sodass bei der Steuererklärung eine <strong>Nachzahlung</strong> droht. Deshalb ist die Steuererklärung bei III/V verpflichtend (§ 46 Abs. 2 Nr. 3a EStG). Wer die Nachzahlung vermeiden und trotzdem fair verteilen möchte, ist mit dem Faktorverfahren besser bedient. Der Partner in Klasse V empfindet seinen hohen Abzug zudem oft als demotivierend, obwohl er rechnerisch nur die Vorauszahlung des Paares trägt. Wichtig außerdem: Lohnersatzleistungen wie Elterngeld, Arbeitslosen- oder Krankengeld bemessen sich am Netto der Steuerklasse — vor solchen Phasen kann ein gezielter Wechsel das Bemessungsentgelt erhöhen.</p>`,
+        html: `<p>Die Kombination <strong>III/V</strong> lohnt sich, wenn die Einkommen <strong>stark unterschiedlich</strong> sind — als Faustregel ab einem Verhältnis von etwa 60:40. Der Hauptverdiener wählt Klasse III (doppelter Grundfreibetrag, niedriger Abzug), der andere Klasse V (ohne Grundfreibetrag, hoher Abzug). Das Ergebnis ist spürbar mehr monatliches Haushaltsnetto. Verdient der zweite Partner mehr, gilt spiegelbildlich die Variante V/III.</p><p>Der Haken: Bei III/V wird über das Jahr oft <strong>zu wenig Lohnsteuer</strong> einbehalten, sodass bei der Steuererklärung eine <strong>Nachzahlung</strong> droht. Deshalb ist die Steuererklärung bei III/V verpflichtend (§ 46 Abs. 2 Nr. 3a EStG). Ist die Nachzahlung hoch, kann das Finanzamt außerdem <strong>Vorauszahlungen</strong> für das nächste Jahr festsetzen, ab 400 € im Jahr (§ 37 Abs. 5 EStG). Dann ist der monatliche Vorteil weg. Wer die Nachzahlung vermeiden und trotzdem fair verteilen möchte, ist mit dem Faktorverfahren besser bedient. Der Partner in Klasse V empfindet seinen hohen Abzug zudem oft als demotivierend, obwohl er rechnerisch nur die Vorauszahlung des Paares trägt. Wichtig außerdem: Bei Lohnersatzleistungen wie dem Elterngeld wirkt die Klasse auf die Höhe der Leistung, mit eigenen Regeln je Leistung (siehe unten).</p>`,
       },
       {
         typ: 'vergleich',
@@ -7427,9 +7428,8 @@ export const finanzenRechner: RechnerConfig[] = [
         zeilen: [
           { kriterium: 'Lohnsteuer je Partner', a: 'wie eine alleinstehende Person (Grundtarif)', b: 'mit einem Faktor unter 1 anteilig gesenkt' },
           { kriterium: 'Splittingvorteil wirkt', a: 'erst bei der Veranlagung', b: 'bereits monatlich' },
-          // W183: vorher „punktgenau“ — der Faktor wird auf drei Nachkommastellen abgeschnitten.
           { kriterium: 'Ergebnis am Jahresende', a: 'meist eine Erstattung', b: 'fast genau, kaum Ausgleich' },
-          { kriterium: 'Beantragung', a: 'Standard, nichts zu tun', b: 'beim Finanzamt, gilt zwei Jahre' },
+          { kriterium: 'Beantragung', a: 'Standard, nichts zu tun', b: 'beide beim Finanzamt, gilt bis Ende des Folgejahres' },
         ],
       },
       {
@@ -7437,19 +7437,18 @@ export const finanzenRechner: RechnerConfig[] = [
         titel: 'Die sechs Steuerklassen im Überblick (§ 38b EStG)',
         kopf: ['Klasse', 'Für wen', 'Grundfreibetrag'],
         zeilen: [
-          ['I', 'Ledige, Geschiedene, Verwitwete ohne Kind', 'einfach'],
+          ['I', 'Ledige, Geschiedene, dauernd getrennt Lebende; Verwitwete ab dem zweiten Jahr nach dem Todesjahr', 'einfach'],
           ['II', 'Alleinerziehende (mit Entlastungsbetrag)', 'einfach + Entlastung'],
-          ['III', 'Verheiratete: Haupt-/Alleinverdiener (Partner in V)', 'doppelt'],
-          ['IV', 'Verheiratete mit ähnlichem Einkommen', 'je einfach'],
+          ['III', 'Verheiratete, wenn der Partner V hat; Verwitwete bis zum Ende des Jahres nach dem Todesjahr', 'doppelt'],
+          ['IV', 'Verheiratete ohne Antrag auf III/V', 'je einfach'],
           ['V', 'Partner eines III-Verdieners', 'keiner'],
           ['VI', 'Zweit- und Nebenjob', 'keiner'],
         ],
-        fussnote: 'Lohnsteuerklassen nach § 38b EStG. Die Steuerklasse bestimmt nur den monatlichen Lohnsteuerabzug, nicht die endgültige Jahressteuer. Der Rechner vergleicht für Ehepaare die Kombinationen III/V, V/III und IV/IV mit Faktor; die Klassen I, II und VI sind hier nur zur Einordnung aufgeführt. Alleinerziehende erhalten in Klasse II zusätzlich den Entlastungsbetrag. Klasse VI fällt für jede zweite und weitere Beschäftigung an und hat den höchsten Abzug, weil dort kein Grundfreibetrag berücksichtigt wird. Verheiratete starten nach der Eheschließung automatisch in der Kombination IV/IV und können anschließend zu III/V oder zum Faktorverfahren wechseln.',
+        fussnote: 'Lohnsteuerklassen nach § 38b EStG. Die Steuerklasse bestimmt nur den monatlichen Lohnsteuerabzug, nicht die endgültige Jahressteuer. Der Rechner vergleicht für Ehepaare die Kombinationen III/V, V/III, IV/IV und IV/IV mit Faktor; die Klassen I, II und VI sind hier nur zur Einordnung aufgeführt. Alleinerziehende erhalten in Klasse II zusätzlich den Entlastungsbetrag. Klasse VI fällt für jede zweite und weitere Beschäftigung an und hat den höchsten Abzug, weil dort kein Grundfreibetrag berücksichtigt wird. Verheiratete starten nach der Eheschließung automatisch in der Kombination IV/IV und können anschließend zu III/V oder zum Faktorverfahren wechseln.',
       },
       {
         typ: 'beispielrechnung',
         titel: 'Paar 50.000 € + 25.000 € brutto: III/V vs. IV/IV mit Faktor',
-        // W183: vorher 4.184 / 4.143 €, 41 €, 496 €, 9.422 € (Näherung); jetzt PAP 2026, kinderlos.
         schritte: [
           { label: 'Haushaltsnetto III/V', formel: 'Lohnsteuer nach PAP 2026', ergebnis: '≈ 4.331 €/Mon' },
           { label: 'Haushaltsnetto IV/IV mit Faktor', formel: 'Faktor 0,957', ergebnis: '≈ 4.250 €/Mon' },
@@ -7463,9 +7462,8 @@ export const finanzenRechner: RechnerConfig[] = [
         typ: 'statistik',
         titel: 'Steuerklassenwahl in Zahlen (Beispiel 50.000 € + 25.000 €)',
         werte: [
-          { label: 'Empfehlung des Rechners', wert: 'III/V', hinweis: 'höchstes monatliches Haushaltsnetto' },
+          { label: 'Höchstes Monatsnetto', wert: 'III/V', hinweis: 'zusammen ≈ 4.331 € im Monat' },
           { label: 'Faktor bei IV/IV mit Faktor', wert: '0,957', hinweis: 'senkt die Lohnsteuer anteilig' },
-          // W183: vorher ≈ 496 € und 9.422 € (Näherung).
           { label: 'III/V: Ausgleich bei Veranlagung', wert: '≈ 973 € Nachzahlung', hinweis: 'der monatliche Vorteil wird ausgeglichen' },
           { label: 'Jahressteuer (alle Varianten)', wert: '7.694 €', hinweis: 'identisch — die Klassenwahl ändert sie nicht' },
         ],
@@ -7473,25 +7471,24 @@ export const finanzenRechner: RechnerConfig[] = [
       {
         typ: 'text',
         titel: 'Steuerklasse wechseln und das Faktorverfahren',
-        // W183: vorher „gilt seit 2024 für zwei Jahre“ — die Zweijahresgeltung gibt es seit 2019.
-        html: `<p>Seit 2020 können Ehepaare die <strong>Steuerklasse beliebig oft im Jahr wechseln</strong> (früher nur einmal jährlich). Der Antrag ist formlos beim Finanzamt oder online über Elster möglich und wirkt ab dem Folgemonat. Ein Wechsel ändert nie die Jahressteuer, sondern nur die monatliche Verteilung — und die Höhe einkommensabhängiger Lohnersatzleistungen.</p><p>Das <strong>Faktorverfahren</strong> (IV/IV mit Faktor, § 39f EStG) ist die gerechteste Variante: Beide Partner bleiben in Klasse IV, ihre Lohnsteuer wird aber mit einem Faktor unter 1 multipliziert, der den Splittingvorteil bereits monatlich berücksichtigt. Dadurch entspricht die einbehaltene Lohnsteuer fast genau der späteren Jahressteuer — Nachzahlungen oder hohe Erstattungen entfallen. Der Faktor wird beim Finanzamt beantragt und gilt seit 2019 auf Wunsch für zwei Jahre (§ 39f Abs. 1 Satz 9 EStG). Er verteilt die Last fairer auf beide Einkommen als das oft als unausgewogen empfundene III/V-Modell. Ein Wechsel lohnt sich besonders, wenn sich die Einkommen deutlich verschieben — etwa nach einer Gehaltserhöhung, dem Wiedereinstieg nach der Elternzeit oder dem Übergang in Teilzeit. Steht eine solche Veränderung an, sollte man die Kombination neu durchrechnen, statt die einmal gewählte Klasse einfach beizubehalten.</p>`,
+        html: `<p>Seit 2020 können Ehepaare die <strong>Steuerklasse beliebig oft im Jahr wechseln</strong> (früher nur einmal jährlich). Den Antrag stellen beide zusammen beim Finanzamt, auf dem amtlichen Vordruck oder online über Mein ELSTER; für den Weg zurück von III/V zu IV/IV genügt einer (§ 38b Abs. 3 EStG). Die neue Klasse gilt ab dem Folgemonat, für das laufende Jahr ist am 30. November Schluss (§ 39 Abs. 6 EStG). Ein Wechsel ändert nie die Jahressteuer, sondern nur die monatliche Verteilung — und die Höhe einkommensabhängiger Lohnersatzleistungen.</p><p>Das <strong>Faktorverfahren</strong> (IV/IV mit Faktor, § 39f EStG) ist die gerechteste Variante: Beide Partner bleiben in Klasse IV, ihre Lohnsteuer wird aber mit einem Faktor unter 1 multipliziert, der den Splittingvorteil bereits monatlich berücksichtigt. Dadurch entspricht die einbehaltene Lohnsteuer fast genau der späteren Jahressteuer — Nachzahlungen oder hohe Erstattungen entfallen. Beide beantragen den Faktor beim Finanzamt. Er gilt bis zum Ende des Jahres, das auf das erste Jahr folgt (§ 39f Abs. 1 Satz 9 EStG), danach ist ein neuer Antrag nötig. Er verteilt die Last fairer auf beide Einkommen als das oft als unausgewogen empfundene III/V-Modell. Ein Wechsel lohnt sich besonders, wenn sich die Einkommen deutlich verschieben — etwa nach einer Gehaltserhöhung, dem Wiedereinstieg nach der Elternzeit oder dem Übergang in Teilzeit. Steht eine solche Veränderung an, sollte man die Kombination neu durchrechnen, statt die einmal gewählte Klasse einfach beizubehalten.</p>`,
       },
       {
         typ: 'text',
         titel: 'Steuerklasse und Lohnersatzleistungen',
-        html: `<p>Ein oft übersehener Effekt: Viele <strong>Lohnersatzleistungen</strong> bemessen sich am <strong>Nettoeinkommen aus der Steuerklasse</strong> — und hier macht die Wahl tatsächlich einen Unterschied, der sich später nicht wieder ausgleicht. Dazu zählen vor allem das <strong>Elterngeld</strong>, aber auch Arbeitslosengeld I, Kranken-, Mutterschafts- und Kurzarbeitergeld.</p><p>Wer etwa vor einer Elternzeit von Klasse V in Klasse III wechselt, erhöht sein maßgebliches Netto und damit das spätere Elterngeld spürbar — oft um mehrere Hundert Euro pro Monat. Entscheidend ist das Timing: Beim Elterngeld zählt das Netto der zwölf Monate vor dem Mutterschutz, der Wechsel sollte also rechtzeitig erfolgen (in der Regel mindestens sieben Monate vorher). In diesem einen Punkt ist die Steuerklassenwahl mehr als reine Liquidität — sie beeinflusst die Höhe der Leistung dauerhaft, weil hier kein späterer Veranlagungs-Ausgleich greift. Genau deshalb lohnt sich vor solchen Lebensphasen ein Blick auf die Klassenkombination.</p>`,
+        html: `<p>Bei <strong>Lohnersatzleistungen</strong> macht die Klasse einen Unterschied, den später keine Steuererklärung ausgleicht, denn sie hängen am Netto. Welcher Zeitpunkt zählt, ist je Leistung anders geregelt:</p><p><strong>Elterngeld:</strong> Es zählt die Klasse, die im Bemessungszeitraum am längsten gegolten hat (§ 2c Abs. 3 BEEG; Bundessozialgericht, 28.03.2019, B 10 EG 8/17 R). Das sind meist die zwölf Monate vor dem Mutterschutz. Gilt die neue Klasse in mindestens sieben dieser Monate, liegen Sie auf der sicheren Seite. Für den Partner mit 25.000 € brutto aus dem Beispiel oben bringt III statt V rund 200 € mehr Elterngeld im Monat.</p><p><strong>Arbeitslosengeld:</strong> Es zählt die Klasse vom 1. Januar des Jahres, in dem der Anspruch entsteht. Tauschen Eheleute danach, zählt das nur, wenn die neuen Klassen zum Verhältnis der Löhne passen oder das Arbeitslosengeld senken (§ 153 Abs. 2 und 3 SGB III).</p><p><strong>Krankengeld:</strong> 70 % des Bruttos, höchstens 90 % des Nettos aus dem letzten abgerechneten Monat vor der Krankheit (§ 47 SGB V).</p><p><strong>Kurzarbeitergeld:</strong> Es zählt die Klasse in dem Monat, für den es gezahlt wird (§ 106 SGB III).</p><p><strong>Zuschuss des Arbeitgebers zum Mutterschaftsgeld:</strong> Grundlage ist das Netto der letzten drei abgerechneten Monate vor der Schutzfrist (§ 20 MuSchG). Einen Wechsel, der nur diesen Zuschuss erhöhen soll, muss der Arbeitgeber nicht gelten lassen (Bundesarbeitsgericht, 18.09.1991, 5 AZR 581/90).</p><p>Beim Elterngeld ist der gezielte Wechsel erlaubt (Bundessozialgericht, 25.06.2009, B 10 EG 3/08 R). Rechnen Sie dabei das ganze Paar: Der Partner, der dafür in Klasse V geht, hat in diesen Monaten weniger Netto, das gleicht erst die Steuererklärung aus.</p>`,
       },
       {
         typ: 'checkliste',
         titel: 'Welche Kombination passt zur eigenen Situation?',
         punkte: [
-          'Ähnliche Einkommen (bis etwa 60:40): IV/IV ist einfach und fair, kaum Ausgleich nötig.',
-          'Größerer Unterschied (60:40 bis 80:20): IV/IV mit Faktor — faire Verteilung ohne Nachzahlung.',
-          'Sehr großer Unterschied (ab etwa 80:20) oder Alleinverdiener: III/V bringt das höchste monatliche Netto.',
+          'Ähnliche Einkommen (bis etwa 60:40): IV/IV, mit Faktor bleibt kaum ein Ausgleich.',
+          'Größerer Unterschied, ohne Nachzahlung: IV/IV mit Faktor.',
+          'Größerer Unterschied (ab etwa 60:40) oder Alleinverdiener, möglichst viel Netto im Monat: III/V.',
+          'Verdient ein Partner nur in einem pauschal versteuerten Minijob: diesen Lohn mit 0 € eingeben (§ 40a Abs. 2 EStG).',
           'III/V bedeutet Pflicht zur Steuererklärung und oft eine Nachzahlung — eine Rücklage einplanen.',
-          'Vor Elterngeld, ALG I oder Kurzarbeit: rechtzeitig in die günstigere Klasse wechseln (Bemessung am Netto).',
+          'Vor Elterngeld den Wechsel früh beantragen; bei Arbeitslosengeld, Krankengeld und Kurzarbeit gelten andere Stichtage.',
           'Die Klassenwahl ändert nie die Jahressteuer — nur die monatliche Liquidität und den Ausgleich am Jahresende.',
-          // W183: vorher „Das Ergebnis ist eine Schätzung; die genaue Lohnsteuer ergibt sich aus dem amtlichen Programmablaufplan.“
           'Die Lohnsteuer folgt dem amtlichen Programmablaufplan 2026; die endgültige Steuer hängt von den Angaben in der Steuererklärung ab.',
         ],
       },
@@ -7499,19 +7496,26 @@ export const finanzenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'tipp',
         titel: 'III/V bringt Liquidität, das Faktorverfahren bringt Ruhe',
-        text: 'Wer das monatlich höchste Netto sucht, landet meist bei III/V — der Rechner empfiehlt diese Kombination, weil sie die größte unterjährige Liquidität bringt. Aber Vorsicht: III/V verpflichtet zur Steuererklärung und führt häufig zu einer Nachzahlung, die den monatlichen Vorteil wieder aufzehrt. Wer Überraschungen am Jahresende vermeiden will, fährt mit dem Faktorverfahren (IV/IV mit Faktor) besser: Es verteilt die Last gerecht auf beide Einkommen und trifft die Jahressteuer fast punktgenau. Der einzige echte Mehrwert von III/V liegt in Phasen vor Lohnersatzleistungen, weil diese am Netto der Steuerklasse bemessen werden. Wer dagegen einfach nur sein Geld gleichmäßig über das Jahr verteilt haben möchte, ohne sich um Nachzahlungen zu sorgen, wählt das Faktorverfahren und ist damit auf der sicheren Seite.',
+        text: 'Wer das monatlich höchste Netto sucht, landet bei größerem Gehaltsabstand bei III/V. Eine Empfehlung ist das nicht, nur die Kombination mit dem meisten Geld im laufenden Jahr. Aber Vorsicht: III/V verpflichtet zur Steuererklärung und führt häufig zu einer Nachzahlung, die den monatlichen Vorteil wieder aufzehrt. Wer Überraschungen am Jahresende vermeiden will, fährt mit dem Faktorverfahren (IV/IV mit Faktor) besser: Es verteilt die Last gerecht auf beide Einkommen und trifft die Jahressteuer fast punktgenau. Einen bleibenden Vorteil bringt die Klasse III nur dem Partner, der danach Elterngeld oder eine andere Lohnersatzleistung bezieht. Wer dagegen einfach nur sein Geld gleichmäßig über das Jahr verteilt haben möchte, ohne sich um Nachzahlungen zu sorgen, wählt das Faktorverfahren und ist damit auf der sicheren Seite.',
       },
       {
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Stand 2026 — Schätzung, keine Steuerberatung',
-        // W183: vorher „nach einem vereinfachten Modell … Die genaue Lohnsteuer folgt dem amtlichen Programmablaufplan und kann … leicht abweichen“.
-        text: 'Dieser Rechner berechnet den monatlichen Lohnsteuerabzug nach dem amtlichen Programmablaufplan 2026 (Grundfreibetrag 12.348 €, Sozialversicherungs-Sätze 2026) und den Faktor nach § 39f EStG. Er nimmt an, dass beide Partner gesetzlich versichert sind (durchschnittlicher Zusatzbeitrag 2,9 %) und die angegebenen Kinderfreibeträge gemeinsame Kinder betreffen; ohne Kinderfreibeträge rechnet er den Zuschlag für Kinderlose in der Pflegeversicherung. Ein anderer Zusatzbeitrag, private Krankenversicherung, Freibeträge oder weitere Einkünfte verändern die Werte; die Beispielwerte dienen der Einordnung, nicht der centgenauen Planung. Die Ergebnisse sind eine Orientierung, keine verbindliche Steuerfestsetzung und keine Steuerberatung. Die amtliche, kostenlose Berechnung bietet der BMF-Steuerrechner unter bmf-steuerrechner.de. Maßgeblich für die endgültige Steuer ist immer der Bescheid des Finanzamts; bei Fragen helfen Steuerberatung oder Lohnsteuerhilfeverein.',
+        text: 'Dieser Rechner berechnet den monatlichen Lohnsteuerabzug nach dem amtlichen Programmablaufplan 2026 (Grundfreibetrag 12.348 €, Sozialversicherungs-Sätze 2026) und den Faktor nach § 39f EStG. Er nimmt an, dass beide Partner gesetzlich versichert sind (durchschnittlicher Zusatzbeitrag 2,9 %) und die Angaben zu Kindern für beide gelten. In der Pflegeversicherung rechnet er bei Kinderlosen den Zuschlag von 0,6 %, bei Arbeitsort Sachsen den höheren Arbeitnehmeranteil (2,3 % statt 1,8 %, § 58 Abs. 3 SGB XI); die Beispiele hier gelten kinderlos und außerhalb Sachsens. Ein anderer Zusatzbeitrag, private Krankenversicherung, Freibeträge oder weitere Einkünfte verändern die Werte; die Beispielwerte dienen der Einordnung, nicht der centgenauen Planung. Die Ergebnisse sind eine Orientierung, keine verbindliche Steuerfestsetzung und keine Steuerberatung. Die amtliche, kostenlose Berechnung bietet der BMF-Steuerrechner unter bmf-steuerrechner.de. Maßgeblich für die endgültige Steuer ist immer der Bescheid des Finanzamts; bei Fragen helfen Steuerberatung oder Lohnsteuerhilfeverein.',
       },
     ],
     quellen: [
       { titel: '§ 38b EStG — Lohnsteuerklassen', url: 'https://www.gesetze-im-internet.de/estg/__38b.html', hinweis: 'Definition der sechs Steuerklassen I–VI und ihre Zuordnung. Stand 2026.' },
-      { titel: '§ 39f EStG — Faktorverfahren', url: 'https://www.gesetze-im-internet.de/estg/__39f.html', hinweis: 'IV/IV mit Faktor: Berücksichtigung des Splittingvorteils beim monatlichen Lohnsteuerabzug.' },
+      { titel: '§ 39f EStG — Faktorverfahren', url: 'https://www.gesetze-im-internet.de/estg/__39f.html', hinweis: 'IV/IV mit Faktor: Berechnung, Geltung bis zum Ende des Folgejahres, nur mit zwei Arbeitslöhnen.' },
+      { titel: '§ 39 EStG — Lohnsteuerabzugsmerkmale', url: 'https://www.gesetze-im-internet.de/estg/__39.html', hinweis: 'Absatz 6: Wechsel im laufenden Jahr, Wirkung ab dem Folgemonat, Frist 30. November.' },
+      { titel: '§ 46 EStG — Pflicht zur Steuererklärung', url: 'https://www.gesetze-im-internet.de/estg/__46.html', hinweis: 'Absatz 2 Nummer 3a: bei III/V und beim Faktorverfahren.' },
+      { titel: '§ 37 EStG — Vorauszahlungen', url: 'https://www.gesetze-im-internet.de/estg/__37.html', hinweis: 'Absatz 5: ab 400 € im Jahr und 100 € je Vierteljahr.' },
+      { titel: '§ 2c BEEG — Elterngeld und Steuerklasse', url: 'https://www.gesetze-im-internet.de/beeg/__2c.html', hinweis: 'Absatz 3: Es zählt die Klasse, die im Bemessungszeitraum überwogen hat.' },
+      { titel: '§ 153 SGB III — Leistungsentgelt', url: 'https://www.gesetze-im-internet.de/sgb_3/__153.html', hinweis: 'Absätze 2 und 3: Klasse vom Jahresanfang, Tausch zwischen Ehegatten.' },
+      { titel: '§ 47 SGB V — Höhe des Krankengelds', url: 'https://www.gesetze-im-internet.de/sgb_5/__47.html', hinweis: '70 % des Bruttos, höchstens 90 % des Nettos.' },
+      { titel: '§ 58 SGB XI — Tragung der Beiträge', url: 'https://www.gesetze-im-internet.de/sgb_11/__58.html', hinweis: 'Absatz 3: höherer Arbeitnehmeranteil in Sachsen.' },
+      { titel: 'KPMG — Referentenentwurf Steuervereinfachungsgesetz 2027', url: 'https://kpmg.com/de/de/themen/2026/11/stvereinfg2027.html', hinweis: 'Zusammenfassung des Entwurfs vom 10.11.2026, vom Ministerium noch nicht veröffentlicht.' },
       { titel: 'BMF — amtlicher Steuerrechner', url: 'https://www.bmf-steuerrechner.de', hinweis: 'Offizielle, kostenlose Berechnung von Lohn- und Einkommensteuer.' },
     ],
   },
@@ -7681,7 +7685,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'lohnsteuer-rechner',
-    letzteAktualisierung: '2026-06-22',
+    letzteAktualisierung: '2026-12-28',
     titel: 'Lohnsteuer-Rechner',
     beschreibung: 'Lohnsteuer berechnen: Steuerklasse I–VI, Bundesland, Kirchensteuer, Kinderfreibeträge — monatlich oder jährlich.',
     kategorie: 'Finanzen',
@@ -7821,7 +7825,7 @@ export const finanzenRechner: RechnerConfig[] = [
         typ: 'infobox',
         variante: 'hinweis',
         titel: 'Werte nach amtlichem PAP 2026 — Schätzung, keine Steuerberatung',
-        text: 'Dieser Rechner berechnet die Lohnsteuer nach dem amtlichen Programmablaufplan (PAP) 2026 des Bundesfinanzministeriums — demselben Algorithmus, den auch Lohnabrechnungsprogramme verwenden (Grundfreibetrag 12.348 €). Die Ergebnisse sind eine sehr genaue Orientierung; im Einzelfall können Abweichungen durch den individuellen Krankenkassen-Zusatzbeitrag, eine private Krankenversicherung oder weitere Faktoren entstehen. Es handelt sich um keine verbindliche Steuerfestsetzung und keine Steuerberatung. Die amtliche, kostenlose Berechnung bietet der BMF-Steuerrechner unter bmf-steuerrechner.de. Maßgeblich für die endgültige Steuer ist die Veranlagung durch das Finanzamt. Die hier gezeigten Beispielwerte sind auf volle Euro gerundet und gehen vom häufigsten Fall aus (gesetzlich versichert, Zusatzbeitrag rund 2,9 %, keine Kinder beim Pflegeversicherungs-Satz); abweichende Konstellationen verschieben den Abzug leicht.',
+        text: 'Dieser Rechner berechnet die Lohnsteuer nach dem amtlichen Programmablaufplan (PAP) 2026 des Bundesfinanzministeriums — demselben Algorithmus, den auch Lohnabrechnungsprogramme verwenden (Grundfreibetrag 12.348 €). Die Ergebnisse sind eine sehr genaue Orientierung; im Einzelfall können Abweichungen durch den individuellen Krankenkassen-Zusatzbeitrag, eine private Krankenversicherung oder weitere Faktoren entstehen. Es handelt sich um keine verbindliche Steuerfestsetzung und keine Steuerberatung. Die amtliche, kostenlose Berechnung bietet der BMF-Steuerrechner unter bmf-steuerrechner.de. Maßgeblich für die endgültige Steuer ist die Veranlagung durch das Finanzamt. Die hier gezeigten Beispielwerte sind auf volle Euro gerundet und gehen vom häufigsten Fall aus (gesetzlich versichert, Zusatzbeitrag rund 2,9 %, keine Kinder beim Pflegeversicherungs-Satz, Arbeitsort außerhalb Sachsens); abweichende Konstellationen verschieben den Abzug leicht. In Sachsen ist der Pflegebeitrag der Beschäftigten höher (§ 58 Abs. 3 SGB XI), dadurch steigt die Vorsorgepauschale und die Lohnsteuer sinkt um ein paar Euro im Monat.',
       },
       {
         typ: 'infobox',

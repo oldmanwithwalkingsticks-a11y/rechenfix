@@ -536,11 +536,12 @@ export const KI_TOOLS: KiTool[] = [
     run: (input) => {
       const i = input as { bruttoMonat: number; steuerklasse: number };
       return {
-        hinweis: 'Noch nicht gerechnet. Frage den Nutzer kurz und in EINER Nachricht nach den folgenden vier Punkten und nenne dabei die Standardwerte, die er einfach bestätigen kann.',
+        hinweis: 'Noch nicht gerechnet. Frage den Nutzer kurz und in EINER Nachricht nach den folgenden fünf Punkten und nenne dabei die Standardwerte, die er einfach bestätigen kann.',
         erfasst: { bruttoMonat: i.bruttoMonat, steuerklasse: i.steuerklasse },
         rueckfragen: [
           'Kirchensteuer? (Standard: nein)',
           'Wenn ja, Bundesland — in Baden-Württemberg und Bayern 8 %, sonst 9 %',
+          'Arbeitsort in Sachsen? Dort zahlen Beschäftigte 0,5 Prozentpunkte mehr zur Pflegeversicherung (Standard: nein)',
           'Kinderfreibeträge? (Standard: 0)',
           `KV-Zusatzbeitrag deiner Krankenkasse in Prozent? (Standard: ${KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT} % Durchschnitt 2026)`,
         ],
@@ -558,16 +559,17 @@ export const KI_TOOLS: KiTool[] = [
         steuerklasse: { type: 'number', description: 'Lohnsteuerklasse 1 bis 6' },
         kirchensteuer: { type: 'boolean', description: 'Kirchensteuerpflichtig?' },
         kirchensteuersatz: { type: 'number', description: '8 für Baden-Württemberg und Bayern, sonst 9. Bei kirchensteuer=false trotzdem 9 angeben.' },
+        sachsen: { type: 'boolean', description: 'true, wenn der Arbeitsort in Sachsen liegt (höherer Anteil an der Pflegeversicherung), sonst false' },
         kinderfreibetraege: { type: 'number', description: 'Anzahl Kinderfreibeträge (0 wenn keine)' },
         kvZusatzbeitrag: { type: 'number', description: `KV-Zusatzbeitrag der Krankenkasse in Prozent, voller Satz. Standard ${KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT}` },
       },
-      required: ['bruttoMonat', 'steuerklasse', 'kirchensteuer', 'kirchensteuersatz', 'kinderfreibetraege', 'kvZusatzbeitrag'],
+      required: ['bruttoMonat', 'steuerklasse', 'kirchensteuer', 'kirchensteuersatz', 'sachsen', 'kinderfreibetraege', 'kvZusatzbeitrag'],
     },
     rechnerSlug: 'finanzen/brutto-netto-rechner',
     run: (input) => {
       const i = input as {
         bruttoMonat: number; steuerklasse: number; kirchensteuer: boolean;
-        kirchensteuersatz: number; kinderfreibetraege: number; kvZusatzbeitrag: number;
+        kirchensteuersatz: number; sachsen?: boolean; kinderfreibetraege: number; kvZusatzbeitrag: number;
       };
       return berechneBruttoNetto({
         bruttoMonat: i.bruttoMonat,
@@ -575,7 +577,7 @@ export const KI_TOOLS: KiTool[] = [
         kirchensteuer: i.kirchensteuer,
         kirchensteuersatz: (i.kirchensteuersatz === 8 ? 8 : 9),
         kinderfreibetraege: i.kinderfreibetraege,
-        bundesland: '',                    // wird von der Funktion nicht gelesen
+        bundesland: i.sachsen ? 'SN' : '', // nur Sachsen ändert die Rechnung (§ 58 Abs. 3 SGB XI)
         kvArt: 'gesetzlich',
         kvZusatzbeitrag: i.kvZusatzbeitrag,
         kvPrivatBeitrag: 0,

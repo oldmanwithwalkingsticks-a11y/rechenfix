@@ -409,7 +409,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'ueberstunden-rechner',
-    letzteAktualisierung: '2026-10-29',
+    letzteAktualisierung: '2026-12-28',
     titel: 'Überstunden-Rechner',
     beschreibung: 'Überstunden berechnen: Pro Woche, Monat und Jahr mit Vergütung, Zuschlag und Stundenlohn-Ermittlung.',
     kategorie: 'Arbeit & Recht',
@@ -1535,7 +1535,7 @@ export const arbeitRechner: RechnerConfig[] = [
   },
   {
     slug: 'teilzeit-rechner',
-    letzteAktualisierung: '2026-12-27',
+    letzteAktualisierung: '2026-12-28',
     titel: 'Teilzeit-Rechner',
     beschreibung: 'Teilzeitgehalt berechnen: Brutto, geschätztes Netto, Stundenlohn und Urlaubstage bei Reduzierung der Arbeitszeit.',
     kategorie: 'Arbeit & Recht',

@@ -10,6 +10,7 @@ import AiExplain from '@/components/rechner/AiExplain';
 import CrossLink from '@/components/ui/CrossLink';
 import { AffiliateBox } from '@/components/AffiliateBox';
 import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
+import SachsenHinweis from '@/components/ui/SachsenHinweis';
 import {
   berechneEStGrund,
   berechneSoli,
@@ -25,7 +26,7 @@ import {
   RV_SATZ_AN_2026,
   AV_SATZ_AN_2026,
 } from '@/lib/berechnungen/brutto-netto';
-import { pvAnteilAn2026, PV_BASIS_SATZ_2026 } from '@/lib/berechnungen/pflegeversicherung';
+import { istSachsen, pvAnteilAn2026, PV_BASIS_SATZ_2026 } from '@/lib/berechnungen/pflegeversicherung';
 import {
   KV_ERMAESSIGTER_BEITRAGSSATZ_2026,
   KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT,
@@ -74,7 +75,9 @@ export default function GmbhGfRechner() {
     const anzKinder = Math.max(0, Math.floor(parseDeutscheZahl(kinder) || 0));
     // PV-AN-Anteil inkl. Kinderlos-Zuschlag und Kinderabschlag — aus zentraler Lib
     // (§ 55 Abs. 3 SGB XI, PUEG 2023).
-    const pvAnSatz = pvAnteilAn2026(anzKinder, true, false);
+    // Sachsen: 0,5 pp mehr, aber nur mit Arbeitgeberanteil (§ 58 Abs. 3, § 61 Abs. 1 SGB XI). Wer den Beitrag allein
+    // zahlt wie der beherrschende GGF, zahlt überall denselben vollen Satz.
+    const pvAnSatz = pvAnteilAn2026(anzKinder, true, false, !beherrschend && istSachsen(bundesland));
 
     let anKv = 0, anPv = 0, anRv = 0, anAv = 0;
 
@@ -231,26 +234,28 @@ export default function GmbhGfRechner() {
           <NummerEingabe id="gmbh-gf-anzahl-kinder" value={kinder} onChange={setKinder} einheit="" />
         </div>
 
+        <div>
+          <label htmlFor="gmbhgf-bundesland" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Bundesland</label>
+          <select
+            id="gmbhgf-bundesland"
+            value={bundesland}
+            onChange={e => setBundesland(e.target.value as Bundesland)}
+            className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm min-h-[48px]"
+          >
+            {BUNDESLAENDER.map(bl => (
+              <option key={bl} value={bl}>{bl}</option>
+            ))}
+          </select>
+          {!beherrschend && <SachsenHinweis bundesland={bundesland} />}
+        </div>
+
         <div className="flex items-center gap-2">
           <input id="kirche" type="checkbox" checked={kirche} onChange={e => setKirche(e.target.checked)} className="w-5 h-5" />
           <label htmlFor="kirche" className="text-sm text-gray-700 dark:text-gray-300">Kirchensteuer ({kistSatzProzent} %)</label>
         </div>
 
         {kirche && (
-          <div>
-            <label htmlFor="gmbhgf-bundesland" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Bundesland</label>
-            <select
-              id="gmbhgf-bundesland"
-              value={bundesland}
-              onChange={e => setBundesland(e.target.value as Bundesland)}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm min-h-[48px]"
-            >
-              {BUNDESLAENDER.map(bl => (
-                <option key={bl} value={bl}>{bl}</option>
-              ))}
-            </select>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Bayern und Baden-Württemberg: 8 %, sonst 9 %.</p>
-          </div>
+          <p className="text-xs text-gray-600 dark:text-gray-400">Bayern und Baden-Württemberg: 8 %, sonst 9 %.</p>
         )}
 
         <div className="flex items-center gap-2">
@@ -347,7 +352,8 @@ export default function GmbhGfRechner() {
           'Beteiligung': beherrschend ? 'Beherrschend (SV-frei)' : 'Nicht beherrschend',
           'Veranlagung': splitting ? 'Zusammen (Splittingtarif)' : 'Einzel (Grundtarif)',
           'KV': kv === 'gkv' ? 'GKV' : `PKV (${pkvBeitrag} €/M)`,
-          'Kirchensteuer': kirche ? `Ja (${kistSatzProzent} %, ${bundesland})` : 'Nein',
+          'Bundesland': bundesland,
+          'Kirchensteuer': kirche ? `Ja (${kistSatzProzent} %)` : 'Nein',
           'Firmenwagen': firmenwagen ? `Ja (${listenpreis} €, ${km} km)` : 'Nein',
         }}
         ergebnis={{

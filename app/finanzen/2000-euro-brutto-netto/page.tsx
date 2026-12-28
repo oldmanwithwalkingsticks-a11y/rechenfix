@@ -5,9 +5,13 @@ import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnun
 import type { Metadata } from 'next';
 
 const BRUTTO = 2000;
-const LETZTE_AKTUALISIERUNG = '2026-10-29';
+const LETZTE_AKTUALISIERUNG = '2026-12-28';
 const n = (sk: 1|2|3|4|5|6) => berechneBruttoNetto({ bruttoMonat: BRUTTO, steuerklasse: sk, kirchensteuer: false, kirchensteuersatz: 9, kinderfreibetraege: 0, bundesland: 'NW', kvArt: 'gesetzlich', kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, kvPrivatBeitrag: 0, rvBefreit: false, abrechnungszeitraum: 'monat' });
+/** Netto für die sächsischen Beispiele im Text: 2,3 % statt 1,8 % Pflegeversicherung (§ 58 Abs. 3 SGB XI), mit Kind ohne Zuschlag für Kinderlose. */
+const nSachsen = (sk: 1|3, kinder: 0|1 = 0) => berechneBruttoNetto({ bruttoMonat: BRUTTO, steuerklasse: sk, kirchensteuer: false, kirchensteuersatz: 9, kinderfreibetraege: kinder, kinderUnter25: kinder, bundesland: 'SN', kvArt: 'gesetzlich', kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, kvPrivatBeitrag: 0, rvBefreit: false, abrechnungszeitraum: 'monat' }).nettoMonat;
 const fmt = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Gerundete Beträge in den Texten, aus derselben Rechnung wie die Tabelle. */
+const rund = (v: number) => Math.round(v).toLocaleString('de-DE');
 // W200: Mindestlohn des Rechenjahrs wie auf der Seite „Mindestlohn netto“, Monatsstunden 40 × 52 ÷ 12.
 // Vorher stand die Rechnung mit 173,5 h und 2.413 € fest im Text; 40 Wochenstunden sind im Monatsmittel 173,33 h.
 const ML = getAktuellerMindestlohn(SV_RECHENSTAND);
@@ -56,7 +60,7 @@ const faq = [
   },
   {
     frage: 'Welche Sparquote ist bei 2.000 Euro brutto realistisch?',
-    antwort: 'Solo in einer günstigen Stadt wie Chemnitz: Netto SK1 ca. 1.477 €, Warmmiete 50 m² ~520 €. Verbleibt für Lebenshaltung 957 €, Lebenshaltung Solo Minimum ca. 570 €. Theoretisches Sparpotenzial 0-387 €, realistisch 0-50 € pro Monat. Empfehlung: Notgroschen-Aufbau hat absolute Priorität (3 Monatsgehälter auf dem Tagesgeldkonto), Altersvorsorge zunächst zweitrangig.',
+    antwort: `Solo in einer günstigen Stadt wie Chemnitz: Netto SK1 in Sachsen ca. ${rund(nSachsen(1))} €, Warmmiete 50 m² ~520 €. Verbleibt für Lebenshaltung ${rund(nSachsen(1) - 520)} €, Lebenshaltung Solo Minimum ca. 570 €. Theoretisches Sparpotenzial 0-${rund(nSachsen(1) - 520 - 570)} €, realistisch 0-50 € pro Monat. Empfehlung: Notgroschen-Aufbau hat absolute Priorität (3 Monatsgehälter auf dem Tagesgeldkonto), Altersvorsorge zunächst zweitrangig.`,
   },
   {
     frage: 'Wo liegt 2.000 Euro brutto im deutschen Lohngefüge?',
@@ -106,7 +110,7 @@ const spezifischerContent = (
 
       <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Was bleibt Solo in Chemnitz</h3>
       <p>
-        Nach Lohnsteuer und Sozialabgaben (Steuerklasse 1, kinderlos, GKV, ohne Kirchensteuer) bleiben rund 1.477 € netto. Bei einer 50-m²-Wohnung in mittlerer Chemnitzer Lage mit Warmmiete ~520 € (370 € kalt + 150 € Nebenkosten) verbleiben etwa 957 € für Lebenshaltung. Lebenshaltung Solo Minimum nach Destatis-Verbrauchsstichprobe: ~570 €. Theoretisches Sparpotenzial bis ~387 € — realistisch eher 0-50 €.
+        Nach Lohnsteuer und Sozialabgaben (Steuerklasse 1, kinderlos, GKV, ohne Kirchensteuer) bleiben rund {rund(nSachsen(1))} € netto, etwas weniger als in anderen Bundesländern, weil Beschäftigte in Sachsen 0,5 Prozentpunkte mehr zur Pflegeversicherung zahlen. Bei einer 50-m²-Wohnung in mittlerer Chemnitzer Lage mit Warmmiete ~520 € (370 € kalt + 150 € Nebenkosten) verbleiben etwa {rund(nSachsen(1) - 520)} € für Lebenshaltung. Lebenshaltung Solo Minimum nach Destatis-Verbrauchsstichprobe: ~570 €. Theoretisches Sparpotenzial bis ~{rund(nSachsen(1) - 520 - 570)} € — realistisch eher 0-50 €.
       </p>
 
       <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Erwerbstätigen-Freibetrag § 11b SGB II — wichtig für Aufstocker</h3>

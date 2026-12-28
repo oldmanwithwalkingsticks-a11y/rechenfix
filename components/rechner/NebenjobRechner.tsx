@@ -14,6 +14,7 @@ import ErgebnisAktionen from '@/components/ui/ErgebnisAktionen';
 import AiExplain from '@/components/rechner/AiExplain';
 import { AffiliateBox } from '@/components/AffiliateBox';
 import CrossLink from '@/components/ui/CrossLink';
+import SachsenHinweis from '@/components/ui/SachsenHinweis';
 
 const fmt = (n: number) =>
   n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -102,14 +103,30 @@ export default function NebenjobRechner() {
         />
       </div>
 
-      {/* === 4: Kirchensteuer === */}
+      {/* === 4: Bundesland (auch ohne Kirchensteuer: Pflegeversicherung in Sachsen) und Kirchensteuer === */}
       <div className="mb-6">
         <h2 className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-3 flex items-center gap-2">
           <span className="w-6 h-6 bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded-full flex items-center justify-center text-xs font-bold">
             4
           </span>
-          Kirchensteuer
+          Bundesland und Kirchensteuer
         </h2>
+        <div className="mb-3">
+          <label htmlFor="nebenjob-bundesland" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+            Bundesland
+          </label>
+          <select
+            id="nebenjob-bundesland"
+            value={bundesland}
+            onChange={e => setBundesland(e.target.value as Bundesland)}
+            className="w-full sm:w-2/3 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm min-h-[48px]"
+          >
+            {BUNDESLAENDER.map(bl => (
+              <option key={bl} value={bl}>{bl}</option>
+            ))}
+          </select>
+          <SachsenHinweis bundesland={bundesland} />
+        </div>
         <RadioToggleGroup
           name="nebenjob-kirchensteuer"
           legend="Kirchensteuer"
@@ -122,22 +139,7 @@ export default function NebenjobRechner() {
           onChange={setKirchensteuer}
         />
         {kirchensteuer === 'ja' && (
-          <div className="mt-3">
-            <label htmlFor="nebenjob-bundesland" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Bundesland
-            </label>
-            <select
-              id="nebenjob-bundesland"
-              value={bundesland}
-              onChange={e => setBundesland(e.target.value as Bundesland)}
-              className="w-full sm:w-2/3 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm min-h-[48px]"
-            >
-              {BUNDESLAENDER.map(bl => (
-                <option key={bl} value={bl}>{bl}</option>
-              ))}
-            </select>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Bayern und Baden-Württemberg: 8 %, sonst 9 %.</p>
-          </div>
+          <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">Bayern und Baden-Württemberg: 8 %, sonst 9 %.</p>
         )}
       </div>
 
@@ -321,6 +323,7 @@ export default function NebenjobRechner() {
               hauptjobBrutto: `${fmt(parseDeutscheZahl(hauptjobBrutto))} €`,
               nebenjobArt: ergebnis.artLabel,
               nebenjobBrutto: `${fmt(parseDeutscheZahl(nebenjobBrutto))} €/Monat`,
+              bundesland,
               kirchensteuer: kirchensteuer === 'ja' ? `Ja (${kistSatzProzent} %)` : 'Nein',
             }}
             ergebnis={{
