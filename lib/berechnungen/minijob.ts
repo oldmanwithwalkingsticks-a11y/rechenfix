@@ -4,6 +4,12 @@ export interface MinijobEingabe {
   verdienst: number;         // €/Monat
   art: MinijobArt;
   rentenversicherungspflicht: boolean;
+  /**
+   * Schon in einer anderen Beschäftigung rentenversicherungspflichtig, etwa im Hauptjob. Dann gilt der Mindestbeitrag aus
+   * 175 € nicht (Minijob-Zentrale, „Rentenversicherungspflicht“, gelesen am 28.12.2026), und der Eigenanteil bleibt auch
+   * darunter bei 3,6 %. Ohne Angabe: nein.
+   */
+  schonRvPflichtig?: boolean;
   stundenProWoche?: number;  // optional
 }
 
@@ -78,7 +84,8 @@ const INSOLVENZGELDUMLAGE_2026 = 0.0015;
 const UNFALLVERSICHERUNG_PRIVATHAUSHALT_2026 = 0.016;
 // RV im Minijob: voller Beitrag 18,6 % (§ 158 SGB VI), mindestens aus 175 € (§ 163 Abs. 8 SGB VI).
 // Der Arbeitgeber trägt 15 % (gewerblich) bzw. 5 % (Privathaushalt) des tatsächlichen Entgelts, den
-// Rest der Minijobber (§ 168 Abs. 1 Nr. 1b und 1c SGB VI): ab 175 € also 3,6 % bzw. 13,6 %.
+// Rest der Minijobber (§ 168 Abs. 1 Nr. 1b und 1c SGB VI): ab 175 € also 3,6 % bzw. 13,6 %. Neben einem
+// rentenversicherungspflichtigen Hauptjob gilt der Mindestbeitrag nicht (`schonRvPflichtig`).
 const RV_BEITRAGSSATZ_2026 = 0.186;
 const RV_MINDESTBEMESSUNG = 175;
 
@@ -89,7 +96,7 @@ function getStatus(verdienst: number, minijobGrenze: number): JobStatus {
 }
 
 export function berechneMinijob(e: MinijobEingabe, stichtag: Date = new Date()): MinijobErgebnis {
-  const { art, rentenversicherungspflicht, stundenProWoche } = e;
+  const { art, rentenversicherungspflicht, schonRvPflichtig = false, stundenProWoche } = e;
   // W207: zweite Sicherung neben der Komponente — NaN, Infinity und negative Werte zählen als 0 (Guard G1)
   const verdienst = Number.isFinite(e.verdienst) && e.verdienst > 0 ? e.verdienst : 0;
   const minijobGrenze = getMinijobGrenzeMonat(stichtag);
@@ -126,8 +133,9 @@ export function berechneMinijob(e: MinijobEingabe, stichtag: Date = new Date()):
 
   // === ARBEITNEHMER-ABGABEN ===
   // AN-Eigenanteil zur RV: voller Beitrag (mindestens aus 175 €) minus AG-Pauschale (W167)
+  const rvBasis = schonRvPflichtig ? verdienst : Math.max(verdienst, RV_MINDESTBEMESSUNG);
   const rvEigenanteil = (status === 'minijob' && rentenversicherungspflicht && verdienst > 0)
-    ? Math.max(0, rund2(anteilCent(Math.max(verdienst, RV_MINDESTBEMESSUNG), RV_BEITRAGSSATZ_2026) - agRv))
+    ? Math.max(0, rund2(anteilCent(rvBasis, RV_BEITRAGSSATZ_2026) - agRv))
     : 0;
 
   const nettoAN = rund2(verdienst - rvEigenanteil);

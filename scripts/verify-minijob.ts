@@ -64,6 +64,12 @@ for (const [name, wert] of [['NaN', NaN], ['−100', -100], ['Infinity', Infinit
   fall(`Eingabe ${name}: Verdienst, Netto und Arbeitgeberkosten 0`, `${e.verdienst}/${e.nettoAN}/${e.agGesamtkosten}`, '0/0/0');
 }
 
+// Mindestbeitrag aus 175 € (§ 163 Abs. 8 SGB VI): 175 × 18,6 % = 32,55 € minus 15 € Arbeitgeberanteil. Wer schon in einem anderen
+// Job rentenversicherungspflichtig ist, zahlt ihn nicht (Minijob-Zentrale): 100 × 3,6 % = 3,60 €.
+fall('100 € Minijob: Eigenanteil mit Mindestbeitrag', mj.berechneMinijob(ein(100), HEUTE).rvEigenanteil, 17.55);
+fall('100 € Minijob neben rentenversicherungspflichtigem Job: 3,6 %', mj.berechneMinijob({ ...ein(100), schonRvPflichtig: true }, HEUTE).rvEigenanteil, 3.6);
+fall('450 € Minijob: beides gleich', mj.berechneMinijob(ein(450), HEUTE).rvEigenanteil === mj.berechneMinijob({ ...ein(450), schonRvPflichtig: true }, HEUTE).rvEigenanteil, true);
+
 // === 3. Komponente (Quelltext) ===
 const komp = readFileSync('components/rechner/MinijobRechner.tsx', 'utf-8');
 const anzahl = (text: string, teil: string) => text.split(teil).length - 1;

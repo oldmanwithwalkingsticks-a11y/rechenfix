@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { berechneBruttoNetto, BUNDESLAENDER, fmtAbzugsquote, SV_RECHENSTAND, BBG_KV_MONAT, BBG_RV_MONAT } from '@/lib/berechnungen/brutto-netto';
 import type { BruttoNettoErgebnis } from '@/lib/berechnungen/brutto-netto';
 import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnungen/sv-parameter';
+import { STEUERERSTATTUNG_DURCHSCHNITT } from '@/lib/berechnungen/steuererstattung';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
 import ErgebnisBereich from '@/components/ui/ErgebnisBereich';
@@ -50,12 +51,12 @@ const STATIC_FAQ: { frage: string; antwort: string }[] = [
   {
     frage: 'Warum unterscheidet sich mein Netto je nach Bundesland?',
     antwort:
-      'Aus zwei Gründen. Der Kirchensteuersatz beträgt in Bayern und Baden-Württemberg 8 %, in allen anderen Bundesländern 9 % — das wirkt sich nur bei Kirchenmitgliedschaft aus. Und wer in Sachsen arbeitet, zahlt 2,3 % statt 1,8 % zur Pflegeversicherung, weil dort der Buß- und Bettag Feiertag geblieben ist (§ 58 Abs. 3 SGB XI): Bei 3.500 € brutto sind das in Steuerklasse 1 rund 12 € netto weniger im Monat. Frühere Unterschiede bei der Beitragsbemessungsgrenze West/Ost wurden seit 2025 abgeschafft, die BBG gilt nun bundesweit einheitlich. Auch der Krankenkassen-Zusatzbeitrag variiert je nach Kasse zwischen etwa 1,5 % und über 3 %.',
+      'Aus zwei Gründen. Der Kirchensteuersatz beträgt in Bayern und Baden-Württemberg 8 %, in allen anderen Bundesländern 9 % — das wirkt sich nur bei Kirchenmitgliedschaft aus. Und wer in Sachsen arbeitet, zahlt 2,3 % statt 1,8 % zur Pflegeversicherung, weil dort der Buß- und Bettag Feiertag geblieben ist (§ 58 Abs. 3 SGB XI): Bei 3.500 € brutto sind das in Steuerklasse 1 rund 12 € netto weniger im Monat. Frühere Unterschiede bei der Beitragsbemessungsgrenze West/Ost wurden seit 2025 abgeschafft, die BBG gilt nun bundesweit einheitlich. Auch der Zusatzbeitrag unterscheidet sich, aber nach Krankenkasse, nicht nach Bundesland: 2026 liegt er zwischen gut 2 % und über 4 %.',
   },
   {
     frage: 'Lohnt sich die Steuerklassenkombination 3/5?',
     antwort:
-      'Bei großem Einkommensunterschied bringt 3/5 dem Hauptverdiener monatlich mehr Netto, weil der Partner in Klasse 3 fast keine Lohnsteuer zahlt. Steuerklasse 5 ist bewusst hoch besteuert — zusammen ergibt sich aber etwa dieselbe Steuersumme wie bei 4/4. Achtung: Die endgültige Steuerlast wird in der gemeinsamen Veranlagung am Jahresende abgerechnet, die Steuererklärung ist bei 3/5 Pflicht und kann zu Nachzahlungen führen. Bei ähnlichem Einkommen ist 4/4 monatlich neutral und einfacher.',
+      'Bei großem Einkommensunterschied bringt 3/5 dem Hauptverdiener monatlich mehr Netto, weil in Klasse 3 beide Grundfreibeträge berücksichtigt werden. In Klasse 5 fehlt der Grundfreibetrag dafür, die Abzüge sind dort hoch. Die Steuer für das ganze Jahr ist in jeder Kombination dieselbe: Die Steuererklärung ist bei 3/5 Pflicht, und oft folgt eine Nachzahlung. Bei ähnlichem Einkommen ist 4/4 einfacher.',
   },
   {
     frage: 'Wie viel von einer Gehaltserhöhung bleibt netto übrig?',
@@ -65,7 +66,7 @@ const STATIC_FAQ: { frage: string; antwort: string }[] = [
   {
     frage: 'Welche Freibeträge berücksichtigt der Rechner?',
     antwort:
-      'Der Rechner rechnet automatisch mit dem Grundfreibetrag (2026: 12.348 € Single, 24.696 € verheiratet), den eingetragenen Kinderfreibeträgen (sie senken beim Lohnsteuerabzug nur Solidaritätszuschlag und Kirchensteuer) und dem Entlastungsbetrag für Alleinerziehende. Individuelle Freibeträge auf der Lohnsteuerkarte — etwa für hohe Werbungskosten, die Pendlerpauschale oder außergewöhnliche Belastungen — müssen Sie separat eintragen, falls sie für Sie zutreffen.',
+      'Der Rechner rechnet automatisch mit dem Grundfreibetrag (2026: 12.348 € Single, 24.696 € verheiratet), den eingetragenen Kinderfreibeträgen (sie senken beim Lohnsteuerabzug nur Solidaritätszuschlag und Kirchensteuer) und dem Entlastungsbetrag für Alleinerziehende. Individuelle Freibeträge auf der Lohnsteuerkarte — etwa für hohe Werbungskosten, die Pendlerpauschale oder außergewöhnliche Belastungen — berücksichtigt er nicht; dafür hat unser Lohnsteuer-Rechner ein eigenes Feld.',
   },
   {
     frage: 'Wie wirken sich Kinderfreibeträge konkret auf mein Netto aus?',
@@ -111,7 +112,7 @@ export default function BruttoNettoRechner() {
   const [kinderUnter25, setKinderUnter25] = useState(0);
   const [bundesland, setBundesland] = useState('NW');
   const [kvArt, setKvArt] = useState<'gesetzlich' | 'privat'>('gesetzlich');
-  const [kvZusatzbeitrag, setKvZusatzbeitrag] = useState('2.9');
+  const [kvZusatzbeitrag, setKvZusatzbeitrag] = useState(KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT.toLocaleString('de-DE'));
   const [kvPrivatBeitrag, setKvPrivatBeitrag] = useState('');
   const [rvBefreit, setRvBefreit] = useState(false);
   const [abrechnungszeitraum, setAbrechnungszeitraum] = useState<'monat' | 'jahr'>('monat');
@@ -412,7 +413,7 @@ export default function BruttoNettoRechner() {
             <option value={6}>6+ Kinder</option>
           </select>
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-            Für den PV-Beitrag nach § 55 Abs. 3 SGB XI. Bei 0 und Alter &gt; 23 fällt der Kinderloszuschlag an; ab dem 2. Kind ermäßigt sich der AN-Anteil um 0,25 pp je Kind (bis 5.).
+            Für den PV-Beitrag nach § 55 Abs. 3 SGB XI. Bei 0 fällt ab 23 Jahren der Zuschlag für Kinderlose an; ab dem 2. Kind sinkt Ihr Anteil um 0,25 Prozentpunkte je Kind (bis zum 5.).
           </p>
         </div>
       </div>
@@ -449,9 +450,9 @@ export default function BruttoNettoRechner() {
           </div>
           {kvArt === 'gesetzlich' ? (
             <div>
-              <label htmlFor="brutto-netto-kv-zusatzbeitrag" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">KV-Zusatzbeitrag (AN-Anteil)</label>
+              <label htmlFor="brutto-netto-kv-zusatzbeitrag" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">KV-Zusatzbeitrag Ihrer Krankenkasse</label>
               <NummerEingabe id="brutto-netto-kv-zusatzbeitrag" value={kvZusatzbeitrag} onChange={setKvZusatzbeitrag} placeholder="z.B. 2,9" einheit="%" />
-              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Durchschnitt 2026: 1,45% (halber Zusatzbeitrag von 2,9%)</p>
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Den vollen Satz eintragen, der Rechner nimmt die Hälfte. Durchschnitt 2026: 2,9 %, davon zahlen Sie 1,45 %.</p>
             </div>
           ) : (
             <div>
@@ -483,8 +484,8 @@ export default function BruttoNettoRechner() {
             {weihnachtsgeldAktiv && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="bruttonetto-select-4" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Höhe</label>
-                  <select id="bruttonetto-select-4"
+                  <label htmlFor="bruttonetto-weihnachtsgeld-hoehe" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Höhe</label>
+                  <select id="bruttonetto-weihnachtsgeld-hoehe"
                     value={weihnachtsgeldHoehe}
                     onChange={e => setWeihnachtsgeldHoehe(e.target.value as '100' | '50' | 'eigen')}
                     className="input-field"
@@ -530,7 +531,7 @@ export default function BruttoNettoRechner() {
       {bruttoNum > 0 && (
         <>
           <div className="result-box mb-4" id="brutto-netto-ergebnis">
-            <p className="text-white/80 text-sm mb-1">Dein Nettogehalt (monatlich)</p>
+            <p className="text-white/80 text-sm mb-1">Ihr Nettogehalt (monatlich)</p>
             <p className="text-4xl font-bold">{fmt(ergebnis.nettoMonat)} &euro;</p>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-white/70 text-sm mt-2">
               <span>{fmt(ergebnis.nettoJahr)} € / Jahr</span>
@@ -641,7 +642,7 @@ export default function BruttoNettoRechner() {
             {ergebnis.bruttoMonat > 0 && ergebnis.bruttoMonat <= MIDIJOB_OBERGRENZE_MONAT && (
               <p className="mt-3 text-xs text-gray-600 dark:text-gray-400">
                 {ergebnis.svZone === 'minijob'
-                  ? 'Minijob: Sie zahlen nur den Eigenanteil zur Rentenversicherung (3,6 %; unter 175 € Verdienst mehr, weil der Beitrag mindestens aus 175 € berechnet wird), bei Befreiung nichts. Kranken-, Pflege- und Arbeitslosenversicherung trägt der Arbeitgeber pauschal. Die Lohnsteuer ist hier nach Steuerklasse gerechnet, in der Vorsorgepauschale nur mit dem Rentenbeitrag, weil Sie zu Kranken-, Pflege- und Arbeitslosenversicherung nichts zahlen; oft zahlt stattdessen der Arbeitgeber 2 % Pauschalsteuer.'
+                  ? `Minijob: Sie zahlen nur den Eigenanteil zur Rentenversicherung (3,6 %; ${steuerklasse === 6 ? 'der Mindestbeitrag aus 175 € gilt neben einem rentenversicherungspflichtigen Hauptjob nicht' : 'unter 175 € Verdienst mehr, weil der Beitrag mindestens aus 175 € berechnet wird'}), bei Befreiung nichts. Zur Krankenversicherung zahlt der Arbeitgeber eine Pauschale, zur Pflege- und Arbeitslosenversicherung fällt nichts an. Die Lohnsteuer ist hier nach Steuerklasse gerechnet, in der Vorsorgepauschale nur mit dem Rentenbeitrag, weil Sie zu Kranken-, Pflege- und Arbeitslosenversicherung nichts zahlen; oft zahlt stattdessen der Arbeitgeber 2 % Pauschalsteuer.`
                   : ergebnis.svZone === 'uebergang'
                   ? 'Midijob (Übergangsbereich bis 2.000 €): Ihre Sozialabgaben werden auf eine reduzierte Bemessungsgrundlage berechnet (§ 20 Abs. 2a SGB IV), den Rest trägt der Arbeitgeber. Die Aufteilung zeigt der Midijob-Rechner.'
                   : steuerklasse === 6
@@ -743,7 +744,7 @@ export default function BruttoNettoRechner() {
           })()}
 
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-4 no-print">
-            * Vereinfachte Berechnung zur Orientierung. Für eine exakte Berechnung wenden Sie sich an Ihren Steuerberater oder nutzen Sie ELSTER.
+            * Berechnung zur Orientierung, ohne Gewähr. Verbindlich ist Ihre Lohnabrechnung.
           </p>
 
           <CrossLink href="/finanzen/steuererstattung-rechner" emoji="💰" text="Wie viel bekommen Sie vom Finanzamt zurück?" />
@@ -830,7 +831,7 @@ export default function BruttoNettoRechner() {
                 <li><strong className="text-gray-800 dark:text-gray-100">Krankenversicherung (GKV):</strong> Allgemeiner Beitragssatz 14,6 % (Arbeitnehmeranteil: 7,3 %) + kassenindividueller Zusatzbeitrag (Durchschnitt 2026: 2,9 %, AN-Anteil: 1,45 %). Beitragsbemessungsgrenze: 5.812,50 €/Monat.</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Rentenversicherung:</strong> 18,6 % (Arbeitnehmeranteil: 9,3 %). BBG 2026 einheitlich: 8.450 €/Monat (seit 2025 keine West/Ost-Trennung mehr).</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Arbeitslosenversicherung:</strong> 2,6 % (Arbeitnehmeranteil: 1,3 %). Gleiche BBG wie RV.</li>
-                <li><strong className="text-gray-800 dark:text-gray-100">Pflegeversicherung:</strong> 3,6 % (Arbeitnehmeranteil: 1,8 %, in Sachsen 2,3 %). Kinderlose ab 23 Jahren zahlen einen Zuschlag von 0,6 %. Ab dem 2. Kind Abschlag von 0,25 pp pro Kind (bis 5. Kind, unter 25 J.). BBG wie KV.</li>
+                <li><strong className="text-gray-800 dark:text-gray-100">Pflegeversicherung:</strong> 3,6 % (Arbeitnehmeranteil: 1,8 %, in Sachsen 2,3 %). Kinderlose ab 23 Jahren zahlen einen Zuschlag von 0,6 %. Ab dem 2. Kind Abschlag von 0,25 Prozentpunkten je Kind (bis zum 5. Kind, unter 25 Jahren). BBG wie KV.</li>
               </ul>
 
               <h3 className="text-base font-bold text-gray-800 dark:text-gray-100 mt-6 mb-3">Die 6 Steuerklassen erklärt</h3>
@@ -842,18 +843,18 @@ export default function BruttoNettoRechner() {
                 <li><strong className="text-gray-800 dark:text-gray-100">Steuerklasse 2:</strong> Alleinerziehende mit mindestens einem Kind im Haushalt. Bietet den Entlastungsbetrag für Alleinerziehende (4.260 €).</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Steuerklasse 3:</strong> Verheiratete mit deutlich höherem Einkommen als der Partner. Günstigste Steuerklasse, aber nur in Kombination mit SK5 für den Partner.</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Steuerklasse 4:</strong> Verheiratete mit ähnlich hohem Einkommen. Beide Partner werden wie in SK1 besteuert.</li>
-                <li><strong className="text-gray-800 dark:text-gray-100">Steuerklasse 5:</strong> Verheiratete mit deutlich niedrigerem Einkommen. Höchste monatliche Abzüge, gleicht sich aber über die Steuererklärung aus.</li>
+                <li><strong className="text-gray-800 dark:text-gray-100">Steuerklasse 5:</strong> Verheiratete mit deutlich niedrigerem Einkommen, nur zusammen mit SK3 für den Partner. Hohe monatliche Abzüge, abgerechnet wird mit der gemeinsamen Steuererklärung.</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Steuerklasse 6:</strong> Für Zweit- und Nebenjobs. Keine Freibeträge, daher die höchsten Abzüge.</li>
               </ul>
 
               <h3 className="text-base font-bold text-gray-800 dark:text-gray-100 mt-6 mb-3">Gesetzliche vs. Private Krankenversicherung</h3>
               <p>
-                In der gesetzlichen Krankenversicherung (GKV) richtet sich der Beitrag nach dem Einkommen (bis zur BBG). Der Arbeitgeber übernimmt die Hälfte des allgemeinen Beitrags. In der privaten Krankenversicherung (PKV) hängt der Beitrag von Alter, Gesundheitszustand und gewähltem Tarif ab. Der Arbeitgeberzuschuss ist auf den maximalen GKV-Beitrag begrenzt. Beamte, Selbstständige und Arbeitnehmer mit einem Bruttoeinkommen über der Versicherungspflichtgrenze (Jahresarbeitsentgeltgrenze 77.400 €/Jahr bzw. 6.450 €/Monat, Stand 2026) können in die PKV wechseln.
+                In der gesetzlichen Krankenversicherung (GKV) richtet sich der Beitrag nach dem Einkommen (bis zur BBG). Der Arbeitgeber übernimmt die Hälfte, auch beim Zusatzbeitrag. In der privaten Krankenversicherung (PKV) hängt der Beitrag von Alter, Gesundheitszustand und gewähltem Tarif ab. Der Arbeitgeberzuschuss ist auf den maximalen GKV-Beitrag begrenzt. Beamte, Selbstständige und Arbeitnehmer mit einem Bruttoeinkommen über der Versicherungspflichtgrenze (Jahresarbeitsentgeltgrenze 77.400 €/Jahr bzw. 6.450 €/Monat, Stand 2026) können in die PKV wechseln.
               </p>
 
               <h3 className="text-base font-bold text-gray-800 dark:text-gray-100 mt-6 mb-3">Hinweis zur Genauigkeit</h3>
               <p>
-                Unser Brutto-Netto-Rechner liefert eine gute Orientierung, basiert jedoch auf vereinfachten Berechnungen. Die exakte Lohnsteuer wird vom Finanzamt nach dem offiziellen Lohnsteuertarif berechnet, der deutlich komplexer ist. Für eine exakte Berechnung empfehlen wir den Lohnsteuerrechner des BMF oder Ihren Steuerberater.
+                Die Lohnsteuer rechnet unser Brutto-Netto-Rechner nach dem amtlichen Programmablaufplan 2026, mit dem auch Arbeitgeber abrechnen. Abweichen kann Ihre Lohnabrechnung trotzdem: durch eingetragene Freibeträge, den Zusatzbeitrag Ihrer Krankenkasse, Sachbezüge oder Einmalzahlungen. Verbindlich sind die Lohnabrechnung und der Steuerbescheid.
               </p>
             </div>
           </section>
@@ -869,7 +870,7 @@ export default function BruttoNettoRechner() {
                 <strong className="text-gray-800 dark:text-gray-100">2. Steuerklassen-Wechsel nach Heirat.</strong> Frisch verheiratete Paare können zwischen 4/4, 3/5 oder dem Faktorverfahren wählen. Bei großem Einkommensunterschied bringt 3/5 monatlich mehr Netto für den Hauptverdiener — die endgültige Steuerlast wird allerdings erst in der gemeinsamen Steuererklärung am Jahresende abgerechnet. Berechnen Sie beide Varianten, um die monatlich günstigere Kombination zu finden.
               </p>
               <p>
-                <strong className="text-gray-800 dark:text-gray-100">3. Umzug in ein anderes Bundesland.</strong> Bayern und Baden-Württemberg erheben 8 % Kirchensteuer, alle anderen Bundesländer 9 %. Wer in Sachsen arbeitet, zahlt 0,5 Prozentpunkte mehr zur Pflegeversicherung. Auch der Krankenkassen-Zusatzbeitrag variiert je Kasse — von etwa 1,5 % bis über 3 %. Ein Umzug oder Kassenwechsel kann einige hundert Euro pro Jahr ausmachen.
+                <strong className="text-gray-800 dark:text-gray-100">3. Umzug in ein anderes Bundesland.</strong> Bayern und Baden-Württemberg erheben 8 % Kirchensteuer, alle anderen Bundesländer 9 %. Wer in Sachsen arbeitet, zahlt 0,5 Prozentpunkte mehr zur Pflegeversicherung. Unabhängig vom Bundesland lohnt sich der Blick auf die Krankenkasse: Der Zusatzbeitrag liegt 2026 je nach Kasse zwischen gut 2 % und über 4 %. Ein Prozentpunkt weniger bringt bei 3.500 € brutto rund 150 € netto im Jahr.
               </p>
               <p>
                 <strong className="text-gray-800 dark:text-gray-100">4. Kirchenein- oder -austritt.</strong> Wer aus der Kirche austritt, spart die Kirchensteuer komplett. Bei 3.500 € Brutto sind das je nach Bundesland 25–40 € monatlich, bei höheren Einkommen schnell 60–100 €. Über 30 Jahre Berufsleben kommen so leicht 15.000 € oder mehr zusammen.
@@ -910,7 +911,7 @@ export default function BruttoNettoRechner() {
               <ul className="list-disc pl-5 space-y-1.5">
                 <li><strong className="text-gray-800 dark:text-gray-100">Steuerklassenwechsel:</strong> Verheiratete können durch die Kombination 3/5 statt 4/4 das monatliche Netto des Hauptverdieners deutlich erhöhen.</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Kinderfreibeträge eintragen lassen:</strong> Senkt Solidaritätszuschlag und Kirchensteuer schon beim monatlichen Abzug; die Lohnsteuer bleibt gleich. Für den Pflegebeitrag zählt dagegen die Zahl der Kinder unter 25.</li>
-                <li><strong className="text-gray-800 dark:text-gray-100">Steuererklärung machen:</strong> Viele Arbeitnehmer erhalten im Schnitt ca. 1.100 € Erstattung pro Jahr.</li>
+                <li><strong className="text-gray-800 dark:text-gray-100">Steuererklärung machen:</strong> Wer für {STEUERERSTATTUNG_DURCHSCHNITT.steuerjahr} Geld zurückbekam, erhielt im Schnitt {STEUERERSTATTUNG_DURCHSCHNITT.erstattung.toLocaleString('de-DE')} € (Statistisches Bundesamt).</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Betriebliche Altersvorsorge:</strong> Beiträge zur bAV werden vor Steuern und Sozialabgaben abgezogen.</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Sachbezüge:</strong> Der Arbeitgeber kann bis zu 50 € monatlich steuerfrei als Sachbezug gewähren (z. B. Tankgutschein, Jobticket).</li>
               </ul>

@@ -27,6 +27,9 @@
  *     Einträge in AKTION_OK (Aktionen, deren Ergebnis anders angesagt wird).
  * 10. Keine feste id="x" innerhalb von .map(…): Ab zwei Einträgen stünde sie doppelt auf der Seite, und die
  *     Beschriftung des zweiten Feldes führte ins erste (Energiekosten- und Abi-Rechner bis 12/2026; WCAG 4.1.2).
+ * 11. Jede feste id="x" steht in ihrer Datei nur einmal. Im Brutto-Netto-Rechner trugen „Kinder unter 25 Jahren“ und
+ *     „Höhe“ des Weihnachtsgelds bis 12/2026 dieselbe id: Die Beschriftung „Höhe“ gehörte zum falschen Feld. Prüfung 2
+ *     sieht das nicht, weil es zu jeder id ein htmlFor gibt. Ausnahmen mit Grund in ID_ZWEIMAL_OK.
  *
  * Die Überschriften-Hierarchie (axe heading-order) prüft die axe-Messung, nicht dieses Skript.
  *
@@ -142,6 +145,11 @@ const AKTION_OK = new Set([
   'components/ui/ErgebnisAktionen.tsx|kopiert', // Kopieren; Ergebnis steht im aria-label und in der Live-Region
 ]);
 
+/** Feste ids, die in einer Datei zweimal vorkommen dürfen, weil nie beide Stellen zugleich gerendert werden: Datei|id. */
+const ID_ZWEIMAL_OK = new Set([
+  'components/rechner/AiExplain.tsx|fix-erklaert-panel', // Ladeanzeige oder Antwort, nie beide
+]);
+
 /** Feste ids in den Rückgaben von .map(…). Zählt nur Klammern: Anführungszeichen stehen auch in deutschem Text. */
 function idsInMap(s: string): { id: string; index: number }[] {
   const aus = new Map<number, string>();
@@ -183,6 +191,7 @@ const leereKoepfe: string[] = [];
 const mains: string[] = [];
 const knoepfeOhneZustand: string[] = [];
 const idsMehrfach: string[] = [];
+const idsDoppelt: string[] = [];
 let felder = 0;
 let farbKnoepfe = 0;
 
@@ -243,6 +252,10 @@ for (const f of dateien) {
 
   for (const { id, index } of idsInMap(s)) idsMehrfach.push(`${f}:${zeile(s, index)} (${id})`);
 
+  const stellen = new Map<string, number[]>();
+  for (const m of s.matchAll(/\sid="([^"]+)"/g)) stellen.set(m[1], [...(stellen.get(m[1]) ?? []), zeile(s, m.index!)]);
+  for (const [id, z] of stellen) if (z.length > 1 && !ID_ZWEIMAL_OK.has(`${f}|${id}`)) idsDoppelt.push(`${f}:${z.join(' und ')} (${id})`);
+
   for (const m of s.matchAll(/<main\b/g)) mains.push(`${f}:${zeile(s, m.index!)}`);
 
   for (const m of s.matchAll(/<button\b/g)) {
@@ -270,6 +283,7 @@ const mainOk = mains.length === 1 && mains[0].startsWith('app/layout.tsx:');
 faelle.push({ name: 'genau ein <main>', ist: mainOk ? 'app/layout.tsx' : mains.join(', ') || 'keins', soll: 'app/layout.tsx' });
 faelle.push({ name: `Knöpfe mit Farbe für den gewählten Zustand sagen ihn auch an (aria-pressed u. a.; ${farbKnoepfe} Knöpfe mit bedingter Farbklasse)${liste(knoepfeOhneZustand)}`, ist: knoepfeOhneZustand.length, soll: 0 });
 faelle.push({ name: `keine feste id in Listen (.map)${liste(idsMehrfach)}`, ist: idsMehrfach.length, soll: 0 });
+faelle.push({ name: `jede feste id nur einmal je Datei${liste(idsDoppelt)}`, ist: idsDoppelt.length, soll: 0 });
 
 let ok = 0;
 for (const f of faelle) {

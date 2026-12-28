@@ -43,6 +43,27 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-28',
     art: 'korrektur',
+    titel: 'Nebenjob-Rechner: Sozialabgaben beider Jobs zusammengerechnet',
+    text:
+      'Der Rechner nannte Steuern und Sozialabgaben zusammen „Steuerbelastung“ und zeigte beim Minijob 3,6 %, obwohl dort keine ' +
+      'Steuer anfällt. Jetzt heißt der Wert „Abzüge vom Nebenjob“, und die Abzüge nach der Steuererklärung stehen dabei. Außerdem ' +
+      'berechnete er die Sozialabgaben, als gäbe es den Hauptjob nicht.',
+    punkte: [
+      { rechner: ['nebenjob-rechner'], text: 'Minijob unter 175 €: Der Mindestbeitrag zur Rentenversicherung gilt neben einem rentenversicherungspflichtigen Hauptjob nicht. Von 100 € gehen 3,60 € ab statt 17,55 €.' },
+      { rechner: ['nebenjob-rechner'], text: 'Hauptjob bis 2.000 € und Job auf Steuerkarte: Für die ermäßigten Beiträge zählen beide zusammen. Bei 1.000 € und 700 € sind es 216,78 € Sozialabgaben statt 152,25 €.' },
+      { rechner: ['nebenjob-rechner'], text: 'Hohe Gehälter: Beiträge fallen nur bis zur Beitragsbemessungsgrenze an. Bei 7.000 € und 1.000 € sind es 106,00 € statt 217,50 €.' },
+      { rechner: ['nebenjob-rechner'], text: 'Neu: Hinweis, wenn der Hauptjob selbst ein Minijob ist. Berichtigt: die Regeln zum zweiten Minijob, zur Arbeitszeit und dazu, wann der Arbeitgeber einen Nebenjob untersagen darf.' },
+      { rechner: ['brutto-netto-rechner'], text: 'Minijob in Steuerklasse 6 unter 175 €: ohne den Mindestbeitrag. Beim Weihnachtsgeld gehört die Beschriftung „Höhe“ jetzt zum richtigen Feld.' },
+      { rechner: ['brutto-netto-rechner'], text: 'Der Zusatzbeitrag der Krankenkasse wird als voller Satz eingetragen. Vorher stand am Feld „AN-Anteil“; wer deshalb nur die Hälfte eintrug, bekam ein zu hohes Netto. Berichtigt sind auch die Spanne der Zusatzbeiträge und die Erklärung zu den Steuerklassen 3 und 5.' },
+    ],
+    quellen: [
+      { titel: '§ 20 SGB IV: Übergangsbereich', url: `${GII}/sgb_4/__20.html` },
+      { titel: '§ 22 SGB IV: Beiträge bei mehreren Beschäftigungen', url: `${GII}/sgb_4/__22.html` },
+    ],
+  },
+  {
+    datum: '2026-12-28',
+    art: 'korrektur',
     titel: 'Netto in Sachsen: Pflegeversicherung richtiggestellt',
     text:
       'Wer in Sachsen arbeitet, zahlt 2,3 % statt 1,8 % zur Pflegeversicherung, weil dort der Buß- und Bettag Feiertag geblieben ist. ' +

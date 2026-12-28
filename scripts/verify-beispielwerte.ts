@@ -21,6 +21,9 @@
  * Sechster Anlass (28.12.2026): Im Steuerklassen-Vergleich standen rund 25 getippte Beispielzahlen, und vier Leistungen hatten
  * angeblich dieselbe Stichtagsregel. Drei Gehaltsseiten rechneten sächsische Beispiele mit dem Pflegebeitrag der anderen Länder.
  *
+ * Siebter Anlass (Nachprüfung der Welle 254, 28.12.2026): Der Nebenjob-Rechner nannte Steuern und Sozialabgaben zusammen
+ * „Steuerbelastung“ und in der Tabelle 14,8 % statt 16,3 %. Die Rechnung dazu prüft scripts/verify-nebenjob.ts.
+ *
  * Die Sollwerte hier sind von Hand aus Gesetz, Preisliste oder Physik gerechnet, nicht aus dem Rechenkern übernommen:
  *  1. Rechenkerne: Preise aus einer Liste, Protein höchstens 2,0 g/kg, Reichweite, Leasingskala, Vormiete.
  *  2. Texte: Jeder Rechner nennt den richtigen Wert (DRIN) und keinen der alten (NIE).
@@ -169,7 +172,13 @@ const TEXTE: Record<string, { drin: string[]; nie: RegExp[] }> = {
   },
   'brutto-netto-rechner': { drin: ['Aus zwei Gründen', '2,3% statt 1,8% zur Pflegeversicherung', sachsenWeniger], nie: [/einzige bundeslandabhängige Faktor/] },
   'midijob-rechner': { drin: ['dort sind es 21,65 %'], nie: [] },
-  'nebenjob-rechner': { drin: ['höheren Arbeitnehmeranteil zur Pflegeversicherung (2,3 % statt 1,8 %'], nie: [] },
+  'nebenjob-rechner': {
+    // 450 €: (57,08 + 16,20) ÷ 450 = 16,3 %. Hauptjob 1.500 €, dazu 700 €: 1.500 × 21,75 % = 326,25 € statt 280,17 €, also 46 € mehr.
+    drin: ['höheren Arbeitnehmeranteil zur Pflegeversicherung (2,3 % statt 1,8 %', '16,3 %, nach der Steuererklärung rund 32 %', 'für Kinderlose 21,75 %', 'gehen vom Hauptjob rund 46 € im Monat mehr ab',
+      'nur die Arbeitslosenversicherung bleibt frei (§ 27 Abs. 2 SGB III)', 'mit 20 % pauschal versteuert (§ 40a Abs. 2a EStG)', 'wenn berechtigte Interessen dagegenstehen', '(§ 2 Abs. 1 ArbZG)',
+      'gilt neben einem rentenversicherungspflichtigen Hauptjob nicht', 'über der Minijob-Grenze (Steuerklasse I, kinderlos, gesetzlich krankenversichert)'],
+    nie: [/14,8 %/, /rund 21 %/, /[Ss]teuerbelastung/, /alternativlos/, /direkter Konkurrenz/, /kleinen Rentenansprüche/, /nichts an der Abrechnung/, /Hauptjob bleibt unberührt/, /volle Sozialversicherung/, /nicht beliebig viele/, /nicht dauerhaft überschreiten/],
+  },
   'urlaubstage-rechner': {
     drin: ['16,8 Tage, nicht 17', '26,67 Tage', 'nur der Teilurlaub', '30 ÷ 2 + 18 ÷ 2 = 15 + 9 = 24 Tage', 'wird dabei nicht gekürzt', '9 AZR 53/14 (F)'],
     nie: [/umzurechnen, damit/, /rechnet der Rechner nicht\. Der Rechner berücksichtigt/, /Jugendarbeitsschutzgesetz[^\n]*Jugendarbeitsschutzgesetz/, /26,67\s*(?:→|, aufgerundet)/, /Bruchteile ab einem halben Tag werden auf den nächsten ganzen Tag aufgerundet/],
@@ -367,7 +376,20 @@ const ANZEIGEN: [string, Record<string, unknown>, string[], string[]][] = [
   ['TeilzeitRechner', { bundesland: 'SN' }, ['2.321', 'In Sachsen zahlen Beschäftigte'], ['2.333']],
   ['UeberstundenRechner', { modus: 'verguetung', bundesland: 'SN' }, ['In Sachsen zahlen Beschäftigte'], []],
   ['NebenjobRechner', { bundesland: 'Sachsen' }, ['2.320,84', 'In Sachsen zahlen Beschäftigte'], ['2.333,25']],
-  ['NebenjobRechner', {}, ['2.333,25', 'Bundesland und Kirchensteuer', 'Sachsen-Anhalt'], ['In Sachsen zahlen Beschäftigte']],
+  ['NebenjobRechner', {}, ['2.333,25', 'Bundesland und Kirchensteuer', 'Sachsen-Anhalt', 'Abzüge vom Nebenjob 3,6 %', '433,80'], ['In Sachsen zahlen Beschäftigte', 'Steuerbelastung', 'selbst ein Minijob', 'nach der Steuererklärung']],
+  ['NebenjobRechner', { nebenjobBrutto: '100' }, ['96,40', 'Abzüge vom Nebenjob 3,6 %'], ['82,45']],
+  ['NebenjobRechner', { art: 'steuerkarte' }, ['376,72', 'Abzüge vom Nebenjob 16,3 %', 'nach der Steuererklärung 32,4 %', 'steht in der Aufschlüsselung', 'Ein zweiter Minijob zählt mit dem Hauptjob zusammen'], ['steht unten', 'Ihr Hauptjob liegt im Übergangsbereich']],
+  ['NebenjobRechner', { art: 'steuerkarte', nebenjobBrutto: '1000' }, ['670,75', 'Abzüge vom Nebenjob 32,9 %', 'nach der Steuererklärung 46,2 %'], ['zählen beide Jobs zusammen', 'Ein zweiter Minijob']],
+  ['NebenjobRechner', { hauptjobBrutto: '1500', art: 'steuerkarte', nebenjobBrutto: '700' }, ['198,33', 'hier 2.200 €. Die Ermäßigung entfällt', 'vom Hauptjob gehen im Monat rund 46 € mehr ab'], ['Beitragsbemessungsgrenze']],
+  ['NebenjobRechner', { hauptjobBrutto: '7000', art: 'steuerkarte', nebenjobBrutto: '1000' }, ['106,00', '(5.812,50 € im Monat). Beiträge', '§ 26 Abs. 4 SGB IV'], ['Renten- und Arbeitslosenversicherung', 'Midijob)']],
+  ['NebenjobRechner', { hauptjobBrutto: '500' }, ['Ein Hauptjob bis 603 € ist selbst ein Minijob', 'Midijob-Rechner'], ['Netto-Zuwachs', 'Ergebnis kopieren', 'Noch kein Ergebnis']],
+  ['NebenjobRechner', { art: 'selbststaendig', nebenjobBrutto: '1000' }, ['689,33', 'Bei mehr als 410 € Gewinn im Jahr'], ['nach der Steuererklärung', 'Ab 410 €']],
+  // Klasse VI, 100 €: 3,60 € Rentenbeitrag, kein Mindestbeitrag neben dem Hauptjob; in Klasse I 17,55 €.
+  ['BruttoNettoRechner', { brutto: '100', steuerklasse: 6 }, ['gilt neben einem rentenversicherungspflichtigen Hauptjob nicht', '3,60'], ['17,55']],
+  ['BruttoNettoRechner', { brutto: '100' }, ['unter 175 € Verdienst mehr', '17,55'], []],
+  // Der Rechner halbiert den Zusatzbeitrag selbst; am Feld stand „AN-Anteil“, die Texte nannten 1,5 bis 3 % und 1.100 € Erstattung.
+  ['BruttoNettoRechner', {}, ['KV-Zusatzbeitrag Ihrer Krankenkasse', 'Den vollen Satz eintragen', 'zwischen gut 2 % und über 4 %', 'im Schnitt 1.240 €', 'in jeder Kombination dieselbe', 'rund 150 € netto im Jahr'],
+    ['KV-Zusatzbeitrag (AN-Anteil)', 'etwa 1,5 %', 'fast keine Lohnsteuer', '1.100 €', 'Dein Nettogehalt', 'separat eintragen', ' pp ']],
   // 1.000 €: 125,33 € Sozialabgaben (lohn-info.de, mit 2,9 % Zusatzbeitrag), in Sachsen 2,84 € mehr.
   ['MidijobRechner', { brutto: '1000' }, ['874,67', '125,33', 'Bundesland und Kirchensteuer'], ['In Sachsen zahlen Beschäftigte']],
   ['MidijobRechner', { brutto: '1000', bundesland: 'Sachsen' }, ['871,83', '128,17', 'In Sachsen zahlen Beschäftigte'], []],

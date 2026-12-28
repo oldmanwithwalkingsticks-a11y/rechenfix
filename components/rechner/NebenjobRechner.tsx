@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { berechneNebenjob, type NebenjobArt } from '@/lib/berechnungen/nebenjob';
+import Link from 'next/link';
+import { berechneNebenjob, istHauptjobMinijob, type NebenjobArt } from '@/lib/berechnungen/nebenjob';
 import { SV_RECHENSTAND } from '@/lib/berechnungen/brutto-netto';
 import { getMinijobGrenzeMonat } from '@/lib/berechnungen/mindestlohn';
 import { BUNDESLAENDER, type Bundesland } from '@/lib/berechnungen/einkommensteuer';
@@ -18,6 +19,8 @@ import SachsenHinweis from '@/components/ui/SachsenHinweis';
 
 const fmt = (n: number) =>
   n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtProzent = (n: number) =>
+  `${n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 
 export default function NebenjobRechner() {
   const [hauptjobBrutto, setHauptjobBrutto] = useState('3500');
@@ -35,6 +38,9 @@ export default function NebenjobRechner() {
       bundesland,
     );
   }, [hauptjobBrutto, art, nebenjobBrutto, kirchensteuer, bundesland]);
+
+  const minijobGrenze = getMinijobGrenzeMonat(SV_RECHENSTAND);
+  const hauptjobZuKlein = istHauptjobMinijob(parseDeutscheZahl(hauptjobBrutto));
 
   const kistSatzProzent = bundesland === 'Bayern' || bundesland === 'Baden-Württemberg' ? 8 : 9;
 
@@ -76,7 +82,7 @@ export default function NebenjobRechner() {
           srOnlyLegend
           options={[
             // W200: Grenze wie in nebenjob.ts zum Rechenstand, vorher fest 603 €
-            { value: 'minijob', label: `Minijob (bis ${getMinijobGrenzeMonat(SV_RECHENSTAND)} €)` },
+            { value: 'minijob', label: `Minijob (bis ${minijobGrenze} €)` },
             { value: 'steuerkarte', label: 'Steuerkarte (Kl. VI)' },
             { value: 'selbststaendig', label: 'Selbstständig' },
           ]}
@@ -130,7 +136,6 @@ export default function NebenjobRechner() {
         <RadioToggleGroup
           name="nebenjob-kirchensteuer"
           legend="Kirchensteuer"
-          srOnlyLegend
           options={[
             { value: 'nein', label: 'Nein' },
             { value: 'ja', label: `Ja (${kistSatzProzent} %)` },
@@ -144,6 +149,22 @@ export default function NebenjobRechner() {
       </div>
 
       <ErgebnisBereich fehlend={fehlend}>
+      {/* Hauptjob bis zur Minijob-Grenze: selbst ein Minijob, andere Zusammenrechnung (§ 8 Abs. 2 SGB IV) */}
+      {hauptjobZuKlein && (
+        <div role="status" className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
+          <p className="font-semibold text-amber-800 dark:text-amber-300 text-sm mb-1">
+            Ein Hauptjob bis {minijobGrenze} € ist selbst ein Minijob
+          </p>
+          <p className="text-amber-800 dark:text-amber-300 text-sm">
+            Mehrere Minijobs zählen zusammen (§ 8 Abs. 2 SGB IV): Bis {minijobGrenze} € im Monat bleiben alle abgabenarm, darüber
+            werden alle beitragspflichtig. Ist Ihr zweiter Job der größere, tragen Sie ihn oben als Hauptjob ein. Liegen mehrere
+            kleine Jobs erst zusammen über {minijobGrenze} €, zeigt der{' '}
+            <Link href="/finanzen/midijob-rechner" className="underline underline-offset-2 font-medium">Midijob-Rechner</Link>{' '}
+            mit der Summe die Sozialabgaben.
+          </p>
+        </div>
+      )}
+
       {/* === ERGEBNIS === */}
       {ergebnis && (
         <>
@@ -166,15 +187,14 @@ export default function NebenjobRechner() {
               </div>
               <div>
                 <p className="text-white/80 text-xs uppercase tracking-wide mb-1">
-                  Steuerbelastung Nebenjob
+                  Abzüge vom Nebenjob
                 </p>
-                <p className="text-3xl font-bold">
-                  {ergebnis.steuerbelastungNebenjob.toLocaleString('de-DE', {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1,
-                  })}{' '}
-                  %
-                </p>
+                <p className="text-3xl font-bold">{fmtProzent(ergebnis.abzuegeNebenjobProzent)}</p>
+                {ergebnis.steuerNachErklaerungJahr !== 0 && (
+                  <p className="text-white/80 text-xs mt-1">
+                    nach der Steuererklärung {fmtProzent(ergebnis.abzuegeNachErklaerungProzent)}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -195,7 +215,7 @@ export default function NebenjobRechner() {
                 <span className="font-semibold text-green-800 dark:text-green-300">
                   Mit Nebenjob ({ergebnis.artLabel})
                 </span>
-                <span className="tabular-nums font-bold text-green-800 dark:text-green-300">
+                <span className="tabular-nums font-bold text-green-800 dark:text-green-300 whitespace-nowrap pl-3">
                   {fmt(ergebnis.gesamtNettoMonat)} €
                 </span>
               </div>
@@ -289,6 +309,9 @@ export default function NebenjobRechner() {
             <p className="text-blue-800 dark:text-blue-300 text-sm">
               <strong>ℹ️ Hinweis:</strong> {ergebnis.hinweis}
             </p>
+            {ergebnis.zusammenrechnung && (
+              <p className="text-blue-800 dark:text-blue-300 text-sm mt-2">{ergebnis.zusammenrechnung}</p>
+            )}
           </div>
 
           <AffiliateBox programId="wiso" context="nebenjob" />
@@ -298,7 +321,7 @@ export default function NebenjobRechner() {
           <CrossLink href="/finanzen/stundenlohn-rechner" emoji="⏱️" text="Stundenlohn berechnen" />
 
           <ErgebnisAktionen
-            ergebnisText={`Nebenjob-Rechner (${ergebnis.artLabel}): Brutto ${fmt(ergebnis.nebenjobBrutto)} € → Netto ${fmt(ergebnis.nebenjobNettoMonat)} € | Netto-Zuwachs/Monat: +${fmt(ergebnis.nettoZuwachsMonat)} € | +${fmt(ergebnis.nettoZuwachsJahr)} €/Jahr | Steuerbelastung: ${ergebnis.steuerbelastungNebenjob.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`}
+            ergebnisText={`Nebenjob-Rechner (${ergebnis.artLabel}): Brutto ${fmt(ergebnis.nebenjobBrutto)} € → Netto ${fmt(ergebnis.nebenjobNettoMonat)} € | Netto-Zuwachs/Monat: +${fmt(ergebnis.nettoZuwachsMonat)} € | +${fmt(ergebnis.nettoZuwachsJahr)} €/Jahr | Abzüge vom Nebenjob: ${fmtProzent(ergebnis.abzuegeNebenjobProzent)}${ergebnis.steuerNachErklaerungJahr !== 0 ? ` (nach der Steuererklärung ${fmtProzent(ergebnis.abzuegeNachErklaerungProzent)})` : ''}`}
             seitenTitel="Nebenjob-Rechner"
             pdfDaten={[
               {
@@ -308,9 +331,12 @@ export default function NebenjobRechner() {
                   { label: 'Nebenjob-Netto / Monat', wert: `${fmt(ergebnis.nebenjobNettoMonat)} €`, highlight: true },
                   { label: 'Netto-Zuwachs / Monat', wert: `+ ${fmt(ergebnis.nettoZuwachsMonat)} €` },
                   { label: 'Netto-Zuwachs / Jahr', wert: `+ ${fmt(ergebnis.nettoZuwachsJahr)} €` },
-                  { label: 'Steuerbelastung Nebenjob', wert: `${ergebnis.steuerbelastungNebenjob.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %` },
+                  { label: 'Abzüge vom Nebenjob (Steuern und Sozialabgaben)', wert: fmtProzent(ergebnis.abzuegeNebenjobProzent) },
                   ...(ergebnis.steuerNachErklaerungJahr !== 0
-                    ? [{ label: 'Netto-Zuwachs nach Steuererklärung / Jahr', wert: `${fmt(ergebnis.nettoZuwachsNachErklaerungJahr)} €` }]
+                    ? [
+                        { label: 'Netto-Zuwachs nach Steuererklärung / Jahr', wert: `${fmt(ergebnis.nettoZuwachsNachErklaerungJahr)} €` },
+                        { label: 'Abzüge nach der Steuererklärung', wert: fmtProzent(ergebnis.abzuegeNachErklaerungProzent) },
+                      ]
                     : []),
                 ],
               },
@@ -332,9 +358,11 @@ export default function NebenjobRechner() {
               gesamtNetto: `${fmt(ergebnis.gesamtNettoMonat)} €`,
               nettoZuwachsMonat: `+${fmt(ergebnis.nettoZuwachsMonat)} €`,
               nettoZuwachsJahr: `+${fmt(ergebnis.nettoZuwachsJahr)} €`,
-              steuerbelastungNebenjob: `${ergebnis.steuerbelastungNebenjob.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`,
+              abzuegeVomNebenjob: `${fmtProzent(ergebnis.abzuegeNebenjobProzent)} (Steuern und Sozialabgaben)`,
+              abzuegeNachSteuererklaerung: fmtProzent(ergebnis.abzuegeNachErklaerungProzent),
               steuerNachErklaerungJahr: `${fmt(ergebnis.steuerNachErklaerungJahr)} € (positiv = Nachzahlung)`,
               hinweis: ergebnis.hinweis,
+              ...(ergebnis.zusammenrechnung ? { zusammenrechnung: ergebnis.zusammenrechnung } : {}),
             }}
           />
         </>

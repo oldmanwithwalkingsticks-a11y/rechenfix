@@ -347,7 +347,9 @@ function bestimmeSvZone(regelEntgelt: number, steuerklasse: number): SvZone {
 /**
  * W167: Arbeitnehmeranteile eines Monats für ein Entgelt in einer festen Zone (laufender Monat oder
  * Auszahlungsmonat des Weihnachtsgelds).
- *  - minijob: nur RV, Gesamtbeitrag 18,6 % aus mindestens 175 € minus 15 % Arbeitgeberanteil.
+ *  - minijob: nur RV, Gesamtbeitrag 18,6 % aus mindestens 175 € minus 15 % Arbeitgeberanteil. In Steuerklasse VI
+ *    gibt es einen Hauptjob; wer dort schon rentenversicherungspflichtig ist, zahlt keinen Mindestbeitrag
+ *    (Minijob-Zentrale, „Rentenversicherungspflicht“, gelesen am 28.12.2026).
  *  - uebergang: BE_AN je Zweig, PV-Zuschlag aus BE_gesamt. Liegt das Monatsentgelt unter der
  *    Untergrenze (nur möglich, wenn das Weihnachtsgeld die Zone hebt), gilt BE = Entgelt × F, und der
  *    Arbeitnehmer trägt nur den PV-Zuschlag (Gemeinsames Rundschreiben vom 20.12.2022, Ziffer 4.3.3.2).
@@ -371,7 +373,7 @@ function anSvMonat(
     // W206: Cent kaufmännisch über anteilCent, wie im Minijob-Rechner (minijob.ts)
     const rv = eingabe.rvBefreit
       ? 0
-      : Math.max(0, r(anteilCent(Math.max(ae, RV_MINDESTBEMESSUNG_MINIJOB), 0.186) - anteilCent(ae, 0.15)));
+      : Math.max(0, r(anteilCent(eingabe.steuerklasse === 6 ? ae : Math.max(ae, RV_MINDESTBEMESSUNG_MINIJOB), 0.186) - anteilCent(ae, 0.15)));
     return { kv: privat ? eingabe.kvPrivatBeitrag : 0, rv, av: 0, pv: 0 };
   }
 
