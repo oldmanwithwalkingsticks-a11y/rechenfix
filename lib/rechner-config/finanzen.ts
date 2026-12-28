@@ -1,6 +1,11 @@
 import type { RechnerConfig } from './types';
 import { STEUERERMAESSIGUNG_35A, STEUERERSTATTUNG_DURCHSCHNITT } from '../berechnungen/steuererstattung';
 import { PENDLERPAUSCHALE_MAX_OHNE_AUTO } from '../berechnungen/pendlerpauschale';
+import { berechneBruttoNetto, SV_RECHENSTAND } from '../berechnungen/brutto-netto';
+import { berechneMinijob, getMinijobUmlagenProzent, type MinijobEingabe } from '../berechnungen/minijob';
+import { getAktuellerMindestlohn, getMinijobGrenzeMonat, MINDESTLOHN_2025 } from '../berechnungen/mindestlohn';
+import { DURCHSCHNITTSENTGELT_2026, getAktuellerRentenwert } from '../berechnungen/rente';
+import { getMinijobKvPauschaleProzent } from '../berechnungen/sv-parameter';
 import {
   berechneVergleich, ELTERNGELD_BETRAEGE, ELTERNGELD_EINKOMMENSGRENZE_2026, ELTERNGELD_EINKOMMENSGRENZE_GEBURT_2024, ELTERNGELD_VORGEBURT_DECKEL_2026,
 } from '../berechnungen/elterngeld';
@@ -25,6 +30,37 @@ const EG_START = EG(2500);
 const EG_2000 = EG(2000);
 const EG_TEILZEIT = EG(2000, 1200);
 const EG_WENIG = EG(2000, 500);
+
+// Minijob: Beträge und Jahre der Seite kommen aus dem Rechenkern, zum Rechenstand der Sozialversicherung (SV_RECHENSTAND). Steht die
+// Grenze oder die KV-Pauschale des Folgejahres schon fest, nennen die Texte sie mit; nach dem Umstellen fällt der Zusatz weg.
+const MJ_JAHR = SV_RECHENSTAND.getFullYear();
+const MJ_NEUJAHR = new Date(MJ_JAHR + 1, 0, 1);
+const MJ_GRENZE = getMinijobGrenzeMonat(SV_RECHENSTAND);
+const MJ_GRENZE_NEU = getMinijobGrenzeMonat(MJ_NEUJAHR);
+const MJ_LOHN = getAktuellerMindestlohn(SV_RECHENSTAND);
+const MJ = (verdienst: number, extra: Partial<MinijobEingabe> = {}) =>
+  berechneMinijob({ verdienst, art: 'gewerblich', rentenversicherungspflicht: true, ...extra }, SV_RECHENSTAND);
+const MJ_VOLL = MJ(MJ_GRENZE);
+const MJ_HAUSHALT = MJ(MJ_GRENZE, { art: 'privathaushalt' });
+const MJ_UML = getMinijobUmlagenProzent(SV_RECHENSTAND);
+const MJ_KV = getMinijobKvPauschaleProzent(SV_RECHENSTAND);
+const MJ_KV_NEU = getMinijobKvPauschaleProzent(MJ_NEUJAHR);
+const MJZ = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+const MJ2 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const MJ1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const MJ_NEU = MJ_GRENZE_NEU !== MJ_GRENZE;
+/** „2026: 603 €, ab 2027: 633 €“, nach dem Umstellen „2027: 633 €“. */
+const MJ_GRENZEN = `${MJ_JAHR}: ${MJ_GRENZE} €${MJ_NEU ? `, ab ${MJ_JAHR + 1}: ${MJ_GRENZE_NEU} €` : ''}`;
+const MJ_MIDI = `${MJ_JAHR}: ${MJ2(MJ_GRENZE + 0.01)} – 2.000 €${MJ_NEU ? `, ab ${MJ_JAHR + 1}: ${MJ2(MJ_GRENZE_NEU + 0.01)} – 2.000 €` : ''}`;
+const MJ_KV_AUSBLICK = MJ_KV_NEU !== MJ_KV
+  ? ` Ab 1. Januar ${MJ_JAHR + 1} beträgt die Pauschale zur Krankenversicherung ${MJZ(MJ_KV_NEU)} %: der allgemeine Beitragssatz von 14,6 % plus der durchschnittliche Zusatzbeitrag von ${MJZ(MJ_KV_NEU - 14.6)} % (§ 249b SGB V). Bei ${MJ_GRENZE_NEU} € sind das ${MJ2(berechneMinijob({ verdienst: MJ_GRENZE_NEU, art: 'gewerblich', rentenversicherungspflicht: true }, MJ_NEUJAHR).agKrankenversicherung)} € im Monat.`
+  : ` Die Pauschale zur Krankenversicherung ist der allgemeine Beitragssatz von 14,6 % plus der durchschnittliche Zusatzbeitrag von ${MJZ(MJ_KV - 14.6)} % (§ 249b SGB V, seit 2027; vorher 13 %).`;
+const MJ_RENTENWERT = getAktuellerRentenwert(SV_RECHENSTAND);
+/** Lohnsteuer im Monat bei Abrechnung nach persönlichen Merkmalen statt Pauschsteuer. */
+const MJ_LOHNSTEUER = (steuerklasse: 1 | 2 | 3 | 4 | 5 | 6) => berechneBruttoNetto({
+  bruttoMonat: MJ_GRENZE, steuerklasse, kirchensteuer: false, kirchensteuersatz: 9, kinderfreibetraege: 0, bundesland: '', kvArt: 'gesetzlich',
+  kvZusatzbeitrag: 2.9, kvPrivatBeitrag: 0, rvBefreit: false, abrechnungszeitraum: 'monat',
+}).lohnsteuer;
 
 export const finanzenRechner: RechnerConfig[] = [
   {
@@ -77,6 +113,8 @@ export const finanzenRechner: RechnerConfig[] = [
     quellen: [
       { titel: '§ 32a EStG: Einkommensteuertarif (Grundtabelle 2026)', url: 'https://www.gesetze-im-internet.de/estg/__32a.html' },
       { titel: '§ 39b EStG: Einbehaltung der Lohnsteuer', url: 'https://www.gesetze-im-internet.de/estg/__39b.html' },
+      { titel: '§ 257 SGB V: Zuschuss des Arbeitgebers zur privaten Krankenversicherung', url: 'https://www.gesetze-im-internet.de/sgb_5/__257.html', hinweis: 'Pflegeversicherung: § 61 SGB XI' },
+      { titel: '§ 55 SGB XI: Beitragssatz und Zuschlag für Kinderlose', url: 'https://www.gesetze-im-internet.de/sgb_11/__55.html' },
       { titel: 'BMF: Programmablaufplan für den Lohnsteuerabzug 2026', url: 'https://www.bundesfinanzministerium.de/Web/DE/Themen/Steuern/Steuerarten/Lohnsteuer/Programmablaufplan/programmablaufplan.html', hinweis: 'Verbindliche Berechnungsvorschrift für Lohnsteuer + Solidaritätszuschlag + Kirchensteuer' },
       { titel: 'Sozialversicherungs-Rechengrößenverordnung 2026', hinweis: 'BBG, Beitragsbemessungsgrenzen, BMAS-Bekanntmachung im Bundesgesetzblatt' },
     ],
@@ -3805,7 +3843,7 @@ export const finanzenRechner: RechnerConfig[] = [
   },
   {
     slug: 'minijob-rechner',
-    letzteAktualisierung: '2026-12-17',
+    letzteAktualisierung: '2026-12-28',
     titel: 'Minijob-Rechner',
     beschreibung: 'Minijob-Abgaben berechnen: Verdienst, Abgaben für Arbeitgeber und Arbeitnehmer sowie Übergang zum Midijob.',
     kategorie: 'Finanzen',
@@ -3814,218 +3852,215 @@ export const finanzenRechner: RechnerConfig[] = [
     metaDescription: 'Minijob berechnen: Netto-Verdienst, Abgaben Arbeitgeber und Arbeitnehmer ✓ Minijob-Grenze 2026 ✓ Midijob-Übergang ✓ KI-Erklärung.',
     keywords: ['minijob rechner', 'minijob 603 euro', 'minijob grenze 2026', 'minijob abgaben arbeitgeber', 'minijob netto', '520 euro job', '538 euro job', 'midijob rechner', 'minijob rentenversicherung', 'pauschalabgaben minijob'],
     icon: '💶',
-    beispiel: '603 € Minijob 2026 (gewerblich, mit RV-Pflicht) → AN-Netto 581,29 € (abzgl. 21,71 € RV-Eigenanteil) · AG-Gesamtkosten 790,95 € (+31,2 %) · bei Mindestlohn max. 10,0 Std./Woche.',
-    // W19-Goldstandard (YMYL): minijob-rechner auf volle Tiefe (15 Bausteine, ~1.560 W),
-    // Leitformat „statistik" (4× dominant). Werte aus SSOT gespiegelt (Stand 06/2026):
-    // MINIJOB_GRENZE_MONAT=603 € (Mindestlohn 13,90 € × 130/3, § 8 SGB IV); 2027 633 €
-    // (Mindestlohn 14,60 €); MIDIJOB_OBERGRENZE=2.000 € (§ 20 Abs. 2 SGB IV); AG-Pauschalen
-    // gewerblich 15/13/2/1,17 % ≈ 31,2 %, Privathaushalt 5/5/2/1,02/1,6 % ≈ 14,6 % (W167: Umlagen 2026
-    // U1 0,8 %, U2 0,22 %, Insolvenzgeld 0,15 % nur gewerblich, Unfall Privathaushalt 1,6 %; Minijob-Zentrale)
-    // (lib/berechnungen/minijob.ts); RV-Eigenanteil 3,6 %; Rentenpunkt = 51.944 €
-    // Durchschnittsentgelt (§ 69 SGB VI) → 0,14 EP/Jahr. Kein Autorenblock. erklaerung Fallback.
-    // W206: KV-Pauschale gewerblich ab 01.01.2027 17,5 % (14,6 % + Ø-Zusatzbeitrag 2,9 %, § 249b SGB V);
-    // minijob.ts schaltet zum Stichtag um, die Texte nennen beide Jahre.
-    // W207 (Karola-Bericht 25.11.2026): Grenze 603 €, Übergangsbereich 603,01 € und Jahresgrenze 7.236 € nur
-    // noch mit Jahr (2026, ab 2027 633 € / 633,01 € / 7.596 €); AN-Anteil bei 2.000 € rund 21 % statt ~20 %.
+    beispiel: `${MJ_GRENZE} € Minijob ${MJ_JAHR} (gewerblich, mit eigenem Rentenbeitrag) → ${MJ2(MJ_VOLL.nettoAN)} € netto · Arbeitgeber zahlt ${MJ2(MJ_VOLL.agGesamtkosten)} € (+${MJ1(MJ_VOLL.agAufschlagProzent)} %) · beim Mindestlohn höchstens ${MJ1(MJ_VOLL.maxStundenProWoche)} Stunden in der Woche.`,
+    // Quellen der Rechtsaussagen (gelesen am 28.12.2026): §§ 8, 8a SGB IV; §§ 5, 6, 11, 43, 52, 70, 76b, 163, 168, 172 SGB VI; § 249b
+    // SGB V; § 27 SGB III; §§ 35a, 40, 40a EStG; § 1 AAG; § 3 EFZG; §§ 1, 23 KSchG; §§ 17, 22 MiLoG; Minijob-Zentrale;
+    // Geringfügigkeits-Richtlinien 2026. Beträge aus lib/berechnungen/minijob.ts, siehe MJ am Dateianfang.
     contentBloecke: [
       {
         typ: 'text',
-        titel: 'Minijob 2026 — 603 Euro und die Mindestlohn-Kopplung',
-        html: `<p>Der Minijob — gesetzlich „geringfügige Beschäftigung" nach § 8 SGB IV — ist die in Deutschland am weitesten verbreitete Nebenbeschäftigung. Über sieben Millionen Menschen arbeiten im Minijob, häufig Studierende, Rentner, Eltern in der Familienphase oder Beschäftigte zusätzlich zum Hauptberuf.</p><p>Seit Oktober 2022 ist die Verdienstgrenze <strong>dynamisch an den Mindestlohn gekoppelt</strong>. Die Formel lautet: Mindestlohn × 130 ÷ 3, aufgerundet auf volle Euro. Sie unterstellt rund 43 Arbeitsstunden im Monat (gut 10 Wochenstunden) zum Mindestlohn. Bei einem Mindestlohn von 13,90 € (seit 01.01.2026) ergibt das eine Grenze von <strong>603 € pro Monat</strong> beziehungsweise 7.236 € im Jahr.</p><p>Steigt der Mindestlohn, steigt automatisch auch die Minijob-Grenze — eine politische Neufestsetzung ist nicht mehr nötig. Zum 1. Januar 2027 klettert der Mindestlohn auf 14,60 €, die Grenze damit auf <strong>633 €</strong> (Bekanntmachung im Bundesanzeiger vom 20.11.2025). Wer dauerhaft mehr verdient, wechselt in den Midijob-Übergangsbereich bis 2.000 €.</p>`,
+        titel: `Minijob ${MJ_JAHR}: ${MJ_GRENZE} Euro und die Kopplung an den Mindestlohn`,
+        html: `<p>Der Minijob heißt im Gesetz „geringfügige Beschäftigung“ (§ 8 SGB IV). Im Juni 2026 hatten 7,62 Millionen Menschen einen, viele zusätzlich zum Hauptberuf (Bundesagentur für Arbeit). Häufig sind es Studierende, Rentner und Eltern in der Familienphase.</p><p>Seit Oktober 2022 steigt die Verdienstgrenze mit dem Mindestlohn: <strong>Mindestlohn × 130 ÷ 3</strong>, aufgerundet auf volle Euro. Das entspricht zehn Wochenstunden zum Mindestlohn. Bei ${MJ2(MJ_LOHN)} € (seit 01.01.${MJ_JAHR}) sind es <strong>${MJ_GRENZE} € im Monat</strong> und ${MJZ(12 * MJ_GRENZE)} € im Jahr.${MJ_NEU ? ` Zum 1. Januar ${MJ_JAHR + 1} steigt der Mindestlohn auf ${MJ2(getAktuellerMindestlohn(MJ_NEUJAHR))} €, die Grenze damit auf <strong>${MJ_GRENZE_NEU} €</strong>.` : ''}</p><p>Es zählt der Durchschnitt: der Verdienst eines Jahres einschließlich Urlaubs- und Weihnachtsgeld, das sicher gezahlt wird, geteilt durch zwölf. Einzelne Monate dürfen darüber liegen, solange die Jahresgrenze hält. Wer regelmäßig mehr verdient, hat bis 2.000 € einen Midijob.</p>`,
       },
       {
         typ: 'statistik',
-        titel: 'Eckwerte Minijob 2026',
+        titel: `Eckwerte Minijob ${MJ_JAHR}`,
         werte: [
-          { label: 'Minijob-Grenze 2026', wert: '603 €/Monat', hinweis: 'Mindestlohn × 130 ÷ 3 (§ 8 SGB IV)' },
-          { label: 'Jahresgrenze 2026', wert: '7.236 €', hinweis: '12 × 603 €' },
-          { label: 'Mindestlohn 2026', wert: '13,90 €/h', hinweis: 'seit 01.01.2026' },
+          { label: `Minijob-Grenze ${MJ_JAHR}`, wert: `${MJ_GRENZE} €/Monat`, hinweis: 'Mindestlohn × 130 ÷ 3 (§ 8 SGB IV)' },
+          { label: `Jahresgrenze ${MJ_JAHR}`, wert: `${MJZ(12 * MJ_GRENZE)} €`, hinweis: `12 × ${MJ_GRENZE} €` },
+          { label: `Mindestlohn ${MJ_JAHR}`, wert: `${MJ2(MJ_LOHN)} €/h`, hinweis: `seit 01.01.${MJ_JAHR}` },
           { label: 'Max. Arbeitszeit', wert: 'rund 43 Std./Monat', hinweis: 'gut 10 Std./Woche zum Mindestlohn' },
           { label: 'Midijob-Obergrenze', wert: '2.000 €/Monat', hinweis: 'Übergangsbereich § 20 Abs. 2 SGB IV' },
-          { label: 'Grenze ab 2027', wert: '633 €/Monat', hinweis: 'mit Mindestlohn 14,60 €' },
+          MJ_NEU
+            ? { label: `Grenze ab ${MJ_JAHR + 1}`, wert: `${MJ_GRENZE_NEU} €/Monat`, hinweis: `mit Mindestlohn ${MJ2(getAktuellerMindestlohn(MJ_NEUJAHR))} €` }
+            : { label: `Zum Vergleich: Grenze ${MJ_JAHR - 1}`, wert: `${getMinijobGrenzeMonat(new Date(MJ_JAHR - 1, 6, 1))} €/Monat`, hinweis: `mit Mindestlohn ${MJ2(getAktuellerMindestlohn(new Date(MJ_JAHR - 1, 6, 1)))} €` },
         ],
       },
       {
         typ: 'tabelle',
         titel: 'Minijob, Midijob und reguläre Beschäftigung im Vergleich',
-        kopf: ['Beschäftigung', 'Monatsverdienst', 'Arbeitnehmer-Abgaben', 'Besonderheit'],
+        kopf: ['Beschäftigung', 'Monatsverdienst', 'Abzüge vom Lohn', 'Besonderheit'],
         zeilen: [
-          ['Minijob', 'bis 603 € (2026), ab 2027 bis 633 €', 'nur 3,6 % RV-Eigenanteil (Befreiung auf Antrag)', 'steuerfrei; Arbeitgeber zahlt Pauschalen'],
-          ['Midijob', '603,01 – 2.000 € (2026), ab 2027 633,01 – 2.000 €', 'reduziert, linear steigend', 'Übergangsbereich § 20 Abs. 2 SGB IV'],
-          ['Reguläre Beschäftigung', 'ab 2.000,01 €', 'voller AN-Anteil (2026 rund 21 %) + Lohnsteuer', 'volle Sozialversicherung'],
+          ['Minijob', `bis zur Grenze (${MJ_GRENZEN})`, 'nur 3,6 % zur Rentenversicherung (Befreiung auf Antrag)', 'Arbeitgeber zahlt Pauschalen'],
+          ['Midijob', MJ_MIDI, 'ermäßigte Beiträge, gleitend steigend', 'Übergangsbereich § 20 Abs. 2 SGB IV'],
+          ['Reguläre Beschäftigung', 'ab 2.000,01 €', 'volle Beiträge (rund 21 %, ohne Kinder rund 22 %) und Lohnsteuer', 'volle Sozialversicherung'],
         ],
-        fussnote: 'Im Minijob trägt der Arbeitgeber die Pauschalabgaben; im Midijob steigen die Arbeitnehmer-Beiträge gleitend bis zum vollen Satz bei 2.000 €.',
+        fussnote: 'Im Minijob trägt der Arbeitgeber die Pauschalabgaben. Im Midijob steigen Ihre Beiträge gleitend bis zum vollen Satz bei 2.000 €.',
       },
       {
         typ: 'text',
-        titel: 'Kurzfristige Beschäftigung — die zweite Minijob-Variante',
-        html: `<p>Das Gesetz kennt <strong>zwei Arten geringfügiger Beschäftigung</strong>. Die hier berechnete <strong>geringfügig entlohnte Beschäftigung</strong> (§ 8 Abs. 1 Nr. 1 SGB IV) ist der klassische Minijob mit Verdienstgrenze (2026: 603 €, ab 2027: 633 € im Monat), aber ohne zeitliche Begrenzung.</p><p>Daneben gibt es die <strong>kurzfristige Beschäftigung</strong> (§ 8 Abs. 1 Nr. 2 SGB IV): Sie ist von vornherein auf <strong>höchstens drei Monate oder 70 Arbeitstage</strong> im Kalenderjahr befristet — und hat <strong>keine Verdienstgrenze</strong>. Hier darf also auch mehr als die Minijob-Grenze verdient werden, solange die Zeitgrenze eingehalten wird. Typisch ist sie für Saison- und Ferienarbeit, etwa in der Ernte, der Gastronomie oder als Messehilfe.</p><p>Der Unterschied bei den Abgaben: Die kurzfristige Beschäftigung ist <strong>komplett sozialversicherungsfrei</strong> — es fallen weder Pauschalbeiträge zur Renten- noch zur Krankenversicherung an. Die Lohnsteuer wird individuell oder pauschal mit 25 % erhoben. Wer berufsmäßig arbeitet und auf das Einkommen angewiesen ist, kann die kurzfristige Variante allerdings nicht nutzen.</p>`,
+        titel: 'Kurzfristige Beschäftigung: die zweite Minijob-Variante',
+        html: `<p>Das Gesetz kennt <strong>zwei Arten geringfügiger Beschäftigung</strong>. Der Rechner oben gilt für den Minijob mit Verdienstgrenze (§ 8 Abs. 1 Nr. 1 SGB IV).</p><p>Die <strong>kurzfristige Beschäftigung</strong> (§ 8 Abs. 1 Nr. 2 SGB IV) hat keine Verdienstgrenze. Sie ist im Voraus auf höchstens <strong>drei Monate oder 70 Arbeitstage im Kalenderjahr</strong> begrenzt, in landwirtschaftlichen Betrieben auf 15 Wochen oder 90 Arbeitstage. Typisch sind Ferienjobs, Erntehilfe, Gastronomie und Messen. Wer die Arbeit berufsmäßig ausübt, für wen sie also wirtschaftlich nicht nebensächlich ist, darf dabei höchstens die Minijob-Grenze verdienen (${MJ_GRENZEN} im Monat).</p><p>Beiträge zur Kranken-, Pflege-, Renten- und Arbeitslosenversicherung fallen nicht an, für den Arbeitgeber aber die Umlagen und die Unfallversicherung. Die Lohnsteuer richtet sich nach den persönlichen Merkmalen. Pauschal 25 % sind nur möglich, wenn der Einsatz höchstens 18 zusammenhängende Arbeitstage dauert und im Schnitt höchstens 150 € am Tag und 19 € in der Stunde bringt. Wird jemand unvorhersehbar sofort gebraucht, entfällt die Grenze von 150 €. Für Aushilfen in der Landwirtschaft gibt es einen Satz von 5 % (§ 40a EStG).</p>`,
       },
       {
         typ: 'beispielrechnung',
-        titel: '603-Euro-Minijob 2026 aus Arbeitnehmer-Sicht',
+        titel: `${MJ_GRENZE}-Euro-Minijob ${MJ_JAHR} aus Sicht des Minijobbers`,
         schritte: [
-          { label: 'Brutto-Verdienst', formel: '603 € (2026)', ergebnis: '603,00 €' },
-          { label: 'RV-Eigenanteil (3,6 %, bei RV-Pflicht)', formel: '603 € (2026) × 3,6 %', ergebnis: '− 21,71 €' },
-          { label: 'Netto mit Rentenversicherung', formel: '603 € (2026) − 21,71 €', ergebnis: '581,29 €' },
-          { label: 'Netto bei RV-Befreiung', formel: '603 € (2026) − 0 €', ergebnis: '603,00 €' },
+          { label: 'Bruttoverdienst', formel: `${MJ_GRENZE} € (${MJ_JAHR})`, ergebnis: `${MJ2(MJ_GRENZE)} €` },
+          { label: 'Eigener Rentenbeitrag (3,6 %)', formel: `${MJ_GRENZE} € (${MJ_JAHR}) × 3,6 %`, ergebnis: `− ${MJ2(MJ_VOLL.rvEigenanteil)} €` },
+          { label: 'Netto mit eigenem Rentenbeitrag', formel: `${MJ_GRENZE} € (${MJ_JAHR}) − ${MJ2(MJ_VOLL.rvEigenanteil)} €`, ergebnis: `${MJ2(MJ_VOLL.nettoAN)} €` },
+          { label: 'Netto bei Befreiung', formel: `${MJ_GRENZE} € (${MJ_JAHR}) − 0 €`, ergebnis: `${MJ2(MJ_GRENZE)} €` },
         ],
-        fazit: 'Ohne RV-Befreiung bleiben 581,29 € netto, mit Befreiung das volle Brutto von 603 € (Grenze 2026). Lohnsteuer fällt für den Arbeitnehmer nicht an — sie ist mit der 2-%-Pauschale des Arbeitgebers abgegolten.',
+        fazit: `Mit eigenem Rentenbeitrag bleiben ${MJ2(MJ_VOLL.nettoAN)} €, bei Befreiung das volle Brutto von ${MJ_GRENZE} € (Grenze ${MJ_JAHR}). Lohnsteuer zahlen Sie nicht, wenn der Arbeitgeber wie üblich die Pauschsteuer von 2 % übernimmt.`,
       },
       {
         typ: 'text',
-        titel: 'Wer im Minijob arbeitet — typische Gruppen',
-        html: `<p>Der Minijob ist bewusst niedrigschwellig gestaltet und spricht sehr unterschiedliche Gruppen an. <strong>Studierende</strong> bessern neben dem Studium ihr Budget auf, ohne den studentischen Krankenversicherungsstatus oder den BAföG-Anspruch zu gefährden, solange sie die Minijob-Grenze einhalten (2026: 603 €, ab 2027: 633 € im Monat).</p><p><strong>Rentnerinnen und Rentner</strong> nutzen den Minijob, um die Rente aufzustocken — die Hinzuverdienstgrenzen bei der Altersrente sind seit 2023 entfallen, sodass ein Minijob neben der vollen Rente problemlos möglich ist. <strong>Eltern in der Familienphase</strong> bleiben über einen Minijob im Berufsleben, ohne den Anspruch auf die beitragsfreie Familienversicherung zu verlieren.</p><p><strong>Arbeitnehmer mit Hauptberuf</strong> dürfen genau einen Minijob abgabenfrei dazu ausüben. Für alle gilt: Der Minijob ist eine echte Beschäftigung mit Lohnabrechnung und vollen Arbeitnehmerrechten — kein rechtsfreier Raum. Wer den Stundenlohn mit anderen Tätigkeiten vergleichen will, nutzt den <a href="/finanzen/stundenlohn-rechner">Stundenlohn-Rechner</a>.</p>`,
+        titel: 'Wer im Minijob arbeitet: typische Gruppen',
+        html: `<p><strong>Studierende</strong> verdienen neben dem Studium dazu, ohne die studentische Krankenversicherung oder das BAföG zu gefährden, solange sie die Minijob-Grenze einhalten (${MJ_GRENZEN} im Monat).</p><p><strong>Rentnerinnen und Rentner</strong> dürfen neben der Altersrente seit 2023 unbegrenzt hinzuverdienen. Wer nach der Regelaltersgrenze eine volle Altersrente bezieht, zahlt im Minijob keinen eigenen Rentenbeitrag, ganz ohne Antrag. Auf diese Freiheit kann man schriftlich verzichten; dann erhöht der Beitrag die Rente (§ 5 Abs. 4 SGB VI).</p><p><strong>Eltern in der Familienphase</strong> bleiben im Berufsleben und behalten die beitragsfreie Familienversicherung, wenn neben dem Minijob kein weiteres nennenswertes Einkommen dazukommt.</p><p><strong>Beschäftigte mit Hauptberuf</strong> dürfen einen Minijob ausüben, ohne dass er mit dem Hauptjob zusammengerechnet wird. Wer den Stundenlohn mit anderen Tätigkeiten vergleichen will, nutzt den <a href="/finanzen/stundenlohn-rechner">Stundenlohn-Rechner</a>.</p>`,
       },
       {
         typ: 'text',
-        titel: 'Steuer & Abgaben: für Arbeitnehmer (fast) frei',
-        html: `<p>Der größte Vorteil des Minijobs für Arbeitnehmer: Er ist <strong>lohnsteuerfrei</strong> und — bis auf einen kleinen Rentenbeitrag — <strong>sozialabgabenfrei</strong>. Die gesamte Abgabenlast trägt der Arbeitgeber über Pauschalen, die er an die Minijob-Zentrale abführt.</p><p>Bei einem <strong>gewerblichen Minijob</strong> zahlt der Arbeitgeber 2026 rund <strong>31,2 %</strong> Pauschalabgaben zusätzlich zum Lohn: 15 % pauschale Rentenversicherung, 13 % pauschale Krankenversicherung, 2 % pauschale Lohnsteuer und 1,17 % Umlagen (U1 0,8 % für Krankheit, U2 0,22 % für Mutterschutz, Insolvenzgeldumlage 0,15 %), dazu der Beitrag zur Berufsgenossenschaft. Ab 1. Januar 2027 steigt die Pauschale zur Krankenversicherung auf den allgemeinen Beitragssatz von 14,6 % plus den durchschnittlichen Zusatzbeitrag von 2,9 %, zusammen <strong>17,5 %</strong> (§ 249b SGB V, geändert durch das GKV-Beitragssatzstabilisierungsgesetz). Im <strong>Privathaushalt</strong> sind die Pauschalen mit rund 14,6 % (5 % RV, 5 % KV, 2 % Steuer, 1,02 % Umlagen, 1,6 % Unfallversicherung) nicht einmal halb so hoch, weil der Staat haushaltsnahe Beschäftigung fördert. Dafür trägt der Minijobber dort einen höheren RV-Eigenanteil von 13,6 % — Privathaushalte können zudem 20 % der Kosten (höchstens 510 € pro Jahr) von der Steuer absetzen.</p><p>Der Arbeitnehmer muss den Minijob <strong>nicht in der Steuererklärung angeben</strong>; die 2-%-Pauschale gilt als abgegolten. Anders ist es nur, wenn der Arbeitgeber statt der Pauschale die individuelle Versteuerung über die Lohnsteuerklasse wählt — das lohnt fast nur in Steuerklasse I ohne weiteres Einkommen.</p>`,
+        titel: 'Steuer und Abgaben: wer was zahlt',
+        html: `<p>Fast alle Abgaben trägt der Arbeitgeber und überweist sie an die Minijob-Zentrale. Vom Lohn geht höchstens der eigene Beitrag zur Rentenversicherung ab. Lohnsteuer zahlen Minijobber nicht, wenn der Arbeitgeber die Pauschsteuer von 2 % übernimmt; das ist üblich, aber nicht Pflicht.</p><p>Bei einem <strong>gewerblichen Minijob</strong> sind es ${MJ_JAHR} höchstens <strong>${MJ1(MJ_VOLL.agAufschlagProzent)} %</strong> zusätzlich zum Lohn: 15 % Rentenversicherung, ${MJZ(MJ_KV)} % Krankenversicherung, 2 % Pauschsteuer und ${MJZ(MJ_UML.gewerblich)} % Umlagen (U1 ${MJZ(MJ_UML.u1)} % für Krankheit, U2 ${MJZ(MJ_UML.u2)} % für Mutterschutz, Insolvenzgeldumlage ${MJZ(MJ_UML.insolvenzgeld)} %). Dazu kommt der Beitrag zur Berufsgenossenschaft.${MJ_KV_AUSBLICK}</p><p>Weniger wird es in zwei Fällen. Die Pauschale zur Krankenversicherung entfällt, wenn der Minijobber <strong>privat versichert</strong> ist, etwa als Beamter. Und die Umlage U1 zahlen nur Arbeitgeber mit <strong>höchstens 30 Beschäftigten</strong> (§ 1 AAG).</p><p>Im <strong>Privathaushalt</strong> sind es rund ${MJ1(MJ_HAUSHALT.agAufschlagProzent)} % (5 % Rentenversicherung, 5 % Krankenversicherung, 2 % Steuer, ${MJZ(MJ_UML.privathaushalt)} % Umlagen, 1,6 % Unfallversicherung). Dafür ist der eigene Rentenbeitrag dort mit 13,6 % höher. Der Haushalt kann 20 % der Kosten, höchstens 510 € im Jahr, von seiner Steuer abziehen (§ 35a EStG).</p><p>Pauschal versteuerter Lohn gehört nicht in die Steuererklärung des Minijobbers.</p>`,
       },
       {
         typ: 'beispielrechnung',
-        titel: 'Arbeitgeber-Sicht 2026: Pauschalabgaben auf 603 €',
+        titel: `Aus Sicht des Arbeitgebers ${MJ_JAHR}: Pauschalabgaben auf ${MJ_GRENZE} €`,
         schritte: [
-          { label: 'Pauschale Rentenversicherung (15 %)', formel: '603 € (2026) × 15 %', ergebnis: '90,45 €' },
-          { label: 'Pauschale Krankenversicherung (13 %)', formel: '603 € (2026) × 13 %', ergebnis: '78,39 €' },
-          { label: 'Pauschale Lohnsteuer (2 %)', formel: '603 € (2026) × 2 %', ergebnis: '12,06 €' },
-          { label: 'Umlagen U1/U2/Insolvenz (1,17 %)', formel: '603 € (2026) × 0,8 % + × 0,22 % + × 0,15 %, je gerundet', ergebnis: '7,05 €' },
-          { label: 'Arbeitgeber-Gesamtkosten', formel: '603 € (2026) + 187,95 €', ergebnis: '790,95 €' },
+          { label: 'Pauschale Rentenversicherung (15 %)', formel: `${MJ_GRENZE} € (${MJ_JAHR}) × 15 %`, ergebnis: `${MJ2(MJ_VOLL.agRentenversicherung)} €` },
+          { label: `Pauschale Krankenversicherung (${MJZ(MJ_KV)} %)`, formel: `${MJ_GRENZE} € (${MJ_JAHR}) × ${MJZ(MJ_KV)} %`, ergebnis: `${MJ2(MJ_VOLL.agKrankenversicherung)} €` },
+          { label: 'Pauschsteuer (2 %)', formel: `${MJ_GRENZE} € (${MJ_JAHR}) × 2 %`, ergebnis: `${MJ2(MJ_VOLL.agLohnsteuer)} €` },
+          { label: `Umlagen U1, U2 und Insolvenzgeld (${MJZ(MJ_UML.gewerblich)} %)`, formel: `${MJ_GRENZE} € (${MJ_JAHR}) × ${MJZ(MJ_UML.u1)} % + × ${MJZ(MJ_UML.u2)} % + × ${MJZ(MJ_UML.insolvenzgeld)} %, je gerundet`, ergebnis: `${MJ2(MJ_VOLL.agUmlagen)} €` },
+          { label: 'Kosten des Arbeitgebers', formel: `${MJ_GRENZE} € (${MJ_JAHR}) + ${MJ2(MJ_VOLL.agAbgabenGesamt)} €`, ergebnis: `${MJ2(MJ_VOLL.agGesamtkosten)} €` },
         ],
-        fazit: 'Ein gewerblicher 603-€-Minijob kostet den Arbeitgeber 2026 rund 790,95 € — ein Aufschlag von etwa 31,2 % auf den Lohn, ohne den Beitrag zur Berufsgenossenschaft. Im Privathaushalt läge der Aufschlag bei rund 14,6 %. Ab 2027 beträgt die Pauschale zur Krankenversicherung 17,5 % statt 13 %; bei der neuen Grenze von 633 € sind das 110,78 € im Monat.',
+        fazit: `Ein gewerblicher Minijob mit ${MJ_GRENZE} € kostet den Arbeitgeber (${MJ_JAHR}) ${MJ2(MJ_VOLL.agGesamtkosten)} € im Monat, dazu kommt der Beitrag zur Berufsgenossenschaft. Ist der Minijobber privat versichert, sind es ${MJ2(MJ(MJ_GRENZE, { privatVersichert: true }).agGesamtkosten)} €, im Privathaushalt ${MJ2(MJ_HAUSHALT.agGesamtkosten)} €.`,
       },
       {
         typ: 'statistik',
-        titel: 'Pauschalabgaben: gewerblich vs. Privathaushalt',
+        titel: 'Pauschalabgaben: gewerblich und Privathaushalt',
         werte: [
-          { label: 'Gewerblich gesamt 2026', wert: '≈ 31,2 %', hinweis: '15 % RV + 13 % KV + 2 % LSt + 1,17 % Umlagen' },
-          { label: 'Privathaushalt gesamt 2026', wert: '≈ 14,6 %', hinweis: '5 % RV + 5 % KV + 2 % LSt + 1,02 % Umlagen + 1,6 % Unfall' },
-          { label: 'AG-Kosten gewerblich 2026 (603 €)', wert: '790,95 €', hinweis: '+187,95 € Pauschalen' },
+          { label: `Gewerblich ${MJ_JAHR}`, wert: `höchstens ${MJ1(MJ_VOLL.agAufschlagProzent)} %`, hinweis: `15 % RV + ${MJZ(MJ_KV)} % KV + 2 % Steuer + ${MJZ(MJ_UML.gewerblich)} % Umlagen` },
+          { label: `Privathaushalt ${MJ_JAHR}`, wert: `rund ${MJ1(MJ_HAUSHALT.agAufschlagProzent)} %`, hinweis: `5 % RV + 5 % KV + 2 % Steuer + ${MJZ(MJ_UML.privathaushalt)} % Umlagen + 1,6 % Unfall` },
+          { label: `Kosten gewerblich ${MJ_JAHR} (${MJ_GRENZE} €)`, wert: `${MJ2(MJ_VOLL.agGesamtkosten)} €`, hinweis: `+${MJ2(MJ_VOLL.agAbgabenGesamt)} € Pauschalen` },
+          { label: 'Minijobber privat versichert', wert: `${MJ2(MJ(MJ_GRENZE, { privatVersichert: true }).agGesamtkosten)} €`, hinweis: `${MJ_JAHR}, ohne Pauschale zur Krankenversicherung` },
           { label: 'Steuerbonus Privathaushalt', wert: '20 %, max. 510 €/Jahr', hinweis: 'haushaltsnahe Beschäftigung, § 35a EStG' },
-          { label: 'KV-Pauschale gewerblich ab 2027', wert: '17,5 %', hinweis: '14,6 % + Ø-Zusatzbeitrag 2,9 % (§ 249b SGB V)' },
-          { label: 'KV-Pauschale bei 633 € (2027)', wert: '110,78 €', hinweis: '633 € × 17,5 %, bisher 13 %' },
+          { label: 'KV-Pauschale gewerblich ab 2027', wert: `${MJZ(getMinijobKvPauschaleProzent(new Date(2027, 0, 1)))} %`, hinweis: '14,6 % + Ø-Zusatzbeitrag 2,9 % (§ 249b SGB V), bis 2026 13 %' },
         ],
       },
       {
         typ: 'text',
-        titel: 'Rentenversicherung im Minijob — Pflicht mit Befreiungsoption',
-        html: `<p>Seit 2013 sind Minijobs <strong>grundsätzlich rentenversicherungspflichtig</strong>. Der Arbeitgeber zahlt die 15-%-Pauschale ohnehin; der Arbeitnehmer stockt sie um seinen <strong>Eigenanteil von 3,6 %</strong> auf den vollen Beitragssatz von 18,6 % auf. Bei 603 € sind das 21,71 € im Monat. Im Privathaushalt zahlt der Arbeitgeber nur 5 %, der Eigenanteil beträgt dort 13,6 % (82,01 € bei 603 €). Unter 175 € Verdienst wird der volle Beitrag mindestens aus 175 € berechnet (§ 163 Abs. 8 SGB VI): Bei 150 € gewerblich zahlt der Arbeitgeber 22,50 €, der Minijobber 10,05 €.</p><p>Auf Antrag kann man sich von der Versicherungspflicht <strong>befreien lassen</strong> — dann entfällt der Eigenanteil und das volle Brutto wird ausgezahlt. Die Befreiung gilt für die Dauer des Minijobs. Seit 1. Juli 2026 lässt sie sich auf Antrag einmal aufheben; die Versicherungspflicht beginnt dann im Folgemonat (§ 6 Abs. 6 SGB VI).</p><p>Ob sie sich lohnt, ist eine Abwägung. <strong>Für die Versicherungspflicht</strong> spricht: Sie erwerben vollwertige Rentenpunkte, Ansprüche auf Erwerbsminderungsrente und Reha-Leistungen und erfüllen Wartezeiten für die Altersrente. Ein Jahr 603-€-Minijob bringt rund 0,14 Entgeltpunkte — etwa 6 € mehr Monatsrente. <strong>Gegen</strong> die Pflicht spricht: rund 22 € mehr Netto im Monat, gut 260 € im Jahr. Wer bereits im Hauptberuf Rentenansprüche aufbaut, kann sich meist bedenkenlos befreien lassen.</p>`,
+        titel: 'Rentenversicherung im Minijob: eigener Beitrag oder Befreiung',
+        html: `<p>Seit 2013 sind Minijobs <strong>rentenversicherungspflichtig</strong>. Der Arbeitgeber zahlt 15 %, der Minijobber stockt mit <strong>3,6 %</strong> auf den vollen Beitrag von 18,6 % auf. Bei ${MJ_GRENZE} € (${MJ_JAHR}) sind das ${MJ2(MJ_VOLL.rvEigenanteil)} € im Monat. Im Privathaushalt zahlt der Arbeitgeber nur 5 %, der eigene Beitrag beträgt dort 13,6 % (${MJ2(MJ_HAUSHALT.rvEigenanteil)} €).</p><p>Der Beitrag wird <strong>mindestens aus 175 €</strong> berechnet (§ 163 Abs. 8 SGB VI): Bei 150 € gewerblich zahlt der Arbeitgeber ${MJ2(MJ(150).agRentenversicherung)} €, der Minijobber ${MJ2(MJ(150).rvEigenanteil)} €. Der Mindestbeitrag gilt nicht, wenn jemand schon anderweitig rentenversicherungspflichtig ist: im Hauptjob, in der Ausbildung, wegen Pflege, Arbeitslosengeld I oder Kindererziehung, oder wenn mehrere Minijobs zusammen mindestens 175 € bringen.</p><p>Auf Antrag <strong>entfällt der eigene Beitrag</strong>. Auch dann entstehen Rentenpunkte, denn für die Pauschale des Arbeitgebers gibt es Zuschläge (§ 76b SGB VI). Bei ${MJ_GRENZE} € sind es ${MJ_VOLL.rentenpunkteBefreit.toLocaleString('de-DE')} Punkte im Jahr statt ${MJ_VOLL.rentenpunkteMitBeitrag.toLocaleString('de-DE')} mit eigenem Beitrag. Der eigene Beitrag kostet also ${MJ2(12 * MJ_VOLL.rvEigenanteil)} € im Jahr und bringt rund ${MJ2(MJ_VOLL.rentenplusEuroMonat)} € mehr Rente im Monat.</p><p>Für den eigenen Beitrag spricht vor allem der <strong>Schutz</strong>. Eine Rente wegen Erwerbsminderung setzt in der Regel drei Jahre Pflichtbeiträge in den letzten fünf Jahren voraus (§ 43 SGB VI), eine medizinische Reha oft sechs Monate in den letzten zwei Jahren (§ 11 SGB VI). Befreite Monate zählen dafür nicht. Auf die Wartezeiten der Altersrente bekommen Befreite für ein Jahr nur drei bis vier Monate angerechnet (§ 52 Abs. 2 SGB VI). Wer diese Zeiten schon im Hauptberuf erfüllt, verliert durch die Befreiung wenig.</p>`,
       },
       {
         typ: 'statistik',
-        titel: 'RV-Beitrag & Rentenpunkte im Minijob',
+        titel: 'Rentenbeitrag und Rentenpunkte im Minijob',
         werte: [
-          { label: 'AN-Eigenanteil RV', wert: '3,6 %', hinweis: '18,6 % gesamt − 15 % AG-Pauschale' },
-          { label: 'Eigenanteil bei 603 € (2026)', wert: '21,71 €/Monat', hinweis: '260,52 € im Jahr' },
-          { label: 'Entgeltpunkte pro Jahr', wert: '≈ 0,14', hinweis: '2026: 7.236 € ÷ 51.944 € Durchschnittsentgelt (§ 69 SGB VI)' },
-          { label: 'Rentenplus je Beitragsjahr', wert: '≈ 6 €/Monat', hinweis: '0,14 EP × aktueller Rentenwert' },
+          { label: 'Eigener Beitrag', wert: '3,6 %', hinweis: '18,6 % gesamt − 15 % vom Arbeitgeber' },
+          { label: `Eigener Beitrag bei ${MJ_GRENZE} € (${MJ_JAHR})`, wert: `${MJ2(MJ_VOLL.rvEigenanteil)} €/Monat`, hinweis: `${MJ2(12 * MJ_VOLL.rvEigenanteil)} € im Jahr` },
+          { label: 'Rentenpunkte im Jahr mit eigenem Beitrag', wert: MJ_VOLL.rentenpunkteMitBeitrag.toLocaleString('de-DE'), hinweis: `${MJ_JAHR}: ${MJZ(12 * MJ_GRENZE)} € ÷ ${MJZ(DURCHSCHNITTSENTGELT_2026)} € Durchschnittsentgelt (§ 69 SGB VI)` },
+          { label: 'Rentenpunkte im Jahr, befreit', wert: MJ_VOLL.rentenpunkteBefreit.toLocaleString('de-DE'), hinweis: 'davon 15 ÷ 18,6 (§ 76b SGB VI)' },
+          { label: 'Monatsrente aus einem Jahr', wert: `rund ${MJ1(12 * MJ_GRENZE / DURCHSCHNITTSENTGELT_2026 * MJ_RENTENWERT)}0 €`, hinweis: `befreit rund ${MJ1(12 * MJ_GRENZE / DURCHSCHNITTSENTGELT_2026 * MJ_RENTENWERT * 15 / 18.6)}0 €; Rentenwert ${MJ2(MJ_RENTENWERT)} €` },
         ],
       },
       {
         typ: 'text',
-        titel: 'Mehrere Jobs & der Sprung über die Grenze',
-        html: `<p>Neben einem sozialversicherungspflichtigen <strong>Hauptjob</strong> darf man <strong>einen</strong> Minijob ausüben, ohne dass er mit dem Hauptjob zusammengerechnet wird. Ein <strong>zweiter</strong> Minijob wird dagegen mit dem Hauptjob zusammengerechnet und ist in Kranken-, Pflege- und Rentenversicherung beitragspflichtig; nur die Arbeitslosenversicherung bleibt frei (§ 27 Abs. 2 SGB III). Er lohnt sich deshalb selten.</p><p>Auch <strong>mehrere Minijobs</strong> nebeneinander werden addiert: Übersteigt die Summe die Minijob-Grenze (2026: 603 €, ab 2027: 633 €), werden alle Beschäftigungen sozialversicherungspflichtig. Die <strong>Minijob-Zentrale</strong> überwacht das zentral über die Sozialversicherungsnummer.</p><p>Wer die Grenze <strong>dauerhaft überschreitet</strong>, rutscht in den Midijob oder eine reguläre Beschäftigung — rückwirkend können Sozialabgaben nachgefordert werden. Ein <strong>gelegentliches, unvorhersehbares Überschreiten</strong>, etwa durch eine Krankheitsvertretung, ist dagegen unschädlich: in höchstens zwei Kalendermonaten innerhalb eines Jahres, jeweils um höchstens den Betrag der Grenze (§ 8 Abs. 1b SGB IV). Auch Sonderzahlungen wie Urlaubs- oder Weihnachtsgeld zählen anteilig zur Grenze.</p>`,
+        titel: 'Mehrere Jobs und der Sprung über die Grenze',
+        html: `<p>Neben einem sozialversicherungspflichtigen <strong>Hauptjob</strong> bleibt <strong>ein</strong> Minijob für sich, der zuerst aufgenommene. Jeder <strong>weitere</strong> wird mit dem Hauptjob zusammengerechnet und ist in Kranken-, Pflege- und Rentenversicherung beitragspflichtig; nur die Arbeitslosenversicherung bleibt frei (§ 27 Abs. 2 SGB III).</p><p>Ohne Hauptjob zählen <strong>mehrere Minijobs</strong> zusammen. Liegt die Summe über der Grenze (${MJ_GRENZEN}), sind alle versicherungspflichtig. Die Pflicht beginnt dann erst mit dem Bescheid der Minijob-Zentrale, außer der Arbeitgeber hat die Klärung vorsätzlich oder grob fahrlässig versäumt (§ 8 Abs. 2 SGB IV). Sagen Sie deshalb jedem Arbeitgeber, welche Jobs Sie noch haben.</p><p>Steigt der Verdienst <strong>auf Dauer über die Grenze</strong>, ist der Job von dem Tag an kein Minijob mehr. Für die Zeit davor bleibt es dabei. Ein <strong>unvorhersehbares Überschreiten</strong>, etwa durch eine Krankheitsvertretung, schadet auch über die Jahresgrenze hinaus nicht: in höchstens zwei Monaten innerhalb eines Zeitjahres und jeweils bis zum Doppelten der Grenze (§ 8 Abs. 1b SGB IV). ${MJ_JAHR} sind so bis zu ${MJZ(14 * MJ_GRENZE)} € im Jahr möglich.</p>`,
       },
       {
         typ: 'text',
-        titel: 'Volle Arbeitnehmerrechte trotz Minijob',
-        html: `<p>Ein verbreiteter Irrtum: Der Minijob sei ein „Job zweiter Klasse" mit weniger Rechten. Das Gegenteil ist richtig — <strong>Minijobber haben dieselben arbeitsrechtlichen Ansprüche</strong> wie Vollzeitbeschäftigte, nur anteilig zur Arbeitszeit.</p><p>Dazu zählen der <strong>gesetzliche Mindestlohn</strong> (13,90 € seit 2026), <strong>bezahlter Urlaub</strong> (mindestens vier Wochen pro Jahr, bei Fünf-Tage-Woche 20 Tage, anteilig bei weniger Arbeitstagen), <strong>Lohnfortzahlung im Krankheitsfall</strong> für bis zu sechs Wochen und an gesetzlichen Feiertagen sowie der allgemeine Kündigungsschutz.</p><p>Auch der <strong>Mutterschutz</strong> und der Anspruch auf ein Arbeitszeugnis gelten. Der Arbeitgeber ist zudem verpflichtet, die Arbeitszeit aufzuzeichnen (§ 17 MiLoG). Wichtig zu wissen: Im Minijob besteht <strong>kein</strong> eigener Anspruch auf Krankengeld oder Arbeitslosengeld, weil dafür keine Beiträge zur Kranken- und Arbeitslosenversicherung fließen — nur die Rentenversicherung ist (optional) einbezogen.</p>`,
+        titel: 'Volle Arbeitnehmerrechte im Minijob',
+        html: `<p>Minijobber haben <strong>dieselben Rechte</strong> wie andere Beschäftigte, nur anteilig zur Arbeitszeit: den gesetzlichen Mindestlohn (${MJ2(MJ_LOHN)} € seit 01.01.${MJ_JAHR}), bezahlten Urlaub von mindestens vier Wochen im Jahr, Lohn an Feiertagen und Lohn bei Krankheit für bis zu sechs Wochen, sobald der Job vier Wochen besteht (§ 3 EFZG).</p><p>Das Kündigungsschutzgesetz gilt nach sechs Monaten, wenn der Betrieb mehr als zehn Beschäftigte hat (§§ 1, 23 KSchG); die gesetzlichen Kündigungsfristen gelten immer. Auch Mutterschutz und ein Arbeitszeugnis stehen Minijobbern zu. Der Arbeitgeber muss die Arbeitszeit aufzeichnen, im Privathaushalt nicht (§ 17 MiLoG).</p><p>Krankengeld und Arbeitslosengeld gibt es aus dem Minijob nicht. Die Pauschale des Arbeitgebers zur Krankenversicherung begründet keinen Anspruch, und zur Arbeitslosenversicherung zahlt niemand etwas.</p>`,
       },
       {
         typ: 'tabelle',
-        titel: 'Mindestlohn → Minijob-Grenze (2025–2027)',
+        titel: 'Mindestlohn und Minijob-Grenze (2025–2027)',
         kopf: ['Jahr', 'Mindestlohn', 'Minijob-Grenze/Monat', 'Jahresgrenze'],
-        zeilen: [
-          ['2025', '12,82 €', '556 €', '6.672 €'],
-          ['2026', '13,90 €', '603 €', '7.236 €'],
-          ['2027', '14,60 €', '633 €', '7.596 €'],
-        ],
-        fussnote: 'Formel: Mindestlohn × 130 ÷ 3, auf volle Euro gerundet. Die Grenze steigt automatisch mit dem Mindestlohn (§ 8 Abs. 1a SGB IV). Stand 06/2026.',
+        zeilen: [2025, 2026, 2027].map(jahr => {
+          const tag = new Date(jahr, 6, 1);
+          return [String(jahr), `${MJ2(jahr === 2025 ? MINDESTLOHN_2025 : getAktuellerMindestlohn(tag))} €`, `${jahr === 2025 ? 556 : getMinijobGrenzeMonat(tag)} €`, `${MJZ(12 * (jahr === 2025 ? 556 : getMinijobGrenzeMonat(tag)))} €`];
+        }),
+        fussnote: 'Formel: Mindestlohn × 130 ÷ 3, auf volle Euro aufgerundet (§ 8 Abs. 1a SGB IV). Die Grenzen 2026 und 2027 stehen im Bundesanzeiger vom 20.11.2025.',
       },
       {
         typ: 'statistik',
-        titel: 'Midijob-Entlastung im Übergangsbereich',
+        titel: 'Midijob: ermäßigte Beiträge im Übergangsbereich',
         werte: [
-          { label: 'Übergangsbereich 2026', wert: '603,01 – 2.000 €', hinweis: '§ 20 Abs. 2 SGB IV; ab 2027 633,01 – 2.000 €' },
-          { label: 'AN-Beitrag am unteren Rand', wert: 'nahe 0 %', hinweis: '2026 ab 603,01 €, ab 2027 ab 633,01 €; steigt linear' },
-          { label: 'AN-Beitrag bei 2.000 €', wert: 'voller Satz (rund 21 %)', hinweis: 'Ende des Übergangsbereichs, Satz 2026' },
+          { label: 'Übergangsbereich', wert: 'bis 2.000 €', hinweis: `${MJ_MIDI} (§ 20 Abs. 2 SGB IV)` },
+          { label: 'Beitrag am unteren Rand', wert: 'nahe 0 %', hinweis: 'ein Cent über der Minijob-Grenze; steigt gleitend' },
+          { label: 'Beitrag bei 2.000 €', wert: 'voller Satz (rund 21 %)', hinweis: 'Ende des Übergangsbereichs; ohne Kinder rund 22 %' },
           { label: 'Rentenanspruch', wert: 'volle Entgeltpunkte', hinweis: 'aus dem tatsächlichen Verdienst (§ 70 Abs. 1a SGB VI)' },
         ],
       },
       {
         typ: 'vergleich',
         titel: 'Minijob und Midijob im Direktvergleich',
-        spalteA: 'Minijob (2026 bis 603 €, ab 2027 bis 633 €)',
-        spalteB: 'Midijob (2026 ab 603,01 €, ab 2027 ab 633,01 €, bis 2.000 €)',
+        spalteA: `Minijob (${MJ_GRENZEN})`,
+        spalteB: `Midijob (${MJ_MIDI})`,
         zeilen: [
-          { kriterium: 'Arbeitnehmer-Abgaben', a: 'nur 3,6 % RV-Eigenanteil, Befreiung auf Antrag', b: 'reduziert, linear bis voller Satz' },
-          { kriterium: 'Lohnsteuer', a: '2 % Pauschale (Arbeitgeber trägt)', b: 'nach Steuerklasse, oft 0 € bei Klasse I' },
-          { kriterium: 'Krankenversicherung', a: 'kein eigener Anspruch', b: 'voller Versicherungsschutz' },
-          { kriterium: 'Arbeitslosenversicherung', a: 'nicht einbezogen', b: 'einbezogen (Anspruch auf ALG)' },
-          { kriterium: 'Rentenpunkte', a: 'nur bei RV-Pflicht', b: 'volle Entgeltpunkte' },
+          { kriterium: 'Beiträge vom Lohn', a: 'nur 3,6 % zur Rentenversicherung, Befreiung auf Antrag', b: 'ermäßigt, gleitend bis zum vollen Satz' },
+          { kriterium: 'Lohnsteuer', a: '2 % Pauschsteuer, zahlt üblicherweise der Arbeitgeber', b: 'nach Steuerklasse, in Klasse I oft 0 €' },
+          { kriterium: 'Krankenversicherung', a: 'keine eigene Versicherung durch den Job', b: 'voller Versicherungsschutz' },
+          { kriterium: 'Arbeitslosenversicherung', a: 'nicht einbezogen', b: 'einbezogen (Anspruch auf Arbeitslosengeld)' },
+          { kriterium: 'Rentenpunkte', a: 'volle Punkte mit eigenem Beitrag, kleinere Zuschläge bei Befreiung', b: 'volle Punkte' },
         ],
       },
       {
         typ: 'checkliste',
         titel: 'Minijob richtig anmelden',
         punkte: [
-          'Arbeitsvertrag schließen — auch im Minijob gelten Mindestlohn, Urlaubsanspruch und Lohnfortzahlung im Krankheitsfall.',
-          'Anmeldung bei der Minijob-Zentrale (Knappschaft-Bahn-See) durch den Arbeitgeber.',
-          'Sozialversicherungsnummer des Arbeitnehmers bereithalten.',
-          'Entscheidung zur Rentenversicherung treffen: Pflicht (Standard) oder schriftlicher Befreiungsantrag.',
-          'Prüfen, ob bereits ein anderer Minijob besteht — die Verdienste werden zusammengerechnet.',
-          'Arbeitszeit dokumentieren — im Minijob besteht Aufzeichnungspflicht (§ 17 MiLoG).',
-          'Bei Beschäftigung im Privathaushalt: das Haushaltsscheck-Verfahren der Minijob-Zentrale nutzen.',
+          'Arbeitsvertrag schließen: Mindestlohn, Urlaub und Lohnfortzahlung bei Krankheit gelten auch im Minijob.',
+          'Der Arbeitgeber meldet den Job bei der Minijob-Zentrale (Knappschaft-Bahn-See) an.',
+          'Sozialversicherungsnummer bereithalten.',
+          'Entscheiden, ob Sie den eigenen Rentenbeitrag zahlen (Regelfall) oder die Befreiung beantragen, schriftlich oder elektronisch.',
+          'Dem Arbeitgeber alle anderen Jobs nennen. Mehrere Minijobs werden zusammengerechnet.',
+          'Arbeitszeit aufzeichnen (Pflicht nach § 17 MiLoG, im Privathaushalt nicht).',
+          'Im Privathaushalt das Haushaltsscheck-Verfahren der Minijob-Zentrale nutzen.',
         ],
       },
       {
         typ: 'infobox',
         variante: 'tipp',
-        titel: 'RV-Befreiung schriftlich beim Arbeitgeber beantragen',
-        text: 'Wer auf den 3,6-%-Eigenanteil zur Rentenversicherung verzichten möchte, muss die Befreiung schriftlich beim Arbeitgeber beantragen — sie gilt erst ab dem Folgemonat und für die gesamte Dauer des Minijobs, ein Widerruf ist nicht möglich. Überlegen Sie daher vorab, ob Sie die rund 22 € mehr Netto im Monat dem Aufbau vollwertiger Rentenansprüche vorziehen. Wer keinen anderweitigen Rentenanspruch aufbaut, fährt mit der Versicherungspflicht meist besser.',
+        titel: 'Befreiung von der Rentenversicherung beim Arbeitgeber beantragen',
+        text: 'Den Antrag geben Sie schriftlich oder elektronisch Ihrem Arbeitgeber, im Privathaushalt über den Haushaltsscheck. Die Befreiung wirkt ab Beginn des Monats, in dem der Antrag eingeht, wenn der Arbeitgeber ihn rechtzeitig meldet. Sie gilt für alle Minijobs, die Sie gleichzeitig haben. Seit 1. Juli 2026 können Sie sie einmal wieder aufheben lassen; die Versicherungspflicht beginnt dann im Folgemonat und gilt bis zum Ende der Beschäftigung (§ 6 Abs. 1b, 4 und 6 SGB VI).',
       },
       {
         typ: 'infobox',
         variante: 'hinweis',
-        titel: 'Keine Sozialversicherungsberatung — Minijob-Zentrale ist zuständig',
-        text: 'Dieser Rechner liefert eine unverbindliche Orientierung und ersetzt keine Steuer- oder Sozialversicherungsberatung. Verbindlich zuständig für Minijobs ist die Minijob-Zentrale der Knappschaft-Bahn-See — dort werden Anmeldung, Beiträge und Befreiungen verwaltet. Bei Fragen zur individuellen Renten- oder Steuerwirkung helfen die Deutsche Rentenversicherung, ein Lohnsteuerhilfeverein oder die Steuerberatung weiter.',
+        titel: 'Verbindliche Auskunft gibt die Minijob-Zentrale',
+        text: 'Dieser Rechner liefert eine unverbindliche Orientierung und ersetzt keine Steuer- oder Sozialversicherungsberatung. Zuständig für Minijobs ist die Minijob-Zentrale der Knappschaft-Bahn-See: Dort werden Anmeldung, Beiträge und Befreiungen verwaltet. Bei Fragen zur Rente hilft die Deutsche Rentenversicherung, bei Steuerfragen ein Lohnsteuerhilfeverein oder die Steuerberatung.',
       },
     ],
     faq: [
       {
-        frage: 'Wie viel darf ich im Minijob 2026 verdienen?',
-        antwort: 'Die Minijob-Grenze liegt 2026 bei 603 Euro monatlich. Sie ist seit 2022 dynamisch an den gesetzlichen Mindestlohn gekoppelt und wird automatisch angepasst. Ein gelegentliches Überschreiten (höchstens zweimal pro Jahr durch unvorhergesehene Mehrarbeit) ist erlaubt. Wer dauerhaft mehr verdient, rutscht in den Midijob-Übergangsbereich bis 2.000 Euro.',
+        frage: `Wie viel darf ich im Minijob ${MJ_JAHR} verdienen?`,
+        antwort: `Im Schnitt ${MJ_GRENZE} € im Monat, also ${MJZ(12 * MJ_GRENZE)} € im Jahr${MJ_NEU ? ` (${MJ_JAHR}; ab ${MJ_JAHR + 1} ${MJ_GRENZE_NEU} € und ${MJZ(12 * MJ_GRENZE_NEU)} €)` : ''}. Die Grenze steigt mit dem Mindestlohn. Einzelne Monate dürfen mehr bringen, solange die Jahresgrenze hält; Urlaubs- und Weihnachtsgeld zählen mit. Unvorhersehbare Mehrarbeit darf sogar darüber hinausgehen, in höchstens zwei Monaten innerhalb eines Jahres und jeweils bis zum Doppelten der Grenze. Wer regelmäßig mehr verdient, hat bis 2.000 € einen Midijob.`,
       },
       {
         frage: 'Welche Abgaben zahlt der Arbeitgeber beim Minijob?',
-        antwort: 'Bei einem gewerblichen Minijob zahlt der Arbeitgeber 2026 rund 31,2 % Pauschalabgaben: 15 % pauschale Rentenversicherung, 13 % pauschale Krankenversicherung, 2 % pauschale Lohnsteuer und 1,17 % für Umlagen (U1, U2, Insolvenzgeld), dazu den Beitrag zur Berufsgenossenschaft. Ab 1. Januar 2027 beträgt die Pauschale zur Krankenversicherung 14,6 % plus den durchschnittlichen Zusatzbeitrag von 2,9 %, zusammen 17,5 % (§ 249b SGB V). Bei einem Minijob im Privathaushalt sind die Abgaben mit rund 14,6 % deutlich niedriger, darin enthalten 1,6 % Unfallversicherung; die Pauschale zur Krankenversicherung bleibt dort bei 5 %.',
+        antwort: `Bei einem gewerblichen Minijob sind es ${MJ_JAHR} höchstens ${MJ1(MJ_VOLL.agAufschlagProzent)} % des Lohns: 15 % Rentenversicherung, ${MJZ(MJ_KV)} % Krankenversicherung, 2 % Pauschsteuer und ${MJZ(MJ_UML.gewerblich)} % Umlagen (U1, U2, Insolvenzgeld), dazu der Beitrag zur Berufsgenossenschaft. Für privat Versicherte entfällt die Pauschale zur Krankenversicherung, in Betrieben mit mehr als 30 Beschäftigten die Umlage U1.${MJ_KV_AUSBLICK} Im Privathaushalt sind es rund ${MJ1(MJ_HAUSHALT.agAufschlagProzent)} %, darin 1,6 % Unfallversicherung; die Pauschale zur Krankenversicherung bleibt dort bei 5 %.`,
       },
       {
         frage: 'Ist ein Minijob steuerfrei?',
-        antwort: 'Für den Arbeitnehmer: Ja. Der Minijob ist lohnsteuerfrei, da der Arbeitgeber 2 % pauschale Lohnsteuer abführt. Diese 2 % werden in der Regel vom Arbeitgeber übernommen. Der Minijob muss nicht in der Einkommensteuererklärung angegeben werden. Für den Arbeitnehmer ist der Minijob also komplett steuerfrei — auch neben einem Hauptjob.',
+        antwort: 'Für Sie meistens ja. Üblich ist die Pauschsteuer von 2 %, die der Arbeitgeber zahlt; er darf sie allerdings vom Lohn abziehen, wenn das vereinbart ist. Pauschal versteuerter Lohn gehört nicht in Ihre Einkommensteuererklärung, auch nicht neben einem Hauptjob. Rechnet der Arbeitgeber stattdessen nach Ihrer Steuerklasse ab, zählt der Lohn zu Ihren übrigen Einkünften.',
       },
       {
         frage: 'Soll ich mich von der Rentenversicherung befreien lassen?',
-        antwort: 'Das hängt von Ihrer Situation ab. Der AN-Eigenanteil beträgt 3,6 % — bei 603 € (Grenze 2026) also rund 22 €/Monat. Eine Befreiung bringt Ihnen dieses Geld zusätzlich aufs Konto, Sie verlieren aber Rentenansprüche, Erwerbsminderungsschutz und Anspruch auf Reha-Leistungen. Wer bereits anderweitig Rentenansprüche aufbaut (Hauptjob, Beamte), kann sich guten Gewissens befreien lassen. Für Personen ohne weitere Alterssicherung lohnt sich die Pflicht.',
+        antwort: `Das hängt davon ab, wie Sie sonst abgesichert sind. Der eigene Beitrag beträgt 3,6 %, bei ${MJ_GRENZE} € (Grenze ${MJ_JAHR}) also ${MJ2(MJ_VOLL.rvEigenanteil)} € im Monat. An der späteren Rente ändert er wenig: Auch wer befreit ist, bekommt aus der Pauschale des Arbeitgebers Zuschläge; der eigene Beitrag bringt für ein Jahr rund ${MJ2(MJ_VOLL.rentenplusEuroMonat)} € mehr im Monat. Wichtiger ist der Schutz bei Erwerbsminderung und bei Reha, denn dafür zählen Pflichtbeiträge. Wer sie schon im Hauptjob zahlt, verliert durch die Befreiung wenig. Ist der Minijob Ihre einzige Beschäftigung, spricht viel für den eigenen Beitrag. Seit Juli 2026 lässt sich die Befreiung einmal wieder aufheben.`,
       },
       {
         frage: 'Was passiert, wenn ich die Minijob-Grenze überschreite?',
-        antwort: 'Bei dauerhaftem Überschreiten wird der Minijob rückwirkend zu einem sozialversicherungspflichtigen Midijob oder regulären Beschäftigungsverhältnis. Das kann Nachzahlungen für Sozialabgaben und Steuern auslösen. Ein unvorhergesehenes, gelegentliches Überschreiten (höchstens 2 Monate pro Jahr) ist jedoch unschädlich, solange es durch plötzliche Mehrarbeit (z.B. Krankheitsvertretung) begründet ist und das Jahreslimit nicht überschritten wird.',
+        antwort: `Drei Fälle. Bleibt das Jahr unter der Jahresgrenze (${MJ_JAHR}: ${MJZ(12 * MJ_GRENZE)} €), schaden einzelne höhere Monate nicht. Liegt es darüber, weil Sie unvorhersehbar mehr arbeiten mussten, etwa als Krankheitsvertretung, bleibt es ein Minijob: in höchstens zwei Monaten innerhalb eines Zeitjahres und jeweils bis zum Doppelten der Grenze, ${MJ_JAHR} also bis ${MJZ(14 * MJ_GRENZE)} € im Jahr. Steigt der Verdienst auf Dauer, sind Sie von diesem Tag an versicherungspflichtig, bis 2.000 € als Midijob. Für die Zeit davor bleibt es beim Minijob.`,
       },
       {
         frage: 'Kann ich mehrere Minijobs haben?',
-        antwort: 'Grundsätzlich ja, aber Vorsicht: Die Verdienste aus allen Minijobs werden zusammengerechnet. Übersteigen sie insgesamt die Minijob-Grenze (2026: 603 €, ab 2027: 633 €), sind alle Beschäftigungen sozialversicherungspflichtig. Neben einem Hauptjob ist immer nur ein Minijob abgabenfrei — jeder weitere Minijob wird zum Hauptjob addiert und ist voll beitragspflichtig. Die Minijob-Zentrale überwacht dies automatisch.',
+        antwort: `Ja, aber die Verdienste zählen zusammen. Liegt die Summe über der Minijob-Grenze (${MJ_GRENZEN}), sind alle Jobs sozialversicherungspflichtig. Neben einem sozialversicherungspflichtigen Hauptjob bleibt nur der zuerst aufgenommene Minijob für sich. Jeder weitere wird zum Hauptjob gerechnet und ist in Kranken-, Pflege- und Rentenversicherung beitragspflichtig, in der Arbeitslosenversicherung nicht. Die Minijob-Zentrale gleicht die Meldungen ab.`,
       },
       {
-        frage: 'Pauschale oder individuelle Versteuerung — was ist günstiger?',
-        antwort: 'Der Arbeitgeber darf nach § 40a Abs. 2 EStG wählen: Pauschale 2 %-Lohnsteuer (Standard) ODER individuelle Versteuerung über die Lohnsteuerkarte des Arbeitnehmers. Die individuelle Variante lohnt sich praktisch nur in einer Konstellation: Steuerklasse I UND der Minijob ist das einzige Einkommen — dann liegt das Jahresbrutto (2026 höchstens 7.236 €, ab 2027 7.596 €) unter dem Grundfreibetrag (2026: 12.348 €), es fällt 0 € Lohnsteuer an, und der AN bekommt das Brutto voll ausgezahlt. Bei Steuerklasse V oder VI oder bei weiteren Einkünften verschlechtert die individuelle Versteuerung das Netto oft deutlich. Unser Rechner zeigt aktuell die Pauschal-Variante — für die Individual-Berechnung den [Brutto-Netto-Rechner](/finanzen/brutto-netto-rechner) nutzen.',
+        frage: 'Pauschsteuer oder Abrechnung nach Steuerklasse: Was ist günstiger?',
+        antwort: `Der Arbeitgeber wählt zwischen der Pauschsteuer von 2 % und Ihren persönlichen Lohnsteuermerkmalen (§ 40a Abs. 2 EStG). In den Steuerklassen I bis IV fällt bei ${MJ_GRENZE} € im Monat (${MJ_JAHR}) keine Lohnsteuer an, in Klasse V sind es ${MJ2(MJ_LOHNSTEUER(5))} €, in Klasse VI ${MJ2(MJ_LOHNSTEUER(6))} €. In den Klassen I bis IV spart also der Arbeitgeber seine 2 %, Ihr Netto bleibt gleich. Dafür gehört der Lohn dann in Ihre Steuererklärung und zählt zu Ihren übrigen Einkünften. Der Rechner oben zeigt die Pauschsteuer; die Abrechnung nach Steuerklasse zeigt der [Brutto-Netto-Rechner](/finanzen/brutto-netto-rechner).`,
       },
     ],
     quellen: [
-      { titel: '§ 8 SGB IV: Geringfügige Beschäftigung', url: 'https://www.gesetze-im-internet.de/sgb_4/__8.html', hinweis: 'Minijob-Definition; Grenze = Mindestlohn × 130 ÷ 3' },
-      { titel: '§ 20 SGB IV: Übergangsbereich (Midijob)', url: 'https://www.gesetze-im-internet.de/sgb_4/__20.html', hinweis: 'Abs. 2 und 2a: Übergangsbereich 2026 603,01 – 2.000 €, ab 2027 633,01 – 2.000 €' },
-      { titel: 'Minijob-Zentrale (Knappschaft-Bahn-See)', url: 'https://www.minijob-zentrale.de', hinweis: 'Grenze 603 €/Monat (2026); zuständige Meldestelle' },
+      { titel: '§ 8 SGB IV: Geringfügige Beschäftigung', url: 'https://www.gesetze-im-internet.de/sgb_4/__8.html', hinweis: 'Grenze, kurzfristige Beschäftigung, Überschreiten, mehrere Jobs' },
+      { titel: '§ 20 SGB IV: Übergangsbereich (Midijob)', url: 'https://www.gesetze-im-internet.de/sgb_4/__20.html', hinweis: `Abs. 2 und 2a: ${MJ_MIDI}` },
+      { titel: '§ 6 SGB VI: Befreiung von der Versicherungspflicht', url: 'https://www.gesetze-im-internet.de/sgb_6/__6.html', hinweis: 'Abs. 1b, 4 und 6: Antrag, Beginn, einmalige Aufhebung seit 01.07.2026' },
+      { titel: '§ 76b SGB VI: Zuschläge an Entgeltpunkten für befreite Minijobber', url: 'https://www.gesetze-im-internet.de/sgb_6/__76b.html', hinweis: 'Rentenpunkte aus der Pauschale des Arbeitgebers' },
       { titel: '§ 249b SGB V: Beitrag des Arbeitgebers bei geringfügiger Beschäftigung', url: 'https://www.gesetze-im-internet.de/sgb_5/__249b.html', hinweis: 'Pauschale zur Krankenversicherung: 13 % bis 2026, ab 01.01.2027 allgemeiner Beitragssatz plus durchschnittlicher Zusatzbeitrag (GKV-Beitragssatzstabilisierungsgesetz, BGBl. 2026 I Nr. 228)' },
+      { titel: '§ 40a EStG: Pauschalierung der Lohnsteuer', url: 'https://www.gesetze-im-internet.de/estg/__40a.html', hinweis: '2 % im Minijob, 25 % und 5 % bei Aushilfen' },
+      { titel: 'Minijob-Zentrale (Knappschaft-Bahn-See)', url: 'https://www.minijob-zentrale.de', hinweis: 'Abgaben, Umlagen, Rentenversicherungspflicht; zuständige Meldestelle' },
+      { titel: 'Bundesagentur für Arbeit: Arbeitsmarkt im August 2026', url: 'https://www.arbeitsagentur.de/presse/2026-31-arbeitsmarkt-im-august-2026', hinweis: '7,62 Millionen Minijobs im Juni 2026' },
     ],
   },
   {

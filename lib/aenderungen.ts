@@ -43,6 +43,48 @@ export const AENDERUNGEN: Aenderung[] = [
   {
     datum: '2026-12-28',
     art: 'korrektur',
+    titel: 'Brutto-Netto-Rechner: privat Versicherte, Beamte und Eltern erwachsener Kinder',
+    text:
+      'Für die meisten gesetzlich Versicherten stimmte das Netto. Falsch war es für vier Gruppen: Privat Versicherten und Beamten ' +
+      'zog der Rechner einen Beitrag zur gesetzlichen Pflegeversicherung ab, Beamten auch die Arbeitslosenversicherung. Den ' +
+      'Zuschlag für Kinderlose zahlten bei ihm auch Eltern erwachsener Kinder und Versicherte unter 23.',
+    punkte: [
+      { rechner: ['brutto-netto-rechner'], text: 'Alle Kinder über 25, 3.500 €: 2.348,17 € netto statt 2.333,25 €. Die Auswahl unterscheidet jetzt „Keine Kinder“, „Keine Kinder, ich bin unter 23“ und „Nur Kinder ab 25“.' },
+      { rechner: ['brutto-netto-rechner'], text: 'Privat versichert: kein Beitrag zur gesetzlichen Pflegeversicherung mehr (bei 7.000 € waren es 139,50 €). Sie tragen den vollen Beitrag ein, den Zuschuss des Arbeitgebers rechnet der Rechner selbst.' },
+      { rechner: ['brutto-netto-rechner'], text: 'Beamte mit 5.000 € und 300 € Beitrag: 3.667,00 € statt 3.482,00 €. Wer in einem Versorgungswerk ist, rechnet als Angestellter; vorher fehlte dann der Beitrag.' },
+      { rechner: ['brutto-netto-rechner'], text: 'Berichtigt: Kirchensteuer bei 3.500 € in Steuerklasse 1 (32 bis 36 € im Monat statt „25–40 €“; einen Teil gibt es über die Steuererklärung zurück), Steuerklasse 5, betriebliche Altersvorsorge, Jobticket und ab wann eine private Krankenversicherung möglich ist.' },
+    ],
+    quellen: [
+      { titel: '§ 55 SGB XI: Zuschlag für Kinderlose', url: `${GII}/sgb_11/__55.html` },
+      { titel: '§ 257 SGB V: Beitragszuschüsse für Beschäftigte', url: `${GII}/sgb_5/__257.html` },
+      { titel: '§ 39b EStG: Einbehaltung der Lohnsteuer', url: `${GII}/estg/__39b.html` },
+    ],
+  },
+  {
+    datum: '2026-12-28',
+    art: 'korrektur',
+    titel: 'Minijob-Rechner: Rentenpunkte auch bei Befreiung',
+    text:
+      'Wer sich von der Rentenversicherung befreien lässt, bekam im Rechner „0 Rentenpunkte“. Tatsächlich gibt es Zuschläge aus der ' +
+      'Pauschale des Arbeitgebers: bei 603 € im Monat 0,112 Punkte im Jahr, mit eigenem Beitrag 0,139. Netto und Kosten des ' +
+      'Arbeitgebers stimmten.',
+    punkte: [
+      { rechner: ['minijob-rechner'], text: 'Unter 175 € zählt für die Rente der Mindestbeitrag: bei 100 € 0,040 statt 0,023 Punkte im Jahr.' },
+      { rechner: ['minijob-rechner'], text: 'Neu wählbar: privat versicherte Minijobber (603 € kosten den Arbeitgeber 712,56 € statt 790,95 €), Betriebe mit mehr als 30 Beschäftigten, volle Altersrente nach der Regelaltersgrenze und kein Mindestbeitrag neben einem Hauptjob.' },
+      { rechner: ['minijob-rechner'], text: 'Berichtigt: Die Befreiung wirkt ab Beginn des Monats, in dem der Antrag eingeht, und lässt sich seit Juli 2026 einmal aufheben. Steigt der Verdienst auf Dauer über die Grenze, beginnt die Versicherungspflicht an diesem Tag, nicht rückwirkend.' },
+      { rechner: ['minijob-rechner'], text: 'Berichtigt: Unvorhersehbare Mehrarbeit darf auch die Jahresgrenze überschreiten, 2026 bis 8.442 €. Kurzfristige Jobs sind in der Landwirtschaft bis zu 15 Wochen oder 90 Arbeitstage möglich.' },
+      { rechner: ['minijob-rechner'], text: 'Die höchste Stundenzahl wird abgerundet. Vorher meldete der Rechner bei genau diesem Wert manchmal „unter Mindestlohn“.' },
+    ],
+    quellen: [
+      { titel: '§ 76b SGB VI: Zuschläge an Entgeltpunkten', url: `${GII}/sgb_6/__76b.html` },
+      { titel: '§ 6 SGB VI: Befreiung von der Versicherungspflicht', url: `${GII}/sgb_6/__6.html` },
+      { titel: '§ 8 SGB IV: Geringfügige Beschäftigung', url: `${GII}/sgb_4/__8.html` },
+      { titel: '§ 249b SGB V: Beitrag des Arbeitgebers', url: `${GII}/sgb_5/__249b.html` },
+    ],
+  },
+  {
+    datum: '2026-12-28',
+    art: 'korrektur',
     titel: 'Nebenjob-Rechner: Sozialabgaben beider Jobs zusammengerechnet',
     text:
       'Der Rechner nannte Steuern und Sozialabgaben zusammen „Steuerbelastung“ und zeigte beim Minijob 3,6 %, obwohl dort keine ' +

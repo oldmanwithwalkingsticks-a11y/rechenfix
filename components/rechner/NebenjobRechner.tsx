@@ -243,7 +243,7 @@ export default function NebenjobRechner() {
                 </span>
               </div>
               <div className="flex justify-between px-4 py-2.5">
-                <span className="text-gray-600 dark:text-gray-400">− Lohnsteuer</span>
+                <span className="text-gray-600 dark:text-gray-400">− {art === 'selbststaendig' ? 'Einkommensteuer' : 'Lohnsteuer'}</span>
                 <span className="tabular-nums text-red-700 dark:text-red-300">
                   {ergebnis.nebenjobLohnsteuer > 0
                     ? `−${fmt(ergebnis.nebenjobLohnsteuer)} €`

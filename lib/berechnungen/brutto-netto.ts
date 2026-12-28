@@ -3,7 +3,7 @@ import { istSachsen, pvAnteilAg, pvAnteilAn2026, PV_BASIS_SATZ_2026 } from './pf
 import { istImUebergangsbereich, berechneBemessungsgrundlageAN, berechneBemessungsgrundlageGesamt, getMidijobUntergrenze, MIDIJOB_OBERGRENZE_MONAT } from './midijob-uebergang';
 import { getAktuelleMidijobParameter } from './midijob-parameter';
 import { getMinijobGrenzeMonat } from './mindestlohn';
-import { getMinijobKvPauschaleProzent } from './sv-parameter';
+import { getMinijobKvPauschaleProzent, KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from './sv-parameter';
 import { anteilCent, VOLLZEIT_STUNDEN_MONAT } from './_helpers';
 
 export interface BruttoNettoEingabe {
@@ -26,7 +26,31 @@ export interface BruttoNettoEingabe {
   bundesland: string;
   kvArt: 'gesetzlich' | 'privat';
   kvZusatzbeitrag: number;
+  /**
+   * Privat Versicherte: voller Monatsbeitrag zur privaten Krankenversicherung ohne Pflege. Den Zuschuss des Arbeitgebers
+   * (§ 257 Abs. 2 SGB V) rechnet die Lib selbst und zieht nur den Rest ab. Bei gesetzlich Versicherten ohne Wirkung.
+   */
   kvPrivatBeitrag: number;
+  /** Privat Versicherte: voller Monatsbeitrag zur privaten Pflegepflichtversicherung (§ 23 SGB XI). Fehlt er: 0. */
+  pflegePrivatBeitrag?: number;
+  /**
+   * Privat Versicherte: Teil beider Beiträge, der die Lohnsteuer mindert, also ohne Wahlleistungen und Krankentagegeld
+   * („Basisbeitrag“ in der Jahresbescheinigung der Versicherung, § 10 Abs. 1 Nr. 3 EStG). Fehlt er: der ganze Beitrag.
+   */
+  privatBasisbeitrag?: number;
+  /**
+   * Beamte zahlen keine Renten- und Arbeitslosenversicherung und keine Beiträge zur gesetzlichen Pflegeversicherung (§ 5 Abs. 1
+   * SGB VI, § 27 Abs. 1 Nr. 1 SGB III, § 6 Abs. 1 Nr. 2 SGB V); ihre private Versicherung zahlen sie ohne Zuschuss. Ohne
+   * Angabe: angestellt, auch für Mitglieder eines Versorgungswerks: Ihr Beitrag ist in der Regel so hoch wie der zur
+   * Rentenversicherung (§ 172a SGB VI), und die Vorsorgepauschale ist dieselbe (§ 39b Abs. 2 Satz 5 Nr. 3 Buchst. a EStG).
+   */
+  status?: 'angestellt' | 'beamte';
+  /**
+   * Kein Zuschlag für Kinderlose, obwohl kein Kind unter 25 da ist: Versicherte unter 23 und Eltern, deren Kinder alle
+   * 25 oder älter sind (§ 55 Abs. 3 Satz 1 bis 3 SGB XI). Ohne Angabe: nein.
+   */
+  ohneKinderlosenzuschlag?: boolean;
+  /** Minijob: auf Antrag von der Rentenversicherung befreit (§ 6 Abs. 1b SGB VI). Über der Minijob-Grenze ohne Wirkung. */
   rvBefreit: boolean;
   abrechnungszeitraum: 'monat' | 'jahr';
   weihnachtsgeld?: number; // Brutto-Weihnachtsgeld (0 = keins)
@@ -69,6 +93,10 @@ export interface BruttoNettoErgebnis {
   nettoProStunde: number;          // Netto ÷ (40 × 52 ÷ 12) Stunden, W196 (vorher ÷ 160)
   abzuegeProzent: number;
   weihnachtsgeld?: WeihnachtsgeldErgebnis;
+  /** Zuschuss des Arbeitgebers zur privaten Kranken- und Pflegeversicherung, zusammen; schon vom Beitrag abgezogen. Sonst 0. */
+  arbeitgeberzuschuss: number;
+  /** Beitrag zur Pflegeversicherung enthält den Zuschlag für Kinderlose. */
+  kinderlosenzuschlag: boolean;
   /**
    * W167: Zone der Sozialversicherung nach dem regelmäßigen Monatsentgelt (laufendes Brutto plus ein
    * Zwölftel des Weihnachtsgelds). 'regulaer' auch bei Steuerklasse VI im Bereich bis 2.000 €.
@@ -100,9 +128,9 @@ export const BUNDESLAENDER = [
 // Lohnsteuer/Jahressteuer via zentrale PAP-2026-Formel (§ 32a EStG)
 // aus lib/berechnungen/lohnsteuer.ts — eine Quelle der Wahrheit, keine lineare
 // Approximation mehr. Der BruttoNetto-Rechner kennt kein Jahresfreibetrag-Feld → 0.
-// Die Vorsorgepauschale nach § 39b Abs. 4 EStG wird mit den konkreten SV-Daten des
-// Nutzers ermittelt (Zusatzbeitrag, PV-Kinderlosenstatus, RV-Befreiung, PKV).
-function buildVorsorgeParams(eingabe: BruttoNettoEingabe): {
+// Die Vorsorgepauschale nach § 39b Abs. 2 Satz 5 Nr. 3 EStG wird mit den konkreten SV-Daten des
+// Nutzers ermittelt (Zusatzbeitrag, PV-Kinderlosenstatus, privat versichert, Beamte).
+function buildVorsorgeParams(eingabe: BruttoNettoEingabe, zuschuss: number): {
   kvArt: 'gesetzlich' | 'privat';
   kvZusatzbeitragProzent: number;
   kinderUnter25: number;
@@ -110,18 +138,44 @@ function buildVorsorgeParams(eingabe: BruttoNettoEingabe): {
   rvBefreit: boolean;
   pvKinderlosZuschlag: boolean;
   pvSachsen: boolean;
+  avFrei: boolean;
 } {
   const kinderUnter25 = eingabe.kinderUnter25 ?? Math.floor(eingabe.kinderfreibetraege);
+  const beamte = eingabe.status === 'beamte';
+  const privat = istPrivat(eingabe);
+  // Buchst. d: Bei privat Versicherten mindert der Basisbeitrag abzüglich des steuerfreien Arbeitgeberzuschusses die Lohnsteuer.
+  const beitrag = eingabe.kvPrivatBeitrag + (eingabe.pflegePrivatBeitrag ?? 0);
+  const basis = Math.min(beitrag, eingabe.privatBasisbeitrag ?? beitrag);
   return {
-    kvArt: eingabe.kvArt,
+    kvArt: privat ? 'privat' : 'gesetzlich',
     kvZusatzbeitragProzent: eingabe.kvZusatzbeitrag,
     kinderUnter25,
-    kvPrivatBeitragJahr: eingabe.kvPrivatBeitrag * 12,
-    rvBefreit: eingabe.rvBefreit,
+    kvPrivatBeitragJahr: privat ? Math.max(0, basis - zuschuss) * 12 : 0,
+    rvBefreit: beamte,
     // W147: Der PV-Abzug unten (pvAnteilAn2026) enthält bei 0 Kindern den Zuschlag für
     // Kinderlose. Die Vorsorgepauschale muss ihn dann ebenfalls enthalten (PAP-Eingang PVZ).
-    pvKinderlosZuschlag: eingabe.kvArt === 'gesetzlich' && kinderUnter25 === 0,
+    pvKinderlosZuschlag: !privat && kinderUnter25 === 0 && !eingabe.ohneKinderlosenzuschlag,
     pvSachsen: istSachsen(eingabe.bundesland),
+    avFrei: beamte,
+  };
+}
+
+/** Beamte sind hier immer privat versichert; freiwillig gesetzlich versicherte bildet der Rechner nicht ab. */
+function istPrivat(eingabe: BruttoNettoEingabe): boolean {
+  return eingabe.kvArt === 'privat' || eingabe.status === 'beamte';
+}
+
+/**
+ * Zuschuss des Arbeitgebers für privat Versicherte: so viel, wie er bei einem gesetzlich Versicherten mit dem durchschnittlichen
+ * Zusatzbeitrag zahlen würde, höchstens die Hälfte des Beitrags (§ 257 Abs. 2 SGB V, § 61 Abs. 2 SGB XI; Sachsen 1,3 %
+ * in der Pflege, § 58 Abs. 3 SGB XI). 2026 höchstens 508,59 € und 104,63 € im Monat. Beamte und Minijobber bekommen keinen.
+ */
+export function arbeitgeberzuschussPrivat(eingabe: BruttoNettoEingabe, bruttoMonat: number, svZone: SvZone): { kv: number; pv: number } {
+  if (!istPrivat(eingabe) || eingabe.status === 'beamte' || svZone === 'minijob' || bruttoMonat <= 0) return { kv: 0, pv: 0 };
+  const basis = Math.min(bruttoMonat, BBG_KV_MONAT);
+  return {
+    kv: Math.min(anteilCent(eingabe.kvPrivatBeitrag, 0.5), anteilCent(basis, KV_BASISSATZ_AN_2026) + anteilCent(basis, KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT / 200)),
+    pv: Math.min(anteilCent(eingabe.pflegePrivatBeitrag ?? 0, 0.5), anteilCent(basis, pvAnteilAg(istSachsen(eingabe.bundesland)))),
   };
 }
 
@@ -175,7 +229,9 @@ export function berechneBruttoNetto(eingabe: BruttoNettoEingabe): BruttoNettoErg
 
   const bbgRv = BBG_RV;
   const wgBrutto = eingabe.weihnachtsgeld ?? 0;
-  const svZone = bestimmeSvZone(eingabe.regelEntgeltMonat ?? brutto + wgBrutto / 12, eingabe.steuerklasse);
+  const svZone = eingabe.status === 'beamte'
+    ? 'regulaer'
+    : bestimmeSvZone(eingabe.regelEntgeltMonat ?? brutto + wgBrutto / 12, eingabe.steuerklasse);
   // W176: Im Minijob zahlt der Arbeitnehmer keinen Beitrag zur Kranken-, Pflege- und
   // Arbeitslosenversicherung. Bei Lohnsteuer nach den individuellen Merkmalen (Steuerkarte statt
   // Pauschalsteuer) entfallen deshalb diese Teilbeträge der Vorsorgepauschale (BMF-Schreiben vom
@@ -184,9 +240,13 @@ export function berechneBruttoNetto(eingabe: BruttoNettoEingabe): BruttoNettoErg
   // PAP: ALV = 1). Der Teilbetrag RV bleibt typisiert und entfällt bei Befreiung (Rn. 11, rvBefreit =
   // KRV 1). Wirkt nur in den Klassen V und VI; in I bis IV liegt ein Minijob unter dem Grundfreibetrag.
   // Vorher rechnete der PAP hier die Teilbeträge wie bei einem regulären Job, die Lohnsteuer lag zu niedrig.
+  // Privat Versicherte: Ihr eigener Beitrag zählt auch im Minijob (§ 39b Abs. 2 Satz 5 Nr. 3 Buchst. d EStG).
+  const zuschuss = arbeitgeberzuschussPrivat(eingabe, brutto, svZone);
+  const privat = istPrivat(eingabe);
+  const vorsorge = buildVorsorgeParams(eingabe, zuschuss.kv + zuschuss.pv);
   const vorsorgeParams = svZone === 'minijob'
-    ? { ...buildVorsorgeParams(eingabe), kvArt: 'privat' as const, kvPrivatBeitragJahr: 0, pvKinderlosZuschlag: false, avFrei: true }
-    : buildVorsorgeParams(eingabe);
+    ? { ...vorsorge, kvArt: 'privat' as const, rvBefreit: eingabe.rvBefreit, pvKinderlosZuschlag: false, avFrei: true }
+    : vorsorge;
 
   // Lohnsteuer, Soli, Kirchensteuer — Monatswerte wie im PAP bei monatlichem Lohnzahlungszeitraum.
   // Kinderfreibeträge wirken nur auf Soli und Kirchensteuer (§ 51a Abs. 2a EStG, § 3 Abs. 2a SolzG),
@@ -223,12 +283,12 @@ export function berechneBruttoNetto(eingabe: BruttoNettoEingabe): BruttoNettoErg
   // Fallback für Abwärtskompatibilität aus `kinderfreibetraege` (ganzzahlig gerundet).
   const kinderUnter25 = eingabe.kinderUnter25 ?? Math.floor(eingabe.kinderfreibetraege);
   const sachsen = istSachsen(eingabe.bundesland);
-  const pvSatz = pvAnteilAn2026(kinderUnter25, true, false, sachsen);
+  const pvSatz = pvAnteilAn2026(kinderUnter25, !eingabe.ohneKinderlosenzuschlag, false, sachsen);
   // Zuschlag für Kinderlose getrennt, weil er im Übergangsbereich aus BE_gesamt berechnet wird
   // (pvAnteilAn2026 mit hatKindGehabt = true liefert denselben Satz ohne Zuschlag).
   const pvZuschlag = pvSatz - pvAnteilAn2026(kinderUnter25, true, true, sachsen);
 
-  const lfd = anSvMonat(brutto, svZone, eingabe, pvSatz, pvZuschlag);
+  const lfd = anSvMonat(brutto, svZone, eingabe, pvSatz, pvZuschlag, zuschuss);
   const krankenversicherung = lfd.kv;
   const rentenversicherung = lfd.rv;
   const arbeitslosenversicherung = lfd.av;
@@ -280,19 +340,19 @@ export function berechneBruttoNetto(eingabe: BruttoNettoEingabe): BruttoNettoErg
       const restRv = Math.max(0, 12 * bbgRv - 12 * Math.min(brutto, bbgRv));
       const kvBasisWg = Math.min(wgBrutto, restKv);
       const rvBasisWg = Math.min(wgBrutto, restRv);
-      wgKV = eingabe.kvArt === 'privat'
+      wgKV = privat
         ? 0 // PKV: kein zusätzlicher Beitrag
         : anteilCent(kvBasisWg, KV_BASISSATZ_AN_2026) + anteilCent(kvBasisWg, eingabe.kvZusatzbeitrag / 200);
-      wgRV = eingabe.rvBefreit ? 0 : anteilCent(rvBasisWg, RV_SATZ_AN_2026);
-      wgAV = anteilCent(rvBasisWg, AV_SATZ_AN_2026);
+      wgRV = eingabe.status === 'beamte' ? 0 : anteilCent(rvBasisWg, RV_SATZ_AN_2026);
+      wgAV = eingabe.status === 'beamte' ? 0 : anteilCent(rvBasisWg, AV_SATZ_AN_2026);
       // PV auf WG: gleiche Staffel nach § 55 Abs. 3 SGB XI wie beim Monatsbrutto
-      wgPV = anteilCent(kvBasisWg, pvSatz);
+      wgPV = privat ? 0 : anteilCent(kvBasisWg, pvSatz);
     } else {
       const monat = brutto + wgBrutto;
       const zoneMonat: SvZone = svZone === 'uebergang' && monat > MIDIJOB_OBERGRENZE_MONAT ? 'regulaer' : svZone;
-      const mit = anSvMonat(monat, zoneMonat, eingabe, pvSatz, pvZuschlag);
+      const mit = anSvMonat(monat, zoneMonat, eingabe, pvSatz, pvZuschlag, zuschuss);
       const r = (x: number) => Math.round(x * 100) / 100;
-      wgKV = eingabe.kvArt === 'privat' ? 0 : r(mit.kv - lfd.kv);
+      wgKV = privat ? 0 : r(mit.kv - lfd.kv);
       wgRV = r(mit.rv - lfd.rv);
       wgAV = r(mit.av - lfd.av);
       wgPV = r(mit.pv - lfd.pv);
@@ -333,6 +393,8 @@ export function berechneBruttoNetto(eingabe: BruttoNettoEingabe): BruttoNettoErg
     nettoProStunde: Math.round(nettoMonat / VOLLZEIT_STUNDEN_MONAT * 100) / 100,
     abzuegeProzent: brutto > 0 ? Math.round((gesamtAbzuege / brutto) * 1000) / 10 : 0,
     weihnachtsgeld: weihnachtsgeldErgebnis,
+    arbeitgeberzuschuss: Math.round((zuschuss.kv + zuschuss.pv) * 100) / 100,
+    kinderlosenzuschlag: !privat && svZone !== 'minijob' && pvZuschlag > 0,
     svZone,
   };
 }
@@ -363,43 +425,48 @@ function anSvMonat(
   eingabe: BruttoNettoEingabe,
   pvSatz: number,
   pvZuschlag: number,
+  zuschuss: { kv: number; pv: number },
 ): { kv: number; rv: number; av: number; pv: number } {
   const r = (x: number) => Math.round(x * 100) / 100;
-  const privat = eingabe.kvArt === 'privat';
+  // Private Kranken- und Pflegeversicherung: eigener Anteil nach Abzug des Zuschusses, in jeder Zone gleich. Ein Beitrag zur
+  // gesetzlichen Pflegeversicherung fällt nicht an (§ 23 SGB XI).
+  const eigen = istPrivat(eingabe)
+    ? { kv: r(eingabe.kvPrivatBeitrag - zuschuss.kv), pv: r((eingabe.pflegePrivatBeitrag ?? 0) - zuschuss.pv) }
+    : null;
   const kvHalb = (basis: number) => anteilCent(basis, KV_BASISSATZ_AN_2026) + anteilCent(basis, eingabe.kvZusatzbeitrag / 200);
-  if (ae <= 0) return { kv: privat ? eingabe.kvPrivatBeitrag : 0, rv: 0, av: 0, pv: 0 };
+  if (ae <= 0 || eingabe.status === 'beamte') return { kv: eigen?.kv ?? 0, rv: 0, av: 0, pv: eigen?.pv ?? 0 };
 
   if (zone === 'minijob') {
     // W206: Cent kaufmännisch über anteilCent, wie im Minijob-Rechner (minijob.ts)
     const rv = eingabe.rvBefreit
       ? 0
       : Math.max(0, r(anteilCent(eingabe.steuerklasse === 6 ? ae : Math.max(ae, RV_MINDESTBEMESSUNG_MINIJOB), 0.186) - anteilCent(ae, 0.15)));
-    return { kv: privat ? eingabe.kvPrivatBeitrag : 0, rv, av: 0, pv: 0 };
+    return { kv: eigen?.kv ?? 0, rv, av: 0, pv: eigen?.pv ?? 0 };
   }
 
   if (zone === 'uebergang' && ae < getMidijobUntergrenze(SV_RECHENSTAND)) {
     const be = r(ae * getAktuelleMidijobParameter(SV_RECHENSTAND).faktorF);
-    return { kv: privat ? eingabe.kvPrivatBeitrag : 0, rv: 0, av: 0, pv: anteilCent(be, pvZuschlag) };
+    return { kv: eigen?.kv ?? 0, rv: 0, av: 0, pv: eigen?.pv ?? anteilCent(be, pvZuschlag) };
   }
 
   if (zone === 'uebergang' && istImUebergangsbereich(ae, SV_RECHENSTAND)) {
     const beAn = r(berechneBemessungsgrundlageAN(ae, SV_RECHENSTAND));
     const beGesamt = r(berechneBemessungsgrundlageGesamt(ae, SV_RECHENSTAND));
     return {
-      kv: privat ? eingabe.kvPrivatBeitrag : kvHalb(Math.min(beAn, BBG_KV)),
-      rv: eingabe.rvBefreit ? 0 : anteilCent(Math.min(beAn, BBG_RV), RV_SATZ_AN_2026),
+      kv: eigen?.kv ?? kvHalb(Math.min(beAn, BBG_KV)),
+      rv: anteilCent(Math.min(beAn, BBG_RV), RV_SATZ_AN_2026),
       av: anteilCent(Math.min(beAn, BBG_RV), AV_SATZ_AN_2026),
-      pv: anteilCent(beAn, pvSatz - pvZuschlag) + anteilCent(beGesamt, pvZuschlag),
+      pv: eigen?.pv ?? anteilCent(beAn, pvSatz - pvZuschlag) + anteilCent(beGesamt, pvZuschlag),
     };
   }
 
   const kvBasis = Math.min(ae, BBG_KV);
   const rvBasis = Math.min(ae, BBG_RV);
   return {
-    kv: privat ? eingabe.kvPrivatBeitrag : kvHalb(kvBasis),
-    rv: eingabe.rvBefreit ? 0 : anteilCent(rvBasis, RV_SATZ_AN_2026),
+    kv: eigen?.kv ?? kvHalb(kvBasis),
+    rv: anteilCent(rvBasis, RV_SATZ_AN_2026),
     av: anteilCent(rvBasis, AV_SATZ_AN_2026),
-    pv: anteilCent(kvBasis, pvSatz),
+    pv: eigen?.pv ?? anteilCent(kvBasis, pvSatz),
   };
 }
 

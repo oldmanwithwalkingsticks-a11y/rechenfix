@@ -959,7 +959,8 @@ export function berechneLohnsteuerPAP2026(params: {
     LZZ: 1,
     STKL: params.steuerklasse,
     R: params.religion ?? 0,
-    RE4: new Decimal(params.jahresBrutto).times(100),
+    // Der PAP erwartet volle Cent. 8.166,90 € × 12 ist als Kommazahl 98.002,79999…; abgeschnitten fehlte 1 € Jahressteuer.
+    RE4: new Decimal(Math.round(params.jahresBrutto * 100)),
     ZKF: new Decimal(params.kinderfreibetraege ?? 0),
     LZZFREIB: new Decimal(params.jahresfreibetrag ?? 0).times(100),
     KRV: vorsorge.rvBefreit ? 1 : 0,
@@ -969,7 +970,7 @@ export function berechneLohnsteuerPAP2026(params: {
     PVZ: pvz,
     PVS: vorsorge.pvSachsen ? 1 : 0,
     ALV: vorsorge.avFrei ? 1 : 0,
-    PKPV: kvPrivat ? new Decimal((vorsorge.kvPrivatBeitragJahr ?? 0) / 12).times(100) : new Decimal(0),
+    PKPV: kvPrivat ? new Decimal(Math.round((vorsorge.kvPrivatBeitragJahr ?? 0) / 12 * 100)) : new Decimal(0), // volle Cent
     PKPVAGZ: new Decimal(0),
     af: 1,
     // W183: vorher fest 1.0; jetzt optional der Faktor des Faktorverfahrens (PAP: LSTJAHR = ST × f).

@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { berechneBruttoNetto, BUNDESLAENDER, fmtAbzugsquote, SV_RECHENSTAND, BBG_KV_MONAT, BBG_RV_MONAT } from '@/lib/berechnungen/brutto-netto';
+import { berechneBruttoNetto, BUNDESLAENDER, arbeitgeberzuschussPrivat, fmtAbzugsquote, SV_RECHENSTAND, BBG_KV_MONAT, BBG_RV_MONAT } from '@/lib/berechnungen/brutto-netto';
 import type { BruttoNettoErgebnis } from '@/lib/berechnungen/brutto-netto';
-import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnungen/sv-parameter';
+import { JAEG_2026_JAHR, JAEG_2026_MONAT, KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnungen/sv-parameter';
 import { STEUERERSTATTUNG_DURCHSCHNITT } from '@/lib/berechnungen/steuererstattung';
 import { parseDeutscheZahl } from '@/lib/zahlenformat';
 import NummerEingabe from '@/components/ui/NummerEingabe';
@@ -22,16 +22,55 @@ import SachsenHinweis from '@/components/ui/SachsenHinweis';
 
 const TABELLEN_WERTE = [1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000];
 
+// Beträge der Texte aus dem Rechenkern, zum Rechenstand der Sozialversicherung.
+const RECHENJAHR = SV_RECHENSTAND.getFullYear();
+const euro = (n: number, stellen = 0) => `${n.toLocaleString('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen })} €`;
+const NETTO_3500 = berechneSchnell(3500, 1);
+/** Kirchensteuer im Monat, Steuerklasse 1 ohne Kinder. */
+const kirchensteuerMonat = (brutto: number, satz: 8 | 9) => berechneBruttoNetto({
+  bruttoMonat: brutto, steuerklasse: 1, kirchensteuer: true, kirchensteuersatz: satz, kinderfreibetraege: 0, bundesland: 'NW',
+  kvArt: 'gesetzlich', kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, kvPrivatBeitrag: 0, rvBefreit: false, abrechnungszeitraum: 'monat',
+}).kirchensteuer;
+const kistVonBis = (brutto: number) => `${euro(kirchensteuerMonat(brutto, 8))} bis ${euro(kirchensteuerMonat(brutto, 9))}`;
+const kist30Jahre = ([8, 9] as const).map(s => euro(Math.round(kirchensteuerMonat(3500, s) * 360 / 100) * 100)).join(' bis ');
+/** Höchster Zuschuss des Arbeitgebers zur privaten Kranken- und Pflegeversicherung. */
+const maxZuschuss = (bundesland: string) => arbeitgeberzuschussPrivat({
+  bruttoMonat: BBG_KV_MONAT, steuerklasse: 1, kirchensteuer: false, kirchensteuersatz: 9, kinderfreibetraege: 0, bundesland, kvArt: 'privat',
+  kvZusatzbeitrag: 0, kvPrivatBeitrag: 1e5, pflegePrivatBeitrag: 1e5, rvBefreit: false, abrechnungszeitraum: 'monat',
+}, BBG_KV_MONAT, 'regulaer');
+const ZUSCHUSS = maxZuschuss('NW');
+
+// Pflegeversicherung (§ 55 Abs. 3 SGB XI): Kinderlose ab 23 zahlen den Zuschlag, Eltern nie, ab dem zweiten Kind unter 25
+// sinkt der Beitrag. `kinder` geht als kinderUnter25 in die Lib.
+const PV_KINDER_OPTIONEN = [
+  { value: 'keine', label: 'Keine Kinder', kinder: 0, ohneZuschlag: false },
+  { value: 'unter23', label: 'Keine Kinder, ich bin unter 23', kinder: 0, ohneZuschlag: true },
+  { value: 'erwachsen', label: 'Nur Kinder ab 25', kinder: 0, ohneZuschlag: true },
+  { value: '1', label: '1 Kind unter 25', kinder: 1, ohneZuschlag: false },
+  { value: '2', label: '2 Kinder unter 25', kinder: 2, ohneZuschlag: false },
+  { value: '3', label: '3 Kinder unter 25', kinder: 3, ohneZuschlag: false },
+  { value: '4', label: '4 Kinder unter 25', kinder: 4, ohneZuschlag: false },
+  { value: '5', label: '5 oder mehr Kinder unter 25', kinder: 5, ohneZuschlag: false },
+];
+const FREIBETRAG_OPTIONEN = Array.from({ length: 13 }, (_, i) => i / 2);
+
+type Status = 'angestellt' | 'beamte' | 'minijob-befreit';
+const STATUS_LABEL: Record<Status, string> = {
+  angestellt: 'Angestellt',
+  beamte: 'Beamtin oder Beamter',
+  'minijob-befreit': 'Minijob, von der Rentenversicherung befreit',
+};
+
 const STATIC_FAQ: { frage: string; antwort: string }[] = [
   {
     frage: 'Wie viel Netto bleibt von meinem Brutto?',
     antwort:
-      'Das hängt von Steuerklasse, Bundesland, Kirchensteuerpflicht und Krankenversicherung ab. Als Faustregel: In Steuerklasse 1 bleiben bei 3.500 € brutto rund 60–67 % als Netto übrig (ca. 2.300 €). Bei höheren Gehältern sinkt der Netto-Anteil durch die progressive Lohnsteuer. Bei niedrigen Einkommen ist er höher: Bei 2.000 € brutto sind es knapp 74 %, im Midijob-Bereich darunter noch mehr, weil die Sozialabgaben dort reduziert sind (1.500 €: rund 81 %).',
+      `Das hängt von Steuerklasse, Kirchensteuerpflicht, Krankenversicherung und Kindern ab. Beispiel: In Steuerklasse 1 ohne Kinder bleiben von 3.500 € brutto ${euro(NETTO_3500.nettoMonat)} netto, rund ${Math.round(100 - NETTO_3500.abzuegeProzent)} %. Bei höheren Gehältern sinkt der Netto-Anteil durch die progressive Lohnsteuer. Bei niedrigen Einkommen ist er höher: Bei 2.000 € brutto sind es knapp 74 %, im Midijob-Bereich darunter noch mehr, weil die Sozialabgaben dort reduziert sind (1.500 €: rund 81 %).`,
   },
   {
     frage: 'Welche Steuerklasse habe ich?',
     antwort:
-      'Ledige ohne Kinder sind in Steuerklasse 1. Alleinerziehende mit mindestens einem Kind kommen in Klasse 2 (mit Entlastungsbetrag). Verheiratete starten standardmäßig in 4/4 — können aber zu 3/5 oder zum Faktorverfahren wechseln. Steuerklasse 6 gilt für Zweit- und Nebenjobs. Welche Klasse für Sie eingetragen ist, sehen Sie auf Ihrer monatlichen Lohnabrechnung oben rechts.',
+      'Ledige ohne Kinder sind in Steuerklasse 1. Alleinerziehende mit mindestens einem Kind kommen in Klasse 2 (mit Entlastungsbetrag). Verheiratete starten standardmäßig in 4/4 — können aber zu 3/5 oder zum Faktorverfahren wechseln. Steuerklasse 6 gilt für Zweit- und Nebenjobs. Welche Klasse für Sie eingetragen ist, sehen Sie auf Ihrer monatlichen Lohnabrechnung.',
   },
   {
     frage: 'Was zählt zu den Sozialabgaben?',
@@ -66,7 +105,7 @@ const STATIC_FAQ: { frage: string; antwort: string }[] = [
   {
     frage: 'Welche Freibeträge berücksichtigt der Rechner?',
     antwort:
-      'Der Rechner rechnet automatisch mit dem Grundfreibetrag (2026: 12.348 € Single, 24.696 € verheiratet), den eingetragenen Kinderfreibeträgen (sie senken beim Lohnsteuerabzug nur Solidaritätszuschlag und Kirchensteuer) und dem Entlastungsbetrag für Alleinerziehende. Individuelle Freibeträge auf der Lohnsteuerkarte — etwa für hohe Werbungskosten, die Pendlerpauschale oder außergewöhnliche Belastungen — berücksichtigt er nicht; dafür hat unser Lohnsteuer-Rechner ein eigenes Feld.',
+      'Der Rechner rechnet automatisch mit dem Grundfreibetrag (2026: 12.348 € Single, 24.696 € verheiratet), den eingetragenen Kinderfreibeträgen (sie senken beim Lohnsteuerabzug nur Solidaritätszuschlag und Kirchensteuer) und dem Entlastungsbetrag für Alleinerziehende. Freibeträge, die das Finanzamt auf Antrag einträgt, etwa für hohe Werbungskosten, die Pendlerpauschale oder außergewöhnliche Belastungen, berücksichtigt er nicht; dafür hat unser Lohnsteuer-Rechner ein eigenes Feld.',
   },
   {
     frage: 'Wie wirken sich Kinderfreibeträge konkret auf mein Netto aus?',
@@ -76,7 +115,17 @@ const STATIC_FAQ: { frage: string; antwort: string }[] = [
   {
     frage: 'Lohnt sich der Kirchenaustritt finanziell?',
     antwort:
-      'Bei 3.000 € Brutto sparen Sie je nach Bundesland 25–35 € monatlich, bei 5.000 € sind es 60–80 €. Über 30 Jahre Berufsleben kommen schnell 15.000 € oder mehr zusammen. Der Austritt erfolgt beim Standesamt oder Amtsgericht, kostet einmalig 25–60 € Verwaltungsgebühr und wirkt ab dem Folgemonat.',
+      `Die Kirchensteuer fällt weg. In Steuerklasse 1 ohne Kinder sind das bei 3.000 € brutto ${kistVonBis(3000)} im Monat, bei 5.000 € ${kistVonBis(5000)}; der kleinere Betrag gilt in Bayern und Baden-Württemberg (8 % statt 9 %). Bei 3.500 € brutto kämen über 30 Jahre ${kist30Jahre} zusammen. Die echte Ersparnis ist kleiner: Gezahlte Kirchensteuer ist als Sonderausgabe absetzbar (§ 10 Abs. 1 Nr. 4 EStG), bei mittleren Einkommen holen Sie damit rund 30 % über die Steuererklärung zurück. Den Austritt erklären Sie je nach Land beim Standesamt oder beim Amtsgericht. Meist kostet er rund 30 €, in einigen Ländern nichts. Die Steuer endet in der Regel mit Ablauf des Monats, in dem Sie austreten.`,
+  },
+  {
+    frage: 'Rechnet der Rechner auch für privat Versicherte und Beamte?',
+    antwort:
+      `Ja, unter „Erweiterte Optionen“. Privat Versicherte tragen ihren vollen Monatsbeitrag ein, getrennt nach Kranken- und Pflegeversicherung. Den Zuschuss des Arbeitgebers rechnet der Rechner selbst: die Hälfte des Beitrags, ${RECHENJAHR} höchstens ${euro(ZUSCHUSS.kv, 2)} für die Krankenversicherung und ${euro(ZUSCHUSS.pv, 2)} für die Pflegeversicherung (in Sachsen ${euro(maxZuschuss('SN').pv, 2)}). Ein Beitrag zur gesetzlichen Pflegeversicherung fällt nicht an. Die Lohnsteuer mindert nur der Basisbeitrag abzüglich des Zuschusses, also ohne Wahlleistungen und Krankentagegeld. Beamtinnen und Beamte wählen den Status: Renten-, Arbeitslosen- und gesetzliche Pflegeversicherung entfallen, einen Zuschuss gibt es nicht. Wer in einem Versorgungswerk ist (etwa Ärzte, Anwälte, Architekten), rechnet als Angestellter: Der Beitrag ist in der Regel so hoch wie der zur Rentenversicherung.`,
+  },
+  {
+    frage: 'Für wen rechnet der Rechner nicht genau?',
+    antwort:
+      'Nicht abgebildet sind Beschäftigte nach der Regelaltersgrenze (andere Beiträge, dazu die Aktivrente: bis zu 2.000 € Arbeitslohn im Monat steuerfrei, § 3 Nr. 21 EStG), Werkstudenten, Auszubildende mit höchstens 325 € im Monat und Beamte, die freiwillig gesetzlich versichert sind. In Steuerklasse 2 steigt der Entlastungsbetrag ab dem zweiten Kind um 240 € je Kind und Jahr (§ 24b Abs. 2 EStG); das zählt beim Lohnsteuerabzug nur, wenn das Finanzamt es auf Antrag einträgt.',
   },
   {
     frage: 'Wie berechne ich mein Netto pro Stunde?',
@@ -106,15 +155,14 @@ export default function BruttoNettoRechner() {
   const [steuerklasse, setSteuerklasse] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
   const [kirchensteuer, setKirchensteuer] = useState(false);
   const [kinder, setKinder] = useState(0);
-  // Anzahl berücksichtigungsfähiger Kinder unter 25 (für PV nach § 55 Abs. 3 SGB XI).
-  // Default 1 = Elterneigenschaft ohne Abschlag (gängigster Fall mit Kindern);
-  // bei 0 greift Kinderloszuschlag (sofern Alter > 23).
-  const [kinderUnter25, setKinderUnter25] = useState(0);
+  const [pvKinder, setPvKinder] = useState('keine');
   const [bundesland, setBundesland] = useState('NW');
   const [kvArt, setKvArt] = useState<'gesetzlich' | 'privat'>('gesetzlich');
   const [kvZusatzbeitrag, setKvZusatzbeitrag] = useState(KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT.toLocaleString('de-DE'));
   const [kvPrivatBeitrag, setKvPrivatBeitrag] = useState('');
-  const [rvBefreit, setRvBefreit] = useState(false);
+  const [pflegePrivatBeitrag, setPflegePrivatBeitrag] = useState('');
+  const [privatBasisbeitrag, setPrivatBasisbeitrag] = useState('');
+  const [status, setStatus] = useState<Status>('angestellt');
   const [abrechnungszeitraum, setAbrechnungszeitraum] = useState<'monat' | 'jahr'>('monat');
   const [pdfLaedt, setPdfLaedt] = useState(false);
   const [kopiert, setKopiert] = useState(false);
@@ -130,6 +178,11 @@ export default function BruttoNettoRechner() {
 
   const kvZusatzbeitragNum = parseDeutscheZahl(kvZusatzbeitrag);
   const kvPrivatBeitragNum = parseDeutscheZahl(kvPrivatBeitrag);
+  const pflegePrivatBeitragNum = parseDeutscheZahl(pflegePrivatBeitrag);
+  const privatBasisbeitragNum = privatBasisbeitrag.trim() === '' ? undefined : parseDeutscheZahl(privatBasisbeitrag);
+  const beamte = status === 'beamte';
+  const privat = beamte || kvArt === 'privat';
+  const pvKinderWahl = PV_KINDER_OPTIONEN.find(o => o.value === pvKinder) ?? PV_KINDER_OPTIONEN[0];
   const weihnachtsgeldBetragNum = parseDeutscheZahl(weihnachtsgeldBetrag);
 
   const weihnachtsgeldWert = useMemo(() => {
@@ -142,15 +195,48 @@ export default function BruttoNettoRechner() {
 
   const ergebnis = useMemo(() => berechneBruttoNetto({
     bruttoMonat: bruttoNum, steuerklasse, kirchensteuer, kirchensteuersatz: kstSatz,
-    kinderfreibetraege: kinder, kinderUnter25, bundesland, kvArt, kvZusatzbeitrag: kvZusatzbeitragNum,
-    kvPrivatBeitrag: kvPrivatBeitragNum, rvBefreit, abrechnungszeitraum,
+    kinderfreibetraege: kinder, kinderUnter25: pvKinderWahl.kinder, ohneKinderlosenzuschlag: pvKinderWahl.ohneZuschlag,
+    bundesland, kvArt, kvZusatzbeitrag: kvZusatzbeitragNum, status: beamte ? 'beamte' : 'angestellt',
+    kvPrivatBeitrag: kvPrivatBeitragNum, pflegePrivatBeitrag: pflegePrivatBeitragNum, privatBasisbeitrag: privatBasisbeitragNum,
+    rvBefreit: status === 'minijob-befreit', abrechnungszeitraum,
     weihnachtsgeld: weihnachtsgeldWert > 0 ? weihnachtsgeldWert : undefined,
-  }), [bruttoNum, steuerklasse, kirchensteuer, kstSatz, kinder, kinderUnter25, bundesland, kvArt, kvZusatzbeitragNum, kvPrivatBeitragNum, rvBefreit, abrechnungszeitraum, weihnachtsgeldWert]);
+  }), [bruttoNum, steuerklasse, kirchensteuer, kstSatz, kinder, pvKinderWahl, bundesland, kvArt, kvZusatzbeitragNum, beamte, kvPrivatBeitragNum, pflegePrivatBeitragNum, privatBasisbeitragNum, status, abrechnungszeitraum, weihnachtsgeldWert]);
+
+  // Angaben für „Fix erklärt“ und „Was wäre wenn“: immer Monatswerte, auch bei Eingabe als Jahresgehalt.
+  const kiEingaben = {
+    bruttogehaltMonat: ergebnis.bruttoMonat,
+    steuerklasse,
+    bundesland: bl?.name ?? bundesland,
+    kirchensteuer: kirchensteuer ? `ja, ${kstSatz} %` : 'nein',
+    kinderfreibetraege: kinder,
+    kinderFuerPflegeversicherung: privat ? 'ohne Bedeutung (privat versichert)' : pvKinderWahl.label,
+    status: STATUS_LABEL[status],
+    ...(privat
+      ? { krankenversicherung: 'privat', beitragPrivateKrankenversicherung: kvPrivatBeitragNum, beitragPrivatePflegeversicherung: pflegePrivatBeitragNum }
+      : { krankenversicherung: 'gesetzlich', kvZusatzbeitragProzent: kvZusatzbeitragNum }),
+    ...(weihnachtsgeldWert > 0 ? { weihnachtsgeldBrutto: weihnachtsgeldWert } : {}),
+  };
+  const kiErgebnis = {
+    nettogehaltMonat: ergebnis.nettoMonat,
+    lohnsteuer: ergebnis.lohnsteuer,
+    solidaritaetszuschlag: ergebnis.solidaritaet,
+    kirchensteuerBetrag: ergebnis.kirchensteuer,
+    krankenversicherung: ergebnis.krankenversicherung,
+    rentenversicherung: ergebnis.rentenversicherung,
+    arbeitslosenversicherung: ergebnis.arbeitslosenversicherung,
+    pflegeversicherung: ergebnis.pflegeversicherung,
+    ...(ergebnis.arbeitgeberzuschuss > 0 ? { zuschussDesArbeitgebers: ergebnis.arbeitgeberzuschuss } : {}),
+    gesamtabzuegeProzent: ergebnis.abzuegeProzent,
+    ...(ergebnis.weihnachtsgeld ? { weihnachtsgeldNetto: ergebnis.weihnachtsgeld.netto } : {}),
+  };
 
   const fmt = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // W184: vorher toFixed(1) („62.5%“) bzw. roh („35.2%“), jetzt de-DE („62,5%“)
   const pct = (n: number, base: number) => (base > 0 ? (n / base) * 100 : 0).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fmtPct = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  const kvLabel = privat ? 'Private Krankenversicherung (Ihr Anteil)' : 'Krankenversicherung';
+  const pvLabel = privat ? 'Private Pflegeversicherung (Ihr Anteil)' : 'Pflegeversicherung';
 
   const skLabel = (sk: number) => {
     const labels: Record<number, string> = { 1: 'SK1', 2: 'SK2', 3: 'SK3', 4: 'SK4', 5: 'SK5', 6: 'SK6' };
@@ -236,12 +322,15 @@ export default function BruttoNettoRechner() {
       `Steuerklasse: ${skLabel(steuerklasse)}`,
       `Bundesland: ${blName}`,
       `Kirchensteuer: ${kirchensteuer ? 'ja' : 'nein'}`,
-      `Kinder: ${kinder}`,
-      `Krankenversicherung: ${kvArt === 'privat' ? 'privat' : 'gesetzlich'}`,
+      `Kinderfreibeträge: ${kinder.toLocaleString('de-DE')}`,
+      ...(privat ? [] : [`Pflegeversicherung: ${pvKinderWahl.label}`]),
+      `Krankenversicherung: ${privat ? 'privat' : 'gesetzlich'}`,
+      ...(status === 'angestellt' ? [] : [`Status: ${STATUS_LABEL[status]}`]),
       `Abrechnung: pro ${zeitraum}`,
     ];
-    doc.text(params.join('   |   '), randX, y, { maxWidth: seiteB - 2 * randX });
-    y += 8;
+    const paramZeilen: string[] = doc.splitTextToSize(params.join('   |   '), seiteB - 2 * randX);
+    doc.text(paramZeilen, randX, y);
+    y += 3 + 5 * paramZeilen.length;
 
     const eur = (n: number) => `${fmt(n)} €`;
 
@@ -268,10 +357,10 @@ export default function BruttoNettoRechner() {
       startY: finalY() + 5,
       head: [['Sozialabgaben (Arbeitnehmer-Anteil)', 'Betrag / Monat']],
       body: [
-        ['Krankenversicherung', `- ${eur(ergebnis.krankenversicherung)}`],
+        [kvLabel, `- ${eur(ergebnis.krankenversicherung)}`],
         ['Rentenversicherung', `- ${eur(ergebnis.rentenversicherung)}`],
         ['Arbeitslosenversicherung', `- ${eur(ergebnis.arbeitslosenversicherung)}`],
-        ['Pflegeversicherung', `- ${eur(ergebnis.pflegeversicherung)}`],
+        [pvLabel, `- ${eur(ergebnis.pflegeversicherung)}`],
       ],
       foot: [[{ content: 'Sozialabgaben gesamt', styles: { halign: 'left' } }, `- ${eur(ergebnis.sozialabgabenGesamt)}`]],
       theme: 'striped',
@@ -300,6 +389,24 @@ export default function BruttoNettoRechner() {
       margin: { left: randX, right: randX },
       styles: { fontSize: 10, cellPadding: 2.5 },
     });
+
+    // --- Tabelle 4: Weihnachtsgeld, falls angegeben ---
+    if (ergebnis.weihnachtsgeld) {
+      autoTable(doc, {
+        startY: finalY() + 5,
+        head: [['Weihnachtsgeld', 'Betrag']],
+        body: [
+          ['Brutto', eur(ergebnis.weihnachtsgeld.brutto)],
+          ['Abzüge', `- ${eur(ergebnis.weihnachtsgeld.abzuege)}`],
+          ['Netto', eur(ergebnis.weihnachtsgeld.netto)],
+        ],
+        theme: 'grid',
+        headStyles: { fillColor: [29, 78, 216], textColor: 255, fontStyle: 'bold' },
+        columnStyles: { 1: { halign: 'right' } },
+        margin: { left: randX, right: randX },
+        styles: { fontSize: 10, cellPadding: 2.5 },
+      });
+    }
 
     const yEnd = finalY() + 8;
 
@@ -340,7 +447,9 @@ export default function BruttoNettoRechner() {
 
   const fehlend = fehlendeFelder(
     ['Bruttogehalt', brutto, '>0'],
-    kvArt === 'gesetzlich' && ['KV-Zusatzbeitrag', kvZusatzbeitrag],
+    !privat && ['KV-Zusatzbeitrag', kvZusatzbeitrag],
+    privat && ['Private Krankenversicherung', kvPrivatBeitrag],
+    privat && ['Private Pflegeversicherung', pflegePrivatBeitrag],
   );
 
   return (
@@ -389,32 +498,25 @@ export default function BruttoNettoRechner() {
           <SachsenHinweis bundesland={bundesland} />
         </div>
         <div>
-          <label htmlFor="bruttonetto-select-3" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kinder (Freibeträge)</label>
+          <label htmlFor="bruttonetto-select-3" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kinderfreibeträge</label>
           <select id="bruttonetto-select-3" value={kinder} onChange={e => setKinder(Number(e.target.value))} className="input-field">
-            <option value={0}>Keine Kinder</option>
-            <option value={0.5}>0,5</option>
-            <option value={1}>1</option>
-            <option value={1.5}>1,5</option>
-            <option value={2}>2</option>
-            <option value={2.5}>2,5</option>
-            <option value={3}>3+</option>
+            {FREIBETRAG_OPTIONEN.map(f => <option key={f} value={f}>{f.toLocaleString('de-DE')}</option>)}
           </select>
-          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Steuerliche Kinderfreibeträge (für Soli &amp; KiSt-Ermäßigung).</p>
+          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Zahl auf Ihrer Lohnabrechnung. Senkt nur Solidaritätszuschlag und Kirchensteuer.</p>
         </div>
         <div>
-          <label htmlFor="bruttonetto-select-4" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kinder unter 25 Jahren</label>
-          <select id="bruttonetto-select-4" value={kinderUnter25} onChange={e => setKinderUnter25(Number(e.target.value))} className="input-field">
-            <option value={0}>0 (kinderlos)</option>
-            <option value={1}>1 Kind</option>
-            <option value={2}>2 Kinder</option>
-            <option value={3}>3 Kinder</option>
-            <option value={4}>4 Kinder</option>
-            <option value={5}>5 Kinder</option>
-            <option value={6}>6+ Kinder</option>
+          <label htmlFor="bruttonetto-select-4" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kinder (für die Pflegeversicherung)</label>
+          <select id="bruttonetto-select-4" value={pvKinder} onChange={e => setPvKinder(e.target.value)} className="input-field">
+            {PV_KINDER_OPTIONEN.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-            Für den PV-Beitrag nach § 55 Abs. 3 SGB XI. Bei 0 fällt ab 23 Jahren der Zuschlag für Kinderlose an; ab dem 2. Kind sinkt Ihr Anteil um 0,25 Prozentpunkte je Kind (bis zum 5.).
+            {privat
+              ? 'Nur für gesetzlich Versicherte von Bedeutung.'
+              : 'Ohne Kinder zahlen Sie ab 23 Jahren einen Zuschlag. Eltern zahlen ihn nie, auch wenn die Kinder erwachsen sind. Ab dem zweiten Kind unter 25 sinkt Ihr Anteil um 0,25 Prozentpunkte je Kind, bis zum fünften (§ 55 Abs. 3 SGB XI).'}
           </p>
+          {!privat && kinder > 0 && pvKinder === 'keine' && (
+            <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">Sie haben Kinderfreibeträge eingetragen. Wählen Sie dann auch hier Ihre Kinder, sonst rechnet der Rechner mit dem Zuschlag für Kinderlose.</p>
+          )}
         </div>
       </div>
 
@@ -424,49 +526,69 @@ export default function BruttoNettoRechner() {
           <svg className="w-4 h-4 group-open:rotate-90 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
-          Erweiterte Optionen (KV, RV, Kirchensteuer, Weihnachtsgeld)
+          Erweiterte Optionen (privat versichert, Beamte, Kirchensteuer, Weihnachtsgeld)
         </summary>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 dark:bg-gray-700/30 rounded-xl p-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kirchensteuer</label>
+            <label htmlFor="bruttonetto-status" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
+            <select id="bruttonetto-status" value={status} onChange={e => setStatus(e.target.value as Status)} className="input-field">
+              {(Object.keys(STATUS_LABEL) as Status[]).map(s => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+            </select>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+              {status === 'angestellt' && 'Auch für Mitglieder eines Versorgungswerks: Ihr Beitrag ist in der Regel so hoch wie der zur Rentenversicherung.'}
+              {beamte && 'Ohne Renten-, Arbeitslosen- und gesetzliche Pflegeversicherung. Freiwillig gesetzlich versicherte Beamte bildet der Rechner nicht ab.'}
+              {status === 'minijob-befreit' && (ergebnis.svZone === 'minijob'
+                ? 'Ihr Eigenanteil von 3,6 % zur Rentenversicherung entfällt.'
+                : `Die Befreiung gibt es nur im Minijob bis ${getMinijobGrenzeMonat(SV_RECHENSTAND)} € im Monat. Darüber rechnet der Rechner den vollen Beitrag.`)}
+            </p>
+          </div>
+          <fieldset className="border-0 p-0 m-0">
+            <legend className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kirchensteuer</legend>
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={kirchensteuer} onChange={e => setKirchensteuer(e.target.checked)} className="w-5 h-5 rounded text-primary-600 dark:text-primary-400 focus:ring-primary-200" />
               <span className="text-sm text-gray-700 dark:text-gray-300">Ja ({kstSatz}% in {bl?.name})</span>
             </label>
-          </div>
-          <div>
-            <RadioToggleGroup
-              name="bruttonetto-kv"
-              legend="Krankenversicherung"
-              options={[
-                { value: 'gesetzlich', label: 'Gesetzlich' },
-                { value: 'privat', label: 'Privat' },
-              ]}
-              value={kvArt}
-              onChange={(v) => setKvArt(v as 'gesetzlich' | 'privat')}
-              activeColor="accent"
-              fullWidth
-            />
-          </div>
-          {kvArt === 'gesetzlich' ? (
+          </fieldset>
+          {!beamte && (
+            <div>
+              <RadioToggleGroup
+                name="bruttonetto-kv"
+                legend="Krankenversicherung"
+                options={[
+                  { value: 'gesetzlich', label: 'Gesetzlich' },
+                  { value: 'privat', label: 'Privat' },
+                ]}
+                value={kvArt}
+                onChange={(v) => setKvArt(v as 'gesetzlich' | 'privat')}
+                activeColor="accent"
+                fullWidth
+              />
+            </div>
+          )}
+          {!privat ? (
             <div>
               <label htmlFor="brutto-netto-kv-zusatzbeitrag" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">KV-Zusatzbeitrag Ihrer Krankenkasse</label>
               <NummerEingabe id="brutto-netto-kv-zusatzbeitrag" value={kvZusatzbeitrag} onChange={setKvZusatzbeitrag} placeholder="z.B. 2,9" einheit="%" />
               <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Den vollen Satz eintragen, der Rechner nimmt die Hälfte. Durchschnitt 2026: 2,9 %, davon zahlen Sie 1,45 %.</p>
             </div>
           ) : (
-            <div>
-              <label htmlFor="brutto-netto-pkv-beitrag" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">PKV-Beitrag (AN-Anteil)</label>
-              <NummerEingabe id="brutto-netto-pkv-beitrag" value={kvPrivatBeitrag} onChange={setKvPrivatBeitrag} placeholder="z.B. 350" einheit="€" />
-            </div>
+            <>
+              <div>
+                <label htmlFor="brutto-netto-pkv-beitrag" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Private Krankenversicherung (Beitrag im Monat)</label>
+                <NummerEingabe id="brutto-netto-pkv-beitrag" value={kvPrivatBeitrag} onChange={setKvPrivatBeitrag} placeholder="z.B. 560" einheit="€" />
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{beamte ? 'Ihr Beitrag neben der Beihilfe.' : 'Voller Beitrag. Den Zuschuss des Arbeitgebers zieht der Rechner selbst ab.'}</p>
+              </div>
+              <div>
+                <label htmlFor="brutto-netto-ppv-beitrag" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Private Pflegeversicherung (Beitrag im Monat)</label>
+                <NummerEingabe id="brutto-netto-ppv-beitrag" value={pflegePrivatBeitrag} onChange={setPflegePrivatBeitrag} placeholder="z.B. 60" einheit="€" />
+              </div>
+              <div>
+                <label htmlFor="brutto-netto-pkv-basis" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Davon Basisbeitrag (freiwillig)</label>
+                <NummerEingabe id="brutto-netto-pkv-basis" value={privatBasisbeitrag} onChange={setPrivatBasisbeitrag} placeholder="z.B. 520" einheit="€" />
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Kranken- und Pflegeversicherung ohne Wahlleistungen und Krankentagegeld; steht in der Bescheinigung Ihrer Versicherung für die Steuer. Ohne Angabe zählt der ganze Beitrag, die Lohnsteuer ist dann eher zu niedrig.</p>
+              </div>
+            </>
           )}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Rentenversicherung</label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={rvBefreit} onChange={e => setRvBefreit(e.target.checked)} className="w-5 h-5 rounded text-primary-600 dark:text-primary-400 focus:ring-primary-200" />
-              <span className="text-sm text-gray-700 dark:text-gray-300">RV-befreit (z. B. Beamte)</span>
-            </label>
-          </div>
           <div className="sm:col-span-2 border-t border-gray-200 dark:border-gray-600 pt-4 mt-2">
             <div className="mb-3">
               <RadioToggleGroup
@@ -522,8 +644,10 @@ export default function BruttoNettoRechner() {
           steuerklasse={steuerklasse}
           kirchensteuer={kirchensteuer}
           kirchensteuersatz={kstSatz}
-          kinder={kinder}
           kirchensteuerBetrag={ergebnis.kirchensteuer}
+          kinderlosenzuschlag={ergebnis.kinderlosenzuschlag}
+          privat={privat}
+          beamte={beamte}
         />
       )}
 
@@ -626,10 +750,10 @@ export default function BruttoNettoRechner() {
                 <Zeile label="Solidaritätszuschlag" wert={-ergebnis.solidaritaet} brutto={ergebnis.bruttoMonat} />
                 {kirchensteuer && <Zeile label={`Kirchensteuer (${kstSatz}%)`} wert={-ergebnis.kirchensteuer} brutto={ergebnis.bruttoMonat} />}
                 <tr><td colSpan={3} className="pt-3 pb-1 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Sozialabgaben</td></tr>
-                <Zeile label={kvArt === 'privat' ? 'Private KV (AN-Anteil)' : 'Krankenversicherung'} wert={-ergebnis.krankenversicherung} brutto={ergebnis.bruttoMonat} />
+                <Zeile label={kvLabel} wert={-ergebnis.krankenversicherung} brutto={ergebnis.bruttoMonat} />
                 <Zeile label="Rentenversicherung" wert={-ergebnis.rentenversicherung} brutto={ergebnis.bruttoMonat} />
                 <Zeile label="Arbeitslosenversicherung" wert={-ergebnis.arbeitslosenversicherung} brutto={ergebnis.bruttoMonat} />
-                <Zeile label="Pflegeversicherung" wert={-ergebnis.pflegeversicherung} brutto={ergebnis.bruttoMonat} />
+                <Zeile label={pvLabel} wert={-ergebnis.pflegeversicherung} brutto={ergebnis.bruttoMonat} />
                 <tr className="border-t-2 border-primary-200 dark:border-primary-500/40 font-bold text-primary-700 dark:text-primary-300">
                   <td className="py-2">Nettogehalt</td>
                   <td className="py-2 text-right">{fmt(ergebnis.nettoMonat)} &euro;</td>
@@ -637,9 +761,14 @@ export default function BruttoNettoRechner() {
                 </tr>
               </tbody>
             </table>
+            {ergebnis.arbeitgeberzuschuss > 0 && (
+              <p className="mt-3 text-xs text-gray-600 dark:text-gray-400">
+                Dazu zahlt Ihr Arbeitgeber {fmt(ergebnis.arbeitgeberzuschuss)} € Zuschuss zur privaten Versicherung (§ 257 SGB V, § 61 SGB XI). Abgezogen ist nur Ihr eigener Anteil.
+              </p>
+            )}
             {/* W163: Hinweis für Minijob und Übergangsbereich (Sozialabgaben nach § 8 / § 20 Abs. 2a SGB IV).
                 W167: nach der Zone der Berechnung (Weihnachtsgeld zählt mit einem Zwölftel, Steuerklasse 6 ohne Übergangsbereich). */}
-            {ergebnis.bruttoMonat > 0 && ergebnis.bruttoMonat <= MIDIJOB_OBERGRENZE_MONAT && (
+            {!beamte && ergebnis.bruttoMonat > 0 && ergebnis.bruttoMonat <= MIDIJOB_OBERGRENZE_MONAT && (
               <p className="mt-3 text-xs text-gray-600 dark:text-gray-400">
                 {ergebnis.svZone === 'minijob'
                   ? `Minijob: Sie zahlen nur den Eigenanteil zur Rentenversicherung (3,6 %; ${steuerklasse === 6 ? 'der Mindestbeitrag aus 175 € gilt neben einem rentenversicherungspflichtigen Hauptjob nicht' : 'unter 175 € Verdienst mehr, weil der Beitrag mindestens aus 175 € berechnet wird'}), bei Befreiung nichts. Zur Krankenversicherung zahlt der Arbeitgeber eine Pauschale, zur Pflege- und Arbeitslosenversicherung fällt nichts an. Die Lohnsteuer ist hier nach Steuerklasse gerechnet, in der Vorsorgepauschale nur mit dem Rentenbeitrag, weil Sie zu Kranken-, Pflege- und Arbeitslosenversicherung nichts zahlen; oft zahlt stattdessen der Arbeitgeber 2 % Pauschalsteuer.`
@@ -707,10 +836,10 @@ export default function BruttoNettoRechner() {
                       <Zeile label="Solidaritätszuschlag" wert={-wg.solidaritaet} brutto={wg.brutto} />
                       {wg.kirchensteuer > 0 && <Zeile label={`Kirchensteuer (${kstSatz}%)`} wert={-wg.kirchensteuer} brutto={wg.brutto} />}
                       <tr><td colSpan={3} className="pt-3 pb-1 text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Sozialabgaben</td></tr>
-                      <Zeile label="Krankenversicherung" wert={-wg.krankenversicherung} brutto={wg.brutto} />
+                      {!privat && <Zeile label="Krankenversicherung" wert={-wg.krankenversicherung} brutto={wg.brutto} />}
                       <Zeile label="Rentenversicherung" wert={-wg.rentenversicherung} brutto={wg.brutto} />
                       <Zeile label="Arbeitslosenversicherung" wert={-wg.arbeitslosenversicherung} brutto={wg.brutto} />
-                      <Zeile label="Pflegeversicherung" wert={-wg.pflegeversicherung} brutto={wg.brutto} />
+                      {!privat && <Zeile label="Pflegeversicherung" wert={-wg.pflegeversicherung} brutto={wg.brutto} />}
                       <tr className="border-t-2 border-amber-300 dark:border-amber-500/40 font-bold text-amber-800 dark:text-amber-300">
                         <td className="py-2">Weihnachtsgeld (netto)</td>
                         <td className="py-2 text-right">{fmt(wg.netto)} &euro;</td>
@@ -719,7 +848,7 @@ export default function BruttoNettoRechner() {
                     </tbody>
                   </table>
                   <p className="text-xs text-amber-700 dark:text-amber-300 mt-3">
-                    Berechnung nach der Jahreslohnsteuer-Differenzmethode: Jahressteuer mit Weihnachtsgeld minus Jahressteuer ohne Weihnachtsgeld.
+                    Berechnung nach der Jahreslohnsteuer-Differenzmethode: Jahressteuer mit Weihnachtsgeld minus Jahressteuer ohne Weihnachtsgeld. Angenommen ist die Auszahlung im Dezember. Kommt das Geld früher im Jahr, können die Sozialabgaben bei Gehältern nahe der Beitragsbemessungsgrenze abweichen.
                   </p>
                 </div>
 
@@ -753,51 +882,8 @@ export default function BruttoNettoRechner() {
           {/* KI-Buttons (W13.1.2 — Hebel A) — in Calculator-Card hochgezogen,
               Pattern-Konsistenz mit MwSt-Rechner. Above-the-fold-USP-Sichtbarkeit. */}
           <div className="mt-4 no-print flex flex-wrap gap-3">
-            <AiExplain
-              rechnerName="Brutto-Netto-Rechner"
-              eingaben={{
-                bruttogehalt: bruttoNum,
-                steuerklasse,
-                bundesland: bl?.name ?? bundesland,
-                kirchensteuer,
-                kinder,
-                kvArt,
-                kvZusatzbeitrag: kvZusatzbeitragNum,
-              }}
-              ergebnis={{
-                nettogehalt: ergebnis.nettoMonat,
-                lohnsteuer: ergebnis.lohnsteuer,
-                solidaritaetszuschlag: ergebnis.solidaritaet,
-                kirchensteuerBetrag: ergebnis.kirchensteuer,
-                krankenversicherung: ergebnis.krankenversicherung,
-                rentenversicherung: ergebnis.rentenversicherung,
-                arbeitslosenversicherung: ergebnis.arbeitslosenversicherung,
-                pflegeversicherung: ergebnis.pflegeversicherung,
-                gesamtabzuegeProzent: ergebnis.abzuegeProzent,
-              }}
-            />
-            <WasWaereWenn
-              eingaben={{
-                bruttogehalt: bruttoNum,
-                steuerklasse,
-                bundesland: bl?.name ?? bundesland,
-                kirchensteuer,
-                kinder,
-                kvArt,
-                kvZusatzbeitrag: kvZusatzbeitragNum,
-              }}
-              ergebnis={{
-                nettogehalt: ergebnis.nettoMonat,
-                lohnsteuer: ergebnis.lohnsteuer,
-                solidaritaetszuschlag: ergebnis.solidaritaet,
-                kirchensteuerBetrag: ergebnis.kirchensteuer,
-                krankenversicherung: ergebnis.krankenversicherung,
-                rentenversicherung: ergebnis.rentenversicherung,
-                arbeitslosenversicherung: ergebnis.arbeitslosenversicherung,
-                pflegeversicherung: ergebnis.pflegeversicherung,
-                gesamtabzuegeProzent: ergebnis.abzuegeProzent,
-              }}
-            />
+            <AiExplain rechnerName="Brutto-Netto-Rechner" eingaben={kiEingaben} ergebnis={kiErgebnis} />
+            <WasWaereWenn eingaben={kiEingaben} ergebnis={kiErgebnis} />
           </div>
 
           {/* Konsolidierter Erklär-Block (W13.1.1) — server-rendered für AdSense-Quality
@@ -811,7 +897,7 @@ export default function BruttoNettoRechner() {
                 Brutto ist Ihr vereinbartes Gehalt — Netto das, was nach Abzügen tatsächlich auf Ihrem Konto landet. Vier Posten werden vom Brutto abgezogen:
               </p>
               <ol className="list-decimal pl-5 space-y-1.5">
-                <li><strong className="text-gray-800 dark:text-gray-100">Lohnsteuer</strong> — abhängig von Steuerklasse, Bundesland und Freibeträgen</li>
+                <li><strong className="text-gray-800 dark:text-gray-100">Lohnsteuer</strong> — abhängig von Steuerklasse, Freibeträgen und Ihren Beiträgen zur Sozialversicherung</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Solidaritätszuschlag</strong> — nur bei höheren Einkommen (2026: ab rund 92.400 € Jahresbrutto in Steuerklasse 1 ohne Kinder)</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Kirchensteuer</strong> — 8 % (Bayern, Baden-Württemberg) bzw. 9 % (übrige Bundesländer) auf die Lohnsteuer, nur bei Kirchenzugehörigkeit</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Sozialabgaben</strong> — Kranken-, Pflege-, Renten- und Arbeitslosenversicherung, in Summe rund 21 % vom Brutto (Arbeitnehmer-Anteil, unter 2.000 € brutto weniger)</li>
@@ -849,7 +935,7 @@ export default function BruttoNettoRechner() {
 
               <h3 className="text-base font-bold text-gray-800 dark:text-gray-100 mt-6 mb-3">Gesetzliche vs. Private Krankenversicherung</h3>
               <p>
-                In der gesetzlichen Krankenversicherung (GKV) richtet sich der Beitrag nach dem Einkommen (bis zur BBG). Der Arbeitgeber übernimmt die Hälfte, auch beim Zusatzbeitrag. In der privaten Krankenversicherung (PKV) hängt der Beitrag von Alter, Gesundheitszustand und gewähltem Tarif ab. Der Arbeitgeberzuschuss ist auf den maximalen GKV-Beitrag begrenzt. Beamte, Selbstständige und Arbeitnehmer mit einem Bruttoeinkommen über der Versicherungspflichtgrenze (Jahresarbeitsentgeltgrenze 77.400 €/Jahr bzw. 6.450 €/Monat, Stand 2026) können in die PKV wechseln.
+                In der gesetzlichen Krankenversicherung (GKV) richtet sich der Beitrag nach dem Einkommen (bis zur BBG). Der Arbeitgeber übernimmt die Hälfte, auch beim Zusatzbeitrag. In der privaten Krankenversicherung (PKV) hängt der Beitrag von Alter, Gesundheitszustand und gewähltem Tarif ab. Der Arbeitgeber zahlt höchstens die Hälfte dazu und {RECHENJAHR} höchstens {euro(ZUSCHUSS.kv, 2)} für die Kranken- und {euro(ZUSCHUSS.pv, 2)} für die Pflegeversicherung. Beamte, Selbstständige und Arbeitnehmer mit einem Bruttoeinkommen über der Versicherungspflichtgrenze (Jahresarbeitsentgeltgrenze {JAEG_2026_JAHR.toLocaleString('de-DE')} €/Jahr bzw. {JAEG_2026_MONAT.toLocaleString('de-DE')} €/Monat, Stand {RECHENJAHR}) können in die PKV wechseln.
               </p>
 
               <h3 className="text-base font-bold text-gray-800 dark:text-gray-100 mt-6 mb-3">Hinweis zur Genauigkeit</h3>
@@ -873,7 +959,7 @@ export default function BruttoNettoRechner() {
                 <strong className="text-gray-800 dark:text-gray-100">3. Umzug in ein anderes Bundesland.</strong> Bayern und Baden-Württemberg erheben 8 % Kirchensteuer, alle anderen Bundesländer 9 %. Wer in Sachsen arbeitet, zahlt 0,5 Prozentpunkte mehr zur Pflegeversicherung. Unabhängig vom Bundesland lohnt sich der Blick auf die Krankenkasse: Der Zusatzbeitrag liegt 2026 je nach Kasse zwischen gut 2 % und über 4 %. Ein Prozentpunkt weniger bringt bei 3.500 € brutto rund 150 € netto im Jahr.
               </p>
               <p>
-                <strong className="text-gray-800 dark:text-gray-100">4. Kirchenein- oder -austritt.</strong> Wer aus der Kirche austritt, spart die Kirchensteuer komplett. Bei 3.500 € Brutto sind das je nach Bundesland 25–40 € monatlich, bei höheren Einkommen schnell 60–100 €. Über 30 Jahre Berufsleben kommen so leicht 15.000 € oder mehr zusammen.
+                <strong className="text-gray-800 dark:text-gray-100">4. Kirchenein- oder -austritt.</strong> Bei 3.500 € brutto beträgt die Kirchensteuer in Steuerklasse 1 je nach Bundesland {kistVonBis(3500)} im Monat, bei 5.000 € {kistVonBis(5000)}. Einen Teil davon bekommen Mitglieder über die Steuererklärung zurück, weil Kirchensteuer als Sonderausgabe zählt.
               </p>
               <p>
                 <strong className="text-gray-800 dark:text-gray-100">5. Familienplanung.</strong> Mit der Geburt eines Kindes ändern sich Freibeträge: die Freibeträge für Kinder (2026: 4.878 € je Elternteil, 9.756 € für beide Eltern), der Entlastungsbetrag für Alleinerziehende und der Wegfall des Pflegeversicherungs-Zuschlags für Kinderlose. Der Rechner berücksichtigt diese Faktoren und zeigt Ihnen das neue Netto sofort.
@@ -886,7 +972,7 @@ export default function BruttoNettoRechner() {
             <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">Häufige Fehler bei der Brutto-Netto-Berechnung</h2>
             <ul className="list-disc pl-5 space-y-3 text-gray-600 dark:text-gray-300 text-sm leading-relaxed">
               <li>
-                <strong className="text-gray-800 dark:text-gray-100">Steuerklasse falsch angegeben.</strong> Verheiratete sind nicht automatisch in Klasse 4. Wer 3/5 gewählt hat, hat in der höheren Klasse mehr Netto, in der niedrigeren weniger. Welche Klasse Sie tatsächlich haben, steht oben rechts auf Ihrer Lohnabrechnung.
+                <strong className="text-gray-800 dark:text-gray-100">Steuerklasse falsch angegeben.</strong> Verheiratete sind nicht automatisch in Klasse 4. Wer 3/5 gewählt hat, bekommt in Klasse 3 mehr Netto und in Klasse 5 weniger. Welche Klasse Sie tatsächlich haben, steht auf Ihrer Lohnabrechnung.
               </li>
               <li>
                 <strong className="text-gray-800 dark:text-gray-100">Sozialabgaben unterschätzt.</strong> Viele rechnen mit pauschal 20 %. Tatsächlich liegt der Arbeitnehmer-Anteil 2026 ab 2.000 € brutto bei rund 21 % — abhängig vom Krankenkassen-Zusatzbeitrag und mit zusätzlich 0,6 % Aufschlag für Kinderlose ab 23 Jahren.
@@ -909,16 +995,16 @@ export default function BruttoNettoRechner() {
             <div className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed space-y-4">
               <p>Es gibt legale Wege, Ihr Nettogehalt zu optimieren:</p>
               <ul className="list-disc pl-5 space-y-1.5">
-                <li><strong className="text-gray-800 dark:text-gray-100">Steuerklassenwechsel:</strong> Verheiratete können durch die Kombination 3/5 statt 4/4 das monatliche Netto des Hauptverdieners deutlich erhöhen.</li>
+                <li><strong className="text-gray-800 dark:text-gray-100">Steuerklassenwechsel:</strong> Verheiratete können durch die Kombination 3/5 statt 4/4 das monatliche Netto des Hauptverdieners deutlich erhöhen. Die Steuer für das ganze Jahr bleibt gleich, oft folgt eine Nachzahlung.</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Kinderfreibeträge eintragen lassen:</strong> Senkt Solidaritätszuschlag und Kirchensteuer schon beim monatlichen Abzug; die Lohnsteuer bleibt gleich. Für den Pflegebeitrag zählt dagegen die Zahl der Kinder unter 25.</li>
                 <li><strong className="text-gray-800 dark:text-gray-100">Steuererklärung machen:</strong> Wer für {STEUERERSTATTUNG_DURCHSCHNITT.steuerjahr} Geld zurückbekam, erhielt im Schnitt {STEUERERSTATTUNG_DURCHSCHNITT.erstattung.toLocaleString('de-DE')} € (Statistisches Bundesamt).</li>
-                <li><strong className="text-gray-800 dark:text-gray-100">Betriebliche Altersvorsorge:</strong> Beiträge zur bAV werden vor Steuern und Sozialabgaben abgezogen.</li>
-                <li><strong className="text-gray-800 dark:text-gray-100">Sachbezüge:</strong> Der Arbeitgeber kann bis zu 50 € monatlich steuerfrei als Sachbezug gewähren (z. B. Tankgutschein, Jobticket).</li>
+                <li><strong className="text-gray-800 dark:text-gray-100">Betriebliche Altersvorsorge:</strong> Beiträge aus dem Bruttolohn sind bis 8 % der Beitragsbemessungsgrenze der Rentenversicherung steuerfrei und bis 4 % beitragsfrei ({RECHENJAHR}: {euro(BBG_RV_MONAT * 0.08)} und {euro(BBG_RV_MONAT * 0.04)} im Monat). Dafür fällt die gesetzliche Rente etwas kleiner aus, und die Betriebsrente wird später versteuert.</li>
+                <li><strong className="text-gray-800 dark:text-gray-100">Sachbezüge:</strong> Bis zu 50 € im Monat sind steuerfrei, etwa als Tank- oder Einkaufsgutschein. Liegt der Wert höher, ist alles steuerpflichtig. Ein Jobticket zusätzlich zum Lohn ist gesondert steuerfrei (§ 3 Nr. 15 EStG).</li>
               </ul>
             </div>
           </section>
 
-          {/* Section 8: Häufige Fragen — 12 konsolidierte Q&A + FAQPage Schema.org */}
+          {/* Section 8: Häufige Fragen + FAQPage Schema.org */}
           <section className="mt-8 no-print">
             <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">Häufige Fragen zur Brutto-Netto-Berechnung</h2>
             <div className="space-y-4">
@@ -998,7 +1084,7 @@ export default function BruttoNettoRechner() {
           </table>
         </div>
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-          Werte gerundet, ohne Kirchensteuer, GKV mit 2,9 % durchschnittlichem Zusatzbeitrag (AN-Anteil 1,45 %), keine Kinder, NRW. Stand 2026. Der kassenindividuelle Zusatzbeitrag kann abweichen.
+          Ohne Kirchensteuer, GKV mit 2,9 % durchschnittlichem Zusatzbeitrag (AN-Anteil 1,45 %), keine Kinder, NRW. Stand 2026. Der kassenindividuelle Zusatzbeitrag kann abweichen.
         </p>
       </div>
     </div>
@@ -1013,7 +1099,7 @@ function Zeile({ label, wert, hervorgehoben = false, brutto }: { label: string; 
     <tr className={hervorgehoben ? 'font-semibold text-gray-800 dark:text-gray-100' : 'text-gray-600 dark:text-gray-400'}>
       <td className="py-1.5 pr-2 hyphens-auto [overflow-wrap:anywhere]">{label}</td>
       <td className={`py-1.5 text-right ${wert < 0 ? 'text-red-700 dark:text-red-300' : ''}`}>
-        {wert < 0 ? `−${fmt(Math.abs(wert))}` : fmt(wert)} &euro;
+        {wert < 0 ? `−${fmt(Math.abs(wert))}` : fmt(Math.abs(wert))} &euro;
       </td>
       <td className="py-1.5 text-right text-xs text-gray-600 dark:text-gray-400 w-12 sm:w-16">
         {prozent ? `${prozent}%` : ''}

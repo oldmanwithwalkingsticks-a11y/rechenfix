@@ -36,6 +36,7 @@ import { BAFOEG_AB_2026_01_01 } from '../lib/berechnungen/bafoeg-parameter';
 import { WK_PAUSCHALE_AN_2026 } from '../lib/berechnungen/einkommensteuer';
 import * as sv from '../lib/berechnungen/sv-parameter';
 import * as mj from '../lib/berechnungen/minijob';
+import { finanzenRechner } from '../lib/rechner-config/finanzen';
 import * as bn from '../lib/berechnungen/brutto-netto';
 import * as hp from '../lib/berechnungen/_helpers';
 
@@ -163,9 +164,10 @@ if (anteil) {
   fall('anteilCent(1,50; 15 %) = 0,23 (vorher 0,22)', anteil(1.5, 0.15), 0.23);
 }
 fall('Arbeitgeberanteil 500 € Minijob zum Rechenstand 2026: 13 % + 15 % = 140 €', bn.berechneArbeitgeberSvMonat(500, 2.9), 140);
-const finanzenText = readFileSync('lib/rechner-config/finanzen.ts', 'utf-8');
+// Die Texte entstehen seit Dezember 2026 aus dem Rechenkern, geprüft wird deshalb die fertige Seite, nicht der Quelltext.
+const minijobSeite = JSON.stringify(finanzenRechner.find((r) => r.slug === 'minijob-rechner'));
 const kv2027Text = `${m633.agKrankenversicherung.toLocaleString('de-DE', { minimumFractionDigits: 2 })} €`;
-fall(`Minijob-Text nennt ${kv2027Text} (aus der Lib)`, finanzenText.includes(`wert: '${kv2027Text}'`), true);
+fall(`Minijob-Text nennt ${kv2027Text} (aus der Lib)`, minijobSeite.includes(kv2027Text), true);
 
 let ok = 0;
 for (const f of faelle) {

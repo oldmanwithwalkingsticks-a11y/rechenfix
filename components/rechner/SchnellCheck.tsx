@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import { BBG_KV_MONAT, SV_RECHENSTAND } from '@/lib/berechnungen/brutto-netto';
+import { JAEG_2026_JAHR, JAEG_2026_MONAT } from '@/lib/berechnungen/sv-parameter';
 import { MINDESTLOHN, getMinijobGrenzeMonat, mindestlohnMonatVollzeit, unterMindestlohnBeiVollzeit } from '@/lib/berechnungen/mindestlohn';
 
 interface SchnellCheckProps {
@@ -9,8 +10,13 @@ interface SchnellCheckProps {
   steuerklasse: number;
   kirchensteuer: boolean;
   kirchensteuersatz: number;
-  kinder: number;
   kirchensteuerBetrag: number;
+  /** Der Rechner zieht den Zuschlag für Kinderlose ab (aus dem Ergebnis, nicht aus den Kinderfreibeträgen). */
+  kinderlosenzuschlag: boolean;
+  /** Privat kranken- und pflegeversichert, auch Beamte. */
+  privat: boolean;
+  /** Für Beamte gilt der Mindestlohn nicht. */
+  beamte: boolean;
 }
 
 interface Tipp {
@@ -23,8 +29,10 @@ export default function SchnellCheck({
   steuerklasse,
   kirchensteuer,
   kirchensteuersatz,
-  kinder,
   kirchensteuerBetrag,
+  kinderlosenzuschlag,
+  privat,
+  beamte,
 }: SchnellCheckProps) {
   const [geschlossen, setGeschlossen] = useState<Set<string>>(new Set());
 
@@ -39,7 +47,7 @@ export default function SchnellCheck({
     // wiegt schwerer als jeder Spartipp (vorher stand er an letzter Stelle und fiel z. B. bei Kirchensteuer
     // und PV-Zuschlag weg). Schwelle Mindestlohn × 40 × 52 ÷ 12 = 2.409,33 € statt × 160 − 20 = 2.204 €.
     // Im Minijob-Bereich kein Hinweis: Dort wäre eine 40-Stunden-Woche ohnehin unzulässig.
-    if (brutto > getMinijobGrenzeMonat(SV_RECHENSTAND) && unterMindestlohnBeiVollzeit(brutto, MINDESTLOHN)) {
+    if (!beamte && brutto > getMinijobGrenzeMonat(SV_RECHENSTAND) && unterMindestlohnBeiVollzeit(brutto, MINDESTLOHN)) {
       const zwei = (x: number) => x.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       tipps.push({
         id: 'mindestlohn',
@@ -55,15 +63,15 @@ export default function SchnellCheck({
       });
       tipps.push({
         id: 'kirchensteuer',
-        text: `Kirchensteuer (${kirchensteuersatz}%): ca. ${betrag} €/Monat. Ein Kirchenaustritt spart diesen Betrag.`,
+        text: `Kirchensteuer (${kirchensteuersatz} %): ${betrag} € im Monat. Sie zählt in der Steuererklärung als Sonderausgabe, einen Teil bekommen Sie so zurück.`,
       });
     }
 
-    // Steuerklasse 5 → Hinweis auf SK 4/4
+    // Steuerklasse 5: hohe Abzüge im Monat, Jahressteuer bei jeder Kombination gleich
     if (steuerklasse === 5) {
       tipps.push({
         id: 'sk5',
-        text: 'Steuerklasse 5 hat die höchsten Abzüge. Prüfen Sie die Kombination 4/4 — das kann sich bei ähnlichen Gehältern lohnen.',
+        text: 'In Steuerklasse 5 fehlt der Grundfreibetrag, deshalb sind die Abzüge im Monat hoch. Mit 4/4 verteilt sich die Steuer anders auf Sie beide; die Steuer für das ganze Jahr bleibt gleich.',
       });
     }
 
@@ -75,33 +83,34 @@ export default function SchnellCheck({
       });
     }
 
-    // Brutto über der KV-Beitragsbemessungsgrenze des Rechenstands. W200: Betrag im Text aus derselben
-    // Konstante wie die Bedingung, vorher stand er fest im Text.
-    if (brutto > BBG_KV_MONAT) {
+    // Brutto über der Beitragsbemessungsgrenze der Kranken- und Pflegeversicherung, nur für gesetzlich Versicherte. Eine private
+    // Versicherung kommt erst über der Versicherungspflichtgrenze in Frage (§ 6 Abs. 1 Nr. 1 und Abs. 6 SGB V).
+    if (!privat && brutto > BBG_KV_MONAT) {
+      const grenze = BBG_KV_MONAT.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       tipps.push({
         id: 'kvgrenze',
-        text: `Ihr Gehalt liegt über der KV-Beitragsbemessungsgrenze (${BBG_KV_MONAT.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €). KV-Beiträge steigen ab hier nicht weiter — eine private KV könnte sich lohnen.`,
+        text: `Ihr Gehalt liegt über der Beitragsbemessungsgrenze der Kranken- und Pflegeversicherung (${grenze} €). Auf den Teil darüber zahlen Sie dort keine Beiträge.${brutto > JAEG_2026_MONAT ? ` Über ${JAEG_2026_JAHR.toLocaleString('de-DE')} € im Jahr dürfen Sie auch in eine private Krankenversicherung wechseln.` : ''}`,
       });
     }
 
-    // Keine Kinder und implizit über 23 → PV-Zuschlag (im Minijob zahlt der AN keine PV, W163)
-    if (kinder === 0 && brutto > getMinijobGrenzeMonat(SV_RECHENSTAND)) {
+    // Zuschlag für Kinderlose, wenn der Rechner ihn abzieht (im Minijob und bei privat Versicherten nicht)
+    if (kinderlosenzuschlag) {
       tipps.push({
         id: 'pvzuschlag',
-        text: 'Ohne Kinder und ab 23 Jahren zahlen Sie einen PV-Zuschlag von 0,6%. Mit Kindernachweis entfällt dieser.',
+        text: 'Ohne Kinder zahlen Sie ab 23 Jahren einen Zuschlag von 0,6 % zur Pflegeversicherung. Eltern zahlen ihn nicht, auch nicht mit erwachsenen Kindern. Trifft das zu, wählen Sie oben „Nur Kinder ab 25“.',
       });
     }
 
-    // Brutto unter 2100 → Wohngeld-Hinweis
-    if (brutto > 0 && brutto < 2100) {
+    // Brutto unter 2100 → Wohngeld-Hinweis, nicht beim Zweitjob
+    if (steuerklasse !== 6 && brutto > 0 && brutto < 2100) {
       tipps.push({
         id: 'wohngeld',
-        text: 'Bei diesem Gehalt besteht möglicherweise Anspruch auf Wohngeld. Prüfen Sie dies bei Ihrer Gemeinde.',
+        text: 'Bei diesem Gehalt besteht möglicherweise Anspruch auf Wohngeld. Das hängt von Haushalt, Miete und Wohnort ab. Prüfen Sie dies bei Ihrer Gemeinde.',
       });
     }
 
     return tipps;
-  }, [brutto, steuerklasse, kirchensteuer, kirchensteuersatz, kinder, kirchensteuerBetrag]);
+  }, [brutto, steuerklasse, kirchensteuer, kirchensteuersatz, kirchensteuerBetrag, kinderlosenzuschlag, privat, beamte]);
 
   // Nur nicht-geschlossene Tipps, maximal 2
   const sichtbareTipps = alleTipps

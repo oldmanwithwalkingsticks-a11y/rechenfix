@@ -227,7 +227,7 @@ Alle jahresabhängigen und gesetzlich definierten Werte liegen in `lib/berechnun
 | `einkommensteuer.ts` | § 32a EStG 2024/2025/2026, Soli-Freigrenzen | `berechneEStGrund(zvE, jahr)`, `PARAMS[jahr]` |
 | `lohnsteuer.ts` | Delegate-Wrapper auf Voll-PAP; `berechneVorsorgepauschale2026` (§ 39b Abs. 4 EStG) bleibt als Export | `berechneLohnsteuerJahr(brutto, steuerklasse, jahr, vorsorge?)`, `berechneLohnsteuer(...)`, `berechneVorsorgepauschale2026` |
 | `_lohnsteuer-pap-2026.ts` **(neu, Prompt 118)** | Voll-PAP § 39b EStG via 1:1-Port des offiziellen ITZBund-XML-Pseudocodes. BigDecimal via `decimal.js`. Δ=0 € an allen 20 BMF-Stützpunkten. | `LohnsteuerPAP2026` (Klasse), `berechneLohnsteuerPAP2026(params)` |
-| `brutto-netto.ts` | BBG KV/PV/RV, Gesamtberechnung Netto | `BBG_KV_MONAT`, `BBG_RV_MONAT`, `berechneBruttoNetto(...)` |
+| `brutto-netto.ts` | BBG KV/PV/RV, Gesamtberechnung Netto. Privat Versicherte: volle Beiträge übergeben, die Lib zieht den Arbeitgeberzuschuss ab (`kvPrivatBeitrag`, `pflegePrivatBeitrag`, `privatBasisbeitrag`); Beamte `status: 'beamte'`; kein Kinderlosenzuschlag für unter 23-Jährige und Eltern erwachsener Kinder: `ohneKinderlosenzuschlag` | `BBG_KV_MONAT`, `BBG_RV_MONAT`, `berechneBruttoNetto(...)`, `arbeitgeberzuschussPrivat(...)` |
 | `sv-parameter.ts` | GKV-Zusatzbeitrag Ø, JAEG | `KV_ZUSATZBEITRAG_AN_DURCHSCHNITT_2026`, `JAEG_2026_JAHR`, `JAEG_2026_MONAT` |
 | `kindergeld.ts` | Kindergeld + Günstigerprüfung | `KINDERGELD_2026`, `berechneKindergeld(...)` |
 | `duesseldorfer-tabelle.ts` | Unterhalt, Mindestbedarf DT 2026 | Mindestbedarfsätze, `KINDERGELD_2026`, `KINDERGELD_HAELFTIG_2026` |
@@ -235,7 +235,7 @@ Alle jahresabhängigen und gesetzlich definierten Werte liegen in `lib/berechnun
 | `mindestlohn.ts` **(neu, 04/2026)** | § 1 MiLoG mit Stichtag-Switch | `MINDESTLOHN`, `getAktuellerMindestlohn(stichtag)`, `MINIJOB_GRENZE_MONAT` |
 | `rente.ts` **(erweitert, 04/2026)** | Aktueller Rentenwert § 68 SGB VI | `RENTENWERT`, `getAktuellerRentenwert(stichtag)` |
 | `pfaendung.ts` **(erweitert, 04/2026)** | § 850c ZPO mit Stichtag-Switch | `getAktuellePfaendungsParameter(stichtag)`, `PFAENDUNG_2025`, `PFAENDUNG_2026` |
-| `minijob.ts`, `midijob.ts` | Geringfügigkeitsgrenze, Übergangsbereich | aus `mindestlohn.ts` abgeleitet |
+| `minijob.ts`, `midijob.ts` | Geringfügigkeitsgrenze, Übergangsbereich, Umlagen, Rentenpunkte im Minijob (§§ 70, 76b SGB VI). Die Texte des Minijob-Rechners (Block `minijob-rechner` in `finanzen.ts`) nehmen Beträge und Jahr aus der Lib zum `SV_RECHENSTAND` | aus `mindestlohn.ts` abgeleitet, `getMinijobUmlagenProzent(...)` |
 | `kurzarbeitergeld.ts` **(neu, Welle 168)** | §§ 105, 106, 153 SGB III: pauschaliertes Netto (20 % SV-Pauschale, Lohnsteuer, Soli, keine Kirchensteuer, Entgelte auf 20 € gerundet), echtes Netto über `berechneBruttoNetto` mit `regelEntgeltMonat` = Soll-Entgelt | `berechneKurzarbeitergeld(...)`, `pauschaliertesNettoKug(entgelt, sk)`, `rundeKugEntgelt`, `KUG_SV_PAUSCHALE` |
 | `midijob-uebergang.ts` **(neu, Prompt 115a)** | § 20 Abs. 2a SGB IV BE-Formel Midijob | `berechneBemessungsgrundlageAN`, `MIDIJOB_OBERGRENZE_MONAT`, `FAKTOR_F_2026`, `getMidijobUntergrenze` |
 | `steuerprogression.ts` | Grenz-/Durchschnittssteuersatz | nutzt `einkommensteuer.ts` |

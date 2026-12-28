@@ -18,7 +18,10 @@ import RadioToggleGroup from '@/components/ui/RadioToggleGroup';
 
 // W200: die geltende Grenze aus der Lib (ab 01.01.2027: 633 €), vorher fest 603 mit „(Grenze)“
 const GRENZE = String(MINIJOB_GRENZE);
-const SCHNELLWAHL = Array.from(new Set(['450', '520', '538', '556', '603', GRENZE]));
+const SCHNELLWAHL = Array.from(new Set(['150', '300', '450', '600', GRENZE]));
+
+/** Eigener Beitrag zur Rentenversicherung: Regelfall, auf Antrag befreit (§ 6 Abs. 1b SGB VI), Altersrente nach der Regelaltersgrenze (§ 5 Abs. 4 SGB VI). */
+type RvWahl = 'beitrag' | 'befreit' | 'altersrente';
 
 // W207: „-“, „,“ und „.“ sowie negative Werte zählen als 0, vorher zeigte der Rechner „NaN €“ (Guard G1)
 function zahlOderNull(wert: string): number {
@@ -27,42 +30,38 @@ function zahlOderNull(wert: string): number {
 }
 
 export default function MinijobRechner() {
-  const [verdienst, setVerdienst] = useState('538');
+  const [verdienst, setVerdienst] = useState('600');
   const [art, setArt] = useState<MinijobArt>('gewerblich');
-  const [rvPflicht, setRvPflicht] = useState(true);
+  const [rv, setRv] = useState<RvWahl>('beitrag');
+  const [schonRvPflichtig, setSchonRvPflichtig] = useState(false);
+  const [krankenversicherung, setKrankenversicherung] = useState<'gesetzlich' | 'privat'>('gesetzlich');
+  const [ueber30, setUeber30] = useState(false);
   const [stunden, setStunden] = useState('');
 
   const verdienstNum = zahlOderNull(verdienst);
   const stundenNum = zahlOderNull(stunden) || undefined;
 
-  const ergebnis = useMemo(() => berechneMinijob({
-    verdienst: verdienstNum,
-    art,
-    rentenversicherungspflicht: rvPflicht,
-    stundenProWoche: stundenNum,
-  }), [verdienstNum, art, rvPflicht, stundenNum]);
-
-  // Zum Vergleich: immer beide Varianten rechnen
-  const vergleichOhneRv = useMemo(() => berechneMinijob({
-    verdienst: verdienstNum,
-    art,
-    rentenversicherungspflicht: false,
-    stundenProWoche: stundenNum,
-  }), [verdienstNum, art, stundenNum]);
-
-  const vergleichMitRv = useMemo(() => berechneMinijob({
-    verdienst: verdienstNum,
-    art,
-    rentenversicherungspflicht: true,
-    stundenProWoche: stundenNum,
-  }), [verdienstNum, art, stundenNum]);
+  const ergebnisse = useMemo(() => {
+    const rechne = (wahl: RvWahl) => berechneMinijob({
+      verdienst: verdienstNum,
+      art,
+      rentenversicherungspflicht: wahl === 'beitrag',
+      altersvollrente: wahl === 'altersrente',
+      schonRvPflichtig,
+      privatVersichert: krankenversicherung === 'privat',
+      ohneU1: ueber30,
+      stundenProWoche: stundenNum,
+    });
+    return { beitrag: rechne('beitrag'), befreit: rechne('befreit'), altersrente: rechne('altersrente') };
+  }, [verdienstNum, art, schonRvPflichtig, krankenversicherung, ueber30, stundenNum]);
+  const ergebnis = ergebnisse[rv];
 
   // W207: Pauschalen, Netto und Aufschlüsselung gibt es nur im Minijob. Darüber zeigt der Rechner die
   // Einordnung und verweist auf den Midijob- bzw. Brutto-Netto-Rechner.
   const istMinijob = ergebnis.status === 'minijob';
   const statusText = ergebnis.status === 'midijob' ? 'Midijob-Übergangsbereich' : 'reguläre Beschäftigung';
 
-  const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtEuro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace('-', '−');
   // W184: gewerblich enthalten die AG-Kosten den Beitrag zur Berufsgenossenschaft (gesetzliche
   // Unfallversicherung) nicht — vorher hieß das Ergebnis trotzdem „Gesamtkosten“. Im Privathaushalt
   // ist die Unfallversicherung (1,6 %) enthalten.
@@ -76,6 +75,11 @@ export default function MinijobRechner() {
     ergebnis.status === 'midijob' ? { text: '⚠️ Midijob-Übergangsbereich', color: 'bg-orange-700' } :
     { text: '⚠️ Reguläre Beschäftigung', color: 'bg-red-600' }; // W188: Plaketten -700/-600 statt -500 (weiße Schrift ≥ 4,5:1)
 
+  // Unter 175 € gilt der Mindestbeitrag, außer man ist schon anderweitig rentenversicherungspflichtig.
+  const unterMindestbemessung = istMinijob && verdienstNum > 0 && verdienstNum < 175;
+  const umlagenLabel = art === 'privathaushalt' ? 'Umlagen (U1, U2)' : ueber30 ? 'Umlagen (U2, Insolvenzgeld)' : 'Umlagen (U1, U2, Insolvenzgeld)';
+  const eigenanteilSatz = art === 'gewerblich' ? '3,6' : '13,6';
+
   const fehlend = fehlendeFelder(
     ['Monatlicher Verdienst', verdienst],
   );
@@ -88,7 +92,7 @@ export default function MinijobRechner() {
           <span className="w-6 h-6 bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded-full flex items-center justify-center text-xs font-bold">1</span>
           Monatlicher Verdienst
         </h2>
-        <NummerEingabe aria-label="Monatlicher Verdienst" value={verdienst} onChange={v => setVerdienst(clampInputValue(v, 0, null))} min={0} placeholder="538" einheit="€" />
+        <NummerEingabe aria-label="Monatlicher Verdienst" value={verdienst} onChange={v => setVerdienst(clampInputValue(v, 0, null))} min={0} placeholder="600" einheit="€" />
         <div className="flex flex-wrap gap-2 mt-2">
           {SCHNELLWAHL.map(v => (
             <button type="button" aria-pressed={verdienst === v}
@@ -103,6 +107,9 @@ export default function MinijobRechner() {
         <div className={`mt-3 inline-block px-3 py-1 rounded-lg text-xs font-semibold text-white ${statusLabel.color}`}>
           {statusLabel.text}
         </div>
+        <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+          Es zählt der Durchschnitt: Jahresverdienst geteilt durch 12, einschließlich Urlaubs- und Weihnachtsgeld, das sicher gezahlt wird. Einzelne Monate dürfen über der Grenze liegen.
+        </p>
       </div>
 
       {/* === 2: Art === */}
@@ -124,33 +131,73 @@ export default function MinijobRechner() {
         />
       </div>
 
-      {/* === 3: RV-Pflicht === */}
+      {/* === 3: Rentenversicherung === */}
       <div className="mb-6">
         <h2 className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-3 flex items-center gap-2">
           <span className="w-6 h-6 bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded-full flex items-center justify-center text-xs font-bold">3</span>
-          Rentenversicherungspflicht
+          Rentenversicherung
         </h2>
         <RadioToggleGroup
           name="minijob-rv"
-          legend="Rentenversicherungspflicht"
+          legend="Rentenversicherung"
           srOnlyLegend
           options={[
-            { value: 'ja', label: 'Ja (Standard seit 2013)' },
-            { value: 'nein', label: 'Nein (Befreiung beantragt)' },
+            { value: 'beitrag', label: 'Mit eigenem Beitrag (Regelfall)' },
+            { value: 'befreit', label: 'Befreit auf Antrag' },
+            { value: 'altersrente', label: 'Volle Altersrente ab Regelaltersgrenze' },
           ]}
-          value={rvPflicht ? 'ja' : 'nein'}
-          onChange={(v) => setRvPflicht(v === 'ja')}
+          value={rv}
+          onChange={(v) => setRv(v as RvWahl)}
           columns={2}
         />
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-          Sie können sich von der RV-Pflicht befreien lassen. Dann entfällt Ihr Eigenanteil, aber Sie erwerben keine Rentenpunkte.
+          {rv === 'beitrag' && <>Sie zahlen {eigenanteilSatz} % vom Verdienst und erwerben volle Rentenpunkte.</>}
+          {rv === 'befreit' && <>Ihr Eigenanteil entfällt. Der Arbeitgeber zahlt seine Pauschale weiter, daraus entstehen Zuschläge zur Rente. Sie sind kleiner als die Rentenpunkte mit eigenem Beitrag.</>}
+          {rv === 'altersrente' && <>Wer nach der Regelaltersgrenze eine volle Altersrente bekommt, ist ohne Antrag versicherungsfrei. Sie können darauf schriftlich verzichten; dann zahlen Sie den Eigenanteil und Ihre Rente steigt (§ 5 Abs. 4 SGB VI). Wählen Sie dafür „Mit eigenem Beitrag“.</>}
         </p>
+        {unterMindestbemessung && rv === 'beitrag' && (
+          <label className="flex items-start gap-2 cursor-pointer mt-3">
+            <input type="checkbox" checked={schonRvPflichtig} onChange={e => setSchonRvPflichtig(e.target.checked)} className="w-5 h-5 mt-0.5 rounded text-primary-600 dark:text-primary-400 focus:ring-primary-200" />
+            <span className="text-sm text-gray-700 dark:text-gray-300">
+              Ich bin schon anderweitig rentenversicherungspflichtig: Hauptjob, Ausbildung, Pflege, Arbeitslosengeld I, Kindererziehungszeit oder mehrere Minijobs mit zusammen mindestens 175 €. Dann gilt der Mindestbeitrag aus 175 € nicht.
+            </span>
+          </label>
+        )}
       </div>
 
-      {/* === 4: Stunden === */}
+      {/* === 4: Krankenversicherung und Betrieb (nur für die Kosten des Arbeitgebers) === */}
       <div className="mb-6">
         <h2 className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-3 flex items-center gap-2">
           <span className="w-6 h-6 bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+          Krankenversicherung des Minijobbers
+        </h2>
+        <RadioToggleGroup
+          name="minijob-kv"
+          legend="Krankenversicherung des Minijobbers"
+          srOnlyLegend
+          options={[
+            { value: 'gesetzlich', label: 'Gesetzlich (auch familienversichert)' },
+            { value: 'privat', label: 'Privat' },
+          ]}
+          value={krankenversicherung}
+          onChange={(v) => setKrankenversicherung(v as 'gesetzlich' | 'privat')}
+          columns={2}
+        />
+        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+          Zählt nur für die Kosten des Arbeitgebers: Die Pauschale zur Krankenversicherung zahlt er nur für gesetzlich Versicherte (§ 249b SGB V).
+        </p>
+        {art === 'gewerblich' && (
+          <label className="flex items-start gap-2 cursor-pointer mt-3">
+            <input type="checkbox" checked={ueber30} onChange={e => setUeber30(e.target.checked)} className="w-5 h-5 mt-0.5 rounded text-primary-600 dark:text-primary-400 focus:ring-primary-200" />
+            <span className="text-sm text-gray-700 dark:text-gray-300">Der Betrieb hat mehr als 30 Beschäftigte. Dann entfällt die Umlage U1.</span>
+          </label>
+        )}
+      </div>
+
+      {/* === 5: Stunden === */}
+      <div className="mb-6">
+        <h2 className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-3 flex items-center gap-2">
+          <span className="w-6 h-6 bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 rounded-full flex items-center justify-center text-xs font-bold">5</span>
           Stunden pro Woche <span className="text-xs font-normal text-gray-600 dark:text-gray-400">(optional)</span>
         </h2>
         <NummerEingabe aria-label="Stunden pro Woche (optional)" value={stunden} onChange={v => setStunden(clampInputValue(v, 0, null))} min={0} placeholder="z.B. 10" einheit="Std." />
@@ -165,6 +212,9 @@ export default function MinijobRechner() {
           <p className="text-white/80 text-sm mt-1">
             {agKostenLabel}: <strong>{fmtEuro(ergebnis.agGesamtkosten)} €</strong>
           </p>
+          {ergebnis.nettoAN < 0 && (
+            <p className="text-white/80 text-sm mt-1">Sie zahlen drauf: Der Beitrag zur Rentenversicherung wird mindestens aus 175 € berechnet und ist höher als Ihr Verdienst.</p>
+          )}
         </div>
       ) : (
         <div className="result-box mb-6">
@@ -214,7 +264,7 @@ export default function MinijobRechner() {
                 <td className="px-4 py-2.5 text-right tabular-nums text-gray-800 dark:text-gray-200">{fmtEuro(ergebnis.verdienst)} €</td>
               </tr>
               <tr>
-                <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">RV-Eigenanteil ({art === 'gewerblich' ? '3,6' : '13,6'} %{ergebnis.verdienst > 0 && ergebnis.verdienst < 175 ? ', Beitrag mindestens aus 175 €' : ''})</td>
+                <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">RV-Eigenanteil ({eigenanteilSatz} %{unterMindestbemessung && !schonRvPflichtig ? ', Beitrag mindestens aus 175 €' : ''})</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-red-700 dark:text-red-300">{ergebnis.rvEigenanteil > 0 ? `−${fmtEuro(ergebnis.rvEigenanteil)} €` : '—'}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-gray-600 dark:text-gray-400">—</td>
               </tr>
@@ -224,9 +274,9 @@ export default function MinijobRechner() {
                 <td className="px-4 py-2.5 text-right tabular-nums text-red-700 dark:text-red-300">−{fmtEuro(ergebnis.agRentenversicherung)} €</td>
               </tr>
               <tr>
-                <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">Pauschale Krankenversicherung ({ergebnis.agKvSatzProzent.toLocaleString('de-DE')} %)</td>
+                <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">Pauschale Krankenversicherung {ergebnis.agKvSatzProzent > 0 ? `(${ergebnis.agKvSatzProzent.toLocaleString('de-DE')} %)` : '(entfällt, privat versichert)'}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-gray-600 dark:text-gray-400">—</td>
-                <td className="px-4 py-2.5 text-right tabular-nums text-red-700 dark:text-red-300">−{fmtEuro(ergebnis.agKrankenversicherung)} €</td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-red-700 dark:text-red-300">{ergebnis.agKrankenversicherung > 0 ? `−${fmtEuro(ergebnis.agKrankenversicherung)} €` : '—'}</td>
               </tr>
               <tr>
                 <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">Pauschale Lohnsteuer (2 %)</td>
@@ -234,7 +284,7 @@ export default function MinijobRechner() {
                 <td className="px-4 py-2.5 text-right tabular-nums text-red-700 dark:text-red-300">−{fmtEuro(ergebnis.agLohnsteuer)} €</td>
               </tr>
               <tr>
-                <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">{art === 'gewerblich' ? 'Umlagen (U1, U2, Insolvenzgeld)' : 'Umlagen (U1, U2)'}</td>
+                <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400">{umlagenLabel}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-gray-600 dark:text-gray-400">—</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-red-700 dark:text-red-300">−{fmtEuro(ergebnis.agUmlagen)} €</td>
               </tr>
@@ -276,26 +326,26 @@ export default function MinijobRechner() {
         </div>
       )}
 
-      {/* Vergleich RV mit/ohne */}
-      {ergebnis.status === 'minijob' && (
+      {/* Vergleich: eigener Rentenbeitrag oder befreit. Bei voller Altersrente gibt es keine Befreiung und keine Zuschläge. */}
+      {istMinijob && rv !== 'altersrente' && verdienstNum > 0 && (
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden mb-6">
           <div className="px-4 pt-4 pb-1">
-            <h2 className="font-bold text-gray-700 dark:text-gray-200">Vergleich: Mit vs. ohne RV-Befreiung</h2>
+            <h2 className="font-bold text-gray-700 dark:text-gray-200">Mit eigenem Rentenbeitrag oder befreit</h2>
           </div>
           <div className="grid grid-cols-2 divide-x divide-gray-100 dark:divide-gray-700">
-            <div className={`p-4 ${rvPflicht ? 'bg-primary-50 dark:bg-primary-500/10' : ''}`}>
-              <div className="text-xs text-gray-600 dark:text-gray-400 uppercase tracking-wide">Mit RV-Pflicht</div>
-              <div className="text-2xl font-bold text-gray-800 dark:text-gray-200 mt-1">{fmtEuro(vergleichMitRv.nettoAN)} €</div>
-              <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                ca. {vergleichMitRv.rentenpunkteProJahrMitRv.toLocaleString('de-DE')} Rentenpunkte/Jahr
+            {([['beitrag', 'Mit eigenem Beitrag', ergebnis.rentenpunkteMitBeitrag], ['befreit', 'Befreit', ergebnis.rentenpunkteBefreit]] as const).map(([wahl, name, punkte]) => (
+              <div key={wahl} className={`p-3 sm:p-4 ${rv === wahl ? 'bg-primary-50 dark:bg-primary-500/10' : ''}`}>
+                <div className="text-xs text-gray-600 dark:text-gray-400 uppercase tracking-wide">{name}</div>
+                <div className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-gray-200 mt-1 whitespace-nowrap">{fmtEuro(ergebnisse[wahl].nettoAN)} €</div>
+                <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                  {punkte.toLocaleString('de-DE', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} Rentenpunkte im Jahr
+                </div>
               </div>
-            </div>
-            <div className={`p-4 ${!rvPflicht ? 'bg-primary-50 dark:bg-primary-500/10' : ''}`}>
-              <div className="text-xs text-gray-600 dark:text-gray-400 uppercase tracking-wide">Ohne RV (befreit)</div>
-              <div className="text-2xl font-bold text-gray-800 dark:text-gray-200 mt-1">{fmtEuro(vergleichOhneRv.nettoAN)} €</div>
-              <div className="text-xs text-gray-600 dark:text-gray-400 mt-1">0 Rentenpunkte</div>
-            </div>
+            ))}
           </div>
+          <p className="px-4 py-3 bg-gray-50 dark:bg-gray-700/30 text-xs text-gray-600 dark:text-gray-400 border-t border-gray-100 dark:border-gray-700">
+            Der eigene Beitrag kostet {fmtEuro(ergebnisse.beitrag.rvEigenanteil * 12)} € im Jahr und bringt rund {fmtEuro(ergebnis.rentenplusEuroMonat)} € mehr Rente im Monat für jedes Jahr. Wichtiger sind für viele der Schutz bei Erwerbsminderung und der Zugang zur Reha: Dafür zählen vor allem Monate mit eigenem Beitrag.
+          </p>
         </div>
       )}
 
@@ -303,7 +353,7 @@ export default function MinijobRechner() {
       {istMinijob && (
         <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
           <p className="text-amber-800 dark:text-amber-300 text-xs">
-            <strong>⚠️ Hinweis:</strong> Als Minijobber sind Sie steuerfrei, aber auch nicht krankenversichert durch den Minijob. Sie müssen anderweitig krankenversichert sein (z.B. Familienversicherung, Studentenversicherung oder freiwillige Versicherung).
+            <strong>⚠️ Hinweis:</strong> Der Minijob versichert Sie nicht in der Krankenversicherung. Sie brauchen eine eigene Absicherung, zum Beispiel über den Hauptjob, die Familienversicherung, die studentische oder eine freiwillige Versicherung. Lohnsteuer zahlen Sie nicht, wenn der Arbeitgeber wie üblich die Pauschsteuer von 2 % übernimmt.
           </p>
         </div>
       )}
@@ -322,7 +372,7 @@ export default function MinijobRechner() {
               zeilen: [
                 { label: 'Verdienst pro Monat', wert: `${fmtEuro(ergebnis.verdienst)} €` },
                 { label: 'Netto (Arbeitnehmer)', wert: `${fmtEuro(ergebnis.nettoAN)} €`, highlight: true },
-                { label: 'RV-Eigenanteil', wert: `- ${fmtEuro(ergebnis.rvEigenanteil)} €` },
+                { label: 'RV-Eigenanteil', wert: ergebnis.rvEigenanteil > 0 ? `- ${fmtEuro(ergebnis.rvEigenanteil)} €` : 'entfällt' },
                 { label: 'Stundenlohn', wert: ergebnis.stundenlohn !== null ? `${fmtEuro(ergebnis.stundenlohn)} €` : 'n/a' },
                 { label: 'Max. Stunden pro Woche', wert: `${fmtZ(ergebnis.maxStundenProWoche)} h` },
               ],
@@ -359,13 +409,16 @@ export default function MinijobRechner() {
         eingaben={{
           verdienst: `${fmtEuro(verdienstNum)} €`,
           art,
-          rvPflicht: rvPflicht ? 'Ja' : 'Nein (befreit)',
+          rentenversicherung: { beitrag: 'mit eigenem Beitrag', befreit: 'auf Antrag befreit', altersrente: 'versicherungsfrei (volle Altersrente nach der Regelaltersgrenze)' }[rv],
+          krankenversicherung,
+          betriebUeber30Beschaeftigte: art === 'gewerblich' ? (ueber30 ? 'ja' : 'nein') : 'Privathaushalt',
           stunden: stunden || 'nicht angegeben',
         }}
         ergebnis={istMinijob ? {
           status: ergebnis.status,
           nettoAN: `${fmtEuro(ergebnis.nettoAN)} €`,
           rvEigenanteil: `${fmtEuro(ergebnis.rvEigenanteil)} €`,
+          rentenpunkteImJahr: rv === 'altersrente' ? 'keine' : `${ergebnis.rentenpunkteMitBeitrag} mit eigenem Beitrag, ${ergebnis.rentenpunkteBefreit} befreit (Unterschied ${fmtEuro(ergebnis.rentenplusEuroMonat)} € Monatsrente je Jahr)`,
           agKvPauschale: `${fmtZ(ergebnis.agKvSatzProzent)} % = ${fmtEuro(ergebnis.agKrankenversicherung)} €`,
           agGesamtkosten: `${fmtEuro(ergebnis.agGesamtkosten)} €${ohneBg ? ' (ohne Beitrag zur Berufsgenossenschaft)' : ''}`,
           agAufschlag: `${fmtZ(ergebnis.agAufschlagProzent)} %`,

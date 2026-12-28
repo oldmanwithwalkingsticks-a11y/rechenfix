@@ -18,6 +18,10 @@
  * × 13 % = 78,39 €, × 2 % = 12,06 €, Umlagen 4,82 + 1,33 + 0,90 = 7,05 €, zusammen 790,95 €;
  * 633 € × 17,5 % = 110,775 → 110,78 €.
  *
+ * Dezember 2026 (Karola-Bericht vom 28.12.2026): Abschnitt 2b prüft Rentenpunkte mit eigenem Beitrag und bei Befreiung (§§ 70, 76b,
+ * 163 Abs. 8 SGB VI), privat Versicherte (§ 249b SGB V), Betriebe über 30 Beschäftigte (§ 1 AAG), Altersvollrentner (§ 5 Abs. 4
+ * SGB VI), die Insolvenzgeldumlage 2027 und die abgerundeten Höchststunden; Abschnitt 4b die Rechtsaussagen im fertigen Text.
+ *
  * Namespace-Import der Lib, damit das Skript auch auf dem Stand vor Welle 207 läuft und dort rot meldet
  * (Gegenprobe).
  *
@@ -27,6 +31,8 @@
 import { readFileSync } from 'node:fs';
 import * as mj from '../lib/berechnungen/minijob';
 import { TERMINE } from '../lib/termine';
+import { finanzenRechner } from '../lib/rechner-config/finanzen';
+import { SV_RECHENSTAND } from '../lib/berechnungen/brutto-netto';
 
 type Fall = { name: string; ist: string | number | boolean; soll: string | number | boolean };
 const faelle: Fall[] = [];
@@ -70,6 +76,31 @@ fall('100 € Minijob: Eigenanteil mit Mindestbeitrag', mj.berechneMinijob(ein(1
 fall('100 € Minijob neben rentenversicherungspflichtigem Job: 3,6 %', mj.berechneMinijob({ ...ein(100), schonRvPflichtig: true }, HEUTE).rvEigenanteil, 3.6);
 fall('450 € Minijob: beides gleich', mj.berechneMinijob(ein(450), HEUTE).rvEigenanteil === mj.berechneMinijob({ ...ein(450), schonRvPflichtig: true }, HEUTE).rvEigenanteil, true);
 
+// === 2b. Rentenpunkte, privat Versicherte, Betriebsgröße, Altersrente, Höchststunden ===
+// Von Hand: 603 × 12 ÷ 51.944 = 0,1393; befreit × 15 ÷ 18,6 = 0,1123; Privathaushalt × 5 ÷ 18,6 = 0,0374.
+// 100 €: 175 × 12 ÷ 51.944 = 0,0404, befreit 100 × 12 ÷ 51.944 × 15 ÷ 18,6 = 0,0186. Unterschied 603 €: 0,02696 × 42,52 = 1,15 €.
+const epText = (e: mj.MinijobErgebnis) => `${e.rentenpunkteMitBeitrag}/${e.rentenpunkteBefreit}/${e.rentenplusEuroMonat}`;
+fall('603 € gewerblich: Rentenpunkte mit Beitrag, befreit, Unterschied in Euro', epText(mj.berechneMinijob(ein(603), SILVESTER)), '0.139/0.112/1.15');
+fall('603 € gewerblich, befreit: dieselben Punkte zum Vergleich', epText(mj.berechneMinijob({ ...ein(603), rentenversicherungspflicht: false }, SILVESTER)), '0.139/0.112/1.15');
+fall('603 € Privathaushalt: Rentenpunkte', epText(mj.berechneMinijob(ein(603, 'privathaushalt'), SILVESTER)), '0.139/0.037/4.33');
+fall('100 € gewerblich: Punkte aus 175 €', epText(mj.berechneMinijob(ein(100), SILVESTER)), '0.04/0.019/0.93');
+fall('100 € neben rentenversicherungspflichtigem Job: Punkte aus 100 €', mj.berechneMinijob({ ...ein(100), schonRvPflichtig: true }, SILVESTER).rentenpunkteMitBeitrag, 0.023);
+const rentner = mj.berechneMinijob({ ...ein(603), altersvollrente: true }, SILVESTER);
+fall('603 € mit voller Altersrente: kein Eigenanteil, Pauschale bleibt, keine Punkte', `${rentner.nettoAN}/${rentner.agRentenversicherung}/${epText(rentner)}`, '603/90.45/0/0/0');
+fall('603 € privat versichert: 603 + 90,45 + 12,06 + 7,05 = 712,56 €', mj.berechneMinijob({ ...ein(603), privatVersichert: true }, SILVESTER).agGesamtkosten, 712.56);
+fall('603 € Privathaushalt, privat versichert: ohne 30,15 €', mj.berechneMinijob({ ...ein(603, 'privathaushalt'), privatVersichert: true }, SILVESTER).agGesamtkosten, 661.01);
+fall('603 € im Betrieb über 30 Beschäftigte: ohne U1 (4,82 €)', mj.berechneMinijob({ ...ein(603), ohneU1: true }, SILVESTER).agGesamtkosten, 786.13);
+fall('603 € Privathaushalt: U1 bleibt', mj.berechneMinijob({ ...ein(603, 'privathaushalt'), ohneU1: true }, SILVESTER).agGesamtkosten, 691.16);
+fall('Insolvenzgeldumlage 2026, 2027, 2028 (§ 360 SGB III)', [SILVESTER, NEUJAHR, new Date(2028, 0, 1)].map((d) => mj.getInsolvenzgeldumlage(d)).join('/'), '0.0015/0.0012/0.0015');
+fall('633 € am 01.01.2027: Umlagen 5,06 + 1,39 + 0,76 = 7,21 €', m633.agUmlagen, 7.21);
+const zuViel: number[] = [];
+for (let v = 100; v <= 603; v++) {
+  const std = mj.berechneMinijob(ein(v), SILVESTER).maxStundenProWoche;
+  if (mj.berechneMinijob({ ...ein(v), stundenProWoche: std }, SILVESTER).unterMindestlohn) zuViel.push(v);
+}
+fall('Höchststunden eingetragen melden bei keinem vollen Betrag „unter Mindestlohn“', zuViel.join(',') || 'keiner', 'keiner');
+fall('360 €: höchstens 5,97 Stunden', mj.berechneMinijob(ein(360), SILVESTER).maxStundenProWoche, 5.97);
+
 // === 3. Komponente (Quelltext) ===
 const komp = readFileSync('components/rechner/MinijobRechner.tsx', 'utf-8');
 const anzahl = (text: string, teil: string) => text.split(teil).length - 1;
@@ -107,6 +138,14 @@ const treffer = minijobZeilen.filter(ohneJahr);
 fall('Minijob-Text: Grenze, Übergangsbereich und Jahresgrenze nur mit Jahr', treffer.length === 0 ? 'keine Zeile ohne Jahr' : treffer.map((z) => z.trim().slice(0, 60)).join(' | '), 'keine Zeile ohne Jahr');
 const nebenjobZeile = block('nebenjob-rechner').split('\n').find((z) => z.includes('pauschalen Abgaben von rund 31 %')) ?? '';
 fall('Nebenjob-Text: „rund 31 %“ mit Jahr', /rund 31 % \(2026/.test(nebenjobZeile), true);
+
+// === 4b. Rechtsaussagen im fertigen Text (aus der Config gerechnet) ===
+const seite = JSON.stringify(finanzenRechner.find((r) => r.slug === 'minijob-rechner'));
+for (const drin of ['ab Beginn des Monats, in dem der Antrag eingeht', '15 Wochen oder 90 Arbeitstage', 'bis zu 8.442 € im Jahr möglich', '§ 76b SGB VI', 'höchstens 30 Beschäftigten', 'privat versichert', '61,75 €', '76,50 €', 'aufgerundet', 'im Privathaushalt nicht'])
+  fall(`Minijob-Text nennt „${drin}“`, seite.includes(drin.replace('8.442', (14 * mj.berechneMinijob(ein(1), SV_RECHENSTAND).minijobGrenze).toLocaleString('de-DE'))), true);
+for (const nie of ['erst ab dem Folgemonat und', 'Widerruf ist nicht möglich', 'rückwirkend', 'Lohnsteuerkarte', 'nur bei RV-Pflicht', 'Über sieben Millionen', 'komplett sozialversicherungsfrei', 'das Jahreslimit nicht überschritten'])
+  fall(`Minijob-Text ohne „${nie}“`, seite.includes(nie), false);
+fall('MinijobRechner: ohne „0 Rentenpunkte“ und „keine Rentenpunkte“', /0 Rentenpunkte|keine Rentenpunkte/.test(komp), false);
 
 // === 5. Termine und Dezember-Audit (B3, C5, C7) ===
 const termin = (id: string) => TERMINE.find((t) => t.id === id);

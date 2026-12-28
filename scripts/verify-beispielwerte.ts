@@ -48,6 +48,7 @@ import { alltagsverbrauch, AUTOBAHN_AUFSCHLAG, reichweitenverlust } from '../lib
 import { TERMINE } from '../lib/termine';
 import { berechneSteuerklassenVergleich } from '../lib/berechnungen/steuerklassen-vergleich';
 import { berechneBruttoNetto } from '../lib/berechnungen/brutto-netto';
+import { berechneMinijob, type MinijobEingabe } from '../lib/berechnungen/minijob';
 import { berechneLohnsteuerMitZuschlaegenJahr, monatsanteilPAP } from '../lib/berechnungen/lohnsteuer';
 import { berechneElterngeld } from '../lib/berechnungen/elterngeld';
 
@@ -319,6 +320,9 @@ async function zeige(name: string, werte: Record<string, unknown>): Promise<stri
   const html = renderToStaticMarkup(createElement(PathnameContext.Provider, { value: '/pruefung' }, createElement(komponente)));
   return html.replace(/<(style|svg)[\s\S]*?<\/\1>/g, '').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
 }
+// Kosten des Arbeitgebers zum heutigen Tag (KV-Pauschale und Insolvenzgeldumlage wechseln am 01.01.2027); feste Sollwerte in verify-minijob.ts.
+const mjKosten = (e: Partial<MinijobEingabe>) =>
+  berechneMinijob({ verdienst: 603, art: 'gewerblich', rentenversicherungspflicht: true, ...e }).agGesamtkosten.toLocaleString('de-DE', { minimumFractionDigits: 2 });
 const ANZEIGEN: [string, Record<string, unknown>, string[], string[]][] = [
   ['TeilzeitRechner', { urlaubstage: '27,5' }, ['Urlaubstage 27,5 27,5 ±0'], ['−-', 'Noch kein Ergebnis']],
   ['TeilzeitRechner', { urlaubstage: '28', arbeitstage: 3 }, ['Urlaubstage 28 16,8 −11,2', 'Der Bruchteil'], []],
@@ -371,6 +375,30 @@ const ANZEIGEN: [string, Record<string, unknown>, string[], string[]][] = [
   ['ArbeitslosengeldRechner', {}, ['verringert sich um mindestens ein Viertel'], ['bis zu ein Viertel']],
   ['SpritkostenRechner', {}, ['laut ADAC bis zu 20 % weniger'], []],
   ['BruttoNettoRechner', {}, ['2.333,25', sachsenWeniger], ['In Sachsen zahlen Beschäftigte']],
+  // Sonderfälle: Sollwerte aus eigener Rechnung, Lohnsteuer mit dem amtlichen Rechner des BMF abgeglichen (siehe verify-brutto-netto.ts).
+  ['BruttoNettoRechner', { pvKinder: 'erwachsen' }, ['2.348,17'], ['Trifft das zu, wählen Sie oben', '2.333,25 € 27.999']],
+  ['BruttoNettoRechner', { pvKinder: 'unter23' }, ['2.348,17'], ['Trifft das zu, wählen Sie oben']],
+  ['BruttoNettoRechner', { kinder: 1 }, ['Wählen Sie dann auch hier Ihre Kinder'], []],
+  ['BruttoNettoRechner', { kinder: 1, pvKinder: '1' }, ['2.348,17'], ['Wählen Sie dann auch hier Ihre Kinder', 'Trifft das zu, wählen Sie oben']],
+  ['BruttoNettoRechner', { brutto: '7000', kvArt: 'privat', kvPrivatBeitrag: '560', pflegePrivatBeitrag: '60', privatBasisbeitrag: '560' }, ['4.358,75', 'zahlt Ihr Arbeitgeber 310,00 € Zuschuss', 'Private Pflegeversicherung (Ihr Anteil)'], ['139,50', 'Trifft das zu, wählen Sie oben', 'Beitragsbemessungsgrenze der Kranken- und Pflegeversicherung (']],
+  ['BruttoNettoRechner', { brutto: '7000', kvArt: 'privat' }, ['Noch kein Ergebnis', 'Private Krankenversicherung', 'Private Pflegeversicherung'], ['Ihr Nettogehalt (monatlich)']],
+  ['BruttoNettoRechner', { brutto: '5000', status: 'beamte', kvPrivatBeitrag: '300', pflegePrivatBeitrag: '0' }, ['3.667,00', 'Freiwillig gesetzlich versicherte Beamte bildet der Rechner nicht ab'], ['Zuschuss zur privaten Versicherung (']],
+  ['BruttoNettoRechner', { brutto: '1500', status: 'beamte', kvPrivatBeitrag: '200', pflegePrivatBeitrag: '20' }, ['1.257,34'], ['Midijob (Übergangsbereich', 'Mit dem Weihnachtsgeld liegt', 'läge dieses Gehalt unter dem gesetzlichen Mindestlohn']],
+  ['BruttoNettoRechner', { brutto: '500', status: 'minijob-befreit' }, ['Ihr Eigenanteil von 3,6 % zur Rentenversicherung entfällt', '500,00 €'], ['482,00']],
+  ['BruttoNettoRechner', { status: 'minijob-befreit' }, ['2.333,25', 'Die Befreiung gibt es nur im Minijob'], []],
+  ['BruttoNettoRechner', { brutto: '6000' }, ['Beitragsbemessungsgrenze der Kranken- und Pflegeversicherung ('], ['private Krankenversicherung wechseln', 'könnte sich lohnen']],
+  ['BruttoNettoRechner', { brutto: '7000' }, ['dürfen Sie auch in eine private Krankenversicherung wechseln'], []],
+  ['BruttoNettoRechner', { steuerklasse: 5 }, ['die Steuer für das ganze Jahr bleibt gleich'], ['Steuerklasse 5 hat die höchsten Abzüge']],
+  ['BruttoNettoRechner', { brutto: '500', steuerklasse: 6 }, ['Steuerklasse 6 gilt für den Zweitjob'], ['Anspruch auf Wohngeld']],
+  ['BruttoNettoRechner', { weihnachtsgeldAktiv: true }, ['1.915,75', 'Angenommen ist die Auszahlung im Dezember'], []],
+  ['BruttoNettoRechner', {}, ['23 € bis 26 €', '32 € bis 36 €', '63 € bis 70 €', '11.700 € bis 13.100 €', '508,59 €', '104,63 €', '75,56 €', '676 € und 338 €', 'gesondert steuerfrei', 'Trifft das zu, wählen Sie oben „Nur Kinder ab 25“'], ['25–35 €', '25–40 €', 'RV-befreit', 'oben rechts', 'Lohnsteuerkarte', 'Werte gerundet', '-0,00', 'abhängig von Steuerklasse, Bundesland']],
+  ['MinijobRechner', {}, ['578,40', mjKosten({ verdienst: 600 }), 'Mit eigenem Rentenbeitrag oder befreit', '0,139 Rentenpunkte im Jahr', '0,112 Rentenpunkte im Jahr'], ['0 Rentenpunkte', 'NaN']],
+  ['MinijobRechner', { verdienst: '25' }, ['−3,80 €', 'Sie zahlen drauf'], ['-3,80']],
+  ['MinijobRechner', { verdienst: '100', schonRvPflichtig: true }, ['96,40'], ['Beitrag mindestens aus 175 €)']],
+  ['MinijobRechner', { verdienst: '603', krankenversicherung: 'privat' }, [mjKosten({ privatVersichert: true }), 'entfällt, privat versichert'], ['Pauschale Krankenversicherung (1']],
+  ['MinijobRechner', { verdienst: '603', ueber30: true }, [mjKosten({ ohneU1: true }), 'Umlagen (U2, Insolvenzgeld)'], []],
+  ['MinijobRechner', { verdienst: '603', rv: 'altersrente' }, ['603,00', mjKosten({}), '§ 5 Abs. 4 SGB VI'], ['Mit eigenem Rentenbeitrag oder befreit']],
+  ['MinijobRechner', { verdienst: '603', rv: 'befreit' }, ['603,00', 'Zuschläge zur Rente', '0,112 Rentenpunkte im Jahr'], []],
   ['BruttoNettoRechner', { bundesland: 'SN' }, ['2.320,84', 'In Sachsen zahlen Beschäftigte 0,5 Prozentpunkte mehr', 'Es zählt der Arbeitsort'], []],
   ['GehaltserhoehungRechner', { bundesland: 'SN' }, ['Netto/Monat 2.321 € 2.484 €', 'In Sachsen zahlen Beschäftigte'], ['2.333']],
   ['TeilzeitRechner', { bundesland: 'SN' }, ['2.321', 'In Sachsen zahlen Beschäftigte'], ['2.333']],
