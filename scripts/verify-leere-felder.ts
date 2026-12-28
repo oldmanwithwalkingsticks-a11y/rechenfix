@@ -116,6 +116,15 @@ let felderGesamt = 0;
 const fehler: string[] = [];
 const pruefe = (bedingung: boolean, text: string) => { if (bedingung) ok++; else fehler.push(text); };
 
+// --- Uhr anhalten: Das Skript zeichnet dieselbe Ansicht mehrmals und vergleicht die Bilder. Sprang dazwischen die Sekunde
+// um, zeigte der Countdown-Rechner eine andere Restzeit, und sein verborgenes Datumsfeld galt als sichtbar: grundlos rot,
+// so am 28.12.2026. Alle Rechner sehen deshalb die Zeit des Skriptstarts. ---
+const JETZT = Date.now();
+globalThis.Date = new Proxy(Date, {
+  construct: (Echt, werte: unknown[]) => Reflect.construct(Echt, werte.length > 0 ? werte : [JETZT]) as Date,
+  get: (Echt, name) => (name === 'now' ? () => JETZT : Reflect.get(Echt, name)),
+});
+
 // --- Zustände von Hand setzen: useState liefert der Reihe nach die Werte aus `gesetzt`. ---
 const echtesUseState = React.useState;
 let zaehler = 0;
