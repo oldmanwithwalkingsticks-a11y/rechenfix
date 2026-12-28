@@ -6,6 +6,69 @@
 
 ---
 
+## 28.12.2026 — Welle 252: Kündigungsfrist-Rechner berichtigt, Arbeitslosengeld-Texte, Hinweis bei leerem Datum — ✅ ABGESCHLOSSEN 28.12.2026
+
+**Anlass:** Karolas Bestandsprüfung vom 27.12.2026 (Kündigungsfrist-Rechner gesperrt, 7 A, 3 B, 9 C; `karola-berichte/2026-12-27-kuendigungsfrist-rechner.md`); Karstens OK am 28.12.2026, 00:06. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Sie behebt Karolas Bestandsprüfung des Kündigungsfrist-Rechners. Das berechnete Ende stimmte in 6.000 Fällen, falsch waren Aussagen daneben. Affiliate-Box (KS Auxilia, nur bei Kündigung durch den Arbeitgeber) unverändert, geprüft und passend. Keine `socialHeadline` ändert sich; Kacheln, Hochformat und Videos bleiben.
+
+| Punkt | vorher | jetzt |
+|---|---|---|
+| § 622 Abs. 6 BGB | an vier Stellen verkehrt herum | Für den Arbeitnehmer darf keine längere Frist vereinbart sein als für den Arbeitgeber |
+| Meldung bei der Agentur | „innerhalb von 3 Tagen“ | spätestens drei Monate vor dem Ende, nur bei kürzerer Zeit drei Tage (§ 38 SGB III); der Rechner nennt das Datum |
+| Kündigungsschutz | Hinweis erst ab sieben Monaten | ab dem Tag nach sechs Monaten (§ 1 KSchG) |
+| Zugang vor dem ersten Arbeitstag | „10 Monate“ Betriebszugehörigkeit | „noch nicht begonnen“, mit Hinweis (BAG 2 AZR 324/03) |
+| Frist aus dem Vertrag | nur Wochen, ohne Endtag | Wochen oder Monate, fünf Endtage, Arbeits- oder Tarifvertrag; geht der gesetzlichen Frist nur vor, wenn sie nie früher endet (BAG 2 AZR 280/14) |
+| Staffel für beide Seiten | fehlte | eigene Frage im Rechner |
+| Klagefrist | nur im Text | als Datum im Ergebnis |
+| Leeres Datum | Ergebnis verschwand ohne Hinweis | „Noch kein Ergebnis. Bitte ausfüllen: …“ |
+| Texte | 11 FAQ, Beispiele getippt, BAG 2 AZR 68/24 falsch wiedergegeben, aufgehobener Satz zum 25. Lebensjahr | neu geschrieben, 8 FAQ, alle Enddaten der Beispiele aus dem Rechenkern, 8 Quellen |
+
+- **Arbeitslosengeld-Rechner** (ganze Seite gegen das SGB III gelesen, die Beträge bleiben): Arbeitslosmeldung auch online (§ 141), Sperrzeit bei verspäteter Meldung eine Woche (§ 159 Abs. 6), Bezugsdauer mindestens ein Viertel kürzer (§ 148), geänderte Steuerklasse zählt ab dem Tag der Änderung (§ 153 Abs. 2 und 3), Nebenjob zwölf Monate in den letzten 18 (§ 155 Abs. 2), Ruhen höchstens ein Jahr (§ 158 Abs. 2).
+- **Datum und Uhrzeit in allen Rechnern:** 15 weitere Rechner nennen jetzt die fehlende Angabe. Vorher zeigten sie „0 Arbeitstage“, „Invalid Date“, das alte Ergebnis oder gar nichts. Diese Rechner bekommen kein neues Datum, der Änderungseintrag nennt sie in einem Satz (wie bei Welle 245).
+- **KI-Erklärung:** eigene Anweisung für den Kündigungsfrist-Rechner. Sie nennt nur Fristen und Daten aus dem Ergebnis und beurteilt keine Kündigung.
+
+**Entscheidungen:**
+- Eine Frist aus dem Arbeitsvertrag wird an 1.461 Zugangstagen mit der gesetzlichen verglichen, nicht nur am eingegebenen Tag, weil das BAG „in jedem Fall“ verlangt (2 AZR 280/14).
+- Einen Tarifvertrag übernimmt der Rechner ungeprüft, weil er kürzen darf.
+- Die Meldefrist rechnet rückwärts vom Ende: Ende 30.11. → 31.08., drei volle Monate dazwischen. Als Kenntnis gilt der Tag des Zugangs.
+- Sonderfälle (Ausbildung, Elternzeit, Insolvenz, Schwerbehinderung) stehen in einer Tabelle, der Rechner rechnet sie nicht.
+- Das Ergebnis heißt „Ende des Arbeitsverhältnisses“ statt „letzter Arbeitstag“; fällt es auf ein Wochenende, steht der Freitag davor dabei.
+
+**Lehre:** Ein Prüfskript, das nur das Hauptergebnis prüft, lässt Hinweise und Nebenangaben ungeprüft: 33 Fälle waren grün, während der Hinweis zum Kündigungsschutz einen Monat zu spät kam. Hinweise mit Schwelle bekommen einen Fall davor und einen danach. Und: Eine Pflicht für „jedes Feld“ (Welle 245) galt im Prüfskript nur für Zahlenfelder.
+
+**Geändert** (Commit `174918a4`, 29 Dateien, 1022 Einfügungen, 740 Löschungen):
+- `lib/berechnungen/kuendigungsfrist.ts`, `components/rechner/KuendigungsfristRechner.tsx` und der Eintrag `kuendigungsfrist-rechner` in `lib/rechner-config/arbeit.ts`; KI-Anweisung in `app/api/explain/route.ts`.
+- `components/rechner/ArbeitslosengeldRechner.tsx` und der Eintrag `arbeitslosengeld-rechner` in `lib/rechner-config/finanzen.ts`.
+- Neue Regeln `'datum'` und `'zeit'` in `lib/pflichtfelder.ts`, eingesetzt in den Rechnern mit Datum oder Uhrzeit; `scripts/verify-leere-felder.ts` leert jetzt auch 90 Datums- und Uhrzeitfelder.
+- `scripts/verify-kuendigungsfrist.ts` (33 → 104 Fälle, Sollwerte aus dem Gesetz), `scripts/verify-datum-zeitzone.ts` (73 Prüfungen); `scripts/verify-beispielwerte.ts` prüft 19 Rechnertexte mit 468 Prüfungen.
+- `CLAUDE.md` (Pflicht 10), zwei Einträge auf `/aktualisierungen` (jetzt 113, einschließlich der sieben Nutzerwünsche), `letzteAktualisierung` beider Rechner.
+
+**Gegenproben:**
+- Kündigungsschutz erst nach sieben Monaten (`verify-kuendigungsfrist`): Exit 1, „102 Fälle grün, 2 rot“.
+- Vertragsfrist ohne Vergleich mit dem Gesetz (`verify-kuendigungsfrist`): Exit 1, „94 Fälle grün, 10 rot“.
+- Meldetag am falschen Monatsende (`verify-kuendigungsfrist`): Exit 1, „101 Fälle grün, 3 rot“.
+- Zugang vor dem ersten Arbeitstag (`verify-kuendigungsfrist`): Exit 1, „102 Fälle grün, 2 rot“.
+- Quartalsende als Monatsende (`verify-kuendigungsfrist`): Exit 1, „100 Fälle grün, 4 rot“.
+- § 622 Abs. 6 BGB verkehrt herum (`verify-beispielwerte`): Exit 1, „467 Prüfungen grün, 1 rot“.
+- Viertel als Obergrenze (`verify-beispielwerte`): Exit 1, „467 Prüfungen grün, 1 rot“.
+- AfA ohne Pflichtdatum (`verify-leere-felder`): Exit 1, „9967 Prüfungen grün, 10 rot“; danach wieder 104 Fälle, 468 und 9977 Prüfungen grün.
+
+**Gates (28.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `95f1c84`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 106/106 grün.“
+- Phase 1: „OK — 112 Ersetzungen in 29 Dateien.“, „29 files changed, 1022 insertions(+), 740 deletions(-)“, 104 Fälle, 73/73, 468 und 9977 Prüfungen grün, rund 1.687 und 1.756 Wörter (Ziel 1.500), kein Platzhalter übrig.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten beider Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 106/106 grün.“; Build Exit 0, „(275/275)“; 113 Einträge auf `/aktualisierungen`, kein Platzhalter im HTML, 29 geänderte Dateien.
+
+**Probelauf in der Chat-Sitzung (28.12.2026, Linux, Stand `95f1c84`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien dasselbe; 12.000 Zufallsfälle gleich zwei eigenen Rechnungen in Python, davon 6.000 mit Vertragsfristen, in Berlin und New York; `verify:alle` 106/106 in Berlin, UTC, New York und Tokio; Build 275 Seiten; im Browser 107 Prüfungen, darunter 17 Rechner mit geleertem Datum oder leerer Uhrzeit; axe in 48 Läufen bei 1280, 390 und 320 px, hell und dunkel, ohne Verstoß; Jahreswechsel-Vorlage danach nachgezogen (106/106 und Build mit Uhr auf dem 01.01.2027).
+
+**Commits:** `174918a4` (Inhalt), dieser Commit (Historie).
+
+**Offen:**
+- Nachprüfung durch Karola Rechner steht aus.
+- Der Blogartikel zu Steuerklasse 3 sagt weiter, beim ALG zähle nur die Klasse vom 1. Januar; § 153 Abs. 2 Satz 2 SGB III fehlt dort.
+
+---
+
 ## 27.12.2026 — Welle 251: Elterngeld-Rechner, Monate mit Mutterschaftsgeld auf den Tag genau — ✅ ABGESCHLOSSEN 27.12.2026
 
 **Anlass:** Karolas Nachprüfung von Welle 250 vom 27.12.2026 (nachbessern, 1 B, 1 C; `karola-berichte/2026-12-27-nachpruefung-welle-250.md`); Karstens OK am 27.12.2026, 17:04. Karsten hat den Lauf selbst gestartet.
