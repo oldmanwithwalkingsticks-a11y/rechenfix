@@ -6,6 +6,55 @@
 
 ---
 
+## 29.12.2026 — Welle 257: Rohe Auszeichnung aus reinen Texten entfernt — ✅ ABGESCHLOSSEN 29.12.2026
+
+**Anlass:** Karolas Nachprüfung der Welle 256 vom 28.12.2026 (B1 im Minijob-Rechner; der Link kam mit der Vorlage dieser Welle); Karstens OK am 28.12.2026, 23:04. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** An 17 Stellen auf zehn Seiten stand Auszeichnung wörtlich im Text, weil die Seite diese Felder als reinen Text ausgibt. Kein Ergebnis eines Rechners ändert sich. Keine Mediendatei, kein Affiliate-Link, keine `socialHeadline` ändert sich.
+
+| Seite | vorher zu lesen |
+|---|---|
+| Minijob-Rechner, letzte FAQ | `[Brutto-Netto-Rechner](/finanzen/brutto-netto-rechner)` |
+| Arbeitslosengeld-Rechner, zwei FAQ | `**§ 155 SGB III**`, `**165 €/Monat**` und weitere |
+| Zugewinnausgleich- und Binär-Rechner, je eine FAQ | `**…**` |
+| Volumen- (5), Flächen- (2), Reifengröße- und Tapetenbedarf-Rechner, Fazit der Beispielrechnung | `<strong>…</strong>`, `<em>…</em>` |
+| Gehaltsseiten 4.000 € (Einleitung) und 5.000 € (zwei FAQ) | `&ldquo;` |
+
+Dazu ein Satz im Arbeitslosengeld-Rechner: Ab 15 Wochenstunden entfällt der Anspruch, weil man nicht mehr als arbeitslos gilt (§ 138 Abs. 3 SGB III), nicht wegen fehlender Verfügbarkeit. Die Regel selbst stand schon richtig da.
+
+**Entscheidungen:**
+- Auszeichnung entfernt, statt die FAQ umzubauen; reiner Text steht so auch im FAQ-Schema richtig.
+- Kein neues Datum und kein Eintrag auf `/aktualisierungen`, weil sich kein Ergebnis und keine Regel ändert.
+- Die zwei Sternchen in der Tabelle des Mutterschutz-Rechners sind Fußnoten und bleiben.
+
+**Quelle (gelesen am 28.12.2026):** §§ 138 und 155 SGB III.
+
+**Lehre:** Eine Suche nach Sternchen und Links auf den Live-Seiten fand 5 der 17 Stellen; erst die Prüfung jedes Textfelds fand auch `<strong>` und `&ldquo;`. Welche Felder die Seite umwandelt, steht jetzt in `CLAUDE.md`.
+
+**Geändert** (Commit `a5e7b1bd`, 9 Dateien, 169 Einfügungen, 17 Löschungen):
+- Neue Datei: `scripts/verify-klartext.ts` (liest alle Textfelder aus Rechnern, Kategorien, Änderungsprotokoll, Nutzerwünschen und Blog-Kopfdaten, dazu den Quelltext der Seiten); `verify:alle` zählt jetzt 110 Prüfskripte.
+- Texte in `lib/rechner-config/arbeit.ts`, `auto.ts`, `finanzen.ts`, `mathe.ts` und `wohnen.ts`.
+- `app/finanzen/4000-euro-brutto-netto/page.tsx` und `app/finanzen/5000-euro-brutto-netto/page.tsx`.
+- `CLAUDE.md`: eine Zeile unter „Häufige Fehler vermeiden“.
+
+**Gegenproben (`verify-klartext`):**
+- Link wieder in der FAQ des Minijob-Rechners: Exit 1, „1 rot“ (`minijob-rechner.faq[6].antwort: Markdown-Link`).
+- `<strong>` wieder im Fazit des Tapetenbedarf-Rechners: Exit 1, „1 rot“ (`tapetenbedarf-rechner.contentBloecke[2].fazit: HTML-Tag`).
+- `&ldquo;` wieder auf der Seite zu 4.000 €: Exit 1, „1 rot“ (`page.tsx:151: &ldquo;`); danach wieder „46197 Textfelder und 18 Prüfungen grün, 0 rot“.
+
+**Gates (29.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `2450267`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 109/109 grün.“
+- Phase 1: „OK — 17 Ersetzungen in 8 Dateien, 1 neue Dateien.“, „8 files changed, 18 insertions(+), 17 deletions(-)“, „Klartext: 46197 Textfelder und 18 Prüfungen grün, 0 rot“, eslint ohne Meldung.
+- Phase 2: Karolas Selbsttest „65 von 65“, Register und Rechenketten der acht Rechner ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 110/110 grün.“; Build Exit 0, „(275/275)“, der neue Satz steht in der gebauten Minijob-Seite, die alte Link-Schreibweise 0-mal, 119 Einträge auf `/aktualisierungen`.
+
+**Probelauf in der Chat-Sitzung (28.12.2026, Linux, Stand `2450267`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien derselbe Baum; `verify:alle` 110/110 in Berlin, UTC, New York und Tokio; alter Stand mit dem neuen Prüfskript 17 rot; Build 275 Seiten, alle 268 HTML-Dateien ohne sichtbare Auszeichnung, auch im Schema; Jahreswechsel-Vorlage danach 814 Ersetzungen, 110/110.
+
+**Commits:** `a5e7b1bd` (Inhalt), dieser Commit (Historie).
+
+**Offen:** kurze Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 28.12.2026 — Welle 256: Brutto-Netto- und Minijob-Rechner berichtigt — ✅ ABGESCHLOSSEN 28.12.2026
 
 **Anlass:** Karolas Bestandsprüfungen vom 28.12.2026 (beide Rechner gesperrt, je sechs A-Befunde); Karstens OK am 28.12.2026, 15:35 und 16:15. Karsten hat den Lauf selbst gestartet.
