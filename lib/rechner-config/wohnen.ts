@@ -1428,7 +1428,7 @@ export const wohnenRechner: RechnerConfig[] = [
           { label: 'Bahnen pro Rolle = Länge ÷ Höhe', formel: '10,05 m ÷ 2,50 m', ergebnis: '4,02' },
           { label: 'Auf ganze Bahnen abrunden', formel: 'abgerundet', ergebnis: '4 Bahnen/Rolle' },
         ],
-        fazit: 'Eine Standardrolle ist 10,05 m lang. Bei 2,50 m Wandhöhe passen rechnerisch 4,02 Bahnen auf eine Rolle — hier wird aber <strong>abgerundet</strong>, denn die 0,02 übrige Rollenlänge reichen nicht für eine fünfte volle Bahn. Es bleiben also 4 nutzbare Bahnen pro Rolle, der kurze Rest ist Verschnitt. Genau hier zeigt sich, warum die Wandhöhe so entscheidend ist: Bei 3,35 m Höhe (Altbau) passten nur noch 3 Bahnen pro Rolle, bei 2,00 m dagegen 5. Wenige Zentimeter mehr Raumhöhe können die Zahl der Bahnen pro Rolle kippen und damit den Rollenbedarf spürbar erhöhen. Bei sehr hohen Altbauwänden lohnt deshalb oft die XL-Rolle mit 25 m Länge, weil sie diesen Sprung abfedert und pro Rolle deutlich mehr volle Bahnen liefert.',
+        fazit: 'Eine Standardrolle ist 10,05 m lang. Bei 2,50 m Wandhöhe passen rechnerisch 4,02 Bahnen auf eine Rolle — hier wird aber abgerundet, denn die 0,02 übrige Rollenlänge reichen nicht für eine fünfte volle Bahn. Es bleiben also 4 nutzbare Bahnen pro Rolle, der kurze Rest ist Verschnitt. Genau hier zeigt sich, warum die Wandhöhe so entscheidend ist: Bei 3,35 m Höhe (Altbau) passten nur noch 3 Bahnen pro Rolle, bei 2,00 m dagegen 5. Wenige Zentimeter mehr Raumhöhe können die Zahl der Bahnen pro Rolle kippen und damit den Rollenbedarf spürbar erhöhen. Bei sehr hohen Altbauwänden lohnt deshalb oft die XL-Rolle mit 25 m Länge, weil sie diesen Sprung abfedert und pro Rolle deutlich mehr volle Bahnen liefert.',
       },
       {
         typ: 'tabelle',

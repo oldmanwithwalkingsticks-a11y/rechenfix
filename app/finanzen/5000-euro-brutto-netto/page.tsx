@@ -34,7 +34,7 @@ const faq = [
   },
   {
     frage: 'Welche Berufe verdienen typischerweise 5.000 Euro brutto?',
-    antwort: '5.000 € brutto ist der „Gutverdiener-Einstieg&ldquo; laut Finanzministerium-Definition (Grenze 5.859 €/Monat). Klassische Positionen: Senior-Softwareentwickler mit 5+ Jahren (4.800-5.800 €), Projektleiter Bau / Bauingenieur (4.800-5.500 €), Vertriebsleiter Mittelstand (5.000-6.000 €). Im öffentlichen Dienst TVöD E13-E14, Stufe 3-4.',
+    antwort: '5.000 € brutto ist der „Gutverdiener-Einstieg“ laut Finanzministerium-Definition (Grenze 5.859 €/Monat). Klassische Positionen: Senior-Softwareentwickler mit 5+ Jahren (4.800-5.800 €), Projektleiter Bau / Bauingenieur (4.800-5.500 €), Vertriebsleiter Mittelstand (5.000-6.000 €). Im öffentlichen Dienst TVöD E13-E14, Stufe 3-4.',
   },
   {
     frage: 'Wie viel netto bei 5.000 Euro brutto in Steuerklasse 3?',
@@ -50,7 +50,7 @@ const faq = [
   },
   {
     frage: 'Wo liegt 5.000 Euro brutto im deutschen Lohngefüge?',
-    antwort: 'Im Top-30 %-Bereich. Median Vollzeit-Verdienst 2025: 4.123 €/Monat (Destatis). 5.000 € sind etwa beim 62. Perzentil — über dem Median. Die Top-10 %-Schwelle beginnt erst bei 8.393 €/Monat. „Gutverdiener-Grenze&ldquo; laut Finanzministerium: 5.859 €/Monat, also knapp darüber. Realistisch erreicht ab ~5-8 Jahren Berufserfahrung in qualifizierten Positionen.',
+    antwort: 'Im Top-30 %-Bereich. Median Vollzeit-Verdienst 2025: 4.123 €/Monat (Destatis). 5.000 € sind etwa beim 62. Perzentil — über dem Median. Die Top-10 %-Schwelle beginnt erst bei 8.393 €/Monat. „Gutverdiener-Grenze“ laut Finanzministerium: 5.859 €/Monat, also knapp darüber. Realistisch erreicht ab ~5-8 Jahren Berufserfahrung in qualifizierten Positionen.',
   },
   {
     frage: 'Welche Karrieresprünge sind ab 5.000 Euro brutto möglich?',

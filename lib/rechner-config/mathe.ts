@@ -1004,7 +1004,7 @@ export const matheRechner: RechnerConfig[] = [
           { label: 'Fläche = (Grundseite × Höhe) / 2', formel: 'A = (6 × 4) / 2', ergebnis: '24 / 2' },
           { label: 'Ergebnis', formel: '= 12', ergebnis: '12 cm²' },
         ],
-        fazit: 'Ein Dreieck ist im Grunde ein halbes Rechteck — daher das „geteilt durch 2". Mit Grundseite 6 cm und Höhe 4 cm ergeben sich 12 cm². Entscheidend ist, dass die Höhe <strong>senkrecht</strong> auf der gewählten Grundseite steht; jede der drei Seiten kann Grundseite sein, solange man die passende Höhe verwendet. Kennt man die Höhe nicht, aber alle drei Seiten, hilft die Heron-Formel weiter (siehe unten).',
+        fazit: 'Ein Dreieck ist im Grunde ein halbes Rechteck — daher das „geteilt durch 2“. Mit Grundseite 6 cm und Höhe 4 cm ergeben sich 12 cm². Entscheidend ist, dass die Höhe senkrecht auf der gewählten Grundseite steht; jede der drei Seiten kann Grundseite sein, solange man die passende Höhe verwendet. Kennt man die Höhe nicht, aber alle drei Seiten, hilft die Heron-Formel weiter (siehe unten).',
       },
       {
         typ: 'tabelle',
@@ -1056,7 +1056,7 @@ export const matheRechner: RechnerConfig[] = [
           { label: 'Fläche = (a + c) × h / 2', formel: 'A = (8 + 4) × 3 / 2', ergebnis: '12 × 3 / 2' },
           { label: 'Ergebnis', formel: '= 36 / 2', ergebnis: '18 m²' },
         ],
-        fazit: 'Beim Trapez sind a und c die beiden <strong>parallelen</strong> Seiten, h ist ihr senkrechter Abstand. Die Formel nimmt im Grunde den Durchschnitt der parallelen Seiten ((8 + 4)/2 = 6) und multipliziert ihn mit der Höhe — hier 6 × 3 = 18 m². Anschaulich: Das Trapez verhält sich wie ein Rechteck mit der mittleren Breite. Wichtig ist, nur die parallelen Seiten in die Formel zu setzen, nicht die schrägen.',
+        fazit: 'Beim Trapez sind a und c die beiden parallelen Seiten, h ist ihr senkrechter Abstand. Die Formel nimmt im Grunde den Durchschnitt der parallelen Seiten ((8 + 4)/2 = 6) und multipliziert ihn mit der Höhe — hier 6 × 3 = 18 m². Anschaulich: Das Trapez verhält sich wie ein Rechteck mit der mittleren Breite. Wichtig ist, nur die parallelen Seiten in die Formel zu setzen, nicht die schrägen.',
       },
       {
         typ: 'tabelle',
@@ -1349,7 +1349,7 @@ export const matheRechner: RechnerConfig[] = [
           { label: 'In Liter umrechnen (÷ 1.000)', formel: '112.000 cm³ ÷ 1.000', ergebnis: '112 Liter' },
           { label: 'Würfel als Sonderfall (a = b = c)', formel: 'V = a³ = 20³', ergebnis: '8.000 cm³' },
         ],
-        fazit: 'Der Quader ist der einfachste Körper: Länge mal Breite mal Höhe. Ein Aquarium von 80 × 35 × 40 cm fasst 112.000 cm³ — geteilt durch 1.000 sind das genau 112 Liter Wasser. Der <strong>Würfel</strong> ist nur ein Sonderfall des Quaders, bei dem alle drei Kanten gleich lang sind; dann wird aus V = a · b · c einfach V = a³. Ein Würfel mit 20 cm Kantenlänge hat also 20 × 20 × 20 = 8.000 cm³, das sind 8 Liter. Genau so plant man die Betonmenge für ein Fundament oder den Erdaushub für einen Pool — nur dass man dort gleich in Metern rechnet und das Ergebnis in Kubikmetern herauskommt.',
+        fazit: 'Der Quader ist der einfachste Körper: Länge mal Breite mal Höhe. Ein Aquarium von 80 × 35 × 40 cm fasst 112.000 cm³ — geteilt durch 1.000 sind das genau 112 Liter Wasser. Der Würfel ist nur ein Sonderfall des Quaders, bei dem alle drei Kanten gleich lang sind; dann wird aus V = a · b · c einfach V = a³. Ein Würfel mit 20 cm Kantenlänge hat also 20 × 20 × 20 = 8.000 cm³, das sind 8 Liter. Genau so plant man die Betonmenge für ein Fundament oder den Erdaushub für einen Pool — nur dass man dort gleich in Metern rechnet und das Ergebnis in Kubikmetern herauskommt.',
       },
       {
         typ: 'beispielrechnung',
@@ -1359,7 +1359,7 @@ export const matheRechner: RechnerConfig[] = [
           { label: 'Volumen = π × r² × Höhe', formel: 'V = π × 4² × 10 = π × 160', ergebnis: '≈ 502,65 cm³' },
           { label: 'In Liter umrechnen', formel: '502,65 cm³ ÷ 1.000', ergebnis: '≈ 0,50 Liter' },
         ],
-        fazit: 'Beim Zylinder ist die Grundfläche ein Kreis — also rechnet man die <strong>Kreisfläche</strong> π × r² und multipliziert sie mit der Höhe. Bei einem Durchmesser von 8 cm ist der Radius 4 cm; mit 10 cm Höhe ergeben sich π × 16 × 10 ≈ 502,65 cm³, also knapp ein halber Liter. Der häufigste Fehler hier: den <strong>Durchmesser</strong> statt des Radius einsetzen. Weil der Radius quadriert wird, liefert das das vierfache Ergebnis. Eine Konservendose, ein Wasserglas oder eine runde Backform berechnet man nach genau dieser Formel — und die Oberfläche setzt sich aus zwei Kreisdeckeln plus Mantel zusammen: O = 2 × π × r × (r + h).',
+        fazit: 'Beim Zylinder ist die Grundfläche ein Kreis — also rechnet man die Kreisfläche π × r² und multipliziert sie mit der Höhe. Bei einem Durchmesser von 8 cm ist der Radius 4 cm; mit 10 cm Höhe ergeben sich π × 16 × 10 ≈ 502,65 cm³, also knapp ein halber Liter. Der häufigste Fehler hier: den Durchmesser statt des Radius einsetzen. Weil der Radius quadriert wird, liefert das das vierfache Ergebnis. Eine Konservendose, ein Wasserglas oder eine runde Backform berechnet man nach genau dieser Formel — und die Oberfläche setzt sich aus zwei Kreisdeckeln plus Mantel zusammen: O = 2 × π × r × (r + h).',
       },
       {
         typ: 'tabelle',
@@ -1385,7 +1385,7 @@ export const matheRechner: RechnerConfig[] = [
           { label: 'Volumen = (4/3) × π × r³', formel: 'V = (4/3) × π × 5³ = (4/3) × π × 125', ergebnis: '≈ 523,60 cm³' },
           { label: 'Halbkugel = halbes Kugelvolumen', formel: '523,60 ÷ 2', ergebnis: '≈ 261,80 cm³' },
         ],
-        fazit: 'Bei der Kugel hängt alles am Radius, und zwar in der <strong>dritten Potenz</strong>: V = (4/3) × π × r³. Mit r = 5 cm ergibt sich (4/3) × π × 125 ≈ 523,60 cm³. Weil der Radius hoch drei eingeht, wirkt sich ein kleiner Messfehler stark aus — ein doppelt so großer Radius bedeutet bereits das achtfache Volumen. Die <strong>Halbkugel</strong> ist genau die Hälfte davon, hier rund 261,80 cm³. So berechnet man das Volumen eines Balls, einer Kugelleuchte oder einer kuppelförmigen Abdeckung. Liegt nur der Durchmesser vor, gilt auch hier zuerst: durch zwei teilen, um den Radius zu erhalten.',
+        fazit: 'Bei der Kugel hängt alles am Radius, und zwar in der dritten Potenz: V = (4/3) × π × r³. Mit r = 5 cm ergibt sich (4/3) × π × 125 ≈ 523,60 cm³. Weil der Radius hoch drei eingeht, wirkt sich ein kleiner Messfehler stark aus — ein doppelt so großer Radius bedeutet bereits das achtfache Volumen. Die Halbkugel ist genau die Hälfte davon, hier rund 261,80 cm³. So berechnet man das Volumen eines Balls, einer Kugelleuchte oder einer kuppelförmigen Abdeckung. Liegt nur der Durchmesser vor, gilt auch hier zuerst: durch zwei teilen, um den Radius zu erhalten.',
       },
       {
         typ: 'text',
@@ -1400,7 +1400,7 @@ export const matheRechner: RechnerConfig[] = [
           { label: 'Volumen = (1/3) × π × r² × h', formel: 'V = (1/3) × π × 5² × 12 = (1/3) × π × 300', ergebnis: '≈ 314,16 cm³' },
           { label: 'Zum Vergleich: Zylinder gleicher Maße', formel: 'π × 25 × 12', ergebnis: '≈ 942,48 cm³' },
         ],
-        fazit: 'Der Kegel füllt genau <strong>ein Drittel</strong> des Zylinders, der ihn gerade umschließt — gleicher Grundkreis, gleiche Höhe. Mit r = 5 cm und h = 12 cm ergibt (1/3) × π × 300 ≈ 314,16 cm³; der entsprechende Zylinder hätte mit 942,48 cm³ das Dreifache. Wichtig ist, die <strong>senkrechte Höhe</strong> einzusetzen (von der Grundfläche bis zur Spitze), nicht die schräge Mantellinie — das ist die häufigste Verwechslung beim Kegel. Trichter, spitze Tüten oder ein Sandhaufen lassen sich so berechnen. Die quadratische Pyramide folgt derselben Drittel-Logik, nur mit einer quadratischen statt runden Grundfläche: V = (1/3) × a² × h.',
+        fazit: 'Der Kegel füllt genau ein Drittel des Zylinders, der ihn gerade umschließt — gleicher Grundkreis, gleiche Höhe. Mit r = 5 cm und h = 12 cm ergibt (1/3) × π × 300 ≈ 314,16 cm³; der entsprechende Zylinder hätte mit 942,48 cm³ das Dreifache. Wichtig ist, die senkrechte Höhe einzusetzen (von der Grundfläche bis zur Spitze), nicht die schräge Mantellinie — das ist die häufigste Verwechslung beim Kegel. Trichter, spitze Tüten oder ein Sandhaufen lassen sich so berechnen. Die quadratische Pyramide folgt derselben Drittel-Logik, nur mit einer quadratischen statt runden Grundfläche: V = (1/3) × a² × h.',
       },
       {
         typ: 'tabelle',
@@ -1424,7 +1424,7 @@ export const matheRechner: RechnerConfig[] = [
           { label: 'Volumen des Zylinders', formel: 'V = π × 30² × 90 = π × 81.000', ergebnis: '≈ 254.469 cm³' },
           { label: 'In Liter umrechnen', formel: '254.469 cm³ ÷ 1.000', ergebnis: '≈ 254 Liter' },
         ],
-        fazit: 'Eine runde Regentonne mit 60 cm Durchmesser und 90 cm Höhe ist nichts anderes als ein Zylinder. Erst den Radius bestimmen (Durchmesser halbieren: 30 cm), dann π × r² × h rechnen: π × 900 × 90 ≈ 254.469 cm³. Geteilt durch 1.000 fasst die Tonne rund <strong>254 Liter</strong>. So schätzt man, ob das Regenwasser für die Gartenbewässerung reicht, welche Pumpe man braucht oder wie viele Gießkannen daraus werden. Derselbe Dreischritt — Radius klären, Volumen rechnen, durch 1.000 teilen — funktioniert für jeden runden Behälter: Pool, Tank, Eimer oder Vase.',
+        fazit: 'Eine runde Regentonne mit 60 cm Durchmesser und 90 cm Höhe ist nichts anderes als ein Zylinder. Erst den Radius bestimmen (Durchmesser halbieren: 30 cm), dann π × r² × h rechnen: π × 900 × 90 ≈ 254.469 cm³. Geteilt durch 1.000 fasst die Tonne rund 254 Liter. So schätzt man, ob das Regenwasser für die Gartenbewässerung reicht, welche Pumpe man braucht oder wie viele Gießkannen daraus werden. Derselbe Dreischritt — Radius klären, Volumen rechnen, durch 1.000 teilen — funktioniert für jeden runden Behälter: Pool, Tank, Eimer oder Vase.',
       },
       {
         typ: 'text',
@@ -1680,7 +1680,7 @@ export const matheRechner: RechnerConfig[] = [
       {
         frage: 'Was ist der Unterschied zwischen Bit und Byte?',
         // W185: vorher „1 Kilobyte (KB) = 1024 Byte (streng: Kibibyte)“ — IEC 80000-13: 1 KiB = 1.024 Byte, 1 kB = 1.000 Byte.
-        antwort: 'Ein **Bit** ist die kleinste Informationseinheit — eine einzige 0 oder 1. Ein **Byte** besteht aus 8 Bit und kann Werte von 0 bis 255 (binär: 00000000 bis 11111111) darstellen. Ein Byte reicht für ein ASCII-Zeichen. 1 Kibibyte (KiB) = 1.024 Byte, 1 Mebibyte (MiB) = 1.024 KiB usw. Umgangssprachlich heißen sie oft „Kilobyte“ und „Megabyte“; nach den SI-Vorsätzen sind 1 kB aber genau 1.000 Byte und 1 MB 1.000.000 Byte.',
+        antwort: 'Ein Bit ist die kleinste Informationseinheit — eine einzige 0 oder 1. Ein Byte besteht aus 8 Bit und kann Werte von 0 bis 255 (binär: 00000000 bis 11111111) darstellen. Ein Byte reicht für ein ASCII-Zeichen. 1 Kibibyte (KiB) = 1.024 Byte, 1 Mebibyte (MiB) = 1.024 KiB usw. Umgangssprachlich heißen sie oft „Kilobyte“ und „Megabyte“; nach den SI-Vorsätzen sind 1 kB aber genau 1.000 Byte und 1 MB 1.000.000 Byte.',
       },
       {
         frage: 'Wie berechne ich ASCII-Codes?',

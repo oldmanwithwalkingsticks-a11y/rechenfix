@@ -108,6 +108,7 @@ Affiliate ist erlaubt, wenn **thematischer Match** zum Rechner besteht. Entschei
 - FAQ unter 5 Fragen
 - Schema.org vergessen (WebApplication + FAQPage + BreadcrumbList)
 - `metaDescription` > 155 Zeichen
+- Auszeichnung in Texten, die die Seite als reinen Text ausgibt: `**fett**`, `[Text](/pfad)`, `<strong>` und `&ldquo;` stehen dann wörtlich da, bei einer FAQ auch im Schema. HTML nimmt nur `html` im Baustein `text`, Markdown-Links nur `einleitung` einer Kategorie; FAQ, `fazit`, Tabellen, Kacheln, Checklisten und Infoboxen sind reiner Text (zehn Seiten bis 12/2026; Prüfskript `verify-klartext`)
 - Nach falscher Datei suchen: Rechner-Metadaten liegen in `lib/rechner-config/<kategorie>.ts`, nicht in `app/<kategorie>/<rechner>/page.tsx`.
 - Custom-Toggle-Buttons statt `<RadioToggleGroup>`
 - Custom-Button-Tabs statt `<TabGroup>`

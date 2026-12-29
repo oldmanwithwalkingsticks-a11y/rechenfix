@@ -148,7 +148,7 @@ export default function Page() {
   return (
     <BruttoNettoLongTail
       brutto={BRUTTO}
-      seoText={'Ein Bruttogehalt von 4.000 Euro monatlich liegt knapp unter dem deutschen Median und gilt als „normales&ldquo; Gehalt für qualifizierte Mitte-30-Positionen. Genau deshalb ist 4.000 € einer der häufigsten Brutto-Netto-Vergleichswerte überhaupt — und entsprechend stark mit konkurrierenden Inhalten besetzt. Wie viel netto bleibt tatsächlich übrig?'}
+      seoText={'Ein Bruttogehalt von 4.000 Euro monatlich liegt knapp unter dem deutschen Median und gilt als „normales“ Gehalt für qualifizierte Mitte-30-Positionen. Genau deshalb ist 4.000 € einer der häufigsten Brutto-Netto-Vergleichswerte überhaupt — und entsprechend stark mit konkurrierenden Inhalten besetzt. Wie viel netto bleibt tatsächlich übrig?'}
       faq={faq}
       spezifischerContent={spezifischerContent}
       subtypBlock={subtypBlock}
