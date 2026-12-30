@@ -112,6 +112,19 @@ function Eintrag({ e, namen, slug, offen }: { e: AnzeigeEintrag; namen: RechnerN
             </p>
           </details>
         )}
+        {e.seiten && (
+          <p className="mt-2">
+            Betrifft die Seiten:{' '}
+            {e.seiten.map((s, i) => (
+              <span key={s.pfad}>
+                {i > 0 && ', '}
+                <Link href={s.pfad} prefetch={false} className={LINK_KLASSEN}>
+                  {s.titel}
+                </Link>
+              </span>
+            ))}
+          </p>
+        )}
         {e.alleRechner && <p className="mt-2">Betrifft: alle Rechner</p>}
         {e.anfrage && <p className="mt-2">Anfrage vom {formatGermanDate(e.anfrage)}</p>}
         {e.quellen && (
@@ -163,7 +176,7 @@ export function AenderungsListe({ eintraege, namen }: { eintraege: AnzeigeEintra
           if (!betroffen) return false;
         }
         if (!wort) return true;
-        const text = [e.titel, e.text, ...(e.punkte ?? []).map(p => p.text), ...alleSlugs(e).map(s => namen[s]?.titel ?? '')];
+        const text = [e.titel, e.text, ...(e.punkte ?? []).map(p => p.text), ...alleSlugs(e).map(s => namen[s]?.titel ?? ''), ...(e.seiten ?? []).map(s => s.titel)];
         return text.join(' ').toLocaleLowerCase('de-DE').includes(wort);
       }),
     [eintraege, namen, slug, wort],

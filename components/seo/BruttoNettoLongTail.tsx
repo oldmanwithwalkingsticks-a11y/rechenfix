@@ -1,44 +1,25 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { berechneBruttoNetto, fmtAbzugsquote } from '@/lib/berechnungen/brutto-netto';
-import type { BruttoNettoErgebnis } from '@/lib/berechnungen/brutto-netto';
-import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnungen/sv-parameter';
+import { fmtAbzugsquote } from '@/lib/berechnungen/brutto-netto';
+import { fmt, gehalt, kinderInTabelle, RECHENJAHR, type Steuerklasse } from '@/lib/berechnungen/gehaltsseite';
+import type { QuelleConfig } from '@/lib/rechner-config/types';
 import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import ZurueckButton from '@/components/layout/ZurueckButton';
 import StructuredData from '@/components/seo/StructuredData';
 import StandardBruttoNettoBlock from '@/components/seo/StandardBruttoNettoBlock';
 import StandHinweis from '@/components/StandHinweis';
 import AuthorBio from '@/components/AuthorBio';
+import Quellen from '@/components/Quellen';
 import { generateBreadcrumbSchema, generateFAQSchema, generateWebPageSchema, SITE_URL } from '@/lib/seo';
 
-const steuerklassen: { sk: 1 | 2 | 3 | 4 | 5 | 6; label: string; beschreibung: string }[] = [
+const steuerklassen: { sk: Steuerklasse; label: string; beschreibung: string }[] = [
   { sk: 1, label: 'Steuerklasse 1', beschreibung: 'Ledig, geschieden, verwitwet' },
-  { sk: 2, label: 'Steuerklasse 2', beschreibung: 'Alleinerziehend' },
+  { sk: 2, label: 'Steuerklasse 2', beschreibung: 'Alleinerziehend, ein Kind' },
   { sk: 3, label: 'Steuerklasse 3', beschreibung: 'Verheiratet (Hauptverdiener)' },
   { sk: 4, label: 'Steuerklasse 4', beschreibung: 'Verheiratet (ähnliches Einkommen)' },
   { sk: 5, label: 'Steuerklasse 5', beschreibung: 'Verheiratet (Geringverdiener)' },
   { sk: 6, label: 'Steuerklasse 6', beschreibung: 'Zweit-/Nebenjob' },
 ];
-
-function berechneNetto(brutto: number, sk: 1 | 2 | 3 | 4 | 5 | 6): BruttoNettoErgebnis {
-  return berechneBruttoNetto({
-    bruttoMonat: brutto,
-    steuerklasse: sk,
-    kirchensteuer: false,
-    kirchensteuersatz: 9,
-    kinderfreibetraege: 0,
-    bundesland: 'NW',
-    kvArt: 'gesetzlich',
-    kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT,
-    kvPrivatBeitrag: 0,
-    rvBefreit: false,
-    abrechnungszeitraum: 'monat',
-  });
-}
-
-function fmt(n: number): string {
-  return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 function fmtBrutto(brutto: number): string {
   return brutto.toLocaleString('de-DE');
@@ -50,8 +31,10 @@ interface Props {
   faq: { frage: string; antwort: string }[];
   /** NEU W15B: 700W gehaltsspezifischer Block. Wird zwischen Standard-Block und FAQ gerendert. */
   spezifischerContent?: ReactNode;
-  /** NEU W15B: Subtyp-Block (Bürgergeld bei 2k+2.5k, DACH bei 3k-5k). Optional. */
+  /** Zweiter Block mit dem Thema, das bei diesem Gehalt zählt (Grundsicherungsgeld, Teilzeit, Vorsorge …). Optional. */
   subtypBlock?: ReactNode;
+  /** Quellen der Vergleichswerte und Rechtsaussagen, am Seitenende. */
+  quellen?: QuelleConfig[];
   /** NEU W15B: ISO YYYY-MM-DD. Rendert StandHinweis + WebPage-Schema. */
   letzteAktualisierung?: string;
   /** NEU W15B: Wenn true, rendert AuthorBio nach Verwandte-Seiten-Card. */
@@ -66,6 +49,7 @@ export default function BruttoNettoLongTail({
   faq,
   spezifischerContent,
   subtypBlock,
+  quellen,
   letzteAktualisierung,
   zeigtAuthorBio = false,
 }: Props) {
@@ -78,7 +62,7 @@ export default function BruttoNettoLongTail({
 
   const ergebnisse = steuerklassen.map(s => ({
     ...s,
-    ergebnis: berechneNetto(brutto, s.sk),
+    ergebnis: gehalt(brutto, s.sk, kinderInTabelle(s.sk)),
   }));
 
   const breadcrumbItems = [
@@ -96,7 +80,7 @@ export default function BruttoNettoLongTail({
           data={generateWebPageSchema({
             url: pageUrl,
             name: `${bruttoFmt} Euro brutto netto`,
-            description: `Brutto-Netto-Erklärseite für ${bruttoFmt} € Bruttogehalt mit Stadt- und Berufsbeispielen.`,
+            description: `Was von ${bruttoFmt} € brutto im Monat netto bleibt, mit Berufen, Mieten in Großstädten und Gehaltserhöhung.`,
             dateModified: letzteAktualisierung,
           })}
         />
@@ -122,10 +106,10 @@ export default function BruttoNettoLongTail({
           {/* Hauptinhalt */}
           <div className="card p-6 md:p-8 mb-8">
             <h1 className="text-2xl md:text-3xl font-extrabold text-primary-700 dark:text-primary-300 mb-2">
-              {bruttoFmt} Euro brutto — wie viel netto 2026?
+              {bruttoFmt} Euro brutto — wie viel netto {RECHENJAHR}?
             </h1>
             <p className="text-gray-600 dark:text-gray-400 mb-6">
-              Alle Steuerklassen im Überblick. Ohne Kirchensteuer, GKV, keine Kinder.
+              Alle Steuerklassen im Überblick. Gesetzlich versichert, ohne Kirchensteuer, kinderlos; Steuerklasse 2 mit einem Kind.
             </p>
 
             {/* Ergebnis-Tabelle */}
@@ -181,7 +165,7 @@ export default function BruttoNettoLongTail({
           {/* Spezifischer Content-Block (W15B) — 700W gehaltsspezifisch */}
           {spezifischerContent}
 
-          {/* Subtyp-Block (W15B) — Bürgergeld (2k+2.5k) oder DACH (3k-5k) */}
+          {/* Zweiter Block, Thema je Gehaltsstufe */}
           {subtypBlock}
 
           {/* FAQ */}
@@ -259,6 +243,8 @@ export default function BruttoNettoLongTail({
               ))}
             </div>
           </section>
+
+          {quellen && <Quellen quellen={quellen} />}
 
           {/* AuthorBio (W15B) — Authorship → Commercial-Hierarchie analog W15A.2 */}
           {zeigtAuthorBio && <AuthorBio />}

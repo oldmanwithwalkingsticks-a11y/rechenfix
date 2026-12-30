@@ -1,27 +1,37 @@
-import BruttoNettoLongTail from '@/components/seo/BruttoNettoLongTail';
-import { berechneBruttoNetto, fmtAbzugsquote } from '@/lib/berechnungen/brutto-netto';
-import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnungen/sv-parameter';
 import type { Metadata } from 'next';
+import BruttoNettoLongTail from '@/components/seo/BruttoNettoLongTail';
+import { BerufeTabelle, Karte, MehrBruttoTabelle, QUELLE, StaedteTabelle, Zwischentitel } from '@/components/seo/GehaltsseitenBausteine';
+import { alleinInStadt, betriebsrente, familieInStadt, fmt, gehalt, GRENZEN, KINDERGELD, MITTE_VOLLZEIT, nettoVonMehrBrutto, RECHENJAHR, rund, zahl, zehner } from '@/lib/berechnungen/gehaltsseite';
+import { anteilMitWenigerVerdienst, BERUFE, STAEDTE, verdienstAnDerStelle } from '@/lib/berechnungen/verdienststatistik';
 
 const BRUTTO = 5000;
-const LETZTE_AKTUALISIERUNG = '2026-05-22';
-const n = (sk: 1|2|3|4|5|6) => berechneBruttoNetto({ bruttoMonat: BRUTTO, steuerklasse: sk, kirchensteuer: false, kirchensteuersatz: 9, kinderfreibetraege: 0, bundesland: 'NW', kvArt: 'gesetzlich', kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT, kvPrivatBeitrag: 0, rvBefreit: false, abrechnungszeitraum: 'monat' });
-const fmt = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const LETZTE_AKTUALISIERUNG = '2026-12-30';
+// Alle Beträge in den Texten kommen aus derselben Rechnung wie die Tabelle, Vergleichswerte aus verdienststatistik.ts.
+const sk1 = gehalt(BRUTTO, 1);
+const sk3 = gehalt(BRUTTO, 3);
+const weniger = zahl(anteilMitWenigerVerdienst(BRUTTO));
+const allein = alleinInStadt(BRUTTO, STAEDTE.muenchen);
+const inLeipzig = alleinInStadt(BRUTTO, STAEDTE.leipzig);
+const familie = familieInStadt(BRUTTO, STAEDTE.muenchen);
+const vierTage = gehalt(BRUTTO * 0.8, 1);
+const plus100 = nettoVonMehrBrutto(BRUTTO, 100);
+const rente = betriebsrente(BRUTTO, 200);
 
-const BRUTTO_FMT = BRUTTO.toLocaleString('de-DE');
-const TITEL = `${BRUTTO_FMT} € brutto = ${fmt(n(1).nettoMonat)} € netto (2026)`;
-const DESC = `${BRUTTO_FMT} € brutto sind ${fmt(n(1).nettoMonat)} € netto (Steuerklasse 1, ledig, GKV, NRW, ohne Kirchensteuer). Steuerklasse 3: ${fmt(n(3).nettoMonat)} €. Alle sechs Steuerklassen im Rechner.`;
+const TITEL = `5.000 € brutto = ${fmt(sk1.nettoMonat)} € netto (${RECHENJAHR})`;
+const DESC = `5.000 € brutto: ${fmt(sk1.nettoMonat)} € netto in Steuerklasse 1 und ${fmt(sk3.nettoMonat)} € in Steuerklasse 3 (${RECHENJAHR}). Mit Berufen, Mieten und Krankenversicherung im Vergleich.`;
 
 export const metadata: Metadata = {
   title: TITEL,
   description: DESC,
-  keywords: '5000 euro brutto wieviel netto, 5000 brutto netto, 5000 euro brutto, gehalt 5000 brutto, muenchen gehalt, gutverdiener',
+  keywords: '5000 euro brutto wieviel netto, 5000 brutto netto, 5000 euro brutto, gehalt 5000 brutto, 5000 brutto steuerklasse 3, 5000 brutto muenchen',
   openGraph: {
     title: TITEL,
     description: DESC,
     url: 'https://www.rechenfix.de/finanzen/5000-euro-brutto-netto',
-    siteName: 'Rechenfix.de', type: 'website', locale: 'de_DE',
-    images: [{ url: 'https://www.rechenfix.de/opengraph-image', width: 1200, height: 630, alt: '5.000 Euro brutto netto 2026 — Rechenfix.de' }],
+    siteName: 'Rechenfix.de',
+    type: 'website',
+    locale: 'de_DE',
+    images: [{ url: 'https://www.rechenfix.de/opengraph-image', width: 1200, height: 630, alt: `5.000 Euro brutto netto ${RECHENJAHR} — Rechenfix.de` }],
   },
   twitter: { card: 'summary_large_image', title: TITEL, description: DESC },
   alternates: { canonical: 'https://www.rechenfix.de/finanzen/5000-euro-brutto-netto' },
@@ -30,137 +40,97 @@ export const metadata: Metadata = {
 const faq = [
   {
     frage: '5.000 Euro brutto — wie viel netto in Steuerklasse 1?',
-    antwort: `Bei 5.000 € brutto bleiben in Steuerklasse 1 ca. ${fmt(n(1).nettoMonat)} € netto. Abzugsquote rund ${fmtAbzugsquote(n(1).abzuegeProzent)} %. Der Grenzsteuersatz nähert sich hier 42 %. Bei der Krankenversicherung wird die Beitragsbemessungsgrenze 2026 (5.812,50 €/Monat) noch nicht erreicht — höhere Gehälter zahlen proportional weniger KV-Beitrag.`,
+    antwort: `Es bleiben ${fmt(sk1.nettoMonat)} € netto (${RECHENJAHR}, gesetzlich versichert, ohne Kirchensteuer). Abgezogen werden ${fmt(sk1.gesamtAbzuege)} €, das sind ${zahl(sk1.abzuegeProzent, 1)} %. Davon entfallen ${fmt(sk1.lohnsteuer)} € auf die Lohnsteuer. Einen Solidaritätszuschlag gibt es bei diesem Gehalt nicht.`,
   },
   {
     frage: 'Welche Berufe verdienen typischerweise 5.000 Euro brutto?',
-    antwort: '5.000 € brutto ist der „Gutverdiener-Einstieg“ laut Finanzministerium-Definition (Grenze 5.859 €/Monat). Klassische Positionen: Senior-Softwareentwickler mit 5+ Jahren (4.800-5.800 €), Projektleiter Bau / Bauingenieur (4.800-5.500 €), Vertriebsleiter Mittelstand (5.000-6.000 €). Im öffentlichen Dienst TVöD E13-E14, Stufe 3-4.',
+    antwort: `Vor allem IT, Technik und Industrie. Die Mitte liegt bei Fachinformatikerinnen und Fachinformatikern bei ${rund(BERUFE.fachinformatiker.mitte)} €, in der IT-Administration bei ${rund(BERUFE.itAdmin.mitte)} € und im Hochbau bei ${rund(BERUFE.bauingenieur.mitte)} € für Ingenieurinnen und Ingenieure. In der Softwareentwicklung verdient ein Viertel weniger als ${rund(BERUFE.softwareentwicklung.unten)} €, 5.000 € sind dort also wenig (Entgeltatlas der Bundesagentur für Arbeit, 2025).`,
   },
   {
     frage: 'Wie viel netto bei 5.000 Euro brutto in Steuerklasse 3?',
-    antwort: `In Steuerklasse 3 bleiben rund ${fmt(n(3).nettoMonat)} € netto — das sind ${fmt(n(3).nettoMonat - n(1).nettoMonat)} € mehr pro Monat als in Steuerklasse 1. Voraussetzung Verheiratung; Partner in SK 5 zahlt entsprechend mehr. Über die Jahresveranlagung gleicht das Finanzamt die Differenz aus.`,
+    antwort: `${fmt(sk3.nettoMonat)} € netto. Gegenüber Klasse 1 sind das ${fmt(sk3.nettoMonat - sk1.nettoMonat)} € mehr im Monat. Voraussetzung ist eine Ehe oder eingetragene Lebenspartnerschaft, der andere bekommt Klasse 5. Wie viel Steuer beide im Jahr zahlen, entscheidet nicht die Klasse, sondern die Steuererklärung.`,
   },
   {
     frage: 'Reicht 5.000 Euro brutto für eine Familie in München?',
-    antwort: `Als Alleinverdiener mit einem Kind in München: In Steuerklasse 3 bleiben rund ${fmt(n(3).nettoMonat)} € netto + 259 € Kindergeld = ${fmt(n(3).nettoMonat + 259)} € verfügbar. Warmmiete für 75 m² in München durchschnittlich ~1.955 € (Bestand 19,50-22 €/m² + Nebenkosten). Familien-Lebenshaltung 1.500-1.700 €. Differenz nur ~150 €/Monat — Familie in München mit 5.000 € brutto ist eng! In Hannover oder Dresden hätte dieselbe Familie viel mehr Sparpotenzial.`,
+    antwort: `Ja, aber die Miete nimmt fast die Hälfte. In Steuerklasse 3 mit einem Kind bleiben ${fmt(familie.netto)} € netto, mit ${rund(KINDERGELD)} € Kindergeld ${fmt(familie.einkommen)} €. 75 m² kosten in München rund ${rund(familie.warm)} € warm. Danach sind es ${rund(familie.nachMiete)} € für drei Personen, ungefähr so viel wie in Köln mit 4.000 € brutto.`,
   },
   {
     frage: 'Welche Sparquote ist bei 5.000 Euro brutto realistisch?',
-    antwort: 'Solo in München: Netto SK1 ca. 3.100 €, Warmmiete 50 m² ~1.300 € (München-Premium). Sparpotenzial 700-900 €/Monat oder 25-30 %. Wer in einer günstigeren Stadt wohnt, kann auf 30-40 % erhöhen. Empfehlung: ETF-Sparplan 500-800 €/Monat, betriebliche Altersvorsorge max ausreizen, ggf. Immobilien-Kauf prüfen (Tilgung statt Mietfass).',
+    antwort: `Allein in München bleiben nach Warmmiete und durchschnittlichen Ausgaben ${rund(allein.nachAusgaben)} € im Monat, ${zahl((allein.nachAusgaben / allein.netto) * 100)} % des Nettos. In Leipzig sind es ${rund(inLeipzig.nachAusgaben)} € oder ${zahl((inLeipzig.nachAusgaben / inLeipzig.netto) * 100)} %. Wer schon länger zu einer niedrigeren Miete wohnt, kann auch in München mehr zurücklegen.`,
   },
   {
     frage: 'Wo liegt 5.000 Euro brutto im deutschen Lohngefüge?',
-    antwort: 'Im Top-30 %-Bereich. Median Vollzeit-Verdienst 2025: 4.123 €/Monat (Destatis). 5.000 € sind etwa beim 62. Perzentil — über dem Median. Die Top-10 %-Schwelle beginnt erst bei 8.393 €/Monat. „Gutverdiener-Grenze“ laut Finanzministerium: 5.859 €/Monat, also knapp darüber. Realistisch erreicht ab ~5-8 Jahren Berufserfahrung in qualifizierten Positionen.',
+    antwort: `Im oberen Drittel: Rund ${weniger} % der Vollzeitbeschäftigten verdienen weniger als 5.000 €. Die Mitte liegt bei rund ${rund(MITTE_VOLLZEIT)} €. Zum obersten Zehntel gehört, wer mehr als rund ${zehner(verdienstAnDerStelle(90))} € im Monat verdient (Statistisches Bundesamt, April 2025, ohne Urlaubs- und Weihnachtsgeld).`,
   },
   {
-    frage: 'Welche Karrieresprünge sind ab 5.000 Euro brutto möglich?',
-    antwort: 'Senior-Spezialist mit Tiefen-Expertise: 6.000-7.500 €. Bereichsleitung im Konzern: 7.000-9.500 €. Strategie-/Beratungs-Wechsel: 6.500-8.500 €. Self-Employment für IT-Freelancer: 800-1.200 €/Tag Tagessatz möglich (= 16-24 k €/Monat bei guter Auslastung, aber ohne Sozialversicherung). Ab ~8.000 € überschreitet man die JAEG (Jahresarbeitsentgeltgrenze) und kann in die private Krankenversicherung wechseln.',
+    frage: 'Was bleibt von einer Gehaltserhöhung bei 5.000 Euro brutto?',
+    antwort: `Etwa die Hälfte: Von 100 € mehr Brutto kommen ${fmt(plus100)} € an (Steuerklasse 1), von 500 € mehr ${fmt(nettoVonMehrBrutto(BRUTTO, 500))} €. Ab ${fmt(GRENZEN.krankenversicherung)} € brutto im Monat steigen die Beiträge zur Kranken- und Pflegeversicherung nicht weiter, dann bleibt von jeder Erhöhung wieder mehr.`,
   },
   {
-    frage: 'Was bedeutet 5.000 Euro brutto im DACH-Vergleich?',
-    antwort: 'Deutschland 5.000 €/Monat = 60.000 €/Jahr ≈ 111 % des deutschen Medians. Österreich-Äquivalent: vergleichbare Position bei ca. 55.000 €/Jahr brutto (über 14 Auszahlungen rund 3.930 €/Monat). Schweiz: ca. 8.500-9.000 CHF (~7.900-8.300 €) brutto. Aber Zürich-Premium-Mieten ~3.500 CHF für 90 m², Krankenversicherung Familie 1.100+ CHF/Monat. Reale Kaufkraft in der Schweiz für dieses Niveau +30-40 % über Deutschland.',
+    frage: 'Wie viel netto bleibt bei 5.000 Euro brutto und 80 Prozent Teilzeit?',
+    antwort: `4.000 € brutto und ${fmt(vierTage.nettoMonat)} € netto. Sie verzichten auf 1.000 € brutto, netto fehlen ${rund(sk1.nettoMonat - vierTage.nettoMonat)} €. Bei einem Fünftel weniger Arbeitszeit sinkt das Netto damit um ${zahl((1 - vierTage.nettoMonat / sk1.nettoMonat) * 100)} %.`,
   },
 ];
 
 // W15B-SPEZIFIK-START
 const spezifischerContent = (
-  <section className="card p-6 md:p-8 mb-8">
-    <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">
-      5.000 Euro brutto — Gutverdiener-Einstieg
-    </h2>
-    <div className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed space-y-4">
-      <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-2">Einordnung im Median</h3>
-      <p>
-        Mit 5.000 € brutto/Monat liegen Sie deutlich über dem deutschen Median (4.123 €) — etwa beim 62. Perzentil. Das Finanzministerium definiert die „Gutverdiener-Grenze&ldquo; bei 5.859 €/Monat; 5.000 € liegt knapp darunter, gilt aber bereits als „Gutverdiener-Einstieg&ldquo;. Die Top-10 %-Schwelle beginnt erst bei 8.393 €/Monat — bis dorthin ist also noch deutlich Luft nach oben.
-      </p>
-      <p>
-        Typische Profile: Senior-Softwareentwickler, Projektleiter Bau, Vertriebsleiter Mittelstand, akademische Berufe nach 5-8 Jahren Berufserfahrung. Im öffentlichen Dienst TVöD E13-E14, Stufe 3-4.
-      </p>
-
-      <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Konkrete Berufe in diesem Gehaltsbereich</h3>
-      <ul className="list-disc pl-5 space-y-2">
-        <li>
-          <strong>Senior-Softwareentwickler (5+ Jahre Berufserfahrung):</strong> 4.800-5.800 € im Mittelstand, 5.500-6.500 € im Konzern, 6.500-8.000 € in IT-Spezialisierungen wie Cloud, Security oder ML.
-        </li>
-        <li>
-          <strong>Projektleiter Bau / Bauingenieur:</strong> 4.800-5.500 € mit eigenständiger Projektverantwortung. Mit Bauleiterzulagen und Schichtarbeit häufig 5.800-6.500 €.
-        </li>
-        <li>
-          <strong>Vertriebsleiter Mittelstand:</strong> 5.000-6.000 € Fixum, plus oft erfolgsabhängige Vergütung bis 50 % vom Brutto. Gesamtvergütung kann 7.000-9.000 € erreichen.
-        </li>
-      </ul>
-
-      <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">5.000 Euro brutto in München — der Premium-Markt</h3>
-      <p>
-        München ist der Premium-Wohnmarkt Deutschlands. Neubau-Mieten erreichen 22,63 €/m² (Spitzenwert bundesweit), Bestand liegt bei 19,50-22 €/m² (Q1 2026). Bevorzugte Viertel wie Schwabing, Maxvorstadt und Innenstadt liegen deutlich darüber. Eine 50-m²-Wohnung kostet kalt rund 1.050 €, eine 75-m²-Familienwohnung etwa 1.575 €.
-      </p>
-      <p>
-        München ist genau der Markt, wo 5.000 € brutto tatsächlich gebraucht werden — was in Hannover oder Dresden komfortabel ist, wird in München durch Wohnen aufgezehrt.
-      </p>
-
-      <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Was bleibt Solo in München</h3>
-      <p>
-        Nach Lohnsteuer und Sozialabgaben (Steuerklasse 1, kinderlos, GKV) bleiben rund 3.100 € netto. Bei einer 50-m²-Premium-Wohnung mit Warmmiete ~1.300 € (1.050 € kalt + 250 € Nebenkosten) verbleiben etwa 1.800 € für Lebenshaltung, Sparen und Freizeit. Sparpotenzial 700-900 €/Monat oder 25-30 % — bei niedrigeren Mieten (z. B. Außenbezirke wie Riem oder Pasing) entsprechend mehr.
-      </p>
-
-      <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Familie mit einem Kind in München</h3>
-      <p>
-        Als Alleinverdiener mit einem Kind in Steuerklasse 3 bleiben rund 3.560 € netto. Plus Kindergeld 2026 (259 €) ergibt 3.819 € verfügbar. Eine 75-m²-Familienwohnung in mittlerer Münchner Lage kostet warm ~1.955 €. Mit Familien-Lebenshaltung von 1.500-1.700 € bleibt nur ein Sparpotenzial von 150-250 €/Monat (4-7 %).
-      </p>
-      <p>
-        Das ist der zentrale Differenzierungspunkt: In Hannover hätte die gleiche Familie 500-700 €/Monat zum Sparen, in Dresden noch mehr. Das Münchner-Premium-Gehalt wird durch das Münchner-Premium-Wohnen größtenteils aufgezehrt.
-      </p>
-
-      <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Sparpotenzial und Altersvorsorge</h3>
-      <p>
-        Solo lässt sich die Vermögensaufbau-Phase voll erreichen: ETF-Sparplan 500-800 €/Monat, betriebliche Altersvorsorge (bAV) bis 4 % der Beitragsbemessungsgrenze ausreizen, ab ~8.000 € Brutto ggf. private Krankenversicherung (PKV) prüfen. Das Altersvorsorgedepot der Reform 2026 (BT-Drs. 21/4088) lohnt sich besonders durch die 20-Cent-Förderung pro eingezahltem Euro.
-      </p>
-      <p>
-        Wichtig: Wer in München lebt, sollte die Wohnform früh hinterfragen — Eigentum statt Miete kann ab 5.000 € brutto rechnerisch sinnvoll werden. Bei einer Eigentumswohnung (75 m² in mittlerer Münchner Lage ca. 600.000-800.000 € Kaufpreis 2026) ersetzt die Tilgung das Mietfass.
-      </p>
-
-      <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mt-4">Karriere-Perspektive ab 5.000 Euro brutto</h3>
-      <p>
-        Senior-Spezialist mit tiefer Fachexpertise: 6.000-7.500 €. Bereichsleitung im Konzern: 7.000-9.500 €. Strategie- oder Beratungs-Wechsel: 6.500-8.500 €. IT-Freelance: 800-1.200 €/Tag Tagessatz möglich (= 16-24 k €/Monat bei guter Auslastung, aber ohne Lohnfortzahlung und mit eigener Versicherung).
-      </p>
-      <p>
-        Ab ~8.000 € überschreitet man die Jahresarbeitsentgeltgrenze (JAEG 2026: 7.366 €/Monat) und kann freiwillig in die private Krankenversicherung wechseln — Wahl gut überlegen, weil Rückkehr in GKV nach 55 nicht mehr möglich.
-      </p>
-    </div>
-  </section>
+  <Karte titel="5.000 Euro brutto: zwei Drittel verdienen weniger">
+    <Zwischentitel>Wo 5.000 € im Vergleich stehen</Zwischentitel>
+    <p>
+      Mit 5.000 € im Monat verdienen Sie mehr als rund {weniger} % der Vollzeitbeschäftigten. Die Mitte liegt bei rund {rund(MITTE_VOLLZEIT)} €, das oberste Zehntel beginnt bei rund {zehner(verdienstAnDerStelle(90))} €. Alle Werte stammen vom April 2025 und enthalten kein Urlaubs- und Weihnachtsgeld.
+    </p>
+    <Zwischentitel>Berufe mit Gehältern um 5.000 €</Zwischentitel>
+    <BerufeTabelle berufe={[BERUFE.industriemechaniker, BERUFE.fachinformatiker, BERUFE.itAdmin, BERUFE.bauingenieur, BERUFE.softwareentwicklung]} />
+    <p>
+      Ein Studium ist für 5.000 € nicht nötig: In der Industriemechanik verdient ein Viertel der Fachkräfte mehr als {rund(BERUFE.industriemechaniker.oben)} €. Umgekehrt liegen Ingenieurinnen und Ingenieure im Hochbau mit 5.000 € unter der Mitte ihres Berufs.
+    </p>
+    <Zwischentitel>Allein wohnen mit 5.000 € brutto</Zwischentitel>
+    <p>
+      Selbst in München, der teuersten der 14 größten Großstädte, reicht das Gehalt. Für 50 m² werden in Anzeigen rund {rund(allein.kalt)} € kalt verlangt, mit Nebenkosten {rund(allein.warm)} €. Das sind {zahl(allein.mietanteil)} % des Nettos. Nach der Miete bleiben {rund(allein.nachMiete)} €, nach durchschnittlichen Ausgaben {rund(allein.nachAusgaben)} €. Wer mit demselben Gehalt in Leipzig lebt, hat {rund(inLeipzig.nachAusgaben - allein.nachAusgaben)} € im Monat mehr übrig.
+    </p>
+    <StaedteTabelle brutto={BRUTTO} staedte={[STAEDTE.leipzig, STAEDTE.hamburg, STAEDTE.frankfurt, STAEDTE.muenchen]} />
+    <Zwischentitel>Familie mit einem Kind in München</Zwischentitel>
+    <p>
+      Mit einem Gehalt in Steuerklasse 3 und Kindergeld kommen {rund(familie.einkommen)} € zusammen. Die Warmmiete für 75 m² nimmt davon {zahl((familie.warm / familie.einkommen) * 100)} %. Es bleiben {rund(familie.nachMiete)} €. In Leipzig wären es {rund(familieInStadt(BRUTTO, STAEDTE.leipzig).nachMiete)} €. Ein Angebot aus München mit 5.000 € ist für eine Familie also nicht besser als eines aus Leipzig mit 4.000 €: Dort bleiben nach der Miete {rund(familieInStadt(4000, STAEDTE.leipzig).nachMiete)} €.
+    </p>
+    <Zwischentitel>Was eine Gehaltserhöhung bringt</Zwischentitel>
+    <MehrBruttoTabelle brutto={BRUTTO} />
+    <Zwischentitel>Betriebsrente</Zwischentitel>
+    <p>
+      Bei diesem Gehalt spart Entgeltumwandlung spürbar Abzüge: 200 € vom Brutto kosten netto {fmt(rente.kostetNetto)} €, und der Arbeitgeber muss in der Regel 15 % dazugeben. Im Vertrag landen dann {rund(rente.imVertrag)} € im Monat. Auf die spätere Rente fallen Steuern und meist Beiträge zur Krankenversicherung an.
+    </p>
+  </Karte>
 );
 // W15B-SPEZIFIK-END
 
 const subtypBlock = (
-  <section className="card p-6 md:p-8 mb-8">
-    <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-3">
-      DACH-Vergleich: 5.000 € in Deutschland, Österreich und der Schweiz
-    </h3>
-    <div className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed space-y-3">
-      <p>
-        Deutschland 5.000 €/Monat entspricht 60.000 €/Jahr — etwa 111 % des deutschen Medians (54.066 €). Klar über der Median-Linie.
-      </p>
-      <p>
-        In <strong>Österreich</strong> liegt eine vergleichbare Position bei rund 55.000 €/Jahr brutto. Über 14 Auszahlungen inkl. Urlaubs- und Weihnachtsgeld sind das etwa 3.930 €/Monat. Wien-Mieten liegen rund 15-25 % unter München.
-      </p>
-      <p>
-        In der <strong>Schweiz</strong> zahlt eine vergleichbare Senior-Position 8.500-9.000 CHF (~7.900-8.300 €) brutto — nominal 60-70 % mehr als in Deutschland. Aber: Zürich-Premium-Mieten erreichen 3.500 CHF für 90 m² (~3.250 € — ähnlich teuer wie München-Premium), Krankenversicherung für eine Familie liegt bei 1.100-1.300 CHF/Monat (~1.020-1.200 €).
-      </p>
-      <p>
-        Fazit: Bei diesem Gehaltsniveau bringt die Schweiz reale Kaufkraft-Vorteile von 30-40 % — der nominale Sprung kompensiert die hohen Lebenshaltungskosten endlich. Für Solo-Verdiener ohne Kinder ist der Wechsel finanziell besonders attraktiv. Für Familien mit zwei oder drei Kindern relativiert die Krankenversicherungs-Pflicht den Vorteil deutlich.
-      </p>
-    </div>
-  </section>
+  <Karte titel="Drei Grenzen über 5.000 Euro brutto">
+    <p>
+      Mit 5.000 € zahlen Sie auf das ganze Gehalt Beiträge zur Sozialversicherung. Darüber gibt es {RECHENJAHR} drei Grenzen:
+    </p>
+    <ul className="list-disc pl-5 space-y-1">
+      <li><strong>{fmt(GRENZEN.krankenversicherung)} € im Monat:</strong> Ab hier steigen die Beiträge zur Kranken- und Pflegeversicherung nicht weiter.</li>
+      <li><strong>{fmt(GRENZEN.privatMonat)} € im Monat ({rund(GRENZEN.privatJahr)} € im Jahr):</strong> Wer mehr verdient, darf in die private Krankenversicherung wechseln, in der Regel zum Jahreswechsel. Fest zugesagtes Urlaubs- und Weihnachtsgeld zählt mit.</li>
+      <li><strong>{fmt(GRENZEN.rentenversicherung)} € im Monat:</strong> Ab hier steigen auch die Beiträge zur Renten- und Arbeitslosenversicherung nicht weiter.</li>
+    </ul>
+    <p>
+      Ein Wechsel in die private Krankenversicherung will gut überlegt sein. Die Beiträge richten sich nach Alter und Gesundheit statt nach dem Gehalt, und jedes Kind kostet extra. Zurück in die gesetzliche Kasse kommt in der Regel nur, wer wieder unter die Grenze fällt und noch keine 55 ist (§ 6 SGB V).
+    </p>
+    <p>
+      Den Spitzensteuersatz von 42 % zahlen Sie mit 5.000 € noch nicht. Er beginnt in Steuerklasse 1 erst bei gut 7.000 € brutto im Monat.
+    </p>
+  </Karte>
 );
 
 export default function Page() {
   return (
     <BruttoNettoLongTail
       brutto={BRUTTO}
-      seoText="Ein Bruttogehalt von 5.000 Euro monatlich (60.000 €/Jahr) markiert den Gutverdiener-Einstieg in Deutschland — typisch für erfahrene Senior-Positionen, Projektleitungen und akademische Berufe nach 5-8 Berufsjahren. In diesem Bereich nähert sich der Grenzsteuersatz 42 %; gleichzeitig ist die Beitragsbemessungsgrenze der Krankenversicherung noch nicht erreicht."
+      seoText={`Mit 5.000 € brutto verdienen Sie mehr als zwei Drittel der Vollzeitbeschäftigten. Es bleiben ${fmt(sk1.nettoMonat)} € netto in Steuerklasse 1 und ${fmt(sk3.nettoMonat)} € in Klasse 3. Von jeder Gehaltserhöhung kommt etwa die Hälfte an.`}
       faq={faq}
       spezifischerContent={spezifischerContent}
       subtypBlock={subtypBlock}
+      quellen={[QUELLE.verteilung, QUELLE.entgeltatlas, QUELLE.mieten, QUELLE.nebenkosten, QUELLE.ausgaben, QUELLE.versicherungspflicht, QUELLE.betriebsrente, QUELLE.lohnsteuer]}
       letzteAktualisierung={LETZTE_AKTUALISIERUNG}
       zeigtAuthorBio={true}
     />

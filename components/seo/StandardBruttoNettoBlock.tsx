@@ -41,7 +41,10 @@ export default function StandardBruttoNettoBlock({ bruttoFmt, seoText, ergebniss
           Deutlich günstiger fahren <strong className="text-gray-800 dark:text-gray-100">Verheiratete in Steuerklasse 3</strong>: Hier bleiben ca. {fmt(ergebnisse[2].ergebnis.nettoMonat)} € netto — das sind {fmt(ergebnisse[2].ergebnis.nettoMonat - ergebnisse[0].ergebnis.nettoMonat)} € mehr pro Monat als in Steuerklasse 1.
         </p>
         <p>
-          Am wenigsten Netto bleibt in <strong className="text-gray-800 dark:text-gray-100">Steuerklasse 5 und 6</strong>. Steuerklasse 5 ist das Gegenstück zu SK3 für den geringverdienenden Partner, während SK6 für Zweit- und Nebenjobs gilt — hier entfallen alle Freibeträge.
+          <strong className="text-gray-800 dark:text-gray-100">Steuerklasse 2</strong> bekommen Alleinerziehende. Mit einem Kind bleiben {fmt(ergebnisse[1].ergebnis.nettoMonat)} € netto: Der Entlastungsbetrag senkt die Lohnsteuer, und der Zuschlag für Kinderlose in der Pflegeversicherung entfällt. Das Kindergeld kommt noch dazu.
+        </p>
+        <p>
+          Am wenigsten Netto bleibt in <strong className="text-gray-800 dark:text-gray-100">Steuerklasse 5 und 6</strong>. Klasse 5 ist das Gegenstück zu Klasse 3, Klasse 6 gilt für jeden weiteren Job neben dem ersten. In beiden zählt der Grundfreibetrag nicht: In Klasse 5 nutzt ihn der Partner mit, in Klasse 6 ist er schon im ersten Job berücksichtigt.
         </p>
         <p>
           <strong className="text-gray-800 dark:text-gray-100">Wichtig zu wissen:</strong> Die Steuerklasse beeinflusst nur die monatlichen Abzüge, nicht die tatsächliche Jahressteuer. Über die Steuererklärung gleicht das Finanzamt die Differenz aus.

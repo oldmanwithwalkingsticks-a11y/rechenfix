@@ -259,10 +259,7 @@ for (const [slug, { drin, nie }] of Object.entries(TEXTE)) {
 }
 // Blogartikel und Grafiken, die eine Regel aus einem Rechner wiederholen. Zeilenumbrüche im Quelltext zählen wie Leerzeichen.
 const BLOG: Record<string, { drin: string[]; nie: RegExp[] }> = {
-  // Beispiele in Chemnitz, Leipzig und Dresden: Netto mit dem sächsischen Pflegebeitrag, aus der Lib statt getippt.
-  'app/finanzen/2000-euro-brutto-netto/page.tsx': { drin: ['Chemnitz: Netto SK1 in Sachsen ca. ${rund(nSachsen(1))} €'], nie: [/1\.477 €/, /\b957 €/] },
-  'app/finanzen/2500-euro-brutto-netto/page.tsx': { drin: ['Leipzig: Netto SK1 in Sachsen ca. ${rund(nSachsen(1))} €', '${fmt(nSachsen(3, 1) + 259)} € verfügbar'], nie: [/1\.770 €/, /1\.990 €/, /Knapp ausgeglichen/] },
-  'app/finanzen/3500-euro-brutto-netto/page.tsx': { drin: ['Netto SK1 in Sachsen ca. ${rund(nSachsen(1))} €', '${fmt(nSachsen(3, 1) + 259)} € verfügbar'], nie: [/2\.330 €/, /2\.610 €/, /360 €\/Monat/] },
+  // Die Gehaltsseiten 2.000 bis 5.000 € prüft scripts/verify-gehaltsseiten.ts.
   'app/finanzen/brutto-netto-tabelle/page.tsx': { drin: ['zu versteuernden Einkommen von 69.879 € im Jahr', 'rund 7.230 € brutto im Monat', 'In Sachsen bleibt etwas weniger'], nie: [/66\.761/, /5\.560/] },
   'app/blog/warum-steuerklasse-3-keine-steuern-spart/page.mdx': {
     drin: ['zählen spätere Änderungen ab dem Tag, an dem ihre Voraussetzungen vorliegen', 'wenn sie zum Verhältnis der beiden Löhne passen', 'zählt der Tausch nur, wenn er das Arbeitslosengeld senkt',

@@ -29,6 +29,8 @@ export type Aenderung = {
   punkte?: { rechner: string[]; text: string }[];
   /** Slugs der betroffenen Rechner (die aus `punkte` kommen von selbst dazu). */
   rechner?: string[];
+  /** Betroffene Seiten, die keine Rechner sind, z. B. die Gehaltsseiten. */
+  seiten?: { titel: string; pfad: string }[];
   /** Betrifft alle Rechner, die es an dem Tag gab. */
   alleRechner?: true;
   quellen?: { titel: string; url: string }[];
@@ -40,6 +42,33 @@ const GII = 'https://www.gesetze-im-internet.de';
 
 export const AENDERUNGEN: Aenderung[] = [
   // ── Dezember 2026 ──────────────────────────────────────────────────────────────────────────────
+  {
+    datum: '2026-12-30',
+    art: 'korrektur',
+    titel: 'Seiten zu 2.000 bis 5.000 € brutto: Berufe, Mieten und Familienbeispiele neu berechnet',
+    text:
+      'Die Netto-Beträge in den Tabellen stimmten bis auf Steuerklasse 2: Sie stand ohne Kind da, obwohl es sie nur mit Kind gibt. ' +
+      'Bei 3.000 € brutto sind es 2.162,09 € statt 2.148,75 €, zum Mindestlohn 1.814,92 € statt 1.803,89 €. In den Texten darunter ' +
+      'war mehr falsch: Der Freibetrag neben der Grundsicherung beträgt mit Kind 378 € statt 398 €. 3.500 € galten als ' +
+      'Spitzengehalt im Osten, weil Monats- und Jahreswerte verwechselt waren. Die Grenze für die private Krankenversicherung ' +
+      'stand mit 7.366 statt 6.450 € im Monat da, die Förderung im Altersvorsorgedepot mit 20 statt 50 Cent je Euro. Gehälter ' +
+      'je Beruf, Mieten und der Vergleich mit Österreich und der Schweiz hatten keine Quelle. Jetzt kommt jeder Betrag aus der ' +
+      'Rechnung oder aus einer genannten Statistik. Neu sind Teilzeit, Gehaltserhöhung und was in Großstädten nach der Miete bleibt.',
+    seiten: [
+      { titel: '2.000 €', pfad: '/finanzen/2000-euro-brutto-netto' },
+      { titel: '2.500 €', pfad: '/finanzen/2500-euro-brutto-netto' },
+      { titel: '3.000 €', pfad: '/finanzen/3000-euro-brutto-netto' },
+      { titel: '3.500 €', pfad: '/finanzen/3500-euro-brutto-netto' },
+      { titel: '4.000 €', pfad: '/finanzen/4000-euro-brutto-netto' },
+      { titel: '5.000 €', pfad: '/finanzen/5000-euro-brutto-netto' },
+      { titel: 'Mindestlohn netto', pfad: '/finanzen/mindestlohn-netto' },
+    ],
+    quellen: [
+      { titel: 'Statistisches Bundesamt: Verteilung der Bruttomonatsverdienste, April 2025', url: 'https://www.destatis.de/DE/Themen/Arbeit/Verdienste/_Grafik/_Interaktiv/verteilung-bruttomonatsverdienste-vollzeitbeschaeftigung.html' },
+      { titel: 'Bundesagentur für Arbeit: Entgeltatlas', url: 'https://web.arbeitsagentur.de/entgeltatlas/' },
+      { titel: '§ 11b SGB II: Absetzbeträge', url: `${GII}/sgb_2/__11b.html` },
+    ],
+  },
   {
     datum: '2026-12-28',
     art: 'korrektur',
@@ -116,6 +145,7 @@ export const AENDERUNGEN: Aenderung[] = [
       { rechner: ['nebenjob-rechner', 'midijob-rechner', 'gmbh-geschaeftsfuehrer-rechner'], text: 'Das Bundesland lässt sich jetzt auch ohne Kirchensteuer wählen.' },
       { rechner: ['lohnsteuer-rechner'], text: 'In Sachsen ist die Lohnsteuer etwas niedriger, weil der höhere Pflegebeitrag mitzählt: 400,41 € statt 405,50 € bei 3.500 €.' },
       { rechner: ['kurzarbeitergeld-rechner'], text: 'Das Netto mit und ohne Kurzarbeit berücksichtigt Sachsen. Das Kurzarbeitergeld selbst ändert sich nicht.' },
+      { rechner: ['brutto-netto-rechner'], text: 'Bei einzelnen Gehältern lag das Netto ein oder zwei Cent zu hoch, weil ein halber Cent beim Beitrag nicht aufgerundet wurde. In der Brutto-Netto-Tabelle begann der Spitzensteuersatz bei 66.761 statt 69.879 €.' },
     ],
     quellen: [{ titel: '§ 58 SGB XI: Tragung der Beiträge', url: `${GII}/sgb_11/__58.html` }],
   },

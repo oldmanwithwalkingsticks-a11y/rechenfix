@@ -36,18 +36,18 @@ function fmtK(n: number): string {
 
 export const metadata: Metadata = {
   title: 'Brutto-Netto-Tabelle 2026 — Übersicht',
-  description: 'Brutto-Netto-Tabelle 2026: Alle Gehälter von 1.500 bis 10.000 € im Überblick ✓ Steuerklasse 1, 3 & 4 ✓ Kostenlos & aktuell.',
+  description: 'Brutto-Netto-Tabelle 2026: Was von 1.500 bis 10.000 € brutto im Monat netto bleibt, in den Steuerklassen 1, 3 und 4, mit Erklärung der Abzüge.',
   keywords: 'brutto netto tabelle, brutto netto tabelle 2026, gehaltstabelle, netto tabelle, brutto netto übersicht',
   openGraph: {
     title: 'Brutto-Netto-Tabelle 2026 — Übersicht',
-    description: 'Brutto-Netto-Tabelle 2026: Alle Gehälter von 1.500 bis 10.000 € im Überblick ✓ Steuerklasse 1, 3 & 4 ✓ Kostenlos & aktuell.',
+    description: 'Brutto-Netto-Tabelle 2026: Was von 1.500 bis 10.000 € brutto im Monat netto bleibt, in den Steuerklassen 1, 3 und 4, mit Erklärung der Abzüge.',
     url: 'https://www.rechenfix.de/finanzen/brutto-netto-tabelle',
     siteName: 'Rechenfix.de',
     type: 'website',
     locale: 'de_DE',
     images: [{ url: 'https://www.rechenfix.de/opengraph-image', width: 1200, height: 630, alt: 'Brutto-Netto-Tabelle 2026 — Rechenfix.de' }],
   },
-  twitter: { card: 'summary_large_image', title: 'Brutto-Netto-Tabelle 2026 — Übersicht', description: 'Brutto-Netto-Tabelle 2026: Alle Gehälter von 1.500 bis 10.000 € im Überblick ✓ Steuerklasse 1, 3 & 4.' },
+  twitter: { card: 'summary_large_image', title: 'Brutto-Netto-Tabelle 2026 — Übersicht', description: 'Brutto-Netto-Tabelle 2026: Was von 1.500 bis 10.000 € brutto im Monat netto bleibt, in den Steuerklassen 1, 3 und 4.' },
   alternates: { canonical: 'https://www.rechenfix.de/finanzen/brutto-netto-tabelle' },
 };
 
@@ -159,7 +159,7 @@ export default function BruttoNettoTabelle() {
                 Unsere Brutto-Netto-Tabelle 2026 zeigt Ihnen auf einen Blick, wie viel Nettogehalt bei verschiedenen Bruttoeinkommen und Steuerklassen übrig bleibt. Die Tabelle umfasst monatliche Bruttogehälter von {fmtK(STUFEN[0])} € bis {fmtK(STUFEN[STUFEN.length - 1])} € in 500-Euro-Schritten — und deckt damit den Großteil aller Gehälter in Deutschland ab.
               </p>
               <p>
-                <strong className="text-gray-800 dark:text-gray-100">Warum drei Steuerklassen?</strong> Die Tabelle zeigt die drei häufigsten Steuerklassen: <strong className="text-gray-800 dark:text-gray-100">Steuerklasse 1</strong> für Ledige (die mit Abstand häufigste Klasse), <strong className="text-gray-800 dark:text-gray-100">Steuerklasse 3</strong> für den besserverdienenden Ehepartner und <strong className="text-gray-800 dark:text-gray-100">Steuerklasse 4</strong> für Ehepaare mit ähnlichem Einkommen. Diese drei Klassen decken über 85% aller Arbeitnehmer ab.
+                <strong className="text-gray-800 dark:text-gray-100">Warum drei Steuerklassen?</strong> <strong className="text-gray-800 dark:text-gray-100">Steuerklasse 1</strong> gilt für Ledige, <strong className="text-gray-800 dark:text-gray-100">Steuerklasse 3</strong> für den besserverdienenden Ehepartner und <strong className="text-gray-800 dark:text-gray-100">Steuerklasse 4</strong> für Ehepaare mit ähnlichem Einkommen. Die Klassen 2, 5 und 6 berechnet unser <Link href="/finanzen/brutto-netto-rechner" className="text-primary-600 dark:text-primary-400 underline underline-offset-2">Brutto-Netto-Rechner</Link>; in Klasse 2 zählt auch, wie viele Kinder Sie haben.
               </p>
               <p>
                 <strong className="text-gray-800 dark:text-gray-100">Was fällt auf?</strong> Wer die Tabelle aufmerksam liest, erkennt, wie die Abzüge mit dem Gehalt wachsen: Bei niedrigen Gehältern (z. B. {fmtK(STUFEN[0])} €) beträgt die Abzugsquote in SK1 nur rund {fmtAbzugsquote(calc(STUFEN[0], 1).abzuegeProzent)}%, weil dort kaum Lohnsteuer anfällt und die Sozialabgaben im Midijob-Bereich bis 2.000 € reduziert sind, während sie bei {fmtK(STUFEN[STUFEN.length - 1])} € auf {fmtAbzugsquote(calc(STUFEN[STUFEN.length - 1], 1).abzuegeProzent)}% steigt. Der Unterschied zwischen Steuerklasse 1 und 3 beträgt bei höheren Gehältern mehrere hundert Euro monatlich — bei {fmtK(STUFEN[STUFEN.length - 1])} € sind es {fmt(calc(STUFEN[STUFEN.length - 1], 3).nettoMonat - calc(STUFEN[STUFEN.length - 1], 1).nettoMonat)} € Differenz.

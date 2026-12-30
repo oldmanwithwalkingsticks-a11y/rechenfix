@@ -698,6 +698,16 @@ export const TERMINE: Termin[] = [
     quelle: 'https://www.stiftungfuerzukunftsfragen.de/',
   },
   {
+    id: 'gehaltsseiten-vergleichswerte',
+    titel: 'Gehaltsseiten: Verdienste, Mieten und Ausgaben der neuen Ausgaben übernehmen',
+    datum: '2027-07-19',
+    vorlaufTage: 7,
+    wiederholungMonate: 12,
+    bereich: 'Inhalt',
+    was: 'In lib/berechnungen/verdienststatistik.ts je Block die Quelle öffnen und die neue Ausgabe übernehmen: Verteilung der Bruttomonatsverdienste (Destatis, April des Vorjahrs), Entgeltatlas je Beruf (Bundesagentur für Arbeit, neuer Jahrgang im Juli), Angebotsmieten der 14 größten Großstädte (BBSR, meist als Antwort auf eine Anfrage im Bundestag im Frühjahr), Betriebskostenspiegel (Mieterbund, Dezember) und Konsumausgaben (Destatis, Dezember). Die Seiten unter app/finanzen/…-euro-brutto-netto ziehen Zahlen und Tabellen von selbst nach. Danach scripts/verify-gehaltsseiten.ts: Es prüft, ob die Aussagen zu den Zahlen noch passen (etwa „in München reicht es nicht“), und braucht neue Sollwerte. Die Mindestlöhne 2026 und 2027 in den Texten zu 2.000 und 2.500 € auf das neue Jahr setzen.',
+    quelle: 'lib/berechnungen/verdienststatistik.ts, Kommentar je Block',
+  },
+  {
     id: 'stromsteuer-befristung-2027',
     titel: 'Stromsteuer: Senkung auf 0,1 ct endet am 31.12.2027',
     datum: '2027-12-01',

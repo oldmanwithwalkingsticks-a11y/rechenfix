@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { berechneBruttoNetto, fmtAbzugsquote, SV_RECHENSTAND } from '@/lib/berechnungen/brutto-netto';
-import type { BruttoNettoErgebnis } from '@/lib/berechnungen/brutto-netto';
-import { KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT } from '@/lib/berechnungen/sv-parameter';
+import { fmtAbzugsquote, SV_RECHENSTAND } from '@/lib/berechnungen/brutto-netto';
+import { fmt, gehalt, kinderInTabelle, type Steuerklasse } from '@/lib/berechnungen/gehaltsseite';
 import { getAktuellerMindestlohn, mindestlohnMonatVollzeit, VOLLZEIT_STUNDEN_MONAT, VOLLZEIT_WOCHENSTUNDEN } from '@/lib/berechnungen/mindestlohn';
 import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import ZurueckButton from '@/components/layout/ZurueckButton';
@@ -17,41 +16,23 @@ const STUNDEN_PRO_MONAT = VOLLZEIT_STUNDEN_MONAT;
 const BRUTTO = mindestlohnMonatVollzeit(STUNDENLOHN);
 const BRUTTO_JAHR = Math.round(STUNDENLOHN * VOLLZEIT_WOCHENSTUNDEN * 52 * 100) / 100;
 
-const steuerklassen: { sk: 1 | 2 | 3 | 4 | 5 | 6; label: string; beschreibung: string }[] = [
+const steuerklassen: { sk: Steuerklasse; label: string; beschreibung: string }[] = [
   { sk: 1, label: 'Steuerklasse 1', beschreibung: 'Ledig, geschieden, verwitwet' },
-  { sk: 2, label: 'Steuerklasse 2', beschreibung: 'Alleinerziehend' },
+  { sk: 2, label: 'Steuerklasse 2', beschreibung: 'Alleinerziehend, ein Kind' },
   { sk: 3, label: 'Steuerklasse 3', beschreibung: 'Verheiratet (Hauptverdiener)' },
   { sk: 4, label: 'Steuerklasse 4', beschreibung: 'Verheiratet (ähnliches Einkommen)' },
   { sk: 5, label: 'Steuerklasse 5', beschreibung: 'Verheiratet (Geringverdiener)' },
   { sk: 6, label: 'Steuerklasse 6', beschreibung: 'Zweit-/Nebenjob' },
 ];
 
-function berechneNetto(sk: 1 | 2 | 3 | 4 | 5 | 6): BruttoNettoErgebnis {
-  return berechneBruttoNetto({
-    bruttoMonat: BRUTTO,
-    steuerklasse: sk,
-    kirchensteuer: false,
-    kirchensteuersatz: 9,
-    kinderfreibetraege: 0,
-    bundesland: 'NW',
-    kvArt: 'gesetzlich',
-    kvZusatzbeitrag: KV_ZUSATZBEITRAG_VOLL_DURCHSCHNITT_2026_PROZENT,
-    kvPrivatBeitrag: 0,
-    rvBefreit: false,
-    abrechnungszeitraum: 'monat',
-  });
-}
-
-const fmt = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 const ergebnisse = steuerklassen.map(s => ({
   ...s,
-  ergebnis: berechneNetto(s.sk),
+  ergebnis: gehalt(BRUTTO, s.sk, kinderInTabelle(s.sk)),
 }));
 
 export const metadata: Metadata = {
   title: 'Mindestlohn 2026 netto berechnen',
-  description: `Mindestlohn 2026: ${fmt(STUNDENLOHN)} €/Std. = ${fmt(BRUTTO)} € brutto/Monat. Netto in allen 6 Steuerklassen berechnet ✓ Aktuell für 2026.`,
+  description: `Mindestlohn 2026: ${fmt(STUNDENLOHN)} €/Std. = ${fmt(BRUTTO)} € brutto/Monat. So viel bleibt netto in allen sechs Steuerklassen, dazu der Rechenweg.`,
   keywords: 'mindestlohn 2026 netto, mindestlohn netto, mindestlohn steuerklasse 1, 13 90 euro netto, mindestlohn gehalt netto, was bleibt vom mindestlohn',
   openGraph: {
     title: 'Mindestlohn 2026 netto berechnen',
@@ -201,7 +182,7 @@ export default function Page() {
                 Für <strong className="text-gray-800 dark:text-gray-100">verheiratete Arbeitnehmer in Steuerklasse 3</strong> sieht die Rechnung günstiger aus: Hier bleiben ca. {fmt(ergebnisse[2].ergebnis.nettoMonat)} € netto — das sind {fmt(ergebnisse[2].ergebnis.nettoMonat - ergebnisse[0].ergebnis.nettoMonat)} € mehr als in Steuerklasse 1. Das liegt am deutlich höheren Grundfreibetrag dieser Steuerklasse. Im Gegenzug zahlt der Ehepartner in Steuerklasse 5 mehr Steuern.
               </p>
               <p>
-                <strong className="text-gray-800 dark:text-gray-100">Alleinerziehende in Steuerklasse 2</strong> profitieren vom Entlastungsbetrag und behalten ca. {fmt(ergebnisse[1].ergebnis.nettoMonat)} € netto. Am wenigsten bleibt in Steuerklasse 6, die für Zweit- und Nebenjobs gilt — hier entfallen sämtliche Freibeträge, sodass nur ca. {fmt(ergebnisse[5].ergebnis.nettoMonat)} € netto übrig bleiben.
+                <strong className="text-gray-800 dark:text-gray-100">Alleinerziehende in Steuerklasse 2</strong> profitieren vom Entlastungsbetrag und behalten mit einem Kind ca. {fmt(ergebnisse[1].ergebnis.nettoMonat)} € netto, dazu kommt das Kindergeld. Am wenigsten bleibt in Steuerklasse 6, die für jeden weiteren Job neben dem ersten gilt: Der Grundfreibetrag zählt dort nicht, weil ihn schon der erste Job nutzt. Es bleiben ca. {fmt(ergebnisse[5].ergebnis.nettoMonat)} € netto.
               </p>
               <p>
                 Der Mindestlohn wurde 2015 mit 8,50 € eingeführt und seitdem mehrfach erhöht. Nach der Anhebung auf 12,41 € (2024) und 12,82 € (2025) folgte zum 1. Januar 2026 ein Sprung um <strong className="text-gray-800 dark:text-gray-100">1,08 €</strong> auf 13,90 € — größer war nur die gesetzliche Anhebung von 10,45 € auf 12 € im Oktober 2022. Zum 1. Januar 2027 steigt er laut Fünfter Mindestlohnanpassungsverordnung weiter auf 14,60 € pro Stunde.
