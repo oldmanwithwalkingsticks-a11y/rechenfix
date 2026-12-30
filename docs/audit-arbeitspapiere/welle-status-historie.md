@@ -6,6 +6,63 @@
 
 ---
 
+## 30.12.2026 — Welle 258: Gehaltsseiten 2.000 bis 5.000 € brutto berichtigt — ✅ ABGESCHLOSSEN 30.12.2026
+
+**Anlass:** Karolas Bestandsprüfung der acht Gehaltsseiten vom 29.12.2026 (sieben gesperrt, eine nachbessern); Karstens OK am 30.12.2026, 01:56. Karsten hat den Lauf selbst gestartet.
+
+**Was die Welle tut:** Die Bestandsprüfung fand auf den Gehaltsseiten 20 falsche Stellen, beim Bau kam eine dazu. Die Texte der sechs Seiten sind neu geschrieben, die Beträge kommen aus dem Rechenkern. Kein Rechner, keine Kachel, keine Mediendatei, kein Affiliate-Link ändert sich.
+
+| Was | vorher | jetzt |
+|---|---|---|
+| Steuerklasse 2 | ohne Kind gerechnet, 3.000 € → 2.148,75 € | mit einem Kind, 2.162,09 € |
+| Mindestlohn 2026, Klasse 2 | 1.803,89 € | 1.814,92 € |
+| Freibetrag neben der Grundsicherung mit Kind (§ 11b SGB II) | 398 € | 378 € |
+| Einordnung der Gehälter | Monats- und Jahreswerte vermischt, „Spitzenniveau“ für 3.500 € | Verdienststatistik Destatis, April 2025 |
+| Gehälter je Beruf | ohne Quelle | Entgeltatlas der Bundesagentur für Arbeit |
+| Mieten | ohne Quelle | Angebotsmieten des BBSR, Betriebskostenspiegel |
+| Grenze private Krankenversicherung | 7.366 €/Monat | 6.450 €/Monat |
+| Österreich und Schweiz, interne Notiz | im Text | entfällt |
+
+**Entscheidungen:**
+- Texte neu geschrieben statt 21 Einzelkorrekturen, weil die Beträge getippt waren.
+- Jahr überall aus `SV_RECHENSTAND`.
+- Vergleich mit Österreich und der Schweiz gestrichen, weil er ohne laufende Pflege der Kurse und Medianwerte falsch wird.
+- Klasse 2 immer mit einem Kind.
+- Vergleichswerte nur mit Primärquelle und einem Termin im Juli.
+- Nach dem Wechsel auf 2027 ist `verify-gehaltsseiten` rot, bis dort Sollwerte für 2027 stehen. Das ist Absicht; die Jahreswechsel-Welle bringt sie mit.
+
+**Quellen (gelesen am 29. und 30.12.2026):** Destatis Verteilung der Bruttomonatsverdienste (April 2025) und Laufende Wirtschaftsrechnungen 2025; Entgeltatlas der Bundesagentur für Arbeit; Angebotsmieten des BBSR (BT-Drs. 21/5005); Betriebskostenspiegel des Mieterbunds; § 11b SGB II; Fünfte Mindestlohnanpassungsverordnung.
+
+**Lehre:** Karolas Skripte kennen nur Rechner mit Config-Eintrag. Seiten mit eigener `page.tsx` prüft bisher nur, was ein eigenes Prüfskript abdeckt. Der Freibetrag von 398 € galt im Bericht vom 29.12. noch als richtig und fiel erst beim Nachrechnen für die Welle auf.
+
+**Geändert** (Commit `08549bb8`, 20 Dateien, 1.180 Einfügungen, 728 Löschungen):
+- Neue Dateien: `lib/berechnungen/gehaltsseite.ts` (Rechnungen), `lib/berechnungen/verdienststatistik.ts` (Vergleichswerte mit Quelle), `components/seo/GehaltsseitenBausteine.tsx` (Tabellen), `scripts/verify-gehaltsseiten.ts` (254 Prüfungen); `verify:alle` zählt jetzt 111 Prüfskripte.
+- Seiten unter `app/finanzen/`: `2000-`, `2500-`, `3000-`, `3500-`, `4000-` und `5000-euro-brutto-netto`, `mindestlohn-netto` und `brutto-netto-tabelle`.
+- `components/seo/BruttoNettoLongTail.tsx` und `StandardBruttoNettoBlock.tsx`: Klasse 2 mit einem Kind, Quellen am Seitenende.
+- `lib/aenderungen.ts`: ein Eintrag (jetzt 120), ein Punkt im Eintrag vom 28.12. ergänzt, neues Feld `seiten`; `components/aenderungen/AenderungsListe.tsx` zeigt es als „Betrifft die Seiten“, `scripts/verify-aenderungen.ts` prüft, ob es die Seiten gibt (jetzt 16 Prüfungen).
+- `lib/termine.ts`: Termin `gehaltsseiten-vergleichswerte` (19.07.2027).
+- `scripts/verify-beispielwerte.ts`: Die Prüfungen zu drei Gehaltsseiten sind in das neue Skript gewandert.
+- `CLAUDE.md`: eine Zeile unter „Häufige Fehler vermeiden“, zwei in der Lib-Tabelle.
+
+**Gegenproben:**
+- Klasse 2 ohne Kind (`verify-gehaltsseiten`): Exit 1, „6 Fehler“.
+- Getippter Betrag auf der Seite zu 3.000 € (`verify-gehaltsseiten`): Exit 1, „1 Fehler“ (`kein getippter Betrag: ist [2050]`).
+- Falsche Miete für München (`verify-gehaltsseiten`): Exit 1, „6 Fehler“.
+- Seite, die es nicht gibt (`verify-aenderungen`): Exit 1, „✗ Alle genannten Seiten gibt es“; danach wieder „254 Prüfungen, alle in Ordnung (2026).“ und „16/16 grün“.
+
+**Gates (30.12.2026, Windows, Git Bash):**
+- Phase 0: `git status` leer, Stand `83fc410`, kein Block „Januar 2027“ in `lib/aenderungen.ts`, „Prüfskripte: 110/110 grün.“
+- Phase 1: „OK — 71 Ersetzungen in 16 Dateien, 4 neue Dateien.“, „16 files changed, 539 insertions(+), 728 deletions(-)“, 254 Prüfungen, 16/16 grün, eslint ohne Meldung.
+- Phase 2: Karolas Selbsttest „65 von 65“, 192 Rechenketten im ganzen Repo und das Register des Brutto-Netto-Rechners ohne Befund; verify:alle in Ortszeit und mit `TZ=UTC` je „Prüfskripte: 111/111 grün.“; `longtail:diff` ohne zu ähnliche Seite (Jaccard 0,210 bis 0,280); Build Exit 0, „(275/275)“, Titel „3.000 € brutto = 2.054,42 € netto (2026)“, 398 € steht 0-mal auf der Seite zu 2.000 €, 120 Einträge auf `/aktualisierungen`, kein übriger Platzhalter.
+
+**Probelauf in der Chat-Sitzung (30.12.2026, Linux, Stand `83fc410`):** Vorlage gleich dem Ziel, zweiter Lauf ABBRUCH, mit CRLF-Dateien derselbe Baum; `verify:alle` 111/111 in Berlin, UTC, New York und Tokio; zwölf eingebaute Fehler alle gemeldet; Netto-Sollwerte aus einer eigenen Rechnung ohne Zugriff auf die Lib; Build 275 Seiten; neun Seiten im Browser hell, dunkel, bei 390 und 320 px mit axe, 130 Prüfungen ohne Befund; Jahreswechsel-Vorlage danach 762 Ersetzungen in 107 Dateien, 111/111.
+
+**Commits:** `08549bb8` (Inhalt), dieser Commit (Historie).
+
+**Offen:** Nachprüfung durch Karola Rechner steht aus.
+
+---
+
 ## 29.12.2026 — Welle 257: Rohe Auszeichnung aus reinen Texten entfernt — ✅ ABGESCHLOSSEN 29.12.2026
 
 **Anlass:** Karolas Nachprüfung der Welle 256 vom 28.12.2026 (B1 im Minijob-Rechner; der Link kam mit der Vorlage dieser Welle); Karstens OK am 28.12.2026, 23:04. Karsten hat den Lauf selbst gestartet.
